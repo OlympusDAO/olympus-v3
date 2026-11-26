@@ -21,7 +21,7 @@ contract BurnerLoansPayoutRescuePendingPayoutCallbackTest is BurnerLoansPayoutCa
         address treasury = _treasury();
         _seedUnrelatedClaims();
         _deferCallbackFee(5);
-        _deferCallbackSeizure(7, 0);
+        _deferCallbackLiquidation(7, 0);
         _callbackToken.mint(address(_payout), 11);
         vm.prank(address(_core));
         _payout.creditFee(address(_callbackToken), 0, treasury, 11);
@@ -56,7 +56,7 @@ contract BurnerLoansPayoutRescuePendingPayoutCallbackTest is BurnerLoansPayoutCa
         address treasury = _treasury();
         _seedUnrelatedClaims();
         _deferCallbackFee(5);
-        _deferCallbackSeizure(7, 0);
+        _deferCallbackLiquidation(7, 0);
         _callbackToken.mint(address(_payout), 11);
         vm.prank(address(_core));
         _payout.creditFee(address(_callbackToken), 0, treasury, 11);
@@ -129,7 +129,7 @@ contract BurnerLoansPayoutRescuePendingPayoutCallbackTest is BurnerLoansPayoutCa
         vm.prank(address(_core));
         _payout.creditFee(address(token), 10, treasury, 40);
         vm.prank(address(_core));
-        _payout.creditSeizure(address(token), treasury, 30, 20);
+        _payout.creditLiquidation(address(token), treasury, 30, 20);
         PayoutReadObserver observer = new PayoutReadObserver(_subject);
         token.setCallbackFrom(
             address(_payout),
@@ -141,7 +141,7 @@ contract BurnerLoansPayoutRescuePendingPayoutCallbackTest is BurnerLoansPayoutCa
         _payout.rescuePendingPayout(address(token), treasury, _destination, 5);
         assertTrue(token.callbackSucceeded(), "Accounting remains readable during transfer");
         assertEq(observer.fee(), 10, "Visible fee debit");
-        assertEq(observer.seized(), 20, "Visible seized debit");
+        assertEq(observer.liquidated(), 20, "Visible liquidated debit");
         assertEq(observer.reward(), 25, "Visible keeper debit");
         assertEq(observer.total(), 95, "Visible aggregate debit");
         assertEq(observer.referral(), 40, "Partial keeper debit preserves the referral bucket");
@@ -162,7 +162,7 @@ contract BurnerLoansPayoutRescuePendingPayoutCallbackTest is BurnerLoansPayoutCa
         vm.prank(address(_core));
         _payout.creditFee(address(token), 10, treasury, 40);
         vm.prank(address(_core));
-        _payout.creditSeizure(address(token), treasury, 30, 20);
+        _payout.creditLiquidation(address(token), treasury, 30, 20);
         PayoutReadObserver observer = new PayoutReadObserver(_subject);
         token.setCallbackFrom(
             address(_payout),
@@ -174,7 +174,7 @@ contract BurnerLoansPayoutRescuePendingPayoutCallbackTest is BurnerLoansPayoutCa
         _payout.rescuePendingPayout(address(token), treasury, _destination, amount_);
         assertTrue(token.callbackSucceeded(), "Accounting remains readable during transfer");
         assertEq(observer.fee(), 0, "Visible fee debit");
-        assertEq(observer.seized(), 0, "Visible seized debit");
+        assertEq(observer.liquidated(), 0, "Visible liquidated debit");
         assertEq(observer.reward(), 0, "Visible keeper debit");
         assertEq(observer.total(), 100 - amount_, "Visible aggregate debit");
         assertEq(observer.referral(), 100 - amount_, "Visible original referral debit");

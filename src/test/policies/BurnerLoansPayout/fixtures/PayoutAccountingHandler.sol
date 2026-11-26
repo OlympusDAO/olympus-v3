@@ -30,7 +30,7 @@ contract PayoutAccountingHandler is Test {
     address[3] internal _recipients;
 
     uint256[2] public fee;
-    uint256[2] public seized;
+    uint256[2] public liquidated;
     uint256[3][2] public reward;
     uint256[3][2] public referral;
     uint256[3][2] public referralEarned;
@@ -79,19 +79,24 @@ contract PayoutAccountingHandler is Test {
         _PAYOUT.creditFee(address(_tokens[t]), amount, address(0), 0);
     }
 
-    function creditSeizure(uint8 token_, uint8 keeper_, uint80 reward_, uint80 seized_) external {
+    function creditLiquidation(
+        uint8 token_,
+        uint8 keeper_,
+        uint80 reward_,
+        uint80 liquidated_
+    ) external {
         if (!enabled || !selected) return;
         uint256 t = bound(token_, 0, 1);
         uint256 k = bound(keeper_, 0, 2);
         uint256 r = bound(reward_, 0, 1e6);
-        uint256 s = bound(seized_, 0, 1e6);
+        uint256 s = bound(liquidated_, 0, 1e6);
         _tokens[t].mint(address(_PAYOUT), r + s);
         reward[t][k] += r;
-        seized[t] += s;
+        liquidated[t] += s;
         _payReward(t, k);
-        _paySeized(t);
+        _payLiquidated(t);
         vm.prank(_CORE);
-        _PAYOUT.creditSeizure(address(_tokens[t]), _recipients[k], r, s);
+        _PAYOUT.creditLiquidation(address(_tokens[t]), _recipients[k], r, s);
     }
 
     function creditReferral(
@@ -120,7 +125,7 @@ contract PayoutAccountingHandler is Test {
         uint256 k = bound(recipient_, 0, 2);
         uint256 beforeTotal = total(t);
         if (k == feeRoute) _payFee(t);
-        if (k == 0) _paySeized(t);
+        if (k == 0) _payLiquidated(t);
         _payReward(t, k);
         _payReferral(t, k);
         assertEq(
@@ -219,8 +224,8 @@ contract PayoutAccountingHandler is Test {
             remaining -= debit;
         }
         if (k == 0) {
-            debit = remaining < seized[t] ? remaining : seized[t];
-            seized[t] -= debit;
+            debit = remaining < liquidated[t] ? remaining : liquidated[t];
+            liquidated[t] -= debit;
             remaining -= debit;
         }
         assertLe(remaining, referral[t][k], "Validated model remainder is referral entitlement");
@@ -233,13 +238,13 @@ contract PayoutAccountingHandler is Test {
     function entitlement(uint256 t_, uint256 k_) public view returns (uint256 amount) {
         amount = reward[t_][k_] + referral[t_][k_];
         if (k_ == feeRoute) amount += fee[t_];
-        if (k_ == 0) amount += seized[t_];
+        if (k_ == 0) amount += liquidated[t_];
     }
 
     function total(uint256 t_) public view returns (uint256) {
         return
             fee[t_] +
-            seized[t_] +
+            liquidated[t_] +
             reward[t_][0] +
             reward[t_][1] +
             reward[t_][2] +
@@ -254,10 +259,10 @@ contract PayoutAccountingHandler is Test {
         fee[t_] = 0;
     }
 
-    function _paySeized(uint256 t_) internal {
+    function _payLiquidated(uint256 t_) internal {
         if (blocked[t_][0]) return;
-        paid[t_][0] += seized[t_];
-        seized[t_] = 0;
+        paid[t_][0] += liquidated[t_];
+        liquidated[t_] = 0;
     }
 
     function _payReward(uint256 t_, uint256 k_) internal {

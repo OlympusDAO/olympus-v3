@@ -18,7 +18,7 @@ import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoans
 import {BL_COLLATERAL_POLICY_ROLE, BL_DEBT_POLICY_ROLE, BL_LIQUIDATION_POLICY_ROLE} from "src/policies/burnerloans/libraries/LoanActionRoles.sol";
 import {LoanParameters} from "src/policies/burnerloans/libraries/LoanParameters.sol";
 import {ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
-import {BURNER_LOANS_SEIZER_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {BURNER_LOANS_LIQUIDATOR_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {Test} from "@forge-std-1.16.2/Test.sol";
@@ -35,7 +35,7 @@ import {BurnerLoansInventory} from "src/policies/burnerloans/BurnerLoansInventor
 import {BurnerLoansLens} from "src/policies/burnerloans/BurnerLoansLens.sol";
 import {BurnerLoansPayout} from "src/policies/burnerloans/BurnerLoansPayout.sol";
 import {BurnerLoansRisk} from "src/policies/burnerloans/BurnerLoansRisk.sol";
-import {BurnerLoansSeize} from "src/policies/burnerloans/BurnerLoansSeize.sol";
+import {BurnerLoansLiquidate} from "src/policies/burnerloans/BurnerLoansLiquidate.sol";
 import {DepositManager} from "src/policies/deposits/DepositManager.sol";
 import {ReceiptTokenManager} from "src/policies/deposits/ReceiptTokenManager.sol";
 import {PriceCache} from "src/policies/price/PriceCache.sol";
@@ -43,7 +43,7 @@ import {MockBackingOracle} from "src/test/mocks/MockBackingOracle.sol";
 
 contract BurnerLoansLivePriceForkGasTest is Test {
     address internal _forkAdmin = makeAddr("fork admin");
-    address internal _forkSeizer = makeAddr("fork seizer");
+    address internal _forkLiquidator = makeAddr("fork liquidator");
     uint256 internal constant _FORK_BLOCK = 25_894_485;
 
     address internal constant _KERNEL = 0x2286d7f9639e8158FaD1169e76d1FbC38247f54b;
@@ -96,7 +96,7 @@ contract BurnerLoansLivePriceForkGasTest is Test {
     BurnerLoansPayout internal _payout;
     BurnerLoansCollateral internal _collateral;
     BurnerLoansDebt internal _debt;
-    BurnerLoansSeize internal _liquidation;
+    BurnerLoansLiquidate internal _liquidation;
     BurnerLoansLens internal _lens;
     BurnerLoansInventory internal _inventory;
     BurnerLoansConfig internal _burnerLoansConfig;
@@ -400,25 +400,23 @@ contract BurnerLoansLivePriceForkGasTest is Test {
         _assertGasRecorded(gasUsed);
     }
 
-    // seize
+    // liquidate
     // given one active position is unhealthy under the backing requirement
-    //  when a keeper seizes the position
-    //   then it records the production PRICE or fresh-cache seizure cost
-    function test_gasSnapshot_seize_single() public {
+    //  when a keeper liquidates the position
+    //   then it records the production PRICE or fresh-cache liquidation cost
+    function test_gasSnapshot_liquidate_single() public {
         _backingOracle.setBacking(40e18);
         address[] memory borrowers = new address[](1);
         borrowers[0] = _alice;
 
-        vm.prank(_forkSeizer);
-        vm.startSnapshotGas(_snapshotName("seize.single"));
-        (address tokenOut, uint256 keeperReward, uint256 collateralToTreasury) = _liquidation.seize(
-            _USDS,
-            borrowers
-        );
+        vm.prank(_forkLiquidator);
+        vm.startSnapshotGas(_snapshotName("liquidate.single"));
+        (address tokenOut, uint256 keeperReward, uint256 collateralToTreasury) = _liquidation
+            .liquidate(_USDS, borrowers);
         uint256 gasUsed = vm.stopSnapshotGas();
 
         assertEq(keeperReward, 0, "keeper reward");
-        assertEq(tokenOut, _USDS, "seizure output token");
+        assertEq(tokenOut, _USDS, "liquidation output token");
         assertEq(collateralToTreasury, _COLLATERAL, "collateral routed to Treasury");
         IBurnerLoansCore.Position memory positionAfter = _lens.getPosition(_USDS, _alice);
         assertEq(positionAfter.debtOhm, 0, "position debt");
@@ -465,7 +463,7 @@ contract BurnerLoansLivePriceForkGasTest is Test {
         );
         _collateral = new BurnerLoansCollateral(_kernel, _core);
         _debt = new BurnerLoansDebt(_kernel, _core);
-        _liquidation = new BurnerLoansSeize(_kernel, _core);
+        _liquidation = new BurnerLoansLiquidate(_kernel, _core);
         _lens = new BurnerLoansLens(address(_core));
         // The pinned module is the full PRICEv2 implementation with a VERSION=(1,2)
         // compatibility wrapper. Risk requires major 2. Override that metadata only;
@@ -499,7 +497,7 @@ contract BurnerLoansLivePriceForkGasTest is Test {
         rolesAdmin.grantRole(BL_COLLATERAL_POLICY_ROLE, address(_collateral));
         rolesAdmin.grantRole(BL_DEBT_POLICY_ROLE, address(_debt));
         rolesAdmin.grantRole(BL_LIQUIDATION_POLICY_ROLE, address(_liquidation));
-        rolesAdmin.grantRole(BURNER_LOANS_SEIZER_ROLE, _forkSeizer);
+        rolesAdmin.grantRole(BURNER_LOANS_LIQUIDATOR_ROLE, _forkLiquidator);
         vm.stopPrank();
 
         vm.startPrank(_forkAdmin);

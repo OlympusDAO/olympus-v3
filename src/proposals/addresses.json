@@ -472,12 +472,12 @@
     {
         "addr": "0x0000000000000000000000000000000000000000",
         "chainId": 1,
-        "name": "olympus-policy-burner-loans-seize"
+        "name": "olympus-policy-burner-loans-liquidate"
     },
     {
         "addr": "0x0000000000000000000000000000000000000000",
         "chainId": 1,
-        "name": "olympus-policy-burner-loans-seizer-task"
+        "name": "olympus-policy-burner-loans-liquidator-task"
     },
     {
         "addr": "0x0000000000000000000000000000000000000000",

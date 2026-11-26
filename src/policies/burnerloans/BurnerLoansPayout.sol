@@ -30,7 +30,7 @@ import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 import {ConfigOperatorSingleStep} from "src/policies/utils/ConfigOperatorSingleStep.sol";
 import {PolicyEnablerV2} from "src/policies/utils/PolicyEnablerV2.sol";
 
-/// @notice	Custodies received fees and seizure proceeds and tracks unpaid payout obligations.
+/// @notice	Custodies received fees and liquidation proceeds and tracks unpaid payout obligations.
 /// @dev	Only the immutable Core may credit receipts. Routing, retries and recovery remain local
 ///      after Core selects a replacement Payout; failed optional transfers retain their reserves.
 contract BurnerLoansPayout is
@@ -52,7 +52,7 @@ contract BurnerLoansPayout is
     bool public override sendFeesToDistributor;
     /// @notice	Whether DepositManager sends claimed yield directly to RevenueDistributor.
     bool public override sendYieldToDistributor;
-    /// @notice	Pending fee, seized-collateral and keeper obligations with their token/recipient indexes.
+    /// @notice	Pending fee, liquidated-collateral and keeper obligations with their token/recipient indexes.
     LoanPayouts.State internal _payouts;
 
     /// @notice	Creates payout custody and routing for one immutable Core authority.
@@ -364,7 +364,7 @@ contract BurnerLoansPayout is
     /// @dev Reserves the combined receipt before attempting keeper and Treasury delivery.
     ///      Keeper entitlement stays with keeper_; protocol collateral follows the current Treasury.
     ///      Failed optional transfers retain the complete unpaid obligations.
-    function creditSeizure(
+    function creditLiquidation(
         address token_,
         address keeper_,
         uint256 reward_,
@@ -376,8 +376,8 @@ contract BurnerLoansPayout is
         _requireBacked(token_, _sumAmounts(reward_, remainder_));
         address treasuryRecipient = treasury();
         if (remainder_ != 0) validatePayoutRecipient(treasuryRecipient);
-        LoanPayouts.queueSeizureReward(_payouts, token_, keeper_, reward_);
-        LoanPayouts.queueSeizedCollateral(_payouts, token_, treasuryRecipient, remainder_);
+        LoanPayouts.queueLiquidationReward(_payouts, token_, keeper_, reward_);
+        LoanPayouts.queueLiquidationProceeds(_payouts, token_, treasuryRecipient, remainder_);
     }
 
     /// @inheritdoc	IBurnerLoansPayout
@@ -401,12 +401,12 @@ contract BurnerLoansPayout is
         if (recipient_ == _feeRecipient())
             transferred += LoanPayouts.transferPendingProtocolFee(_payouts, token_, recipient_);
         if (recipient_ == treasury())
-            transferred += LoanPayouts.transferPendingSeizedCollateral(
+            transferred += LoanPayouts.transferPendingLiquidationProceeds(
                 _payouts,
                 token_,
                 recipient_
             );
-        transferred += LoanPayouts.transferPendingSeizureReward(_payouts, token_, recipient_);
+        transferred += LoanPayouts.transferPendingLiquidationReward(_payouts, token_, recipient_);
         transferred += LoanPayouts.transferPendingReferralFee(_payouts, token_, recipient_);
     }
 
@@ -557,7 +557,7 @@ contract BurnerLoansPayout is
         address[2] memory protocolRecipients = [_feeRecipient(), treasury()];
         uint256[2] memory protocolReserves = [
             _payouts.pendingProtocolFees[token_],
-            _payouts.pendingSeizedCollateral[token_]
+            _payouts.pendingLiquidationProceeds[token_]
         ];
         // Allocate an upper bound, then copy only populated entries into the returned array.
         address[] memory recipients = new address[](keepers.length + referrers.length + 2);
@@ -616,14 +616,14 @@ contract BurnerLoansPayout is
 
     /// @inheritdoc IBurnerLoansPayout
     /// @dev Token-wide stored totals across every recipient; no external calls or recipient iteration.
-    ///      Returns protocol fees, referral fees, seized collateral, keeper rewards and their total; does not revert.
+    ///      Returns protocol fees, referral fees, liquidated collateral, keeper rewards and their total; does not revert.
     function pendingAmounts(
         address token_
     ) external view returns (uint256, uint256, uint256, uint256, uint256) {
         return (
             _payouts.pendingProtocolFees[token_],
             _payouts.totalPendingReferralFees[token_],
-            _payouts.pendingSeizedCollateral[token_],
+            _payouts.pendingLiquidationProceeds[token_],
             _payouts.totalPendingKeeperRewards[token_],
             _payouts.totalPending[token_]
         );

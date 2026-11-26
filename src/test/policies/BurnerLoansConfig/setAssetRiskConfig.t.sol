@@ -953,7 +953,10 @@ contract BurnerLoansConfigSetAssetRiskConfigTest is BurnerLoansConfigTest {
             2e15,
             "New LTV applies to the existing loan"
         );
-        assertTrue(_lens.isSeizable(address(_asset), _borrower), "No grandfathered health rules");
+        assertTrue(
+            _lens.isLiquidatable(address(_asset), _borrower),
+            "No grandfathered health rules"
+        );
         assertEq(
             _lens.getPosition(address(_asset), _borrower).maturity,
             maturity,

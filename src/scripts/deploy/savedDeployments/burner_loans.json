@@ -39,7 +39,7 @@
             "args": {}
         },
         {
-            "name": "BurnerLoansSeize",
+            "name": "BurnerLoansLiquidate",
             "args": {}
         },
         {
@@ -63,10 +63,10 @@
             "args": {}
         },
         {
-            "name": "BurnerLoansSeizerTask",
+            "name": "BurnerLoansLiquidatorTask",
             "args": {
                 "maxBorrowersToCheck": 100,
-                "maxBorrowersToSeize": 25,
+                "maxBorrowersToLiquidate": 25,
                 "executionGasLimit": 10000000
             }
         },

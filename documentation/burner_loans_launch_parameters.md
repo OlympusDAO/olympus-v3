@@ -13,7 +13,7 @@ These are proposed settings, not a record of deployed configuration. Governance 
 | Maximum maturity horizon | 90 days | 90 days | Bounds extensions beyond the initial term |
 | Fee utilization kink | 80% | 80% | Existing integration convention; all fee coefficients remain zero |
 | Asset debt cap | 50,000 OHM | 50,000 OHM | Limits launch exposure from each asset |
-| Third-party reward | 1%; max 100 USDS | 1%; max 100 USDe | Reasonable, capped incentive for third-party seizure |
+| Third-party reward | 1%; max 100 USDS | 1%; max 100 USDe | Reasonable, capped incentive for third-party liquidation |
 | Custody vault | sUSDS (`0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD`) | sUSDe (`0x9D39A5DE30e57443BfF2A8307A4256c8797A3497`) | Validate each vault's underlying asset before reuse |
 | Withdraw as shares | No | Yes | sUSDe cooldown prevents synchronous underlying redemption; configure DepositManager and the market consistently |
 | New custody asset capacity | 10,000,000 USDS | 10,000,000 USDe | Separate from OHM debt limits; preserve existing shared asset settings |
@@ -46,9 +46,9 @@ and its deposits remain in place.
 | RevenueDistributor configuration | Deploy its independent configuration timelock, activate and enable it; select it as distributor config operator | DAO proposes delayed changes |
 | RevenueDistributorTask | Deploy, activate and enable; 1,000,000 execution gas; 250,000 minimum attempt gas; 100,000 reserve gas | Run after yield collection |
 | Initial inventory supply | None required; DAO multisig receives the inventory provider role | Mint shortfall within global cap |
-| SeizerTask | Check at most 100 borrowers; seize at most 25; 10,000,000 execution gas | Bounded initial scan |
+| LiquidatorTask | Check at most 100 borrowers; liquidate at most 25; 10,000,000 execution gas | Bounded initial scan |
 | YieldClaimerTask | 1,000,000 execution gas; 250,000 minimum attempt gas; 100,000 reserve gas | Explicit execution budget |
-| Automation | Enable SeizerTask, YieldClaimerTask and RevenueDistributorTask in that order at Heart indexes 3, 4 and 5, immediately before Operator | Preserve existing task order |
+| Automation | Enable LiquidatorTask, YieldClaimerTask and RevenueDistributorTask in that order at Heart indexes 3, 4 and 5, immediately before Operator | Preserve existing task order |
 | Operational roles | DAO: `burner_loans_admin`, `burner_loans_inventory_provider` and `revenue_distributor_admin`, `backing_admin` and `deposit_manager_admin`; existing emergency multisig: `emergency` | No permanent ADMIN grant |
 
 The four Burner Loans queues and RevenueDistributor queue use one-day notice and a three-day inclusive execution window.
@@ -141,13 +141,13 @@ This ratio is derived from `maxLtvBps`; it is not a separately configured limit.
 ## Why The Backing Multiplier Is 125%
 
 At 100%, the backing branch permits a borrower to originate a position with collateral equal to the
-liquid backing of its borrowed OHM before considering seizure deductions. At 125%, the protected
+liquid backing of its borrowed OHM before considering liquidation deductions. At 125%, the protected
 backing requirement is 25% higher. The protocol then uses the larger of that requirement and the
 85% maximum-LTV requirement.
 
 Keeper rewards are calculated separately. A third-party caller receives the minimum of the
 configured 1%, the 100-token cap, and collateral remaining above the 125% backing requirement.
-Protocol seizure callers receive no product reward.
+Protocol liquidation callers receive no product reward.
 
 ## Worked Normal And Stress Cases
 
@@ -171,7 +171,7 @@ A boundary position has 1,250 collateral tokens.
 <!-- prettier-ignore -->
 | Collateral price | Collateral value | Health factor | Value versus backing | Outcome |
 | --- | --- | --- | --- | --- |
-| $0.95 | $1,187.50 | 0.95 | 118.75% | Seizable |
+| $0.95 | $1,187.50 | 0.95 | 118.75% | Liquidatable |
 | $0.80 | $1,000.00 | 0.80 | 100% | Covers liquid backing exactly |
 
 A collateral value below $1,000.00 does not cover the liquid backing of the borrowed OHM.
@@ -179,7 +179,7 @@ A collateral value below $1,000.00 does not cover the liquid backing of the borr
 ### Keeper Reward Stress
 
 <!-- prettier-ignore -->
-| Seized collateral | Configured reward | Backing surplus | Keeper receives | Treasury receives |
+| Liquidated collateral | Configured reward | Backing surplus | Keeper receives | Treasury receives |
 | --- | --- | --- | --- | --- |
 | $1,300.00 | $13.00 | $50.00 | $13.00 | $1,287.00 |
 | $1,255.00 | $12.55 | $5.00 | $5.00 | $1,250.00 |

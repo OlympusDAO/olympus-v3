@@ -17,7 +17,7 @@ import {BurnerLoansReferralHandler} from "./fixtures/BurnerLoansReferralHandler.
 /// @notice Real borrow/top-up/extend with governance, optional-delivery and lifecycle drift.
 /// @dev Fixed $1 prices and fixed clock; one 6-decimal collateral market, two referrers, principal
 ///      at most 1000 OHM, flat 1% fee and 125% backing. Payout's separate handler covers multiple
-///      assets, rescue, keeper/seizure categories and full-width backing.
+///      assets, rescue, keeper/liquidation categories and full-width backing.
 /// forge-config: default.invariant.fail-on-revert = true
 contract BurnerLoansDebtReferralFeesInvariantTest is BurnerLoansModularTest {
     BurnerLoansReferralHandler internal _handler;
@@ -181,9 +181,11 @@ contract BurnerLoansDebtReferralFeesInvariantTest is BurnerLoansModularTest {
             _handler.gross(),
             "Actual payer funds exact cumulative gross receipts"
         );
-        (uint256 fees, , uint256 seized, , uint256 total) = _payout.pendingAmounts(address(_asset));
+        (uint256 fees, , uint256 liquidated, , uint256 total) = _payout.pendingAmounts(
+            address(_asset)
+        );
         assertEq(fees, 0, "Protocol route remains payable in this campaign");
-        assertEq(seized, 0, "No seizure action in this campaign");
+        assertEq(liquidated, 0, "No liquidation action in this campaign");
         assertEq(total, pendingTotal, "Aggregate reserve includes every fixed referral liability");
         assertEq(
             _asset.balanceOf(address(_payout)),

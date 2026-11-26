@@ -22,13 +22,13 @@ import {IBurnerLoansAuthTarget} from "src/policies/interfaces/burnerloans/IBurne
 
 // Libraries
 import {BL_COLLATERAL_POLICY_ROLE, BL_DEBT_POLICY_ROLE, BL_LIQUIDATION_POLICY_ROLE, BL_YIELD_CLAIMER_ROLE} from "src/policies/burnerloans/libraries/LoanActionRoles.sol";
-import {ADMIN_ROLE, BURNER_LOANS_SEIZER_ROLE, DEPOSIT_OPERATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {ADMIN_ROLE, BURNER_LOANS_LIQUIDATOR_ROLE, DEPOSIT_OPERATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {BurnerLoansActivatorTest} from "./fixtures/BurnerLoansActivatorTest.sol";
 import {Actions, Policy} from "src/Kernel.sol";
 import {Kernel} from "src/Kernel.sol";
-import {BurnerLoansSeizerTask} from "src/policies/burnerloans/BurnerLoansSeizerTask.sol";
+import {BurnerLoansLiquidatorTask} from "src/policies/burnerloans/BurnerLoansLiquidatorTask.sol";
 import {BurnerLoansActivator} from "src/proposals/BurnerLoansActivator.sol";
 import {MockPeriodicTask} from "src/test/bases/PeriodicTaskManager/MockPeriodicTask.sol";
 
@@ -125,11 +125,15 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
         (address retained, bytes4 selector) = _heart.getPeriodicTaskAtIndex(0);
         assertEq(retained, address(_existingTask), "Existing task order is retained");
         assertEq(selector, bytes4(0), "Existing task selector is retained");
-        (address seizer, ) = _heart.getPeriodicTaskAtIndex(3);
+        (address liquidator, ) = _heart.getPeriodicTaskAtIndex(3);
         (address yieldClaimer, ) = _heart.getPeriodicTaskAtIndex(4);
         (address distributor, ) = _heart.getPeriodicTaskAtIndex(5);
-        assertEq(seizer, _graph.seizerTask, "Seizer follows existing preparation tasks");
-        assertEq(yieldClaimer, _graph.yieldClaimerTask, "Yield collection follows seizure");
+        assertEq(
+            liquidator,
+            _graph.liquidatorTask,
+            "Liquidator follows existing preparation tasks"
+        );
+        assertEq(yieldClaimer, _graph.yieldClaimerTask, "Yield collection follows liquidation");
         assertEq(
             distributor,
             _graph.revenueDistributorTask,
@@ -157,9 +161,9 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
             "Lens is constructor-bound to launch Core"
         );
         assertEq(
-            BurnerLoansSeizerTask(_graph.seizerTask).lens(),
+            BurnerLoansLiquidatorTask(_graph.liquidatorTask).lens(),
             _graph.lens,
-            "Seizer uses the deployed Lens"
+            "Liquidator uses the deployed Lens"
         );
         IDepositManagerConfigTimelock queue = _selectedDepositQueue();
         assertEq(
@@ -244,7 +248,7 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
         uint8 task_
     ) public {
         address[3] memory tasks = [
-            _graph.seizerTask,
+            _graph.liquidatorTask,
             _graph.yieldClaimerTask,
             _graph.revenueDistributorTask
         ];
@@ -258,7 +262,7 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
     // Scenarios: BLAUNCH-H06.
     function test_givenPreinsertedLaunchTask_whenTimelockActivates_reverts(uint8 task_) public {
         address[3] memory tasks = [
-            _graph.seizerTask,
+            _graph.liquidatorTask,
             _graph.yieldClaimerTask,
             _graph.revenueDistributorTask
         ];
@@ -342,14 +346,14 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
         assertTrue(_roles.hasRole(address(_activator), ADMIN_ROLE), "Existing ADMIN is retained");
         assertTrue(_roles.hasRole(_graph.core, DEPOSIT_OPERATOR_ROLE), "Custody role is retained");
         assertTrue(
-            _roles.hasRole(_graph.seizerTask, BURNER_LOANS_SEIZER_ROLE),
-            "Seizer role is retained"
+            _roles.hasRole(_graph.liquidatorTask, BURNER_LOANS_LIQUIDATOR_ROLE),
+            "Liquidator role is retained"
         );
         assertFalse(_oracle.isEnabled(), "Oracle remains disabled");
         assertEq(_oracle.backing(), 0, "Backing remains uninitialized");
         assertEq(_oracle.configOperator(), address(0), "Oracle operator remains unset");
         assertFalse(_oracleQueue.isEnabled(), "Oracle queue remains disabled");
-        assertFalse(IEnabler(_graph.seizerTask).isEnabled(), "Seizer remains disabled");
+        assertFalse(IEnabler(_graph.liquidatorTask).isEnabled(), "Liquidator remains disabled");
         assertFalse(IEnabler(_graph.yieldClaimerTask).isEnabled(), "Yield task remains disabled");
         assertFalse(
             IEnabler(_graph.revenueDistributorTask).isEnabled(),
@@ -405,9 +409,9 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
             _graph.core,
             _graph.collateral,
             _graph.debt,
-            _graph.seize,
+            _graph.liquidate,
             _graph.yieldClaimerTask,
-            _graph.seizerTask,
+            _graph.liquidatorTask,
             _graph.heart
         ];
         bytes32[8] memory roles = [
@@ -417,7 +421,7 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
             BL_DEBT_POLICY_ROLE,
             BL_LIQUIDATION_POLICY_ROLE,
             BL_YIELD_CLAIMER_ROLE,
-            BURNER_LOANS_SEIZER_ROLE,
+            BURNER_LOANS_LIQUIDATOR_ROLE,
             HEART_ROLE
         ];
         uint256 index = bound(index_, 0, holders.length - 1);
@@ -483,7 +487,7 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
             _graph.risk,
             _graph.collateral,
             _graph.debt,
-            _graph.seize,
+            _graph.liquidate,
             _graph.lens,
             _graph.yieldClaimerTask
         ];
@@ -586,7 +590,10 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
         _activate();
         _assertUnlaunched();
         assertEq(_heart.getPeriodicTaskCount(), 6, "Earlier task insertion rolls back");
-        assertFalse(_heart.hasPeriodicTask(_graph.seizerTask), "Seizer insertion rolls back");
+        assertFalse(
+            _heart.hasPeriodicTask(_graph.liquidatorTask),
+            "Liquidator insertion rolls back"
+        );
         assertFalse(_oracle.isEnabled(), "Oracle initialization rolls back");
         assertEq(_oracle.backing(), 0, "Initial backing rolls back");
         assertEq(_oracle.configOperator(), address(0), "Oracle controller selection rolls back");

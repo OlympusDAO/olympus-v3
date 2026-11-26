@@ -8,7 +8,7 @@ import {IBackingOracle} from "src/policies/interfaces/IBackingOracle.sol";
 import {IConfigOperator} from "src/policies/interfaces/utils/IConfigOperator.sol";
 
 // Libraries
-import {ADMIN_ROLE, BURNER_LOANS_ADMIN_ROLE, BURNER_LOANS_SEIZER_ROLE, DEPOSIT_OPERATOR_ROLE, DEPOSIT_MANAGER_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {ADMIN_ROLE, BURNER_LOANS_ADMIN_ROLE, BURNER_LOANS_LIQUIDATOR_ROLE, DEPOSIT_OPERATOR_ROLE, DEPOSIT_MANAGER_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {BurnerLoansForkTest} from "./fixtures/BurnerLoansForkTest.sol";
@@ -99,8 +99,8 @@ contract BurnerLoansHeartOrderForkTest is BurnerLoansForkTest {
             "Custody role grant rolls back"
         );
         assertFalse(
-            _roles.hasRole(_graph.seizerTask, BURNER_LOANS_SEIZER_ROLE),
-            "Seizer role grant rolls back"
+            _roles.hasRole(_graph.liquidatorTask, BURNER_LOANS_LIQUIDATOR_ROLE),
+            "Liquidator role grant rolls back"
         );
         assertFalse(_roles.hasRole(_dao, BURNER_LOANS_ADMIN_ROLE), "DAO role grant rolls back");
         assertFalse(IEnabler(_graph.core).isEnabled(), "Core enablement rolls back");

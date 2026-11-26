@@ -2,7 +2,7 @@
 
 Source: [validatePayoutRecipient](../../../policies/burnerloans/BurnerLoansPayout.sol#L457).
 
-Payout owns destination admission for credits and retries. Debt and Seize ask the selected Payout
+Payout owns destination admission for credits and retries. Debt and Liquidate ask the selected Payout
 to validate positive referral/keeper destinations in their quote paths. The validator itself is
 permissionless and independent of Kernel activity, local enablement, Core state and routing.
 Callers skip it for unused zero-valued allocations; direct calls always validate the supplied address.

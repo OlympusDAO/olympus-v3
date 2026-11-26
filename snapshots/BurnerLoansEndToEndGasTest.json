@@ -28,11 +28,11 @@
     "BurnerLoansInventory.syncMintApproval.noop": "60416",
     "BurnerLoansInventory.syncMintApproval.restoreAfterDefault": "84575",
     "BurnerLoansInventory.withdraw": "111885",
+    "BurnerLoansLiquidate.liquidate.single": "740831",
+    "BurnerLoansLiquidatorTask.execute.batch10": "1713775",
+    "BurnerLoansLiquidatorTask.execute.maximumBatch": "6809806",
+    "BurnerLoansLiquidatorTask.execute.noLiquidations": "116899",
+    "BurnerLoansLiquidatorTask.execute.oneLiquidation": "680609",
     "BurnerLoansRisk.setBackingOracle": "64655",
-    "BurnerLoansSeize.seize.single": "740831",
-    "BurnerLoansSeizerTask.execute.batch10": "1713775",
-    "BurnerLoansSeizerTask.execute.maximumBatch": "6809806",
-    "BurnerLoansSeizerTask.execute.noSeizures": "116899",
-    "BurnerLoansSeizerTask.execute.oneSeizure": "680609",
     "BurnerLoansYieldClaimerTask.claimYield.treasuryOnly": "290598"
 }

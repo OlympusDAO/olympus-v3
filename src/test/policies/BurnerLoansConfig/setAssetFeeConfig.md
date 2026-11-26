@@ -110,7 +110,7 @@ Fixed for this table: Accounting / events: All multi-setter writes rollback.
 
 ## Shared assertions
 
-For risk: existing health and seizure eligibility use new rules immediately; term change does not overwrite loan maturity but next borrow episode/extension uses it. Fee, decimals, originations, cap and withdrawal mode stay preserved. For fee: current debt determines utilization; no custody or fee collection occurs during configuration.
+For risk: existing health and liquidation eligibility use new rules immediately; term change does not overwrite loan maturity but next borrow episode/extension uses it. Fee, decimals, originations, cap and withdrawal mode stay preserved. For fee: current debt determines utilization; no custody or fee collection occurs during configuration.
 
 Co-located API assertions: `getAssetFeeConfig`. These must be asserted independently of the action return value.
 
@@ -165,45 +165,45 @@ Permitted caller; initialized bindings; changed valid input. Seed existing loans
 [test_whenCallerIsUnauthorized_reverts]: ./setAssetFeeConfig.t.sol#L71
 [test_givenIndependentCoreState_whenChanged]: ./setAssetFeeConfig.t.sol#L83
 [test_givenConfigActiveDisabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L96
-[test_givenConfigInactiveEnabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L114
-[test_givenConfigInactiveDisabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L128
-[test_givenInvalidInputAndConfigActiveEnabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L143
-[test_givenInvalidInputAndConfigActiveDisabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L161
-[test_givenInvalidInputAndConfigInactiveEnabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L180
-[test_givenInvalidInputAndConfigInactiveDisabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L195
-[test_whenBaseFeeAboveMaximum_reverts]: ./setAssetFeeConfig.t.sol#L211
-[test_whenPreKinkSlopeAboveMaximum_reverts]: ./setAssetFeeConfig.t.sol#L230
-[test_whenPostKinkSlopeAboveMaximum_reverts]: ./setAssetFeeConfig.t.sol#L249
-[test_whenKinkAtOrAboveMaximum_reverts]: ./setAssetFeeConfig.t.sol#L268
-[test_whenZeroKinkAndPositivePreSlope_reverts]: ./setAssetFeeConfig.t.sol#L284
-[test_whenZeroKinkAndPositivePostSlope_reverts]: ./setAssetFeeConfig.t.sol#L300
-[test_whenTotalAboveMaximum_reverts]: ./setAssetFeeConfig.t.sol#L316
-[test_givenInvalidStructAndUnregisteredAsset_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L337
-[test_givenValidStructAndUnregisteredAsset_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L353
-[test_givenIncompatibleSchema_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L371
-[test_givenMalformedMarketData_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L397
-[test_whenConfigurationUnchanged]: ./setAssetFeeConfig.t.sol#L424
-[test_givenLateFloanWriteFails_whenChanged]: ./setAssetFeeConfig.t.sol#L441
-[test_whenChanged]: ./setAssetFeeConfig.t.sol#L461
-[test_givenRiskHasIndependentController_whenChanged]: ./setAssetFeeConfig.t.sol#L491
-[test_givenRiskUnset_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L506
-[test_givenRiskRejectsStruct_whenSetAndValidated]: ./setAssetFeeConfig.t.sol#L518
-[test_givenRiskReplaced_whenValidating]: ./setAssetFeeConfig.t.sol#L536
-[test_givenLocalRecovery_whenChanged]: ./setAssetFeeConfig.t.sol#L558
-[test_givenKernelRecovery_whenChanged]: ./setAssetFeeConfig.t.sol#L570
-[test_whenZeroFee]: ./setAssetFeeConfig.t.sol#L582
-[test_whenMaximumFlatFee]: ./setAssetFeeConfig.t.sol#L592
-[test_whenMaximumPreSlope]: ./setAssetFeeConfig.t.sol#L607
-[test_whenMaximumKink]: ./setAssetFeeConfig.t.sol#L622
-[test_whenDecreasingSlopes]: ./setAssetFeeConfig.t.sol#L637
-[test_whenFullValidFeeDomainIsUsed]: ./setAssetFeeConfig.t.sol#L652
-[test_givenCollateralCallback_whenNestedConfigCaught_reverts]: ./setAssetFeeConfig.t.sol#L675
-[test_givenCollateralCallback_whenNestedConfigPropagated]: ./setAssetFeeConfig.t.sol#L690
-[test_whenPermittedCallerClassesSeeded]: ./setAssetFeeConfig.t.sol#L705
-[test_whenBaseFeeBpsAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetFeeConfig.t.sol#L720
-[test_whenPreKinkSlopeBpsAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetFeeConfig.t.sol#L743
-[test_whenPostKinkSlopeBpsAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetFeeConfig.t.sol#L766
-[test_whenKinkBpsAtOrAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetFeeConfig.t.sol#L789
-[test_givenTimelockOperator_whenQueuedAndExecuted]: ./setAssetFeeConfig.t.sol#L806
-[test_givenExistingLoan_whenConfigurationChanged]: ./setAssetFeeConfig.t.sol#L831
-[test_givenNondefaultShareMode_whenConfigurationChanged]: ./setAssetFeeConfig.t.sol#L844
+[test_givenConfigInactiveEnabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L115
+[test_givenConfigInactiveDisabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L129
+[test_givenInvalidInputAndConfigActiveEnabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L145
+[test_givenInvalidInputAndConfigActiveDisabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L163
+[test_givenInvalidInputAndConfigInactiveEnabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L183
+[test_givenInvalidInputAndConfigInactiveDisabled_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L198
+[test_whenBaseFeeAboveMaximum_reverts]: ./setAssetFeeConfig.t.sol#L215
+[test_whenPreKinkSlopeAboveMaximum_reverts]: ./setAssetFeeConfig.t.sol#L234
+[test_whenPostKinkSlopeAboveMaximum_reverts]: ./setAssetFeeConfig.t.sol#L253
+[test_whenKinkAtOrAboveMaximum_reverts]: ./setAssetFeeConfig.t.sol#L272
+[test_whenZeroKinkAndPositivePreSlope_reverts]: ./setAssetFeeConfig.t.sol#L288
+[test_whenZeroKinkAndPositivePostSlope_reverts]: ./setAssetFeeConfig.t.sol#L304
+[test_whenTotalAboveMaximum_reverts]: ./setAssetFeeConfig.t.sol#L320
+[test_givenInvalidStructAndUnregisteredAsset_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L341
+[test_givenValidStructAndUnregisteredAsset_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L357
+[test_givenIncompatibleSchema_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L375
+[test_givenMalformedMarketData_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L401
+[test_whenConfigurationUnchanged]: ./setAssetFeeConfig.t.sol#L428
+[test_givenLateFloanWriteFails_whenChanged]: ./setAssetFeeConfig.t.sol#L445
+[test_whenChanged]: ./setAssetFeeConfig.t.sol#L465
+[test_givenRiskHasIndependentController_whenChanged]: ./setAssetFeeConfig.t.sol#L495
+[test_givenRiskUnset_whenSetAndValidated_reverts]: ./setAssetFeeConfig.t.sol#L510
+[test_givenRiskRejectsStruct_whenSetAndValidated]: ./setAssetFeeConfig.t.sol#L522
+[test_givenRiskReplaced_whenValidating]: ./setAssetFeeConfig.t.sol#L540
+[test_givenLocalRecovery_whenChanged]: ./setAssetFeeConfig.t.sol#L562
+[test_givenKernelRecovery_whenChanged]: ./setAssetFeeConfig.t.sol#L576
+[test_whenZeroFee]: ./setAssetFeeConfig.t.sol#L588
+[test_whenMaximumFlatFee]: ./setAssetFeeConfig.t.sol#L598
+[test_whenMaximumPreSlope]: ./setAssetFeeConfig.t.sol#L613
+[test_whenMaximumKink]: ./setAssetFeeConfig.t.sol#L628
+[test_whenDecreasingSlopes]: ./setAssetFeeConfig.t.sol#L643
+[test_whenFullValidFeeDomainIsUsed]: ./setAssetFeeConfig.t.sol#L658
+[test_givenCollateralCallback_whenNestedConfigCaught_reverts]: ./setAssetFeeConfig.t.sol#L681
+[test_givenCollateralCallback_whenNestedConfigPropagated]: ./setAssetFeeConfig.t.sol#L696
+[test_whenPermittedCallerClassesSeeded]: ./setAssetFeeConfig.t.sol#L711
+[test_whenBaseFeeBpsAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetFeeConfig.t.sol#L727
+[test_whenPreKinkSlopeBpsAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetFeeConfig.t.sol#L750
+[test_whenPostKinkSlopeBpsAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetFeeConfig.t.sol#L773
+[test_whenKinkBpsAtOrAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetFeeConfig.t.sol#L796
+[test_givenTimelockOperator_whenQueuedAndExecuted]: ./setAssetFeeConfig.t.sol#L813
+[test_givenExistingLoan_whenConfigurationChanged]: ./setAssetFeeConfig.t.sol#L841
+[test_givenNondefaultShareMode_whenConfigurationChanged]: ./setAssetFeeConfig.t.sol#L854

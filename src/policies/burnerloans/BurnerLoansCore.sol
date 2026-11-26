@@ -35,7 +35,7 @@ import {BL_ACTION_DEPOSIT, BL_ACTION_BORROW, BL_ACTION_WITHDRAW, BL_ACTION_EXTEN
 import {LoanParameters} from "src/policies/burnerloans/libraries/LoanParameters.sol";
 import {LoanPositions} from "src/policies/burnerloans/libraries/LoanPositions.sol";
 import {LoanToken} from "src/policies/burnerloans/libraries/LoanToken.sol";
-import {BURNER_LOANS_ADMIN_ROLE, BURNER_LOANS_SEIZER_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {BURNER_LOANS_ADMIN_ROLE, BURNER_LOANS_LIQUIDATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {ERC20} from "@openzeppelin-5.7.0/token/ERC20/ERC20.sol";
@@ -80,6 +80,7 @@ contract BurnerLoansCore is
     IFLOANv1 internal _FLOAN;
     /// @dev Selected funding contract retaining its own provider claims and principal provenance.
     IBurnerLoansInventory internal _INVENTORY;
+
     /// @notice Minimal local market identity and custody output mode; economic parameters live in FLOAN.
     struct MarketRecord {
         /// @dev Canonical FLOAN market identifier.
@@ -524,6 +525,17 @@ contract BurnerLoansCore is
     }
 
     /// @dev Authenticates the same captured Core generation and grant at entry and completion.
+    /// @dev Reverts if:
+    ///      - The captured authorization contract or generation is stale.
+    ///      - Auth rejects the captured borrower grant or direct authority.
+    ///
+    /// @param account_ Borrower whose authority is used.
+    /// @param operator_ Actual caller forwarded by the action.
+    /// @param action_ Protected action being authorized.
+    /// @param asset_ Underlying collateral token.
+    /// @param recipient_ Recipient checked against the grant when relevant.
+    /// @param originalContext_ Authorization state captured before preparation.
+    /// @return uint128 The grant limit returned by Auth.
     function _validateOriginalAuthorization(
         address account_,
         address operator_,
@@ -580,7 +592,7 @@ contract BurnerLoansCore is
     ///      - DepositManager redemption fails or new Payout receipts mismatch returned proceeds.
     ///      - Risk allocates a reward larger than actual proceeds.
     ///      - Inventory principal reduction or Payout payout credit fails.
-    function settleSeize(
+    function settleLiquidation(
         address asset_,
         address[] calldata borrowers_,
         address keeper_
@@ -589,7 +601,7 @@ contract BurnerLoansCore is
         override
         nonReentrant
         onlyAction(BL_LIQUIDATION_POLICY_ROLE)
-        returns (IBurnerLoansCore.SeizePreview memory result)
+        returns (IBurnerLoansCore.LiquidationPreview memory result)
     {
         IBurnerLoansRisk evaluator = IBurnerLoansRisk(risk);
         // Default every selected position before redeeming their combined collateral once. The
@@ -603,43 +615,49 @@ contract BurnerLoansCore is
                 _positionId(asset_, borrowers_[i])
             );
             // forge-lint: disable-end(calls-loop,unused-return)
-            result.seizedDebtOhm += principal;
-            result.seizedCollateral += collateral;
-            emit IBurnerLoansCore.Seized(keeper_, asset_, borrowers_[i], principal, collateral);
+            result.liquidatedDebtOhm += principal;
+            result.liquidatedCollateral += collateral;
+            emit IBurnerLoansCore.PositionLiquidated(
+                keeper_,
+                asset_,
+                borrowers_[i],
+                principal,
+                collateral
+            );
         }
         uint256 output;
         (result.tokenOut, output) = _withdrawPayout(
             asset_,
-            result.seizedCollateral,
+            result.liquidatedCollateral,
             address(_PAYOUT)
         );
         // Risk reads its own reward prices after the actual redemption output is known.
         // Protocol keepers return zero before pricing; keeper plus Treasury entitlements
         // remain equal to the tokens actually received by Payout.
-        bool protocolCaller = _hasRole(keeper_, BURNER_LOANS_SEIZER_ROLE) ||
+        bool protocolCaller = _hasRole(keeper_, BURNER_LOANS_LIQUIDATOR_ROLE) ||
             _hasRole(keeper_, HEART_ROLE);
         result.keeperReward = evaluator.keeperReward(
             marketId(asset_),
-            result.seizedDebtOhm,
-            result.seizedCollateral,
+            result.liquidatedDebtOhm,
+            result.liquidatedCollateral,
             output,
             protocolCaller
         );
         if (result.keeperReward > output) revert BurnerLoansCore_InvalidSettlement();
         result.collateralToTreasury = output - result.keeperReward;
-        _INVENTORY.settleDefault(SafeCast.toUint128(result.seizedDebtOhm));
-        _PAYOUT.creditSeizure(
+        _INVENTORY.settleDefault(SafeCast.toUint128(result.liquidatedDebtOhm));
+        _PAYOUT.creditLiquidation(
             result.tokenOut,
             keeper_,
             result.keeperReward,
             result.collateralToTreasury
         );
-        emit IBurnerLoansCore.SeizureBatchSettled(
+        emit IBurnerLoansCore.LiquidationBatchSettled(
             keeper_,
             asset_,
             borrowers_.length,
-            result.seizedDebtOhm,
-            result.seizedCollateral,
+            result.liquidatedDebtOhm,
+            result.liquidatedCollateral,
             result.tokenOut,
             result.keeperReward,
             result.collateralToTreasury
@@ -685,7 +703,7 @@ contract BurnerLoansCore is
             );
         if (address(returnedToken) != token) revert BurnerLoansCore_InvalidSettlement();
         if (recipient_ == address(_PAYOUT)) {
-            // New seizure obligations must match new receipts. Old donated surplus must not hide
+            // New liquidation obligations must match new receipts. Old donated surplus must not hide
             // a short transfer; DepositManager solvency does not prove this recipient delta.
             uint256 afterBalance = ERC20(token).balanceOf(address(_PAYOUT));
             if (afterBalance < balance || afterBalance - balance != returnedAmount)

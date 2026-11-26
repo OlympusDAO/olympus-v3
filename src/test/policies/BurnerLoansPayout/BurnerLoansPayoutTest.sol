@@ -151,36 +151,36 @@ abstract contract BurnerLoansPayoutTest is BurnerLoansModularTest {
         );
     }
 
-    function _creditSeizure(
+    function _creditLiquidation(
         MockRevertingTransferToken token_,
         address keeper_,
         uint256 reward_,
-        uint256 seizure_
+        uint256 liquidation_
     ) internal {
-        token_.mint(address(_payout), reward_ + seizure_);
+        token_.mint(address(_payout), reward_ + liquidation_);
         vm.prank(address(_core));
-        _payout.creditSeizure(address(token_), keeper_, reward_, seizure_);
+        _payout.creditLiquidation(address(token_), keeper_, reward_, liquidation_);
     }
 
-    function _deferSeizure(
+    function _deferLiquidation(
         MockRevertingTransferToken token_,
         address keeper_,
         uint256 reward_,
-        uint256 seizure_
+        uint256 liquidation_
     ) internal {
         token_.setTransferReverts(keeper_, true);
         token_.setTransferReverts(_treasury(), true);
-        _creditSeizure(token_, keeper_, reward_, seizure_);
+        _creditLiquidation(token_, keeper_, reward_, liquidation_);
     }
 
     function _seedBuckets(
         uint256 fee_,
-        uint256 seized_,
+        uint256 liquidated_,
         uint256 reward_,
         address keeper_
     ) internal {
         _deferFee(_token, fee_);
-        _deferSeizure(_token, keeper_, reward_, seized_);
+        _deferLiquidation(_token, keeper_, reward_, liquidated_);
     }
 
     function _grantPauseCaller(address caller_, bool emergency_, bool overlap_) internal {
@@ -237,12 +237,12 @@ abstract contract BurnerLoansPayoutTest is BurnerLoansModularTest {
     }
 
     function _protocolAndKeeperDigest(address token_) internal view returns (bytes32) {
-        (uint256 fee, , uint256 seized, , uint256 total) = _payout.pendingAmounts(token_);
+        (uint256 fee, , uint256 liquidated, , uint256 total) = _payout.pendingAmounts(token_);
         return
             keccak256(
                 abi.encode(
                     fee,
-                    seized,
+                    liquidated,
                     total,
                     _subject.keeperReward(token_, _keeper),
                     _subject.keeperReward(token_, _secondKeeper),
@@ -282,14 +282,14 @@ abstract contract BurnerLoansPayoutTest is BurnerLoansModularTest {
     }
 
     function _retiredDigest() internal view returns (bytes32) {
-        (uint256 fee, , uint256 seized, , uint256 total) = _otherPayout.pendingAmounts(
+        (uint256 fee, , uint256 liquidated, , uint256 total) = _otherPayout.pendingAmounts(
             address(_token)
         );
         return
             keccak256(
                 abi.encode(
                     fee,
-                    seized,
+                    liquidated,
                     total,
                     _token.balanceOf(address(_otherPayout)),
                     _otherPayout.getPendingPayoutTokens()
@@ -313,24 +313,24 @@ abstract contract BurnerLoansPayoutTest is BurnerLoansModularTest {
         address token_,
         address keeper_,
         uint256 fee_,
-        uint256 seized_,
+        uint256 liquidated_,
         uint256 reward_,
         uint256 total_
     ) internal view {
         (
             uint256 fee,
             uint256 referral,
-            uint256 seized,
+            uint256 liquidated,
             uint256 keeperReward,
             uint256 total
         ) = _payout.pendingAmounts(token_);
         assertEq(fee, fee_, "Raw fee reserve");
-        assertEq(seized, seized_, "Raw seized-collateral reserve");
+        assertEq(liquidated, liquidated_, "Raw liquidated-collateral reserve");
         assertEq(total, total_, "Aggregate reserve");
         _assertKeeperReserve(token_, keeperReward);
         assertEq(
             total,
-            fee + referral + seized + keeperReward,
+            fee + referral + liquidated + keeperReward,
             "All four pending buckets sum to total"
         );
         assertEq(_subject.keeperReward(token_, keeper_), reward_, "Raw original-keeper reward");

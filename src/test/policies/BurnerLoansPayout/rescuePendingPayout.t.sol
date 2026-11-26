@@ -41,17 +41,17 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
         uint256 beforeTransfers = _token.transferCallCount();
         vm.prank(operatorOnly_ ? _controller : _fixtureAdmin);
         _payout.rescuePendingPayout(address(_token), recipient, _destination, amount_);
-        // Raw token units. Consume K10, protocol20, seized30, then referral40.
+        // Raw token units. Consume K10, protocol20, liquidated30, then referral40.
         uint256 keeperRemaining = amount_ <= 10 ? 10 - amount_ : 0;
         uint256 feeRemaining = amount_ <= 10 ? 20 : (amount_ <= 30 ? 30 - amount_ : 0);
-        uint256 seizedRemaining = amount_ <= 30 ? 30 : (amount_ <= 60 ? 60 - amount_ : 0);
+        uint256 liquidatedRemaining = amount_ <= 30 ? 30 : (amount_ <= 60 ? 60 - amount_ : 0);
         uint256 referralRemaining = amount_ <= 60 ? 40 : 100 - amount_;
         _assertReferral(address(_token), recipient, referralRemaining);
         _assertBuckets(
             address(_token),
             recipient,
             feeRemaining,
-            seizedRemaining,
+            liquidatedRemaining,
             keeperRemaining,
             100 - amount_
         );
@@ -79,7 +79,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
         _seedBuckets(20, 30, 10, recipient);
         _creditReferral(_token, 0, recipient, 40);
         vm.expectEmit(address(_payout));
-        emit IBurnerLoansPayout.PendingSeizureRewardRescued(
+        emit IBurnerLoansPayout.PendingLiquidationRewardRescued(
             address(_token),
             recipient,
             _destination,
@@ -88,7 +88,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
         vm.expectEmit(address(_payout));
         emit IBurnerLoansPayout.PendingFeeRescued(address(_token), _destination, 20);
         vm.expectEmit(address(_payout));
-        emit IBurnerLoansPayout.PendingSeizureRescued(address(_token), _destination, 30);
+        emit IBurnerLoansPayout.PendingLiquidationRescued(address(_token), _destination, 30);
         vm.expectEmit(address(_payout));
         emit IBurnerLoansPayout.PendingReferralFeeRescued(
             address(_token),
@@ -303,12 +303,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
         address recipient;
         address destination;
         uint256 fee;
-        uint256 seized;
+        uint256 liquidated;
         uint256 reward;
         uint256 quantity;
         uint256 rewardDebit;
         uint256 feeDebit;
-        uint256 seizedDebit;
+        uint256 liquidatedDebit;
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-A01.
@@ -442,8 +442,8 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     function _assertAllocation(RescueAllocation memory a_, address caller_) internal {
-        _seedBuckets(a_.fee, a_.seized, a_.reward, a_.keeper);
-        uint256 total = a_.fee + a_.seized + a_.reward;
+        _seedBuckets(a_.fee, a_.liquidated, a_.reward, a_.keeper);
+        uint256 total = a_.fee + a_.liquidated + a_.reward;
         uint256 beforeDestination = _token.balanceOf(a_.destination);
         bytes32 other = _bucketDigest(address(_otherToken));
         bytes32 retired = _retiredDigest();
@@ -461,7 +461,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
         _token.setTransferReverts(a_.destination, false);
         if (a_.rewardDebit != 0) {
             vm.expectEmit(address(_payout));
-            emit IBurnerLoansPayout.PendingSeizureRewardRescued(
+            emit IBurnerLoansPayout.PendingLiquidationRewardRescued(
                 address(_token),
                 a_.recipient,
                 a_.destination,
@@ -472,12 +472,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             vm.expectEmit(address(_payout));
             emit IBurnerLoansPayout.PendingFeeRescued(address(_token), a_.destination, a_.feeDebit);
         }
-        if (a_.seizedDebit != 0) {
+        if (a_.liquidatedDebit != 0) {
             vm.expectEmit(address(_payout));
-            emit IBurnerLoansPayout.PendingSeizureRescued(
+            emit IBurnerLoansPayout.PendingLiquidationRescued(
                 address(_token),
                 a_.destination,
-                a_.seizedDebit
+                a_.liquidatedDebit
             );
         }
         uint256 calls = _token.transferCallCount();
@@ -488,7 +488,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             address(_token),
             a_.keeper,
             a_.fee - a_.feeDebit,
-            a_.seized - a_.seizedDebit,
+            a_.liquidated - a_.liquidatedDebit,
             a_.reward - a_.rewardDebit,
             total - a_.quantity
         );
@@ -699,12 +699,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             recipient: _keeper,
             destination: _destination,
             fee: 0,
-            seized: 0,
+            liquidated: 0,
             reward: k_,
             quantity: q_,
             rewardDebit: q_,
             feeDebit: 0,
-            seizedDebit: 0
+            liquidatedDebit: 0
         });
         _assertAllocation(allocation, caller_);
     }
@@ -742,12 +742,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             recipient: address(_distributor),
             destination: _destination,
             fee: f_,
-            seized: 0,
+            liquidated: 0,
             reward: 0,
             quantity: q_,
             rewardDebit: 0,
             feeDebit: q_,
-            seizedDebit: 0
+            liquidatedDebit: 0
         });
         _assertAllocation(allocation, caller_);
     }
@@ -769,7 +769,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N09, BLCU-PENDING-RESCUE-N03.
-    function test_givenSeizureOnly_whenRedirected_thenExactAllocation(
+    function test_givenLiquidationOnly_whenRedirected_thenExactAllocation(
         uint256 s_,
         uint256 q_,
         address caller_,
@@ -784,22 +784,22 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             recipient: _treasury(),
             destination: _destination,
             fee: 0,
-            seized: s_,
+            liquidated: s_,
             reward: 0,
             quantity: q_,
             rewardDebit: 0,
             feeDebit: 0,
-            seizedDebit: q_
+            liquidatedDebit: q_
         });
         _assertAllocation(allocation, caller_);
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N09.
-    function test_givenSeizureOnly_whenQuantityAtIntervalSeeds_thenExactAllocation() public {
+    function test_givenLiquidationOnly_whenQuantityAtIntervalSeeds_thenExactAllocation() public {
         uint256 checkpoint = vm.snapshotState();
         uint256[4] memory quantities = [uint256(1), 2, 12, 13];
         for (uint256 i; i < quantities.length; ++i) {
-            test_givenSeizureOnly_whenRedirected_thenExactAllocation(
+            test_givenLiquidationOnly_whenRedirected_thenExactAllocation(
                 13,
                 quantities[i],
                 address(0xabc1),
@@ -829,12 +829,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             recipient: address(_distributor),
             destination: _destination,
             fee: f_,
-            seized: 0,
+            liquidated: 0,
             reward: k_,
             quantity: q_,
             rewardDebit: q_,
             feeDebit: 0,
-            seizedDebit: 0
+            liquidatedDebit: 0
         });
         _assertAllocation(allocation, caller_);
     }
@@ -877,12 +877,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             recipient: address(_distributor),
             destination: _destination,
             fee: f_,
-            seized: 0,
+            liquidated: 0,
             reward: k_,
             quantity: q_,
             rewardDebit: k_,
             feeDebit: q_ - k_,
-            seizedDebit: 0
+            liquidatedDebit: 0
         });
         _assertAllocation(allocation, caller_);
     }
@@ -907,7 +907,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N12, BLCU-PENDING-RESCUE-N03.
-    function test_givenKeeperAndSeizureBeforeRewardDrained_whenRedirected_thenExactAllocation(
+    function test_givenKeeperAndLiquidationBeforeRewardDrained_whenRedirected_thenExactAllocation(
         uint256 k_,
         uint256 s_,
         uint256 q_,
@@ -925,24 +925,24 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             recipient: _treasury(),
             destination: _destination,
             fee: 0,
-            seized: s_,
+            liquidated: s_,
             reward: k_,
             quantity: q_,
             rewardDebit: q_,
             feeDebit: 0,
-            seizedDebit: 0
+            liquidatedDebit: 0
         });
         _assertAllocation(allocation, caller_);
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N12.
-    function test_givenKeeperAndSeizureBeforeRewardDrained_whenQuantityAtIntervalSeeds_thenExactAllocation()
+    function test_givenKeeperAndLiquidationBeforeRewardDrained_whenQuantityAtIntervalSeeds_thenExactAllocation()
         public
     {
         uint256 checkpoint = vm.snapshotState();
         uint256[4] memory quantities = [uint256(1), 2, 6, 7];
         for (uint256 i; i < quantities.length; ++i) {
-            test_givenKeeperAndSeizureBeforeRewardDrained_whenRedirected_thenExactAllocation(
+            test_givenKeeperAndLiquidationBeforeRewardDrained_whenRedirected_thenExactAllocation(
                 7,
                 13,
                 quantities[i],
@@ -955,7 +955,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N13, BLCU-PENDING-RESCUE-N03.
-    function test_givenKeeperAndSeizureAfterRewardDrained_whenRedirected_thenExactAllocation(
+    function test_givenKeeperAndLiquidationAfterRewardDrained_whenRedirected_thenExactAllocation(
         uint256 k_,
         uint256 s_,
         uint256 q_,
@@ -973,24 +973,24 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             recipient: _treasury(),
             destination: _destination,
             fee: 0,
-            seized: s_,
+            liquidated: s_,
             reward: k_,
             quantity: q_,
             rewardDebit: k_,
             feeDebit: 0,
-            seizedDebit: q_ - k_
+            liquidatedDebit: q_ - k_
         });
         _assertAllocation(allocation, caller_);
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N13.
-    function test_givenKeeperAndSeizureAfterRewardDrained_whenQuantityAtIntervalSeeds_thenExactAllocation()
+    function test_givenKeeperAndLiquidationAfterRewardDrained_whenQuantityAtIntervalSeeds_thenExactAllocation()
         public
     {
         uint256 checkpoint = vm.snapshotState();
         uint256[4] memory quantities = [uint256(8), 9, 19, 20];
         for (uint256 i; i < quantities.length; ++i) {
-            test_givenKeeperAndSeizureAfterRewardDrained_whenRedirected_thenExactAllocation(
+            test_givenKeeperAndLiquidationAfterRewardDrained_whenRedirected_thenExactAllocation(
                 7,
                 13,
                 quantities[i],
@@ -1003,7 +1003,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N14, BLCU-PENDING-RESCUE-N03.
-    function test_givenFeeAndSeizureBeforeFeeDrained_whenRedirected_thenExactAllocation(
+    function test_givenFeeAndLiquidationBeforeFeeDrained_whenRedirected_thenExactAllocation(
         uint256 f_,
         uint256 s_,
         uint256 q_,
@@ -1020,24 +1020,24 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             recipient: _treasury(),
             destination: _destination,
             fee: f_,
-            seized: s_,
+            liquidated: s_,
             reward: 0,
             quantity: q_,
             rewardDebit: 0,
             feeDebit: q_,
-            seizedDebit: 0
+            liquidatedDebit: 0
         });
         _assertAllocation(allocation, caller_);
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N14.
-    function test_givenFeeAndSeizureBeforeFeeDrained_whenQuantityAtIntervalSeeds_thenExactAllocation()
+    function test_givenFeeAndLiquidationBeforeFeeDrained_whenQuantityAtIntervalSeeds_thenExactAllocation()
         public
     {
         uint256 checkpoint = vm.snapshotState();
         uint256[4] memory quantities = [uint256(1), 2, 10, 11];
         for (uint256 i; i < quantities.length; ++i) {
-            test_givenFeeAndSeizureBeforeFeeDrained_whenRedirected_thenExactAllocation(
+            test_givenFeeAndLiquidationBeforeFeeDrained_whenRedirected_thenExactAllocation(
                 11,
                 13,
                 quantities[i],
@@ -1050,7 +1050,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N15, BLCU-PENDING-RESCUE-N03.
-    function test_givenFeeAndSeizureAfterFeeDrained_whenRedirected_thenExactAllocation(
+    function test_givenFeeAndLiquidationAfterFeeDrained_whenRedirected_thenExactAllocation(
         uint256 f_,
         uint256 s_,
         uint256 q_,
@@ -1067,24 +1067,24 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             recipient: _treasury(),
             destination: _destination,
             fee: f_,
-            seized: s_,
+            liquidated: s_,
             reward: 0,
             quantity: q_,
             rewardDebit: 0,
             feeDebit: f_,
-            seizedDebit: q_ - f_
+            liquidatedDebit: q_ - f_
         });
         _assertAllocation(allocation, caller_);
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N15.
-    function test_givenFeeAndSeizureAfterFeeDrained_whenQuantityAtIntervalSeeds_thenExactAllocation()
+    function test_givenFeeAndLiquidationAfterFeeDrained_whenQuantityAtIntervalSeeds_thenExactAllocation()
         public
     {
         uint256 checkpoint = vm.snapshotState();
         uint256[4] memory quantities = [uint256(12), 13, 23, 24];
         for (uint256 i; i < quantities.length; ++i) {
-            test_givenFeeAndSeizureAfterFeeDrained_whenRedirected_thenExactAllocation(
+            test_givenFeeAndLiquidationAfterFeeDrained_whenRedirected_thenExactAllocation(
                 11,
                 13,
                 quantities[i],
@@ -1116,12 +1116,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             recipient: _treasury(),
             destination: _destination,
             fee: f_,
-            seized: s_,
+            liquidated: s_,
             reward: k_,
             quantity: q_,
             rewardDebit: q_,
             feeDebit: 0,
-            seizedDebit: 0
+            liquidatedDebit: 0
         });
         _assertAllocation(allocation, caller_);
     }
@@ -1166,12 +1166,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             recipient: _treasury(),
             destination: _destination,
             fee: f_,
-            seized: s_,
+            liquidated: s_,
             reward: k_,
             quantity: q_,
             rewardDebit: k_,
             feeDebit: q_ - k_,
-            seizedDebit: 0
+            liquidatedDebit: 0
         });
         _assertAllocation(allocation, caller_);
     }
@@ -1197,7 +1197,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N18, BLCU-PENDING-RESCUE-N03.
-    function test_givenAllBucketsWithinSeizure_whenRedirected_thenExactAllocation(
+    function test_givenAllBucketsWithinLiquidation_whenRedirected_thenExactAllocation(
         uint256 k_,
         uint256 f_,
         uint256 s_,
@@ -1216,24 +1216,24 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             recipient: _treasury(),
             destination: _destination,
             fee: f_,
-            seized: s_,
+            liquidated: s_,
             reward: k_,
             quantity: q_,
             rewardDebit: k_,
             feeDebit: f_,
-            seizedDebit: q_ - k_ - f_
+            liquidatedDebit: q_ - k_ - f_
         });
         _assertAllocation(allocation, caller_);
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N18.
-    function test_givenAllBucketsWithinSeizure_whenQuantityAtIntervalSeeds_thenExactAllocation()
+    function test_givenAllBucketsWithinLiquidation_whenQuantityAtIntervalSeeds_thenExactAllocation()
         public
     {
         uint256 checkpoint = vm.snapshotState();
         uint256[4] memory quantities = [uint256(19), 20, 30, 31];
         for (uint256 i; i < quantities.length; ++i) {
-            test_givenAllBucketsWithinSeizure_whenRedirected_thenExactAllocation(
+            test_givenAllBucketsWithinLiquidation_whenRedirected_thenExactAllocation(
                 7,
                 11,
                 13,
@@ -1261,12 +1261,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _keeper,
                 destination: _keeper,
                 fee: 0,
-                seized: 0,
+                liquidated: 0,
                 reward: 30,
                 quantity: quantity_,
                 rewardDebit: quantity_,
                 feeDebit: 0,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             caller_
         );
@@ -1297,12 +1297,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _keeper,
                 destination: destination_,
                 fee: 0,
-                seized: 0,
+                liquidated: 0,
                 reward: 30,
                 quantity: 7,
                 rewardDebit: 7,
                 feeDebit: 0,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             caller_
         );
@@ -1347,8 +1347,8 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
 
     function _assertIsolatedRedirect(uint256 quantity_, address caller_) internal {
         _seedBuckets(10, 20, 30, _keeper);
-        _deferSeizure(_token, _secondKeeper, 7, 0);
-        _deferSeizure(_token, _thirdKeeper, 9, 0);
+        _deferLiquidation(_token, _secondKeeper, 7, 0);
+        _deferLiquidation(_token, _thirdKeeper, 9, 0);
         _deferFee(_otherToken, 11);
         _token.mint(address(_payout), 17);
         _token.mint(_secondKeeper, 5);
@@ -1435,7 +1435,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             false
         );
         _restore(checkpoint);
-        test_givenSeizureOnly_whenRedirected_thenExactAllocation(
+        test_givenLiquidationOnly_whenRedirected_thenExactAllocation(
             type(uint256).max,
             type(uint256).max,
             address(0xabc3),
@@ -1443,7 +1443,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
             true
         );
         _restore(checkpoint);
-        test_givenAllBucketsWithinSeizure_whenRedirected_thenExactAllocation(
+        test_givenAllBucketsWithinLiquidation_whenRedirected_thenExactAllocation(
             type(uint256).max - 2,
             1,
             1,
@@ -1684,13 +1684,13 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N09.
-    function test_givenSeizureOnly_givenEachRecoveryRole_whenRedirected_thenExactAllocation()
+    function test_givenLiquidationOnly_givenEachRecoveryRole_whenRedirected_thenExactAllocation()
         public
     {
         uint256 checkpoint = vm.snapshotState();
         RecoveryCaller[3] memory callers = _recoveryCallers();
         for (uint256 i; i < callers.length; ++i) {
-            test_givenSeizureOnly_whenRedirected_thenExactAllocation(
+            test_givenLiquidationOnly_whenRedirected_thenExactAllocation(
                 13,
                 5,
                 callers[i].account,
@@ -1740,13 +1740,13 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N12.
-    function test_givenKeeperAndSeizureBeforeRewardDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation()
+    function test_givenKeeperAndLiquidationBeforeRewardDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation()
         public
     {
         uint256 checkpoint = vm.snapshotState();
         RecoveryCaller[3] memory callers = _recoveryCallers();
         for (uint256 i; i < callers.length; ++i) {
-            test_givenKeeperAndSeizureBeforeRewardDrained_whenRedirected_thenExactAllocation(
+            test_givenKeeperAndLiquidationBeforeRewardDrained_whenRedirected_thenExactAllocation(
                 7,
                 13,
                 5,
@@ -1759,13 +1759,13 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N13.
-    function test_givenKeeperAndSeizureAfterRewardDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation()
+    function test_givenKeeperAndLiquidationAfterRewardDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation()
         public
     {
         uint256 checkpoint = vm.snapshotState();
         RecoveryCaller[3] memory callers = _recoveryCallers();
         for (uint256 i; i < callers.length; ++i) {
-            test_givenKeeperAndSeizureAfterRewardDrained_whenRedirected_thenExactAllocation(
+            test_givenKeeperAndLiquidationAfterRewardDrained_whenRedirected_thenExactAllocation(
                 7,
                 13,
                 5,
@@ -1778,13 +1778,13 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N14.
-    function test_givenFeeAndSeizureBeforeFeeDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation()
+    function test_givenFeeAndLiquidationBeforeFeeDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation()
         public
     {
         uint256 checkpoint = vm.snapshotState();
         RecoveryCaller[3] memory callers = _recoveryCallers();
         for (uint256 i; i < callers.length; ++i) {
-            test_givenFeeAndSeizureBeforeFeeDrained_whenRedirected_thenExactAllocation(
+            test_givenFeeAndLiquidationBeforeFeeDrained_whenRedirected_thenExactAllocation(
                 11,
                 13,
                 5,
@@ -1797,13 +1797,13 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N15.
-    function test_givenFeeAndSeizureAfterFeeDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation()
+    function test_givenFeeAndLiquidationAfterFeeDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation()
         public
     {
         uint256 checkpoint = vm.snapshotState();
         RecoveryCaller[3] memory callers = _recoveryCallers();
         for (uint256 i; i < callers.length; ++i) {
-            test_givenFeeAndSeizureAfterFeeDrained_whenRedirected_thenExactAllocation(
+            test_givenFeeAndLiquidationAfterFeeDrained_whenRedirected_thenExactAllocation(
                 11,
                 13,
                 5,
@@ -1856,13 +1856,13 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N18.
-    function test_givenAllBucketsWithinSeizure_givenEachRecoveryRole_whenRedirected_thenExactAllocation()
+    function test_givenAllBucketsWithinLiquidation_givenEachRecoveryRole_whenRedirected_thenExactAllocation()
         public
     {
         uint256 checkpoint = vm.snapshotState();
         RecoveryCaller[3] memory callers = _recoveryCallers();
         for (uint256 i; i < callers.length; ++i) {
-            test_givenAllBucketsWithinSeizure_whenRedirected_thenExactAllocation(
+            test_givenAllBucketsWithinLiquidation_whenRedirected_thenExactAllocation(
                 7,
                 11,
                 13,
@@ -1982,7 +1982,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
         }
     }
 
-    function _assertDistinctKeeperRedirect(uint256 fee_, uint256 seized_) internal {
+    function _assertDistinctKeeperRedirect(uint256 fee_, uint256 liquidated_) internal {
         _useDistributor();
         _assertAllocation(
             RescueAllocation({
@@ -1990,12 +1990,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _keeper,
                 destination: _destination,
                 fee: fee_,
-                seized: seized_,
+                liquidated: liquidated_,
                 reward: 30,
                 quantity: 30,
                 rewardDebit: 30,
                 feeDebit: 0,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
@@ -2006,7 +2006,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     ) internal view returns (uint256 amount) {
         if (a_.recipient == a_.keeper) amount += a_.reward;
         if (a_.recipient == _feeRecipient()) amount += a_.fee;
-        if (a_.recipient == _treasury()) amount += a_.seized;
+        if (a_.recipient == _treasury()) amount += a_.liquidated;
     }
 
     function test_givenDistinctKeeper_givenKeeper_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
@@ -2035,7 +2035,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N02.
-    function test_givenDistinctKeeper_givenSeizure_whenNoEligibleEntitlement_reverts() public {
+    function test_givenDistinctKeeper_givenLiquidation_whenNoEligibleEntitlement_reverts() public {
         _useDistributor();
         _seedBuckets(0, 20, 0, _keeper);
         _expectPendingRejected(
@@ -2059,14 +2059,16 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
         _assertDistinctKeeperRedirect(10, 0);
     }
 
-    function test_givenDistinctKeeper_givenKeeperSeizure_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
+    function test_givenDistinctKeeper_givenKeeperLiquidation_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
         public
     {
         _assertDistinctKeeperRedirect(0, 20);
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N02.
-    function test_givenDistinctKeeper_givenFeeSeizure_whenNoEligibleEntitlement_reverts() public {
+    function test_givenDistinctKeeper_givenFeeLiquidation_whenNoEligibleEntitlement_reverts()
+        public
+    {
         _useDistributor();
         _seedBuckets(10, 20, 0, _keeper);
         _expectPendingRejected(
@@ -2100,12 +2102,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: address(_distributor),
                 destination: _destination,
                 fee: 0,
-                seized: 0,
+                liquidated: 0,
                 reward: 30,
                 quantity: 30,
                 rewardDebit: 30,
                 feeDebit: 0,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
@@ -2121,19 +2123,19 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: address(_distributor),
                 destination: _destination,
                 fee: 10,
-                seized: 0,
+                liquidated: 0,
                 reward: 0,
                 quantity: 10,
                 rewardDebit: 0,
                 feeDebit: 10,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N02.
-    function test_givenKeeperEqualsFee_givenSeizure_whenNoEligibleEntitlement_reverts() public {
+    function test_givenKeeperEqualsFee_givenLiquidation_whenNoEligibleEntitlement_reverts() public {
         _useDistributor();
         _seedBuckets(0, 20, 0, address(_distributor));
         _expectPendingRejected(
@@ -2161,18 +2163,18 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: address(_distributor),
                 destination: _destination,
                 fee: 10,
-                seized: 0,
+                liquidated: 0,
                 reward: 30,
                 quantity: 40,
                 rewardDebit: 30,
                 feeDebit: 10,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
     }
 
-    function test_givenKeeperEqualsFee_givenKeeperSeizure_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
+    function test_givenKeeperEqualsFee_givenKeeperLiquidation_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
         public
     {
         _useDistributor();
@@ -2182,18 +2184,18 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: address(_distributor),
                 destination: _destination,
                 fee: 0,
-                seized: 20,
+                liquidated: 20,
                 reward: 30,
                 quantity: 30,
                 rewardDebit: 30,
                 feeDebit: 0,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
     }
 
-    function test_givenKeeperEqualsFee_givenFeeSeizure_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
+    function test_givenKeeperEqualsFee_givenFeeLiquidation_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
         public
     {
         _useDistributor();
@@ -2203,12 +2205,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: address(_distributor),
                 destination: _destination,
                 fee: 10,
-                seized: 20,
+                liquidated: 20,
                 reward: 0,
                 quantity: 10,
                 rewardDebit: 0,
                 feeDebit: 10,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
@@ -2224,12 +2226,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: address(_distributor),
                 destination: _destination,
                 fee: 10,
-                seized: 20,
+                liquidated: 20,
                 reward: 30,
                 quantity: 40,
                 rewardDebit: 30,
                 feeDebit: 10,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
@@ -2245,12 +2247,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 0,
-                seized: 0,
+                liquidated: 0,
                 reward: 30,
                 quantity: 30,
                 rewardDebit: 30,
                 feeDebit: 0,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
@@ -2275,7 +2277,7 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
         );
     }
 
-    function test_givenKeeperEqualsTreasury_givenSeizure_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
+    function test_givenKeeperEqualsTreasury_givenLiquidation_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
         public
     {
         _useDistributor();
@@ -2285,12 +2287,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 0,
-                seized: 20,
+                liquidated: 20,
                 reward: 0,
                 quantity: 20,
                 rewardDebit: 0,
                 feeDebit: 0,
-                seizedDebit: 20
+                liquidatedDebit: 20
             }),
             _fixtureAdmin
         );
@@ -2306,18 +2308,18 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 10,
-                seized: 0,
+                liquidated: 0,
                 reward: 30,
                 quantity: 30,
                 rewardDebit: 30,
                 feeDebit: 0,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
     }
 
-    function test_givenKeeperEqualsTreasury_givenKeeperSeizure_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
+    function test_givenKeeperEqualsTreasury_givenKeeperLiquidation_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
         public
     {
         _useDistributor();
@@ -2327,18 +2329,18 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 0,
-                seized: 20,
+                liquidated: 20,
                 reward: 30,
                 quantity: 50,
                 rewardDebit: 30,
                 feeDebit: 0,
-                seizedDebit: 20
+                liquidatedDebit: 20
             }),
             _fixtureAdmin
         );
     }
 
-    function test_givenKeeperEqualsTreasury_givenFeeSeizure_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
+    function test_givenKeeperEqualsTreasury_givenFeeLiquidation_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
         public
     {
         _useDistributor();
@@ -2348,12 +2350,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 10,
-                seized: 20,
+                liquidated: 20,
                 reward: 0,
                 quantity: 20,
                 rewardDebit: 0,
                 feeDebit: 0,
-                seizedDebit: 20
+                liquidatedDebit: 20
             }),
             _fixtureAdmin
         );
@@ -2369,12 +2371,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 10,
-                seized: 20,
+                liquidated: 20,
                 reward: 30,
                 quantity: 50,
                 rewardDebit: 30,
                 feeDebit: 0,
-                seizedDebit: 20
+                liquidatedDebit: 20
             }),
             _fixtureAdmin
         );
@@ -2409,18 +2411,18 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 10,
-                seized: 0,
+                liquidated: 0,
                 reward: 0,
                 quantity: 10,
                 rewardDebit: 0,
                 feeDebit: 10,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
     }
 
-    function test_givenProtocolRoutesOverlap_givenSeizure_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
+    function test_givenProtocolRoutesOverlap_givenLiquidation_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
         public
     {
         _assertAllocation(
@@ -2429,12 +2431,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 0,
-                seized: 20,
+                liquidated: 20,
                 reward: 0,
                 quantity: 20,
                 rewardDebit: 0,
                 feeDebit: 0,
-                seizedDebit: 20
+                liquidatedDebit: 20
             }),
             _fixtureAdmin
         );
@@ -2449,18 +2451,18 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 10,
-                seized: 0,
+                liquidated: 0,
                 reward: 30,
                 quantity: 10,
                 rewardDebit: 0,
                 feeDebit: 10,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
     }
 
-    function test_givenProtocolRoutesOverlap_givenKeeperSeizure_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
+    function test_givenProtocolRoutesOverlap_givenKeeperLiquidation_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
         public
     {
         _assertAllocation(
@@ -2469,18 +2471,18 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 0,
-                seized: 20,
+                liquidated: 20,
                 reward: 30,
                 quantity: 20,
                 rewardDebit: 0,
                 feeDebit: 0,
-                seizedDebit: 20
+                liquidatedDebit: 20
             }),
             _fixtureAdmin
         );
     }
 
-    function test_givenProtocolRoutesOverlap_givenFeeSeizure_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
+    function test_givenProtocolRoutesOverlap_givenFeeLiquidation_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
         public
     {
         _assertAllocation(
@@ -2489,12 +2491,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 10,
-                seized: 20,
+                liquidated: 20,
                 reward: 0,
                 quantity: 30,
                 rewardDebit: 0,
                 feeDebit: 10,
-                seizedDebit: 20
+                liquidatedDebit: 20
             }),
             _fixtureAdmin
         );
@@ -2509,12 +2511,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 10,
-                seized: 20,
+                liquidated: 20,
                 reward: 30,
                 quantity: 30,
                 rewardDebit: 0,
                 feeDebit: 10,
-                seizedDebit: 20
+                liquidatedDebit: 20
             }),
             _fixtureAdmin
         );
@@ -2529,12 +2531,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 0,
-                seized: 0,
+                liquidated: 0,
                 reward: 30,
                 quantity: 30,
                 rewardDebit: 30,
                 feeDebit: 0,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
@@ -2549,18 +2551,18 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 10,
-                seized: 0,
+                liquidated: 0,
                 reward: 0,
                 quantity: 10,
                 rewardDebit: 0,
                 feeDebit: 10,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
     }
 
-    function test_givenAllRecipientsOverlap_givenSeizure_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
+    function test_givenAllRecipientsOverlap_givenLiquidation_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
         public
     {
         _assertAllocation(
@@ -2569,12 +2571,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 0,
-                seized: 20,
+                liquidated: 20,
                 reward: 0,
                 quantity: 20,
                 rewardDebit: 0,
                 feeDebit: 0,
-                seizedDebit: 20
+                liquidatedDebit: 20
             }),
             _fixtureAdmin
         );
@@ -2589,18 +2591,18 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 10,
-                seized: 0,
+                liquidated: 0,
                 reward: 30,
                 quantity: 40,
                 rewardDebit: 30,
                 feeDebit: 10,
-                seizedDebit: 0
+                liquidatedDebit: 0
             }),
             _fixtureAdmin
         );
     }
 
-    function test_givenAllRecipientsOverlap_givenKeeperSeizure_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
+    function test_givenAllRecipientsOverlap_givenKeeperLiquidation_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
         public
     {
         _assertAllocation(
@@ -2609,18 +2611,18 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 0,
-                seized: 20,
+                liquidated: 20,
                 reward: 30,
                 quantity: 50,
                 rewardDebit: 30,
                 feeDebit: 0,
-                seizedDebit: 20
+                liquidatedDebit: 20
             }),
             _fixtureAdmin
         );
     }
 
-    function test_givenAllRecipientsOverlap_givenFeeSeizure_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
+    function test_givenAllRecipientsOverlap_givenFeeLiquidation_whenFullEntitlementRedirected_thenOnlyEligibleBucketsDebit()
         public
     {
         _assertAllocation(
@@ -2629,12 +2631,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 10,
-                seized: 20,
+                liquidated: 20,
                 reward: 0,
                 quantity: 30,
                 rewardDebit: 0,
                 feeDebit: 10,
-                seizedDebit: 20
+                liquidatedDebit: 20
             }),
             _fixtureAdmin
         );
@@ -2649,12 +2651,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
                 recipient: _treasury(),
                 destination: _destination,
                 fee: 10,
-                seized: 20,
+                liquidated: 20,
                 reward: 30,
                 quantity: 60,
                 rewardDebit: 30,
                 feeDebit: 10,
-                seizedDebit: 20
+                liquidatedDebit: 20
             }),
             _fixtureAdmin
         );

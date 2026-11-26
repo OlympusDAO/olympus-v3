@@ -19,7 +19,7 @@ import {SafeERC20Exact} from "src/libraries/SafeERC20Exact.sol";
 import {IERC20} from "@openzeppelin-5.7.0/token/ERC20/IERC20.sol";
 
 /// @notice Records payouts when a token transfer to the destination fails.
-/// @dev A failed delivery must not roll back a borrower action or seizure. The source transfer
+/// @dev A failed delivery must not roll back a borrower action or liquidation. The source transfer
 ///      into Burner Loans remains strict; an asset that blocks Burner Loans itself cannot be used.
 library LoanPayouts {
     using EnumerableSet for EnumerableSet.AddressSet;
@@ -29,8 +29,8 @@ library LoanPayouts {
     /// @notice Unpaid obligations and addresses needed to enumerate direct retries.
     struct State {
         mapping(address token => uint256 amount) pendingProtocolFees;
-        // Seized backing follows the current TRSRY module when retried, never the address at seizure.
-        mapping(address token => uint256 amount) pendingSeizedCollateral;
+        // Liquidated backing follows the current TRSRY module when retried, never the address at liquidation.
+        mapping(address token => uint256 amount) pendingLiquidationProceeds;
         mapping(address token => mapping(address keeper => uint256 amount)) pendingKeeperRewards;
         // Aggregate reserve excludes all pending obligations from unreserved rescue.
         mapping(address token => uint256 amount) totalPending;
@@ -89,16 +89,16 @@ library LoanPayouts {
         return _transferPending(state_, token_, referrer_, IBurnerLoansPayout.PayoutKind.Referral);
     }
 
-    /// @notice Accrues a seizure reward to its original keeper and attempts delivery.
+    /// @notice Accrues a liquidation reward to its original keeper and attempts delivery.
     /// @dev Reverts if:
     ///      - Adding the reward to the keeper's pending balance overflows.
     ///      A normal outgoing token transfer failure leaves the reward pending.
     /// @param state_ Payout accounting stored by the calling facility.
-    /// @param token_ Seized token.
+    /// @param token_ Liquidated token.
     /// @param keeper_ Original keeper entitled to the reward.
     /// @param amount_ New reward in token units.
     /// @return uint256 Amount paid immediately or on this retry.
-    function queueSeizureReward(
+    function queueLiquidationReward(
         State storage state_,
         address token_,
         address keeper_,
@@ -111,59 +111,65 @@ library LoanPayouts {
             state_.pendingTokens.add(token_);
             state_.pendingKeeperRecipients[token_].add(keeper_);
         }
-        return transferPendingSeizureReward(state_, token_, keeper_);
+        return transferPendingLiquidationReward(state_, token_, keeper_);
     }
 
-    /// @notice Accrues seized collateral for the current Treasury and attempts delivery.
+    /// @notice Accrues liquidated collateral for the current Treasury and attempts delivery.
     /// @dev Reverts if:
-    ///      - Adding seized collateral to its pending balance overflows.
+    ///      - Adding liquidated collateral to its pending balance overflows.
     ///      A normal outgoing token transfer failure leaves the collateral pending.
     /// @param state_ Payout accounting stored by the calling facility.
-    /// @param token_ Seized token.
-    /// @param treasury_ Local Treasury route for protocol-owned seized collateral.
+    /// @param token_ Liquidated token.
+    /// @param treasury_ Local Treasury route for protocol-owned liquidated collateral.
     /// @param amount_ New collateral owed in token units.
     /// @return uint256 Amount paid immediately or on this retry.
-    function queueSeizedCollateral(
+    function queueLiquidationProceeds(
         State storage state_,
         address token_,
         address treasury_,
         uint256 amount_
     ) internal returns (uint256) {
         if (amount_ != 0) {
-            state_.pendingSeizedCollateral[token_] += amount_;
+            state_.pendingLiquidationProceeds[token_] += amount_;
             state_.totalPending[token_] += amount_;
             state_.pendingTokens.add(token_);
         }
-        return transferPendingSeizedCollateral(state_, token_, treasury_);
+        return transferPendingLiquidationProceeds(state_, token_, treasury_);
     }
 
-    /// @notice Attempts a keeper's pending seizure reward.
+    /// @notice Attempts a keeper's pending liquidation reward.
     /// @dev A normal ERC-20 transfer failure returns zero and keeps the obligation.
     /// @param state_ Payout accounting stored by the calling facility.
-    /// @param token_ Seized token.
+    /// @param token_ Liquidated token.
     /// @param keeper_ Original keeper entitled to the reward.
     /// @return uint256 Amount transferred to the keeper, or zero if unpaid.
-    function transferPendingSeizureReward(
+    function transferPendingLiquidationReward(
         State storage state_,
         address token_,
         address keeper_
     ) internal returns (uint256) {
         return
-            _transferPending(state_, token_, keeper_, IBurnerLoansPayout.PayoutKind.SeizureReward);
+            _transferPending(
+                state_,
+                token_,
+                keeper_,
+                IBurnerLoansPayout.PayoutKind.LiquidationReward
+            );
     }
 
-    /// @notice Attempts pending seized collateral for the current Treasury.
+    /// @notice Attempts pending liquidated collateral for the current Treasury.
     /// @dev A normal ERC-20 transfer failure returns zero and keeps the obligation.
     /// @param state_ Payout accounting stored by the calling facility.
-    /// @param token_ Seized token.
-    /// @param treasury_ Local Treasury route for protocol-owned seized collateral.
+    /// @param token_ Liquidated token.
+    /// @param treasury_ Local Treasury route for protocol-owned liquidated collateral.
     /// @return uint256 Amount transferred to Treasury, or zero if unpaid.
-    function transferPendingSeizedCollateral(
+    function transferPendingLiquidationProceeds(
         State storage state_,
         address token_,
         address treasury_
     ) internal returns (uint256) {
-        return _transferPending(state_, token_, treasury_, IBurnerLoansPayout.PayoutKind.Seizure);
+        return
+            _transferPending(state_, token_, treasury_, IBurnerLoansPayout.PayoutKind.Liquidation);
     }
 
     /// @notice Attempts a pending fee for its current routing destination.
@@ -230,7 +236,7 @@ library LoanPayouts {
     /// @param recipient_ Account entitled to the payout.
     /// @param feeRecipient_ Current local fee route.
     /// @param treasury_ Current Treasury route.
-    /// @return amount Combined protocol, seized, keeper and referral entitlement.
+    /// @return amount Combined protocol, liquidated, keeper and referral entitlement.
     function pendingRecipientAmount(
         State storage state_,
         address token_,
@@ -242,7 +248,7 @@ library LoanPayouts {
             state_.pendingKeeperRewards[token_][recipient_] +
             state_.pendingReferralFees[token_][recipient_];
         if (recipient_ == feeRecipient_) amount += state_.pendingProtocolFees[token_];
-        if (recipient_ == treasury_) amount += state_.pendingSeizedCollateral[token_];
+        if (recipient_ == treasury_) amount += state_.pendingLiquidationProceeds[token_];
     }
 
     /// @notice Quotes unreserved custody surplus available for recovery.
@@ -281,7 +287,7 @@ library LoanPayouts {
     /// @param destination_ Recovery destination.
     /// @param amount_ Token amount in the operation's documented token units.
     /// @param feeRecipient_ Current local fee route.
-    /// @param treasury_ Local Treasury route for protocol-owned seized collateral.
+    /// @param treasury_ Local Treasury route for protocol-owned liquidated collateral.
     /// @param configurator_ Selected Config authority.
     /// @param kernel_ Kernel supplying modules and governance authority.
     /// @return available Validated recipient entitlement in token units.
@@ -348,7 +354,7 @@ library LoanPayouts {
     /// @param destination_ Recovery destination.
     /// @param amount_ Token amount in the operation's documented token units.
     /// @param feeRecipient_ Current local fee route.
-    /// @param treasury_ Local Treasury route for protocol-owned seized collateral.
+    /// @param treasury_ Local Treasury route for protocol-owned liquidated collateral.
     /// @param configurator_ Selected Config authority.
     /// @param kernel_ Kernel supplying modules and governance authority.
     function rescuePendingPayout(
@@ -374,7 +380,6 @@ library LoanPayouts {
             configurator_,
             kernel_
         );
-        // Consume keeper rewards, protocol fees, seized collateral, then referral fees.
         // Preview validated their combined availability. No external calls occur until every debit is recorded.
         uint256 remaining = amount_;
         uint256 debit = Math.min(remaining, state_.pendingKeeperRewards[token_][recipient_]);
@@ -384,7 +389,7 @@ library LoanPayouts {
             if (state_.pendingKeeperRewards[token_][recipient_] == 0)
                 state_.pendingKeeperRecipients[token_].remove(recipient_);
             remaining -= debit;
-            emit IBurnerLoansPayout.PendingSeizureRewardRescued(
+            emit IBurnerLoansPayout.PendingLiquidationRewardRescued(
                 token_,
                 recipient_,
                 destination_,
@@ -400,11 +405,11 @@ library LoanPayouts {
             }
         }
         if (recipient_ == treasury_) {
-            debit = Math.min(remaining, state_.pendingSeizedCollateral[token_]);
+            debit = Math.min(remaining, state_.pendingLiquidationProceeds[token_]);
             if (debit != 0) {
-                state_.pendingSeizedCollateral[token_] -= debit;
+                state_.pendingLiquidationProceeds[token_] -= debit;
                 remaining -= debit;
-                emit IBurnerLoansPayout.PendingSeizureRescued(token_, destination_, debit);
+                emit IBurnerLoansPayout.PendingLiquidationRescued(token_, destination_, debit);
             }
         }
         if (remaining != 0) {
@@ -428,7 +433,7 @@ library LoanPayouts {
     /// @param state_ Payout buckets and indexes owned by Payout.
     /// @param token_ Token whose balance or payout accounting is used.
     /// @param recipient_ Final output recipient or pending entitlement holder.
-    /// @param kind_ Fee, seized backing, keeper or referral entitlement bucket.
+    /// @param kind_ Fee, liquidated backing, keeper or referral entitlement bucket.
     /// @return amount Amount successfully delivered in token units; zero on no entitlement or delivery failure.
     function _transferPending(
         State storage state_,
@@ -438,9 +443,9 @@ library LoanPayouts {
     ) private returns (uint256 amount) {
         // 1. Resolve the entire entitlement for this payout kind.
         if (kind_ == IBurnerLoansPayout.PayoutKind.Fee) amount = state_.pendingProtocolFees[token_];
-        else if (kind_ == IBurnerLoansPayout.PayoutKind.Seizure)
-            amount = state_.pendingSeizedCollateral[token_];
-        else if (kind_ == IBurnerLoansPayout.PayoutKind.SeizureReward)
+        else if (kind_ == IBurnerLoansPayout.PayoutKind.Liquidation)
+            amount = state_.pendingLiquidationProceeds[token_];
+        else if (kind_ == IBurnerLoansPayout.PayoutKind.LiquidationReward)
             amount = state_.pendingKeeperRewards[token_][recipient_];
         else amount = state_.pendingReferralFees[token_][recipient_];
         if (amount == 0) return 0;
@@ -452,9 +457,9 @@ library LoanPayouts {
         }
         // 3. Successful delivery clears the bucket and its recipient/token indexes exactly once.
         if (kind_ == IBurnerLoansPayout.PayoutKind.Fee) state_.pendingProtocolFees[token_] = 0;
-        else if (kind_ == IBurnerLoansPayout.PayoutKind.Seizure)
-            state_.pendingSeizedCollateral[token_] = 0;
-        else if (kind_ == IBurnerLoansPayout.PayoutKind.SeizureReward) {
+        else if (kind_ == IBurnerLoansPayout.PayoutKind.Liquidation)
+            state_.pendingLiquidationProceeds[token_] = 0;
+        else if (kind_ == IBurnerLoansPayout.PayoutKind.LiquidationReward) {
             state_.pendingKeeperRewards[token_][recipient_] = 0;
             state_.totalPendingKeeperRewards[token_] -= amount;
             state_.pendingKeeperRecipients[token_].remove(recipient_);

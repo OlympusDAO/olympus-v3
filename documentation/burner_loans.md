@@ -4,7 +4,7 @@
 
 Burner Loans lends OHM against approved collateral for a fixed term. It charges an upfront collateral-denominated fee instead of interest. Loans draw supplied OHM first, then mint any shortfall within the global debt cap.
 
-Borrowers repay OHM. Anyone can seize a position after maturity or when its health factor falls below `1e18`. Seizure defaults its principal, pays any permitted keeper reward and sends the remaining collateral to Treasury.
+Borrowers repay OHM. Anyone can liquidate a position after maturity or when its health factor falls below `1e18`. Liquidation defaults its principal, pays any permitted keeper reward and sends the remaining collateral to Treasury.
 
 This guide describes the modular contracts in this branch, not a deployed configuration or activation approval. See the [access-control reference](burner_loans_access_control.md) for permissions, the [OperatorAuth guide](operator_auth.md) for grants/signatures and the [Inventory reference](burner_loans_inventory.md) for OHM accounting.
 
@@ -16,18 +16,18 @@ Public action contracts validate requests and call `BurnerLoansCore` for complet
 flowchart LR
     USER[Borrower or operator] --> COL[Collateral]
     USER --> DEBT[Debt]
-    KEEPER[Keeper] --> SEIZE[Seize]
+    KEEPER[Keeper] --> LIQUIDATE[Liquidate]
     COL --> CORE[Core]
     DEBT --> CORE
-    SEIZE --> CORE
+    LIQUIDATE --> CORE
     COL --> RISK[Risk]
     DEBT --> RISK
-    SEIZE --> RISK
+    LIQUIDATE --> RISK
     CORE --> FLOAN[FLOAN]
     CORE --> DM[DepositManager]
     CORE --> INV[Inventory]
     CORE --> PAYOUT[Payout]
-    CORE -->|Seizure reward| RISK
+    CORE -->|Liquidation reward| RISK
     RISK --> CACHE[Optional PriceCache]
     RISK --> PRICE[PRICE]
     RISK --> BACKING[Backing oracle]
@@ -41,17 +41,17 @@ flowchart LR
 | `BurnerLoansAuth` | Core-bound ordinary contract; operator grants, signatures, local account/pair epochs and lending-permission validation |
 | `BurnerLoansCollateral` | Deposit and withdrawal validation, quotes and execution |
 | `BurnerLoansDebt` | Borrowing, repayment and extension validation, quotes and execution |
-| `BurnerLoansSeize` | Permissionless batch liquidation and keeper validation |
+| `BurnerLoansLiquidate` | Permissionless batch liquidation and keeper validation |
 | `BurnerLoansRisk` | Prices, health, fees, configuration validation and keeper-reward calculations |
 | `BurnerLoansInventory` | OHM funding, provider claims, active principal and MINTR approval |
-| `BurnerLoansPayout` | Received protocol fees, referral and keeper obligations, seized collateral, payout retries and recovery |
+| `BurnerLoansPayout` | Received protocol fees, referral and keeper obligations, liquidated collateral, payout retries and recovery |
 | `BurnerLoansConfig` | FLOAN market configuration, Core registry updates, Risk cache-age forwarding and Core surplus recovery |
 | `BurnerLoansConfigTimelock` | Delayed delegated Config changes and Core surplus recovery |
 | `BurnerLoansRiskConfigTimelock` | Delayed referral percentage, referrer membership and cache-age changes on its immutable Risk target |
 | `BurnerLoansPayoutConfigTimelock` | Delayed Payout flags and recovery, independently of the market-configuration queue |
 | `BurnerLoansInventoryConfigTimelock` | Delayed Inventory surplus burning or rescue through Inventory's independent controller |
-| `BurnerLoansLens` | Position views and bounded seizure scans; no independent policy lifecycle |
-| `BurnerLoansSeizerTask` | One managed asset visit per Heart execution |
+| `BurnerLoansLens` | Position views and bounded liquidation scans; no independent policy lifecycle |
+| `BurnerLoansLiquidatorTask` | One managed asset visit per Heart execution |
 | `BurnerLoansYieldClaimerTask` | Direct yield claims and bounded iteration over Core's asset registry |
 
 FLOAN stores positions, market configuration and principal indexes. DepositManager stores collateral liabilities, vault shares and receipt accounting. Core stores the selected market ID and withdrawal mode for each registered asset. Actions and Lens use that record rather than discovering a market by token-pair order.
@@ -64,7 +64,7 @@ Core also enforces the selected Auth's original grant and resulting-position bou
 
 Grant transactions target the Auth address returned by `Core.authConfig()`. `BurnerLoansAuth` inherits the generic `OperatorAuth` engine and has an immutable Core target and independently supplied trusted Kernel. It verifies Core's reported Kernel, actual membership and enabled state against that trust anchor. Its signatures use the chain/Auth domain. Core exposes its selected Auth and global epoch together through `authConfig()`; Auth owns its account/pair epochs and permission records.
 
-Temporary grants are usable repeatedly only in the accepting transaction, even when the next transaction shares a block. Reusable grants support prior Safe approvals and later operator transactions through their inclusive deadline. The four action bits are deposit `0x01`, borrow `0x02`, withdraw `0x04` and extend `0x08`. Repayment remains permissionless; seizure keeps its independent rules.
+Temporary grants are usable repeatedly only in the accepting transaction, even when the next transaction shares a block. Reusable grants support prior Safe approvals and later operator transactions through their inclusive deadline. The four action bits are deposit `0x01`, borrow `0x02`, withdraw `0x04` and extend `0x08`. Repayment remains permissionless; liquidation keeps its independent rules.
 
 Selected per-action records bind explicit collateral assets. Borrow and withdraw can constrain independent recipients. Limits apply to resulting credited collateral, principal due, remaining collateral or absolute maturity, not per-call transfer amounts or a transaction budget. Owners need no self-grant and bypass delegated bounds; ordinary lending rules remain.
 
@@ -85,16 +85,16 @@ For example, a later term reduction does not shorten an existing loan. A future 
 | Repay | Reduces principal, returns OHM to Inventory and reports remaining principal | Payer supplies its own OHM; repayment is not in the latest borrow block; no prices required |
 | Withdraw | Removes collateral credit and returns underlying or shares | Any remaining debt stays healthy |
 | Extend | Advances the shared maturity | Originations enabled, valid term/horizon, health and accepted fee |
-| Seize | Defaults all principal and removes collateral | Nonzero debt is matured or health is below `1e18` |
+| Liquidate | Defaults all principal and removes collateral | Nonzero debt is matured or health is below `1e18` |
 | Claim yield | Transfers custody surplus to the current yield recipient | Valid custody path and operational claim dependencies |
 
-Full repayment clears the debt episode. Seizure also removes collateral and updates cumulative default accounting. Neither operation requires a new position ID for a later episode.
+Full repayment clears the debt episode. Liquidation also removes collateral and updates cumulative default accounting. Neither operation requires a new position ID for a later episode.
 
 ## Operating states
 
 Kernel activity and local enablement are independent. Ordinary action execution requires the action and its required downstream services to be operational. A local pause is separate from an asset's `originationsEnabled` flag.
 
-Disabling asset originations blocks borrowing and extensions. First deposits, top-ups, repayments, withdrawals, seizures and yield claims remain available, subject to their other checks.
+Disabling asset originations blocks borrowing and extensions. First deposits, top-ups, repayments, withdrawals, liquidations and yield claims remain available, subject to their other checks.
 
 Disabling an action or a settlement dependency can still block servicing. To stop new borrowing while preserving exits, close asset originations rather than pausing every component.
 
@@ -123,16 +123,16 @@ crossover = (maxLtvBps / 10_000) * (backingMultiplierBps / 10_000)
 
 | Position state | Health rule |
 | --- | --- |
-| No debt | Health is `type(uint256).max`; the position is not seizable |
+| No debt | Health is `type(uint256).max`; the position is not liquidatable |
 | Health at least `1e18` | Health permits new risk, subject to the remaining checks |
-| Health below `1e18` | New risk is rejected; the position is health-seizable |
-| Maturity reached with debt | The position is seizable regardless of its health |
+| Health below `1e18` | New risk is rejected; the position is health-liquidatable |
+| Maturity reached with debt | The position is liquidatable regardless of its health |
 
 ### Price selection
 
 Risk owns `backingOracle`, `priceCache` and `priceCacheMaxAge`. Zero cache selects direct PRICE reads. A configured cache is used only while active and enabled; otherwise Risk uses PRICE. Cache compatibility and lifecycle errors remain distinct, including the shared Kernel-mismatch error.
 
-Views use a fresh cached snapshot or read PRICE without writing the cache. Price-dependent actions refresh an operational cache when necessary. An error from an operational cache propagates. Debt-free health does not need a price read. An unavailable backing oracle blocks borrowing, extensions, indebted collateral withdrawals, ordinary keeper seizures and selections containing unexpired debt, including their price-dependent previews. A HEART or Burner Loans seizer-role keeper can settle an explicit all-expired selection without price reads and receives no reward. Risk owns reward-price reads; Core receives the actual redemption output and forwards the reward inputs without a price snapshot. Priced Lens scans still require prices. `getExpiredBorrowersBoundedFor(actor,asset,start,count,maxResults)` provides a separate maturity-only selection, cursor and aggregate reward quote for the actor. It requires custody and Risk reward services; Risk owns reward pricing, so protocol actors and zero configured rewards need no prices. A selection and reward estimate do not attest execution admission: ordinary Seize still requires prices even for zero rewards. It skips unexpired debt, even before expired borrowers, and conveys no seizure authority. Collateral deposits, partial/full repayments and their previews require no prices or backing. Debt-free withdrawals also retain their pricing-independent path. Pause originations rather than backing to retain price-dependent servicing during wind-down.
+Views use a fresh cached snapshot or read PRICE without writing the cache. Price-dependent actions refresh an operational cache when necessary. An error from an operational cache propagates. Debt-free health does not need a price read. An unavailable backing oracle blocks borrowing, extensions, indebted collateral withdrawals, ordinary keeper liquidations and selections containing unexpired debt, including their price-dependent previews. A HEART or Burner Loans liquidator-role keeper can settle an explicit all-expired selection without price reads and receives no reward. Risk owns reward-price reads; Core receives the actual redemption output and forwards the reward inputs without a price snapshot. Priced Lens scans still require prices. `getExpiredBorrowersBoundedFor(actor,asset,start,count,maxResults)` provides a separate maturity-only selection, cursor and aggregate reward quote for the actor. It requires custody and Risk reward services; Risk owns reward pricing, so protocol actors and zero configured rewards need no prices. A selection and reward estimate do not attest execution admission: ordinary Liquidate still requires prices even for zero rewards. It skips unexpired debt, even before expired borrowers, and conveys no liquidation authority. Collateral deposits, partial/full repayments and their previews require no prices or backing. Debt-free withdrawals also retain their pricing-independent path. Pause originations rather than backing to retain price-dependent servicing during wind-down.
 
 Repayment and `previewRepay` return only the remaining OHM principal. Full repayment returns zero. Neither function calculates or returns a health factor, so oracle outages cannot block an otherwise valid repayment. Existing lifecycle, Inventory, amount and same-block checks still apply. Exact OHM collection and mandatory settlement remain atomic.
 
@@ -173,7 +173,7 @@ The rate and utilization are WAD-scaled. A zero-kink configuration requires zero
 
 ### Referral fees
 
-Borrow, extend and their previews accept a referrer address for that operation. Zero selects no referral fee. A nonzero referrer must be whitelisted by Risk, including when the fee or referral percentage is zero. Each operation can name a different referrer; positions do not store attribution. A positive referral allocation cannot name the selected Payout as its destination. Debt and Seize previews call Payout.validatePayoutRecipient for positive referral or keeper allocations; Payout uses the same validator for settlement and retries. Payout also rejects zero or itself for positive keeper and protocol allocations and for direct payout retries. A zero referral allocation does not require destination admission.
+Borrow, extend and their previews accept a referrer address for that operation. Zero selects no referral fee. A nonzero referrer must be whitelisted by Risk, including when the fee or referral percentage is zero. Each operation can name a different referrer; positions do not store attribution. A positive referral allocation cannot name the selected Payout as its destination. Debt and Liquidate previews call Payout.validatePayoutRecipient for positive referral or keeper allocations; Payout uses the same validator for settlement and retries. Payout also rejects zero or itself for positive keeper and protocol allocations and for direct payout retries. A zero referral allocation does not require destination admission.
 
 Risk splits the existing upfront fee using one shared percentage: `referralFee = floor(totalFee * referralFeeBps / 10_000)` and `protocolFee = totalFee - referralFee`. The percentage ranges from zero to 100%. It does not increase the total fee. Borrow, extend and their previews return only the combined `fee` alongside position data; `maxFee` applies to that sum. Debt keeps the components internal and passes them separately to Core for Payout settlement.
 
@@ -185,7 +185,7 @@ ADMIN or Risk's selected operator can change the percentage and whitelist. RiskC
 
 Core is the DepositManager operator and spender for settlement. Replacing an action does not change the selected Auth or its user grants. FLOAN records the underlying-denominated credit returned by DepositManager, including vault rounding.
 
-The market's `withdrawAsShares` setting selects underlying or share output for withdrawals, seizures and yield claims. DepositManager validates that the selected mode is supported. Configure routes for the actual output token, including share tokens, rather than assuming that every payout uses the underlying asset.
+The market's `withdrawAsShares` setting selects underlying or share output for withdrawals, liquidations and yield claims. DepositManager validates that the selected mode is supported. Configure routes for the actual output token, including share tokens, rather than assuming that every payout uses the underlying asset.
 
 Governance must review token and vault behavior before asset admission. Fee-on-transfer and rebasing collateral are unsupported. Core, Inventory and DepositManager enforce exact receipt at their respective mandatory incoming boundaries. Outgoing transfers still depend on the admitted token moving the requested amount when it reports success.
 
@@ -197,28 +197,28 @@ See [Deposit Manager](deposit_manager.md) for custody modes and [Inventory](burn
 
 Payout chooses one recipient for protocol fee allocations and one for custody yield. A false send flag selects Treasury. A true flag selects the configured RevenueDistributor. These flags belong to Payout, not Config or Core. Referral allocations always belong to the named referrer.
 
-Core collects fees directly from the payer into its selected Payout and directs DepositManager to redeem seizure proceeds into that Payout. Payout reserves incoming obligations before best-effort delivery. A failed optional transfer remains pending there. Yield is different: DepositManager sends the actual output token directly to Payout's selected yield recipient. A failed yield transfer leaves the yield claimable in DepositManager.
+Core collects fees directly from the payer into its selected Payout and directs DepositManager to redeem liquidation proceeds into that Payout. Payout reserves incoming obligations before best-effort delivery. A failed optional transfer remains pending there. Yield is different: DepositManager sends the actual output token directly to Payout's selected yield recipient. A failed yield transfer leaves the yield claimable in DepositManager.
 
 Borrow, extend and yield claims do not depend on a RevenueDistributor token route being configured. Configure the expected underlying and share-token routes before enabling a source flag.
 
-### Seizure proceeds and deferred payouts
+### Liquidation proceeds and deferred payouts
 
-Seizure pays a permitted keeper reward and sends the entire remainder to Treasury. The remainder never follows RevenueDistributor flags. A caller with `heart` or `burner_loans_seizer` receives no keeper reward.
+Liquidation pays a permitted keeper reward and sends the entire remainder to Treasury. The remainder never follows RevenueDistributor flags. A caller with `heart` or `burner_loans_liquidator` receives no keeper reward.
 
 | Pending amount | Destination when retried |
 | --- | --- |
 | Protocol share of borrow or extension fee | Current Payout fee recipient |
 | Referral fee | Original referrer, even after whitelist removal or percentage changes |
 | Keeper reward | Original keeper |
-| Seizure remainder | Current TRSRY module |
+| Liquidation remainder | Current TRSRY module |
 
-Each Payout instance owns its received tokens and pending ledger. Anyone can use `getPendingPayoutTokens()`, `getPendingPayoutRecipients(token)` and `transferPendingPayout(token, recipient)` on that instance. Referral fees also have `pendingReferralFee(token, recipient)` and `getPendingReferralRecipients(token)` getters. `pendingKeeperReward(token, keeper)` reports only the original keeper's reward; `pendingRecipientAmount(token, recipient)` combines every eligible bucket for one recipient. Retries require the Payout's Kernel activity and remain available after local pause or replacement, outside Core settlement. Failed transfers retain their reserves. `pendingAmounts(token)` returns pending protocol fees, pending referral fees across all recipients, seized collateral, pending keeper rewards across all recipients and total obligations, in that order. The four component reserves sum to the total. All four categories reject Payout itself as the destination of a positive allocation before recording credit. Actual token delivery failures to valid recipients still defer.
+Each Payout instance owns its received tokens and pending ledger. Anyone can use `getPendingPayoutTokens()`, `getPendingPayoutRecipients(token)` and `transferPendingPayout(token, recipient)` on that instance. Referral fees also have `pendingReferralFee(token, recipient)` and `getPendingReferralRecipients(token)` getters. `pendingKeeperReward(token, keeper)` reports only the original keeper's reward; `pendingRecipientAmount(token, recipient)` combines every eligible bucket for one recipient. Retries require the Payout's Kernel activity and remain available after local pause or replacement, outside Core settlement. Failed transfers retain their reserves. `pendingAmounts(token)` returns pending protocol fees, pending referral fees across all recipients, liquidated collateral, pending keeper rewards across all recipients and total obligations, in that order. The four component reserves sum to the total. All four categories reject Payout itself as the destination of a positive allocation before recording credit. Actual token delivery failures to valid recipients still defer.
 
 ### Rescue
 
 Core's `rescue` recovers tokens held directly by Core. It does not consume Payout obligations. Config and ConfigTimelock provide a delegated path for Core surplus recovery.
 
-Payout's `rescue` transfers only unreserved surplus. Its `rescuePendingPayout` redirects an exact positive amount from a recipient's live entitlement. The latter debits keeper rewards, protocol fees, seized collateral, then referral fees when those buckets resolve to the same recipient. A failed mandatory rescue transfer rolls back the accounting changes.
+Payout's `rescue` transfers only unreserved surplus. Its `rescuePendingPayout` redirects an exact positive amount from a recipient's live entitlement. The latter debits keeper rewards, protocol fees, liquidated collateral, then referral fees when those buckets resolve to the same recipient. A failed mandatory rescue transfer rolls back the accounting changes.
 
 Authorized pending-payout rescue includes referral fees. Its preview and `pendingRecipientAmount` use the same complete entitlement; referral recovery debits the original recipient, aggregate referral reserve and recipient index. Referral fees remain protected from surplus rescue.
 
@@ -226,9 +226,9 @@ Payout recovery accepts ADMIN or its local nonzero config operator. PayoutConfig
 
 Payout validates token code and destination restrictions, including zero, itself, Core, the token, its config operator and Kernel. Recovery does not bypass those restrictions or the live entitlement checks. Its preview functions are permissionless and do not reserve funds for later execution.
 
-## Seizure automation
+## Liquidation automation
 
-SeizerTask binds Lens and Seize directly. They must report the same Core, and Seize must belong to the task's Kernel. The bound Lens must advertise the current IBurnerLoansLens interface, including both discovery methods. Adding an asset requires a configured market. The task visits one managed asset per `execute()` call, then rotates to the next asset even if that visit fails.
+LiquidatorTask binds Lens and Liquidate directly. They must report the same Core, and Liquidate must belong to the task's Kernel. The bound Lens must advertise the current IBurnerLoansLens interface, including both discovery methods. Adding an asset requires a configured market. The task visits one managed asset per `execute()` call, then rotates to the next asset even if that visit fails.
 
 The task keeps `expiredAssetCursor` and `unhealthyAssetCursor` for each asset. Both index the
 shared active-borrower list. Each asset alternates which lane goes first, starting with expiry.
@@ -236,7 +236,7 @@ The lane turn persists even if an attempted gas-bounded body rolls back. A nonem
 consumes the visit. Empty discovery permits the other lane to scan its independent cursor.
 Failed unhealthy discovery permits expiry fallback; failed expired discovery ends the visit.
 `getUnhealthyBorrowersBoundedFor` selects only unexpired, positive debt with health below
-1e18. The existing combined seizable getters continue to return the union for other callers.
+1e18. The existing combined liquidatable getters continue to return the union for other callers.
 
 Asset rotation happens on every call; the task does not visit the same asset twice before moving
 to the next one. With newly added assets A then B and the asset index starting at A, the initial
@@ -260,15 +260,15 @@ progress remains stored. For `[underwater A, expired B, underwater C]` starting 
 can pass A and settle B during an outage, then resume with A when prices recover. Continuing
 expired arrivals cannot prevent an unhealthy-first turn on every second visit to that asset.
 
-Custody and Risk reward-quote requirements remain intact. Seize retains its role, lifecycle,
+Custody and Risk reward-quote requirements remain intact. Liquidate retains its role, lifecycle,
 solvency and atomic custody admission. A count read repairs either stale cursor before scanning;
-a failed count read preserves both. A non-price seizure failure advances the saved offset by one
+a failed count read preserves both. A non-price liquidation failure advances the saved offset by one
 and wraps at the active population, rather than skipping the full selected page. Each asset visit
-makes at most one seizure attempt. Seize tags execution-price refresh
+makes at most one liquidation attempt. Liquidate tags execution-price refresh
 failures with `BurnerLoans_PriceSnapshotUnavailable`, preserving the complete underlying revert data;
-these leave the unhealthy cursor unchanged and end the seizure attempt. Deploy the updated Seize and Task together for this error contract.
-Task catches the Seize error without rethrowing. Its failure event contains only the error category
-selector; the complete underlying pricing error is available in the Seize revert and call trace.
+these leave the unhealthy cursor unchanged and end the liquidation attempt. Deploy the updated Liquidate and Task together for this error contract.
+Task catches the Liquidate error without rethrowing. Its failure event contains only the error category
+selector; the complete underlying pricing error is available in the Liquidate revert and call trace.
 Successful settlement rewinds that lane by the selected borrower count, retaining the end-zero
 sentinel. Settlement leaves the other lane's cursor unchanged. The next visit repairs stale offsets
 before either discovery call, using the existing authoritative count read. Rewinding every valid
@@ -277,18 +277,18 @@ offset are revisited on that lane's next lap, as with external compaction. Saved
 temporarily out of range between visits; a failed count read preserves them for a later retry.
 
 The check limit applies to each lane separately: a visit can inspect two different bounded pages,
-with at most one seizure attempt. A persistent settlement failure can require governance recovery:
+with at most one liquidation attempt. A persistent settlement failure can require governance recovery:
 select a later cursor, or reduce the result limit to isolate positions from a rejected batch.
 The task does not automatically retry part of a failed batch. The existing metered self-call and reserved cleanup gas contain
 whole-body failures and rotate assets; a whole-body rollback restores both borrower cursors.
 Progress requires adequate configured gas. An inactive task rejects execution; an active but paused
 task returns without work. Governance can select the next asset, or recover one borrower cursor through
-`setExpiredAssetCursor` and `setUnhealthyAssetCursor`. Each setter leaves the other lane unchanged. Removing an asset clears both offsets and its lane turn. `SeizureExecuted` uses the shared `IBurnerLoansLens.Selection` enum to identify the `Expired` or `Unhealthy`
+`setExpiredAssetCursor` and `setUnhealthyAssetCursor`. Each setter leaves the other lane unchanged. Removing an asset clears both offsets and its lane turn. `LiquidationExecuted` uses the shared `IBurnerLoansLens.Selection` enum to identify the `Expired` or `Unhealthy`
 lane alongside its start/next offsets and batch length.
 
 YieldClaimerTask instead iterates Core's append-only asset registry. It advances its cursor before each isolated claim, retains cleanup gas and stops before another attempt when the budget is too low. Its inactive execution reverts; local disablement returns without work. It skips the body while Core is unavailable. A registry-read failure can roll back the whole self-call, including that beat's cursor changes.
 
-Configure Heart to warm prices before seizure, then claim yield before RevenueDistributorTask. PriceCacherTask has an independent pair set and no configurable execution gas limit. Keep its workload bounded. See [Price Cacher Task](price_cacher_task_access_control.md) and [Revenue Distributor](revenue_distributor.md).
+Configure Heart to warm prices before liquidation, then claim yield before RevenueDistributorTask. PriceCacherTask has an independent pair set and no configurable execution gas limit. Keep its workload bounded. See [Price Cacher Task](price_cacher_task_access_control.md) and [Revenue Distributor](revenue_distributor.md).
 
 ## Configuration model
 
@@ -349,13 +349,13 @@ Payout replacement redirects future settlements. It neither migrates nor erases 
 
 Inventory pointer replacement checks canonical principal and matching aggregate ledgers. It does not migrate individual provider claims or OHM balances. See the [replacement procedure and limits](burner_loans_inventory.md#replacement).
 
-Core itself and its DepositManager operator namespace have no built-in live-state migration. A new Core needs a separate stack. Keep repayment, withdrawal and seizure available while winding down the old stack.
+Core itself and its DepositManager operator namespace have no built-in live-state migration. A new Core needs a separate stack. Keep repayment, withdrawal and liquidation available while winding down the old stack.
 
 ### Retirement checklist
 
 Before retiring an old Core stack:
 
-- Disable originations in every old market and finish repayment, collateral withdrawal or seizure.
+- Disable originations in every old market and finish repayment, collateral withdrawal or liquidation.
 - Reconcile FLOAN collateral, principal, interest and active-borrower indexes against the old facility.
 - Clear DepositManager liabilities and borrowed balances, and resolve remaining yield and dust.
 - Reconcile Inventory provider claims, active principal, idle funding, cap and MINTR approval.
@@ -365,9 +365,9 @@ Before retiring an old Core stack:
 
 ## Preview semantics
 
-Previews belong to their actions: Collateral, Debt, Seize and YieldClaimerTask. Core and Payout expose previews for their own rescue operations. Lens supplies position views and scans.
+Previews belong to their actions: Collateral, Debt, Liquidate and YieldClaimerTask. Core and Payout expose previews for their own rescue operations. Lens supplies position views and scans.
 
-Previews are permissionless and apply the relevant input, lifecycle and economic checks. Invalid requests revert. Collateral, Debt and Seize previews have no `executable` field. `ClaimYieldPreview` retains that boolean in its ABI and returns it as true on a successful quote; it does not report invalid requests as false. Execution still checks borrower/operator authority and required token transfers. Seizure quotes use the supplied keeper context where that changes the reward.
+Previews are permissionless and apply the relevant input, lifecycle and economic checks. Invalid requests revert. Collateral, Debt and Liquidate previews have no `executable` field. `ClaimYieldPreview` retains that boolean in its ABI and returns it as true on a successful quote; it does not report invalid requests as false. Execution still checks borrower/operator authority and required token transfers. Liquidation quotes use the supplied keeper context where that changes the reward.
 
 A preview does not reserve prices, fees, capacity, custody output or maturity. Another transaction or a permissionless cache write can change the result before execution. Use the same block for related off-chain reads and retain execution fee limits.
 

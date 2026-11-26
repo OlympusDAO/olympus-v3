@@ -256,7 +256,7 @@ abstract contract BaseBurnerLoansAction is
         _requireRole(address(this), _ACTION_ROLE);
     }
 
-    /// @notice Requires the independently operated funding/default ledger used by Debt and Seize.
+    /// @notice Requires the independently operated funding/default ledger used by Debt and Liquidate.
     /// @dev _requireOperational separately checks Core's Kernel and lifecycle.
     ///      Reverts if:
     ///      - Inventory is inactive, disabled or reports another Kernel.

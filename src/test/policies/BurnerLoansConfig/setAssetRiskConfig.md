@@ -87,7 +87,7 @@ Valid risk domain: maxLtvBps in 1..10000, backingMultiplierBps in 10000..50000, 
 
 ## Configuration transitions
 
-Risk changes affect existing health/seizure rules immediately, without a cohort snapshot. Existing loan maturities remain unchanged; later borrowing/extension follows the new terms. Preserve fee fields, originations, decimals, cap and withdrawal mode.
+Risk changes affect existing health/liquidation rules immediately, without a cohort snapshot. Existing loan maturities remain unchanged; later borrowing/extension follows the new terms. Preserve fee fields, originations, decimals, cap and withdrawal mode.
 
 ## Successful execution
 
@@ -112,7 +112,7 @@ Fixed for this table: Accounting / events: All multi-setter writes rollback.
 
 ## Shared assertions
 
-For risk: existing health and seizure eligibility use new rules immediately; term change does not overwrite loan maturity but next borrow episode/extension uses it. Fee, decimals, originations, cap and withdrawal mode stay preserved. For fee: current debt determines utilization; no custody or fee collection occurs during configuration.
+For risk: existing health and liquidation eligibility use new rules immediately; term change does not overwrite loan maturity but next borrow episode/extension uses it. Fee, decimals, originations, cap and withdrawal mode stay preserved. For fee: current debt determines utilization; no custody or fee collection occurs during configuration.
 
 Co-located API assertions: `getAssetConfig`. These must be asserted independently of the action return value.
 
@@ -167,50 +167,50 @@ Permitted caller; initialized bindings; changed valid input. Seed existing loans
 [test_whenCallerIsUnauthorized_reverts]: ./setAssetRiskConfig.t.sol#L78
 [test_givenIndependentCoreState_whenChanged]: ./setAssetRiskConfig.t.sol#L90
 [test_givenConfigActiveDisabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L103
-[test_givenConfigInactiveEnabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L121
-[test_givenConfigInactiveDisabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L135
-[test_givenInvalidInputAndConfigActiveEnabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L150
-[test_givenInvalidInputAndConfigActiveDisabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L168
-[test_givenInvalidInputAndConfigInactiveEnabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L187
-[test_givenInvalidInputAndConfigInactiveDisabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L202
-[test_whenZeroLtv_reverts]: ./setAssetRiskConfig.t.sol#L218
-[test_whenLtvAboveMaximum_reverts]: ./setAssetRiskConfig.t.sol#L233
-[test_whenBackingBelowMinimum_reverts]: ./setAssetRiskConfig.t.sol#L252
-[test_whenBackingAboveMaximum_reverts]: ./setAssetRiskConfig.t.sol#L268
-[test_whenKeeperBpsAboveMaximum_reverts]: ./setAssetRiskConfig.t.sol#L284
-[test_whenZeroTerm_reverts]: ./setAssetRiskConfig.t.sol#L303
-[test_whenTermAboveMaximum_reverts]: ./setAssetRiskConfig.t.sol#L318
-[test_whenZeroHorizon_reverts]: ./setAssetRiskConfig.t.sol#L335
-[test_whenHorizonBelowTerm_reverts]: ./setAssetRiskConfig.t.sol#L350
-[test_whenHorizonEqualsTerm_reverts]: ./setAssetRiskConfig.t.sol#L368
-[test_whenHorizonAboveMaximum_reverts]: ./setAssetRiskConfig.t.sol#L385
-[test_givenInvalidStructAndUnregisteredAsset_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L401
-[test_givenValidStructAndUnregisteredAsset_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L417
-[test_givenIncompatibleSchema_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L435
-[test_givenMalformedMarketData_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L461
-[test_whenConfigurationUnchanged]: ./setAssetRiskConfig.t.sol#L488
-[test_givenLateFloanWriteFails_whenChanged]: ./setAssetRiskConfig.t.sol#L505
-[test_whenChanged]: ./setAssetRiskConfig.t.sol#L525
-[test_givenRiskHasIndependentController_whenChanged]: ./setAssetRiskConfig.t.sol#L555
-[test_givenRiskUnset_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L570
-[test_givenRiskRejectsStruct_whenSetAndValidated]: ./setAssetRiskConfig.t.sol#L582
-[test_givenRiskReplaced_whenValidating]: ./setAssetRiskConfig.t.sol#L600
-[test_givenLocalRecovery_whenChanged]: ./setAssetRiskConfig.t.sol#L622
-[test_givenKernelRecovery_whenChanged]: ./setAssetRiskConfig.t.sol#L634
-[test_whenMinimumRiskFields]: ./setAssetRiskConfig.t.sol#L646
-[test_whenMaximumRiskFields]: ./setAssetRiskConfig.t.sol#L663
-[test_whenMaximumKeeperReward]: ./setAssetRiskConfig.t.sol#L680
-[test_whenFullValidRiskDomainIsUsed]: ./setAssetRiskConfig.t.sol#L697
-[test_givenCollateralCallback_whenNestedConfigCaught_reverts]: ./setAssetRiskConfig.t.sol#L717
-[test_givenCollateralCallback_whenNestedConfigPropagated]: ./setAssetRiskConfig.t.sol#L732
-[test_whenPermittedCallerClassesSeeded]: ./setAssetRiskConfig.t.sol#L747
-[test_whenMaxLtvBpsAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetRiskConfig.t.sol#L768
-[test_whenBackingMultiplierBpsBelowMinimumEndpointsAreSeeded_reverts]: ./setAssetRiskConfig.t.sol#L791
-[test_whenBackingMultiplierBpsAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetRiskConfig.t.sol#L814
-[test_whenKeeperRewardBpsAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetRiskConfig.t.sol#L831
-[test_whenTermLengthAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetRiskConfig.t.sol#L854
-[test_whenMaxMaturityHorizonAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetRiskConfig.t.sol#L871
-[test_givenTimelockOperator_whenQueuedAndExecuted]: ./setAssetRiskConfig.t.sol#L888
-[test_givenExistingLoan_whenRiskTightened]: ./setAssetRiskConfig.t.sol#L918
-[test_givenNondefaultShareMode_whenConfigurationChanged]: ./setAssetRiskConfig.t.sol#L965
-[test_whenHorizonRelationBoundariesSeeded_reverts]: ./setAssetRiskConfig.t.sol#L979
+[test_givenConfigInactiveEnabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L122
+[test_givenConfigInactiveDisabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L136
+[test_givenInvalidInputAndConfigActiveEnabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L152
+[test_givenInvalidInputAndConfigActiveDisabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L170
+[test_givenInvalidInputAndConfigInactiveEnabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L190
+[test_givenInvalidInputAndConfigInactiveDisabled_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L205
+[test_whenZeroLtv_reverts]: ./setAssetRiskConfig.t.sol#L222
+[test_whenLtvAboveMaximum_reverts]: ./setAssetRiskConfig.t.sol#L237
+[test_whenBackingBelowMinimum_reverts]: ./setAssetRiskConfig.t.sol#L256
+[test_whenBackingAboveMaximum_reverts]: ./setAssetRiskConfig.t.sol#L272
+[test_whenKeeperBpsAboveMaximum_reverts]: ./setAssetRiskConfig.t.sol#L288
+[test_whenZeroTerm_reverts]: ./setAssetRiskConfig.t.sol#L307
+[test_whenTermAboveMaximum_reverts]: ./setAssetRiskConfig.t.sol#L322
+[test_whenZeroHorizon_reverts]: ./setAssetRiskConfig.t.sol#L339
+[test_whenHorizonBelowTerm_reverts]: ./setAssetRiskConfig.t.sol#L354
+[test_whenHorizonEqualsTerm_reverts]: ./setAssetRiskConfig.t.sol#L372
+[test_whenHorizonAboveMaximum_reverts]: ./setAssetRiskConfig.t.sol#L389
+[test_givenInvalidStructAndUnregisteredAsset_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L405
+[test_givenValidStructAndUnregisteredAsset_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L421
+[test_givenIncompatibleSchema_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L439
+[test_givenMalformedMarketData_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L465
+[test_whenConfigurationUnchanged]: ./setAssetRiskConfig.t.sol#L492
+[test_givenLateFloanWriteFails_whenChanged]: ./setAssetRiskConfig.t.sol#L509
+[test_whenChanged]: ./setAssetRiskConfig.t.sol#L529
+[test_givenRiskHasIndependentController_whenChanged]: ./setAssetRiskConfig.t.sol#L559
+[test_givenRiskUnset_whenSetAndValidated_reverts]: ./setAssetRiskConfig.t.sol#L574
+[test_givenRiskRejectsStruct_whenSetAndValidated]: ./setAssetRiskConfig.t.sol#L586
+[test_givenRiskReplaced_whenValidating]: ./setAssetRiskConfig.t.sol#L604
+[test_givenLocalRecovery_whenChanged]: ./setAssetRiskConfig.t.sol#L626
+[test_givenKernelRecovery_whenChanged]: ./setAssetRiskConfig.t.sol#L640
+[test_whenMinimumRiskFields]: ./setAssetRiskConfig.t.sol#L652
+[test_whenMaximumRiskFields]: ./setAssetRiskConfig.t.sol#L669
+[test_whenMaximumKeeperReward]: ./setAssetRiskConfig.t.sol#L686
+[test_whenFullValidRiskDomainIsUsed]: ./setAssetRiskConfig.t.sol#L703
+[test_givenCollateralCallback_whenNestedConfigCaught_reverts]: ./setAssetRiskConfig.t.sol#L723
+[test_givenCollateralCallback_whenNestedConfigPropagated]: ./setAssetRiskConfig.t.sol#L738
+[test_whenPermittedCallerClassesSeeded]: ./setAssetRiskConfig.t.sol#L753
+[test_whenMaxLtvBpsAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetRiskConfig.t.sol#L775
+[test_whenBackingMultiplierBpsBelowMinimumEndpointsAreSeeded_reverts]: ./setAssetRiskConfig.t.sol#L798
+[test_whenBackingMultiplierBpsAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetRiskConfig.t.sol#L821
+[test_whenKeeperRewardBpsAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetRiskConfig.t.sol#L838
+[test_whenTermLengthAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetRiskConfig.t.sol#L861
+[test_whenMaxMaturityHorizonAboveMaximumEndpointsAreSeeded_reverts]: ./setAssetRiskConfig.t.sol#L878
+[test_givenTimelockOperator_whenQueuedAndExecuted]: ./setAssetRiskConfig.t.sol#L895
+[test_givenExistingLoan_whenRiskTightened]: ./setAssetRiskConfig.t.sol#L928
+[test_givenNondefaultShareMode_whenConfigurationChanged]: ./setAssetRiskConfig.t.sol#L978
+[test_whenHorizonRelationBoundariesSeeded_reverts]: ./setAssetRiskConfig.t.sol#L992

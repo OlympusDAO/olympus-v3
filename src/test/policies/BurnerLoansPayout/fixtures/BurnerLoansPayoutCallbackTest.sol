@@ -25,12 +25,12 @@ abstract contract BurnerLoansPayoutCallbackTest is BurnerLoansPayoutTest {
         _payout.creditFee(address(_callbackToken), amount_, address(0), 0);
     }
 
-    function _deferCallbackSeizure(uint256 reward_, uint256 seized_) internal {
+    function _deferCallbackLiquidation(uint256 reward_, uint256 liquidated_) internal {
         _callbackToken.setTransferBlocked(_keeper, true);
         _callbackToken.setTransferBlocked(_treasury(), true);
-        _callbackToken.mint(address(_payout), reward_ + seized_);
+        _callbackToken.mint(address(_payout), reward_ + liquidated_);
         vm.prank(address(_core));
-        _payout.creditSeizure(address(_callbackToken), _keeper, reward_, seized_);
+        _payout.creditLiquidation(address(_callbackToken), _keeper, reward_, liquidated_);
     }
 
     function _prepareIncoming(bytes memory callback_, bool propagate_) internal {
@@ -52,14 +52,14 @@ abstract contract BurnerLoansPayoutCallbackTest is BurnerLoansPayoutTest {
     }
 
     function _callbackDigest() internal view returns (bytes32) {
-        (uint256 fee, , uint256 seized, , uint256 total) = _payout.pendingAmounts(
+        (uint256 fee, , uint256 liquidated, , uint256 total) = _payout.pendingAmounts(
             address(_callbackToken)
         );
         return
             keccak256(
                 abi.encode(
                     fee,
-                    seized,
+                    liquidated,
                     total,
                     _subject.keeperReward(address(_callbackToken), _keeper),
                     _payout.getPendingKeepers(address(_callbackToken)),

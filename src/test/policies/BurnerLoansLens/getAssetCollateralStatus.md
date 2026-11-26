@@ -4,7 +4,7 @@ Source: [getAssetCollateralStatus](../../../policies/burnerloans/BurnerLoansLens
 
 ## Domains and notation
 
-Scenario scope: `BLLENS-COLLATERAL-STATUS`. Lens remains a plain helper, without Kernel membership or IEnabler; SeizerTask owns operational control. Core is its immutable read dependency. All queries are read-only and emit no events. `MAXn=2**n-1`.
+Scenario scope: `BLLENS-COLLATERAL-STATUS`. Lens remains a plain helper, without Kernel membership or IEnabler; LiquidatorTask owns operational control. Core is its immutable read dependency. All queries are read-only and emit no events. `MAXn=2**n-1`.
 
 Reads DepositManager (DM) under operator=Core, never under Lens or the external caller. Result fields are shares S, held assets A, borrowed coverage B, liabilities L, solvent and claimableYield Y. Custody examples use raw asset units. Deposit periods must be configured but may be disabled. Unit fixtures stub DM ledger/yield reads independently; real-DM integrations prove mode conversion and yield behavior.
 
@@ -83,29 +83,29 @@ Other reads work; controlled mocks give stable typed errors.
 
 [test_givenActiveDisabledCore_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L32
 [test_givenActiveEnabledCore_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L25
-[test_givenBorrowedDeficit_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L182
-[test_givenBorrowedEquality_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L176
-[test_givenBorrowedSurplus_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L188
+[test_givenBorrowedDeficit_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L183
+[test_givenBorrowedEquality_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L177
+[test_givenBorrowedSurplus_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L189
 [test_givenDisabledCustody_whenStatusRead_reverts]: ./getAssetCollateralStatus.t.sol#L89
-[test_givenDisabledPeriod_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L142
-[test_givenEmptyNamespace_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L194
-[test_givenEquality_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L158
-[test_givenExternalShares_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L264
+[test_givenDisabledPeriod_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L143
+[test_givenEmptyNamespace_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L195
+[test_givenEquality_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L159
+[test_givenExternalShares_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L265
 [test_givenInactiveDisabledCore_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L46
 [test_givenInactiveEnabledCore_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L39
-[test_givenLedgerFailure_whenStatusRead_reverts]: ./getAssetCollateralStatus.t.sol#L308
-[test_givenMaximumDeficit_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L228
-[test_givenMaximumEquality_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L214
-[test_givenMaximumValues_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L200
-[test_givenMaximumYield_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L286
-[test_givenMissingPeriod_whenStatusRead_reverts]: ./getAssetCollateralStatus.t.sol#L120
-[test_givenOneUnitDeficit_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L164
-[test_givenOneUnitSurplus_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L170
-[test_givenOtherOperator_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L292
+[test_givenLedgerFailure_whenStatusRead_reverts]: ./getAssetCollateralStatus.t.sol#L309
+[test_givenMaximumDeficit_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L229
+[test_givenMaximumEquality_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L215
+[test_givenMaximumValues_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L201
+[test_givenMaximumYield_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L287
+[test_givenMissingPeriod_whenStatusRead_reverts]: ./getAssetCollateralStatus.t.sol#L121
+[test_givenOneUnitDeficit_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L165
+[test_givenOneUnitSurplus_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L171
+[test_givenOtherOperator_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L293
 [test_givenRealDirectCustody_whenStatusRead]: ./getAssetCollateralStatusIntegration.t.sol#L27
 [test_givenRealVaultDonation_whenStatusRead]: ./getAssetCollateralStatusIntegration.t.sol#L54
-[test_givenShareRequired_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L242
-[test_givenUnconfiguredAsset_whenStatusRead_reverts]: ./getAssetCollateralStatus.t.sol#L102
-[test_givenYieldFailure_whenStatusRead_reverts]: ./getAssetCollateralStatus.t.sol#L324
+[test_givenShareRequired_whenStatusRead]: ./getAssetCollateralStatus.t.sol#L243
+[test_givenUnconfiguredAsset_whenStatusRead_reverts]: ./getAssetCollateralStatus.t.sol#L103
+[test_givenYieldFailure_whenStatusRead_reverts]: ./getAssetCollateralStatus.t.sol#L325
 [test_whenUnknownAsset_reverts]: ./getAssetCollateralStatus.t.sol#L53
 [test_whenZeroAsset_reverts]: ./getAssetCollateralStatus.t.sol#L71

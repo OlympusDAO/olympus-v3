@@ -95,7 +95,7 @@ interface IBurnerLoansRisk {
     ///      every representable value is valid, so no separate upper-bound check is required.
     /// @param maxLtvBps Maximum loan-to-value ratio applied to collateral value.
     /// @param backingMultiplierBps Multiplier applied to the protocol backing floor.
-    /// @param keeperRewardBps Share of underlying-denominated seized collateral awarded to the keeper.
+    /// @param keeperRewardBps Share of underlying-denominated liquidated collateral awarded to the keeper.
     /// @param termLength Duration added to the current timestamp for a new maturity.
     /// @param maxMaturityHorizon Maximum permitted distance between maturity and current time.
     /// @param maxKeeperReward Maximum keeper reward, in underlying collateral decimals.

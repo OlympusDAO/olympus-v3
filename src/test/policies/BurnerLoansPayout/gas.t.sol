@@ -72,8 +72,8 @@ contract BurnerLoansTransferPendingPayoutTest is BurnerLoansPayoutGasTest {
     }
 }
 
-contract BurnerLoansTransferPendingSeizurePayoutTest is BurnerLoansPayoutGasTest {
-    function test_givenFeeAndSeizurePending_transfersBothAmounts() public {
+contract BurnerLoansTransferPendingLiquidationPayoutTest is BurnerLoansPayoutGasTest {
+    function test_givenFeeAndLiquidationPending_transfersBothAmounts() public {
         address treasury = _treasury();
         vm.mockCallRevert(
             address(_asset),
@@ -87,26 +87,30 @@ contract BurnerLoansTransferPendingSeizurePayoutTest is BurnerLoansPayoutGasTest
         _price.setTimestamp(position.maturity);
         address[] memory borrowers = new address[](1);
         borrowers[0] = _borrower;
-        IBurnerLoansCore.SeizePreview memory preview = _liquidation.previewSeizeFor(
+        IBurnerLoansCore.LiquidationPreview memory preview = _liquidation.previewLiquidateFor(
             address(this),
             address(_asset),
             borrowers
         );
-        (, uint256 reward, uint256 seized) = _liquidation.seize(address(_asset), borrowers);
-        assertEq(reward, preview.keeperReward, "Seizure returns quoted keeper reward");
-        assertEq(seized, preview.collateralToTreasury, "Seizure returns quoted Treasury amount");
-        assertEq(seized + reward, 2000e6, "Entire collateral allocated on default");
+        (, uint256 reward, uint256 liquidated) = _liquidation.liquidate(address(_asset), borrowers);
+        assertEq(reward, preview.keeperReward, "Liquidation returns quoted keeper reward");
+        assertEq(
+            liquidated,
+            preview.collateralToTreasury,
+            "Liquidation returns quoted Treasury amount"
+        );
+        assertEq(liquidated + reward, 2000e6, "Entire collateral allocated on default");
         vm.clearMockedCalls();
         address[] memory recipients = _payout.getPendingPayoutRecipients(address(_asset));
-        assertEq(recipients.length, 1, "Fee and seizure share one pending recipient");
+        assertEq(recipients.length, 1, "Fee and liquidation share one pending recipient");
         assertEq(recipients[0], treasury, "Treasury listed once");
         uint256 beforeBalance = _asset.balanceOf(treasury);
-        vm.startSnapshotGas("BurnerLoansPayout.transferPendingPayout.feeAndSeizure");
+        vm.startSnapshotGas("BurnerLoansPayout.transferPendingPayout.feeAndLiquidation");
         uint256 paid = _payout.transferPendingPayout(address(_asset), treasury);
         uint256 gasUsed = vm.stopSnapshotGas();
         assertGt(gasUsed, 0, "Combined retry gas recorded");
         assertGt(fee, 0, "Fee was owed before retry");
-        assertEq(paid, fee + seized, "Both pending obligations paid");
+        assertEq(paid, fee + liquidated, "Both pending obligations paid");
         assertEq(_asset.balanceOf(treasury) - beforeBalance, paid, "Treasury receives exact retry");
         assertEq(
             _payout.pendingRecipientAmount(address(_asset), treasury),

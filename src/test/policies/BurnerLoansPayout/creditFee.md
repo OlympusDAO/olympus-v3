@@ -20,7 +20,7 @@ Payout is a Kernel Policy with IEnabler. New credits check own Kernel activity, 
 
 Recovery `transferPendingPayout/rescue/rescuePendingPayout` uses local guard then Core.requireNotReentrant(). During Core incoming receipt before credit, recovery rejects Core's `ReentrancyGuardReentrantCall()`. Outside settlement, current/previous Payout recovery works with Core enabled/disabled and active/inactive. Retry is permissionless. Rescue authority is ADMIN from Payout's Kernel or the locally stored nonzero configOperator address. The controller is upstream: Payout does not inspect its activity, enablement, Kernel or interface. Another non-ADMIN fails `NotAuthorised()`.
 
-State per token: pendingProtocolFees F; pendingSeizedCollateral S; pendingKeeperRewards K[recipient]; pendingReferralFees R[recipient]; totalPendingKeeperRewards Kt=sum(K); totalPendingReferralFees Rt=sum(R); totalPending T=F+S+Kt+Rt. Fee bucket follows Payout's local fee routing flags; S follows Payout Kernel's current Treasury; K follows original keeper; R follows original referrer. Independent recipient equalities: fee=Treasury, keeper=fee, keeper=Treasury, all equal, all distinct, unrelated recipient, zero route. Incoming funds are already in Payout when credited; no Core→Payout forwarding. Retired/new Payout contracts have separate buckets and balances.
+State per token: pendingProtocolFees F; pendingLiquidationProceeds S; pendingKeeperRewards K[recipient]; pendingReferralFees R[recipient]; totalPendingKeeperRewards Kt=sum(K); totalPendingReferralFees Rt=sum(R); totalPending T=F+S+Kt+Rt. Fee bucket follows Payout's local fee routing flags; S follows Payout Kernel's current Treasury; K follows original keeper; R follows original referrer. Independent recipient equalities: fee=Treasury, keeper=fee, keeper=Treasury, all equal, all distinct, unrelated recipient, zero route. Incoming funds are already in Payout when credited; no Core→Payout forwarding. Retired/new Payout contracts have separate buckets and balances.
 
 ## Lifecycle
 
@@ -107,9 +107,9 @@ Arm callbacks only after setup. Fund and authorize each nested route so it passe
 
 ## Referral fee sharing: review draft
 
-R10-R14,R18; AE1-AE8,AE13-AE19. creditFee(asset,protocolFee,referrer,referralFee) receives two separate allocations P and R, already funded by a combined receipt C=P+R. The uint256 amount named protocolFee is P, not the total collected. Payout does not calculate a percentage or subtract a reward from an overloaded fee argument, and does not call Risk or re-check its whitelist. Core supplies the exact components approved by Risk and passed through Debt. Getters pendingReferralFee(token,recipient) and getPendingReferralRecipients(token) expose the fixed bucket and its nonzero owners; pendingAmounts returns (protocolFee, referralFee, seized, keeperReward, total), where referralFee and keeperReward each sum their original recipients, and the four component reserves sum to total. Structural rule: referrer=0 requires referralFee=0; referrer≠0 permits referralFee=0. Reject referrer=0 with R>0 using the existing BurnerLoansCore_InvalidSettlement() error. Use existing BurnerLoansPayout_AmountOverflow(P,R) if the two components cannot be summed in uint256. There is no separate total-fee input against which to compare R. Reserve BOTH new allocations before either outgoing attempt. Keep protocol routing and old protocol-pending sweep behavior; referral ownership remains fixed by address. Append Referral to PayoutKind without renumbering existing values. Use only existing PayoutDeferred/PayoutTransferred with kind Referral; Debt owns per-origination attribution in Borrowed/Extended. Payout accepts no borrower/owner argument.
+R10-R14,R18; AE1-AE8,AE13-AE19. creditFee(asset,protocolFee,referrer,referralFee) receives two separate allocations P and R, already funded by a combined receipt C=P+R. The uint256 amount named protocolFee is P, not the total collected. Payout does not calculate a percentage or subtract a reward from an overloaded fee argument, and does not call Risk or re-check its whitelist. Core supplies the exact components approved by Risk and passed through Debt. Getters pendingReferralFee(token,recipient) and getPendingReferralRecipients(token) expose the fixed bucket and its nonzero owners; pendingAmounts returns (protocolFee, referralFee, liquidated, keeperReward, total), where referralFee and keeperReward each sum their original recipients, and the four component reserves sum to total. Structural rule: referrer=0 requires referralFee=0; referrer≠0 permits referralFee=0. Reject referrer=0 with R>0 using the existing BurnerLoansCore_InvalidSettlement() error. Use existing BurnerLoansPayout_AmountOverflow(P,R) if the two components cannot be summed in uint256. There is no separate total-fee input against which to compare R. Reserve BOTH new allocations before either outgoing attempt. Keep protocol routing and old protocol-pending sweep behavior; referral ownership remains fixed by address. Append Referral to PayoutKind without renumbering existing values. Use only existing PayoutDeferred/PayoutTransferred with kind Referral; Debt owns per-origination attribution in Borrowed/Extended. Payout accepts no borrower/owner argument.
 
-Per-token authoritative buckets: protocol fees Fp, seized collateral S, keeper K[a], referral Rf[a]; total T=Fp+S+sum(K)+sum(Rf). Pending token membership iff T>0; referral-recipient membership iff Rf[a]>0. P,R,C are uint256 raw collateral units, with C=P+R. P is added only to pendingProtocolFees; R is added only to the fixed-original recipient's referral bucket. Referrer nonzero with R=0 creates no referral index or reward event. A positive referral or protocol allocation addressed to Payout itself rejects before any liability is recorded. Zero referral allocation creates no recipient obligation. Default body rows have immutable Core caller and operational Payout. Unchanged includes bucket components/indexes, T, balances, allowances and logs.
+Per-token authoritative buckets: protocol fees Fp, liquidated collateral S, keeper K[a], referral Rf[a]; total T=Fp+S+sum(K)+sum(Rf). Pending token membership iff T>0; referral-recipient membership iff Rf[a]>0. P,R,C are uint256 raw collateral units, with C=P+R. P is added only to pendingProtocolFees; R is added only to the fixed-original recipient's referral bucket. Referrer nonzero with R=0 creates no referral index or reward event. A positive referral or protocol allocation addressed to Payout itself rejects before any liability is recorded. Zero referral allocation creates no recipient obligation. Default body rows have immutable Core caller and operational Payout. Unchanged includes bucket components/indexes, T, balances, allowances and logs.
 
 Retain the existing immutable-Core caller test and N01 zero-credit case; adapt N01 to P=R=0 and seed referrer zero and nonzero without inventing another empty-credit matrix. The new cases below cover structural split validation and referral-specific accounting.
 
@@ -164,64 +164,62 @@ These permissionless views remain independent of local enablement and Kernel mem
 
 | ID | Established state | Expected view | Test |
 | --- | --- | --- | --- |
-| BLCU-CREDIT-FEE-P12 | Protocol11, referral13+17, seized7, keeper5 remain pending | pendingAmounts=(11,30,7,5,53); every bucket is explicit and their sum equals total | Covered: [test_givenAllBucketsPending_whenReservesRead][test_givenAllBucketsPending_whenReservesRead] |
+| BLCU-CREDIT-FEE-P12 | Protocol11, referral13+17, liquidated7, keeper5 remain pending | pendingAmounts=(11,30,7,5,53); every bucket is explicit and their sum equals total | Covered: [test_givenAllBucketsPending_whenReservesRead][test_givenAllBucketsPending_whenReservesRead] |
 | BLCU-CREDIT-FEE-P13 | Two keepers; one overlaps referral, another referral distinct; fee route equals Treasury | Each of four owed addresses appears exactly once, in keeper/referrer/protocol order; pendingRecipientAmount includes all eligible buckets; empty token has no recipients | Covered: [test_givenOverlappingRecipientSets_whenRecipientsRead][test_givenOverlappingRecipientSets_whenRecipientsRead] |
-| BLCU-CREDIT-FEE-L07 | Protocol11, referral25, seized13 and keeper7 pending; fuzz viewer and independent active/enabled booleans; deterministic caller0/MAX160 with all four state pairs | Every stored component and total56, keeper/referrer32, protocol recipient24, keeper bucket7 and deduplicated recipients remain readable before and after reactivation/re-enablement; claims and backing unchanged | Covered: [test_givenPendingReferral_whenReadUnderLifecycleStates][test_givenPendingReferral_whenReadUnderLifecycleStates], [test_givenPendingClaims_whenLifecycleBoundaryStates][test_givenPendingClaims_whenLifecycleBoundaryStates] |
+| BLCU-CREDIT-FEE-L07 | Protocol11, referral25, liquidated13 and keeper7 pending; fuzz viewer and independent active/enabled booleans; deterministic caller0/MAX160 with all four state pairs | Every stored component and total56, keeper/referrer32, protocol recipient24, keeper bucket7 and deduplicated recipients remain readable before and after reactivation/re-enablement; claims and backing unchanged | Covered: [test_givenPendingReferral_whenReadUnderLifecycleStates][test_givenPendingReferral_whenReadUnderLifecycleStates], [test_givenPendingClaims_whenLifecycleBoundaryStates][test_givenPendingClaims_whenLifecycleBoundaryStates] |
 | BLCU-CREDIT-FEE-P15 | Fuzz viewer, token and recipient addresses with no pending claims; explicit all-zero and MAX160 address seeds | pendingAmounts returns five zeros; pendingRecipientAmount, pendingKeeperReward and pendingReferralFee return0; recipient enumeration is empty; no ERC-20 call or lifecycle requirement | Covered: [test_whenPendingGettersReadForEmptyToken][test_whenPendingGettersReadForEmptyToken], [test_whenEmptyGetterBoundarySeeds][test_whenEmptyGetterBoundarySeeds] |
 
 - [x] Review the referral cases before writing tests.
 
-[test_whenZeroReferrerHasPositiveReferralFee_reverts]: creditFee.t.sol#L212
-[test_whenZeroReferrerBoundarySeeds_reverts]: creditFee.t.sol#L625
-[test_whenReferralUsesFullUint256]: creditFee.t.sol#L244
-[test_whenFullWidthAllocationsRemainPending]: creditFee.t.sol#L644
-[test_whenNonzeroReferrerHasZeroReferralFee]: creditFee.t.sol#L257
-[test_whenNonzeroReferrerHasMaximumProtocolFee]: creditFee.t.sol#L639
-[test_whenComponentsOverflow_reverts]: creditFee.t.sol#L227
-[test_whenComponentOverflowBoundarySeeds_reverts]: creditFee.t.sol#L632
-[test_whenProtocolAndReferralBothDelivered]: creditFee.t.sol#L280
+[test_whenZeroReferrerHasPositiveReferralFee_reverts]: creditFee.t.sol#L215
+[test_whenZeroReferrerBoundarySeeds_reverts]: creditFee.t.sol#L628
+[test_whenReferralUsesFullUint256]: creditFee.t.sol#L247
+[test_whenFullWidthAllocationsRemainPending]: creditFee.t.sol#L647
+[test_whenNonzeroReferrerHasZeroReferralFee]: creditFee.t.sol#L260
+[test_whenNonzeroReferrerHasMaximumProtocolFee]: creditFee.t.sol#L642
+[test_whenComponentsOverflow_reverts]: creditFee.t.sol#L230
+[test_whenComponentOverflowBoundarySeeds_reverts]: creditFee.t.sol#L635
+[test_whenProtocolAndReferralBothDelivered]: creditFee.t.sol#L283
 [test_whenFirstTransferObservesBothReservedComponents]: creditFeeCallback.t.sol#L17
-[test_givenReferralDeliveryBlocked_whenFeeCredited]: creditFee.t.sol#L308
-[test_givenProtocolDeliveryBlocked_whenFeeCredited]: creditFee.t.sol#L340
-[test_givenBothDeliveriesBlocked_whenFeeCredited]: creditFee.t.sol#L372
-[test_givenOverlappingOldBuckets_whenNewReferralFeeAccrues]: creditFee.t.sol#L548
-[test_givenDifferentRecipientsAndAssets_whenReferralFeesAccrue]: creditFee.t.sol#L578
+[test_givenReferralDeliveryBlocked_whenFeeCredited]: creditFee.t.sol#L311
+[test_givenProtocolDeliveryBlocked_whenFeeCredited]: creditFee.t.sol#L343
+[test_givenBothDeliveriesBlocked_whenFeeCredited]: creditFee.t.sol#L375
+[test_givenOverlappingOldBuckets_whenNewReferralFeeAccrues]: creditFee.t.sol#L551
+[test_givenDifferentRecipientsAndAssets_whenReferralFeesAccrue]: creditFee.t.sol#L581
 [test_givenCaughtReferralCallback_whenFeeCredited]: creditFeeCallback.t.sol#L52
 [test_givenPropagatedReferralCallback_whenFeeCredited]: creditFeeCallback.t.sol#L78
-
-[test_givenOldReferralReserve_whenNewReceiptIsOneShort_reverts]: creditFee.t.sol#L472
-[test_givenReferralReserve_whenShortReceiptBoundarySeeds_reverts]: creditFee.t.sol#L530
-[test_givenReferralReserve_whenCombinedReserveOverflows_reverts]: creditFee.t.sol#L505
-[test_givenReferralReserve_whenAggregateOverflowBoundarySeeds_reverts]: creditFee.t.sol#L540
-
-[test_givenActivePausedPayout_whenNonCoreCredits_thenEnablementWins]: ./creditFee.t.sol#L964
-[test_givenBlockedRecipient_whenCredited_thenCompleteFeeDeferred]: ./creditFee.t.sol#L854
+[test_givenOldReferralReserve_whenNewReceiptIsOneShort_reverts]: creditFee.t.sol#L475
+[test_givenReferralReserve_whenShortReceiptBoundarySeeds_reverts]: creditFee.t.sol#L533
+[test_givenReferralReserve_whenCombinedReserveOverflows_reverts]: creditFee.t.sol#L508
+[test_givenReferralReserve_whenAggregateOverflowBoundarySeeds_reverts]: creditFee.t.sol#L543
+[test_givenActivePausedPayout_whenNonCoreCredits_thenEnablementWins]: ./creditFee.t.sol#L970
+[test_givenBlockedRecipient_whenCredited_thenCompleteFeeDeferred]: ./creditFee.t.sol#L860
 [test_givenCaughtRecoveryCallback_whenFeeCredited_thenSingleDelivery]: ./creditFeeCallback.t.sol#L104
-[test_givenCoreSelectionGetterRejects_whenCredited_thenNoSelectionRead]: ./creditFee.t.sol#L905
-[test_givenFeeBoundarySeeds_whenCredited_thenCombinedDelivery]: ./creditFee.t.sol#L786
-[test_givenInactivePayout_whenCoreCredits_reverts]: ./creditFee.t.sol#L699
-[test_givenInsufficientReceipt_whenFeeCredited_reverts]: ./creditFee.t.sol#L664
-[test_givenPausedPayout_whenCoreCredits_reverts]: ./creditFee.t.sol#L714
-[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./creditFee.t.sol#L951
-[test_givenPendingAndEmptyFeeSeeds_whenZeroCredited_thenNoRetry]: ./creditFee.t.sol#L825
-[test_givenPendingFee_whenDistributorCreditSucceeds_thenCombinedDelivery]: ./creditFee.t.sol#L759
-[test_givenPendingFee_whenTreasuryCreditSucceeds_thenCombinedDelivery]: ./creditFee.t.sol#L733
-[test_givenPendingFees_whenAggregateOverflows_reverts]: ./creditFee.t.sol#L682
-[test_givenPendingFees_whenNewAmountOverflows_thenExactError]: ./creditFee.t.sol#L932
-[test_givenPendingOrEmptyFee_whenZeroCredited_thenNoRetry]: ./creditFee.t.sol#L811
-[test_givenPendingReferral_whenZeroAllocationCredited]: ./creditFee.t.sol#L607
+[test_givenCoreSelectionGetterRejects_whenCredited_thenNoSelectionRead]: ./creditFee.t.sol#L911
+[test_givenFeeBoundarySeeds_whenCredited_thenCombinedDelivery]: ./creditFee.t.sol#L792
+[test_givenInactivePayout_whenCoreCredits_reverts]: ./creditFee.t.sol#L702
+[test_givenInsufficientReceipt_whenFeeCredited_reverts]: ./creditFee.t.sol#L667
+[test_givenPausedPayout_whenCoreCredits_reverts]: ./creditFee.t.sol#L717
+[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./creditFee.t.sol#L957
+[test_givenPendingAndEmptyFeeSeeds_whenZeroCredited_thenNoRetry]: ./creditFee.t.sol#L831
+[test_givenPendingFee_whenDistributorCreditSucceeds_thenCombinedDelivery]: ./creditFee.t.sol#L765
+[test_givenPendingFee_whenTreasuryCreditSucceeds_thenCombinedDelivery]: ./creditFee.t.sol#L737
+[test_givenPendingFees_whenAggregateOverflows_reverts]: ./creditFee.t.sol#L685
+[test_givenPendingFees_whenNewAmountOverflows_thenExactError]: ./creditFee.t.sol#L938
+[test_givenPendingOrEmptyFee_whenZeroCredited_thenNoRetry]: ./creditFee.t.sol#L817
+[test_givenPendingReferral_whenZeroAllocationCredited]: ./creditFee.t.sol#L610
 [test_givenPropagatedRecoveryCallback_whenFeeCredited_thenDeferredAndRetryable]: ./creditFeeCallback.t.sol#L128
-[test_givenReceiptOneUnitShort_whenCredited_reverts]: ./creditFee.t.sol#L833
-[test_givenTokenReturnsNoData_whenCredited_thenDelivered]: ./creditFee.t.sol#L890
-[test_givenTransferReturnsFalse_whenCredited_thenFeeDeferred]: ./creditFee.t.sol#L875
-[test_givenAllBucketsPending_whenReservesRead]: ./creditFee.t.sol#L23
-[test_givenOverlappingRecipientSets_whenRecipientsRead]: ./creditFee.t.sol#L182
-[test_givenPendingReferral_whenReadUnderLifecycleStates]: ./creditFee.t.sol#L52
-[test_whenReferrerEqualsPayout_reverts]: ./creditFee.t.sol#L405
-[test_whenSelfReferrerBoundarySeeds_reverts]: ./creditFee.t.sol#L425
-[test_whenReferrerEqualsPayout_whenReferralFeeZero]: ./creditFee.t.sol#L432
-[test_givenProtocolRouteEqualsPayout_whenFeeCredited_reverts]: ./creditFee.t.sol#L443
-[test_givenPendingClaims_whenLifecycleBoundaryStates]: ./creditFee.t.sol#L68
-[test_whenPendingGettersReadForEmptyToken]: ./creditFee.t.sol#L128
-[test_whenEmptyGetterBoundarySeeds]: ./creditFee.t.sol#L175
-[test_givenProtocolRouteEqualsPayout_whenFeeBoundarySeeds_reverts]: ./creditFee.t.sol#L464
+[test_givenReceiptOneUnitShort_whenCredited_reverts]: ./creditFee.t.sol#L839
+[test_givenTokenReturnsNoData_whenCredited_thenDelivered]: ./creditFee.t.sol#L896
+[test_givenTransferReturnsFalse_whenCredited_thenFeeDeferred]: ./creditFee.t.sol#L881
+[test_givenAllBucketsPending_whenReservesRead]: ./creditFee.t.sol#L22
+[test_givenOverlappingRecipientSets_whenRecipientsRead]: ./creditFee.t.sol#L185
+[test_givenPendingReferral_whenReadUnderLifecycleStates]: ./creditFee.t.sol#L56
+[test_whenReferrerEqualsPayout_reverts]: ./creditFee.t.sol#L408
+[test_whenSelfReferrerBoundarySeeds_reverts]: ./creditFee.t.sol#L428
+[test_whenReferrerEqualsPayout_whenReferralFeeZero]: ./creditFee.t.sol#L435
+[test_givenProtocolRouteEqualsPayout_whenFeeCredited_reverts]: ./creditFee.t.sol#L446
+[test_givenPendingClaims_whenLifecycleBoundaryStates]: ./creditFee.t.sol#L71
+[test_whenPendingGettersReadForEmptyToken]: ./creditFee.t.sol#L131
+[test_whenEmptyGetterBoundarySeeds]: ./creditFee.t.sol#L178
+[test_givenProtocolRouteEqualsPayout_whenFeeBoundarySeeds_reverts]: ./creditFee.t.sol#L467

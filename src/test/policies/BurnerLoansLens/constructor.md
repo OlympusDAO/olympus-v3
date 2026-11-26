@@ -4,7 +4,7 @@ Source: [constructor](../../../policies/burnerloans/BurnerLoansLens.sol#L36).
 
 ## Domains and notation
 
-Scenario scope: `BLLENS-CONSTRUCTOR`. Lens stays a plain read-only helper without Kernel membership or IEnabler. SeizerTask owns operational control; Core is its immutable read dependency. All cases assert no state writes or committed events. `MAXn=2**n-1`.
+Scenario scope: `BLLENS-CONSTRUCTOR`. Lens stays a plain read-only helper without Kernel membership or IEnabler. LiquidatorTask owns operational control; Core is its immutable read dependency. All cases assert no state writes or committed events. `MAXn=2**n-1`.
 
 Lens implements `IBurnerLoansLens` and `IVersioned` separately and inherits ERC165 support from `ERC165`. `IBurnerLoansLens` has no inherited interfaces and declares only Lens-specific functions. `VERSION()` returns named values `major=1,minor=0`; ERC165 advertises both interfaces.
 

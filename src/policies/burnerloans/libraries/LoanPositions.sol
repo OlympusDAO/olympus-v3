@@ -67,8 +67,8 @@ library LoanPositions {
     /// @param	snapshot_	Captured prices and backing, in PRICE decimals.
     /// @param	market_	Canonical FLOAN market identifier.
     /// @param	position_	Canonical position being evaluated.
-    /// @return	bool	Whether the position can be seized under the captured snapshot.
-    function isSeizable(
+    /// @return	bool	Whether the position can be liquidated under the captured snapshot.
+    function isLiquidatable(
         IBurnerLoansRisk evaluator_,
         IBurnerLoansRisk.PriceSnapshot memory snapshot_,
         uint32 market_,

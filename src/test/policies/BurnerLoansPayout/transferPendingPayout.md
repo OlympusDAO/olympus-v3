@@ -20,7 +20,7 @@ Payout is a Kernel Policy with IEnabler. New credits require the immutable Core 
 
 Recovery `transferPendingPayout/rescue/rescuePendingPayout` uses local guard then Core.requireNotReentrant(), followed by own activity before authority, inputs or token work. During Core incoming receipt before credit, recovery rejects Core's `ReentrancyGuardReentrantCall()`. Outside settlement, current/previous Payout recovery works with Core enabled/disabled and active/inactive. Retry is permissionless. Rescue authority is ADMIN from Payout's Kernel or the locally stored nonzero configOperator address. The controller is upstream: Payout does not inspect its activity, enablement, Kernel or interface. Another non-ADMIN fails `NotAuthorised()`.
 
-State per token: pendingProtocolFees F; pendingSeizedCollateral S; pendingKeeperRewards K[recipient]; pendingReferralFees R[recipient]; totalPendingKeeperRewards Kt=sum(K); totalPendingReferralFees Rt=sum(R); totalPending T=F+S+Kt+Rt. Fee bucket follows Payout's local fee routing flags; S follows Payout Kernel's current Treasury; K follows original keeper; R follows original referrer. Independent recipient equalities: fee=Treasury, keeper=fee, keeper=Treasury, all equal, all distinct, unrelated recipient, zero route. Incoming funds are already in Payout when credited; no Core→Payout forwarding. Retired/new Payout contracts have separate buckets and balances.
+State per token: pendingProtocolFees F; pendingLiquidationProceeds S; pendingKeeperRewards K[recipient]; pendingReferralFees R[recipient]; totalPendingKeeperRewards Kt=sum(K); totalPendingReferralFees Rt=sum(R); totalPending T=F+S+Kt+Rt. Fee bucket follows Payout's local fee routing flags; S follows Payout Kernel's current Treasury; K follows original keeper; R follows original referrer. Independent recipient equalities: fee=Treasury, keeper=fee, keeper=Treasury, all equal, all distinct, unrelated recipient, zero route. Incoming funds are already in Payout when credited; no Core→Payout forwarding. Retired/new Payout contracts have separate buckets and balances.
 
 ## Successful execution
 
@@ -28,7 +28,7 @@ State per token: pendingProtocolFees F; pendingSeizedCollateral S; pendingKeeper
 | --- | --- | --- | --- | --- | --- | --- |
 | BLCUTRY-P01 | Fuzz all callers | None or all buckets zero | No calls | Return0 | No debit/event | Covered: [test_givenNoEntitlement_whenRetried_thenNoCallsOrEvents][test_givenNoEntitlement_whenRetried_thenNoCallsOrEvents] |
 | BLCUTRY-P02 | Fuzz all callers | F=10 only; recipient=current fee route | Success | Return 10 | Clear F and T; remove token index | Covered: [test_givenFeeOnly_whenRetried_thenExactEligibleBuckets][test_givenFeeOnly_whenRetried_thenExactEligibleBuckets] |
-| BLCUTRY-T01 | Fuzz all callers | Eligible subset with unrelated recipients/tokens also owed | Revert/false for each bucket independently | Return only successful amounts; no outer revert on ordinary payout failure | Failed buckets stay pending with PayoutDeferred; others pay once | Covered: [test_givenFirstSharedBucketFails_whenRetried_thenLaterBucketsStillPaid][test_givenFirstSharedBucketFails_whenRetried_thenLaterBucketsStillPaid]; [test_givenSecondSharedBucketReturnsFalse_whenRetried_thenOnlySeizureRetained][test_givenSecondSharedBucketReturnsFalse_whenRetried_thenOnlySeizureRetained]; [test_givenLastSharedBucketFails_whenRetried_thenOnlyKeeperRetained][test_givenLastSharedBucketFails_whenRetried_thenOnlyKeeperRetained] |
+| BLCUTRY-T01 | Fuzz all callers | Eligible subset with unrelated recipients/tokens also owed | Revert/false for each bucket independently | Return only successful amounts; no outer revert on ordinary payout failure | Failed buckets stay pending with PayoutDeferred; others pay once | Covered: [test_givenFirstSharedBucketFails_whenRetried_thenLaterBucketsStillPaid][test_givenFirstSharedBucketFails_whenRetried_thenLaterBucketsStillPaid]; [test_givenSecondSharedBucketReturnsFalse_whenRetried_thenOnlyLiquidationRetained][test_givenSecondSharedBucketReturnsFalse_whenRetried_thenOnlyLiquidationRetained]; [test_givenLastSharedBucketFails_whenRetried_thenOnlyKeeperRetained][test_givenLastSharedBucketFails_whenRetried_thenOnlyKeeperRetained] |
 | BLCUTRY-P03 | Fuzz all callers | Fee/Treasury routes changed; recipient=old route or current route | Success | Old route pays only its K; current receives generic F/S | K entitlement never follows route change | Covered: [test_givenTreasuryReplacement_whenRetried_thenGenericBucketsFollowLiveModule][test_givenTreasuryReplacement_whenRetried_thenGenericBucketsFollowLiveModule]; [test_givenFeeFlagRotation_whenRetried_thenFeeMovesAndKeeperStays][test_givenFeeFlagRotation_whenRetried_thenFeeMovesAndKeeperStays] |
 
 ## Shared assertions
@@ -56,15 +56,15 @@ Port fee flag/distributor/Treasury rotation with former route still originalkeep
 
 ## Distinct bucket combinations
 
-Raw token units: fee F=10, Treasury seizure S=20, original keeper K=30. Only listed positive buckets exist, except where another recipient is stated. Each case has an actual permitted recipient overlap rather than a fuzzed allocation formula.
+Raw token units: fee F=10, Treasury liquidation S=20, original keeper K=30. Only listed positive buckets exist, except where another recipient is stated. Each case has an actual permitted recipient overlap rather than a fuzzed allocation formula.
 
 | ID | Caller | F | S | K | Recipient identity | Returned amount | Accounting and effects | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BLCUTRY-P04 | Fuzz all callers | 0 | 20 | 0 | Treasury | 20 | S=T=0; remove token | Covered: [test_givenSeizureOnly_whenRetried_thenExactEligibleBuckets][test_givenSeizureOnly_whenRetried_thenExactEligibleBuckets] |
+| BLCUTRY-P04 | Fuzz all callers | 0 | 20 | 0 | Treasury | 20 | S=T=0; remove token | Covered: [test_givenLiquidationOnly_whenRetried_thenExactEligibleBuckets][test_givenLiquidationOnly_whenRetried_thenExactEligibleBuckets] |
 | BLCUTRY-P05 | Fuzz all callers | 0 | 0 | 30 | Original keeper | 30 | K=T=0; remove keeper/token | Covered: [test_givenKeeperOnly_whenRetried_thenExactEligibleBuckets][test_givenKeeperOnly_whenRetried_thenExactEligibleBuckets] |
-| BLCUTRY-P06 | Fuzz all callers | 10 | 20 | 0 | Fee route=Treasury | 30 | One debit per bucket; T=0 | Covered: [test_givenFeeAndSeizureOverlap_whenRetried_thenExactEligibleBuckets][test_givenFeeAndSeizureOverlap_whenRetried_thenExactEligibleBuckets] |
+| BLCUTRY-P06 | Fuzz all callers | 10 | 20 | 0 | Fee route=Treasury | 30 | One debit per bucket; T=0 | Covered: [test_givenFeeAndLiquidationOverlap_whenRetried_thenExactEligibleBuckets][test_givenFeeAndLiquidationOverlap_whenRetried_thenExactEligibleBuckets] |
 | BLCUTRY-P07 | Fuzz all callers | 10 | 0 | 30 | Fee route=original keeper | 40 | F,K,T=0; remove keeper/token | Covered: [test_givenFeeAndKeeperOverlap_whenRetried_thenExactEligibleBuckets][test_givenFeeAndKeeperOverlap_whenRetried_thenExactEligibleBuckets] |
-| BLCUTRY-P08 | Fuzz all callers | 0 | 20 | 30 | Treasury=original keeper | 50 | S,K,T=0; remove keeper/token | Covered: [test_givenSeizureAndKeeperOverlap_whenRetried_thenExactEligibleBuckets][test_givenSeizureAndKeeperOverlap_whenRetried_thenExactEligibleBuckets] |
+| BLCUTRY-P08 | Fuzz all callers | 0 | 20 | 30 | Treasury=original keeper | 50 | S,K,T=0; remove keeper/token | Covered: [test_givenLiquidationAndKeeperOverlap_whenRetried_thenExactEligibleBuckets][test_givenLiquidationAndKeeperOverlap_whenRetried_thenExactEligibleBuckets] |
 | BLCUTRY-P09 | Fuzz all callers | 10 | 20 | 30 | Fee route=Treasury=original keeper | 60 | F→S→K each once; all reserves/indexes cleared | Covered: [test_givenAllBucketsOverlap_whenRetiredPausedPayoutClaims_thenEveryBucketPaidOnce][test_givenAllBucketsOverlap_whenRetiredPausedPayoutClaims_thenEveryBucketPaidOnce]; [test_givenAllBucketsOverlap_whenRetried_thenExactEligibleBuckets][test_givenAllBucketsOverlap_whenRetried_thenExactEligibleBuckets] |
 | BLCUTRY-P10 | Fuzz all callers | 10 | 20 | 30 | All routes distinct; retry only keeper | 30 | F=10,S=20,T=30; token remains, keeper removed | Covered: [test_givenAllRoutesDistinct_whenRetried_thenExactEligibleBuckets][test_givenAllRoutesDistinct_whenRetried_thenExactEligibleBuckets] |
 | BLCUTRY-P11 | Fuzz all callers | 10 | 20 | 30 | Unrelated recipient | 0 | No transfers/debits/index changes | Covered: [test_givenUnrelatedRecipient_whenRetried_thenExactEligibleBuckets][test_givenUnrelatedRecipient_whenRetried_thenExactEligibleBuckets] |
@@ -86,7 +86,7 @@ The stateful handler keeps Payout Kernel-active while varying local pause, selec
 
 R11-R14,R18,R20; AE14-AE17,AE19,AE21. Extend existing permissionless retry and pendingRecipientAmount getter with fixed-original referral entitlements `Rf[token][recipient]`. No whitelist or Risk percentage read occurs on retry, even after removal or replacement of Risk/Payout. Raw reserve and recipient/token enumeration must include referral obligations. Existing lifecycle remains: local guard, Core.requireNotReentrant(), own Kernel activity; no local enabled or current-selection requirement.
 
-Default caller fuzzes every address including borrower, referrer and unrelated EOA/contract. Core outside settlement; balance backs total T=fees+seized+sum(keeper)+sum(referral). Fixed ownership applies to referral and keeper buckets; protocol fees/seized collateral retain existing current-route semantics. New rows do not redefine pre-existing bucket routing. Preserve the existing retry order Fee→Seizure→SeizureReward, then append Referral; exact kind/event order must match. Getter reads are permissionless and do not consume an entitlement.
+Default caller fuzzes every address including borrower, referrer and unrelated EOA/contract. Core outside settlement; balance backs total T=fees+liquidated+sum(keeper)+sum(referral). Fixed ownership applies to referral and keeper buckets; protocol fees/liquidated collateral retain existing current-route semantics. New rows do not redefine pre-existing bucket routing. Preserve the existing retry order Fee→Liquidation→LiquidationReward, then append Referral; exact kind/event order must match. Getter reads are permissionless and do not consume an entitlement.
 
 Retained L01/L02, P01 and C01/C02 own inactivity, empty entitlements and the Core-settlement guard. Referral-kind delivery, ownership, category overlap and index changes remain new cases below.
 
@@ -106,7 +106,7 @@ Funded Rf[a]=25 unless stated. Unchanged includes exact bucket components and ag
 
 ### Overlapping categories and callback safety
 
-R=40,K=10,protocol F=20,seized S=30, all independently reserved and funded. Guarantee each equality partition and all-distinct recipients; do not infer category clears from one filtered getter.
+R=40,K=10,protocol F=20,liquidated S=30, all independently reserved and funded. Guarantee each equality partition and all-distinct recipients; do not infer category clears from one filtered getter.
 
 | ID | Caller | Recipient equality | Eligible amounts | Delivery | Execution / effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -120,11 +120,11 @@ R=40,K=10,protocol F=20,seized S=30, all independently reserved and funded. Guar
 
 ### Stateful properties
 
-Add handler coverage alongside this action, not a new catch-all scenario file. Actor sequences may credit fees or seizures, retry, route/change bps, add/remove whitelist, pause/re-enable, replace selected Payout, and rescue existing surplus; constrain actions to their real authority and token support.
+Add handler coverage alongside this action, not a new catch-all scenario file. Actor sequences may credit fees or liquidations, retry, route/change bps, add/remove whitelist, pause/re-enable, replace selected Payout, and rescue existing surplus; constrain actions to their real authority and token support.
 
 | ID | Caller / handler actors | Sequence domain | Invariant / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLCUTRY-P21 | Authorized credit caller and fuzz retry callers | Two tokens, at least two referrers, failed/successful delivery, independently overlapping recipient classes | balance(Payout)≥T; T=all raw buckets; stored keeper/referral aggregates equal their per-recipient sums; token index iff T>0; referral-recipient index iff amount>0; each cumulative referral credit=paid+pending+authorized rescue; retries never pay another identity; settings never reprice earned amounts. Explicitly seed referral-only reserves, combined old-kind/new-kind reserves, balance=T and balance=T+1, plus MAX256 referral-only backing; explicit pending-payout rescue consumes only the approved original entitlement; seizure credits and surplus rescues must preserve the referral bucket and may not remove its live token index | Covered: [test_givenReferralOnly_whenModelRescuesBoundarySeeds][test_givenReferralOnly_whenModelRescuesBoundarySeeds], [invariant_backingBucketsIndexesAndRoutes][invariant_backingBucketsIndexesAndRoutes], [test_givenReferralOnlyAndMixedBuckets_whenModelBoundarySeeds][test_givenReferralOnlyAndMixedBuckets_whenModelBoundarySeeds], [test_givenMaximumReferralOnly_whenModelBoundarySeed][test_givenMaximumReferralOnly_whenModelBoundarySeed] |
+| BLCUTRY-P21 | Authorized credit caller and fuzz retry callers | Two tokens, at least two referrers, failed/successful delivery, independently overlapping recipient classes | balance(Payout)≥T; T=all raw buckets; stored keeper/referral aggregates equal their per-recipient sums; token index iff T>0; referral-recipient index iff amount>0; each cumulative referral credit=paid+pending+authorized rescue; retries never pay another identity; settings never reprice earned amounts. Explicitly seed referral-only reserves, combined old-kind/new-kind reserves, balance=T and balance=T+1, plus MAX256 referral-only backing; explicit pending-payout rescue consumes only the approved original entitlement; liquidation credits and surplus rescues must preserve the referral bucket and may not remove its live token index | Covered: [test_givenReferralOnly_whenModelRescuesBoundarySeeds][test_givenReferralOnly_whenModelRescuesBoundarySeeds], [invariant_backingBucketsIndexesAndRoutes][invariant_backingBucketsIndexesAndRoutes], [test_givenReferralOnlyAndMixedBuckets_whenModelBoundarySeeds][test_givenReferralOnlyAndMixedBuckets_whenModelBoundarySeeds], [test_givenMaximumReferralOnly_whenModelBoundarySeed][test_givenMaximumReferralOnly_whenModelBoundarySeed] |
 | BLCUTRY-P22 | ADMIN/BLA/O plus unrelated callers | Configuration and lifecycle drift interleaved with real borrow/top-up/extend and deferred delivery | Only authorized mutations occur; unauthorized/lifecycle-rejected calls change nothing; gross receipts=protocol allocation+referral allocation and funded liabilities remain conserved | Covered: [invariant_referralReceiptsAndFixedFeesConserved][invariant_referralReceiptsAndFixedFeesConserved] |
 
 Proof boundaries: the Payout accounting campaign uses two tokens, three overlapping recipient identities, bounded random credits, real Risk share/membership changes, actual Payout replacement/restoration and independently tracked surplus. Local restoration calls reEnable; ADMIN grace changes and transition history are checked against the model. Campaign time stays fixed; unit tests own grace expiry and deadline boundaries. Its deterministic seeds cover referral-only and mixed reserves at balance=T/T+1 plus MAX256 referral-only backing. The separate loan campaign uses one 6-decimal market, fixed prices/time, bounded principal, real borrow/top-up/extend, ADMIN/operator writes, rejected BLA/unrelated direct mutations and independent policy lifecycle changes. BLRCT scenarios own notice periods and BLA queue forwarding.
@@ -136,49 +136,47 @@ Proof boundaries: the Payout accounting campaign uses two tokens, three overlapp
 | ID | Caller and state | Input / route drift | Expected result | Test |
 | --- | --- | --- | --- | --- |
 | BLCUTRY-I02 | Fuzz permissionless caller; Payout active, Core idle | Protocol10 pending, current Treasury route is injected as Payout; retry recipient=Payout | BurnerLoansPayout_InvalidRecipient(Payout) at entry; no transfer, reserve/index debit or discharge of the old obligation | Covered: [test_givenProtocolRouteBecomesPayout_whenRetried_reverts][test_givenProtocolRouteBecomesPayout_whenRetried_reverts] |
-| BLCUTRY-I03 | Fuzz permissionless caller; Payout active and independently enabled/paused; Core idle | Existing keeper, protocol and seizure reserves; retry recipient=0 | BurnerLoansPayout_InvalidRecipient(0) at entry; no transfer, reserve/index debit or discharge | Covered: [test_whenRecipientIsZero_reverts][test_whenRecipientIsZero_reverts] |
+| BLCUTRY-I03 | Fuzz permissionless caller; Payout active and independently enabled/paused; Core idle | Existing keeper, protocol and liquidation reserves; retry recipient=0 | BurnerLoansPayout_InvalidRecipient(0) at entry; no transfer, reserve/index debit or discharge | Covered: [test_whenRecipientIsZero_reverts][test_whenRecipientIsZero_reverts] |
 
 [test_givenReferralPending_whenRetriedAfterPauseAndReplacement]: transferPendingPayout.t.sol#L62
-[test_givenFailedReferral_whenPayoutReEnabledAndReactivated]: transferPendingPayout.t.sol#L131
-[test_givenTwoReferrers_whenOtherIdentityRetries]: transferPendingPayout.t.sol#L107
-[test_givenReferralMaximum_whenRetried]: transferPendingPayout.t.sol#L161
-[test_givenOneReferralUnit_whenRetried]: transferPendingPayout.t.sol#L176
-[test_givenReferralAndKeeperOverlap_whenRetried]: transferPendingPayout.t.sol#L191
-[test_givenReferralAndFeeOverlap_whenRetried]: transferPendingPayout.t.sol#L206
-[test_givenReferralAndTreasuryOverlap_whenRetried]: transferPendingPayout.t.sol#L223
-[test_givenAllCategoriesAndReferralOverlap_whenRetried]: transferPendingPayout.t.sol#L239
-[test_givenAllCategoriesAndAlternatingFailures_whenRetried]: transferPendingPayout.t.sol#L260
+[test_givenFailedReferral_whenPayoutReEnabledAndReactivated]: transferPendingPayout.t.sol#L140
+[test_givenTwoReferrers_whenOtherIdentityRetries]: transferPendingPayout.t.sol#L114
+[test_givenReferralMaximum_whenRetried]: transferPendingPayout.t.sol#L172
+[test_givenOneReferralUnit_whenRetried]: transferPendingPayout.t.sol#L187
+[test_givenReferralAndKeeperOverlap_whenRetried]: transferPendingPayout.t.sol#L202
+[test_givenReferralAndFeeOverlap_whenRetried]: transferPendingPayout.t.sol#L217
+[test_givenReferralAndTreasuryOverlap_whenRetried]: transferPendingPayout.t.sol#L234
+[test_givenAllCategoriesAndReferralOverlap_whenRetried]: transferPendingPayout.t.sol#L250
+[test_givenAllCategoriesAndAlternatingFailures_whenRetried]: transferPendingPayout.t.sol#L271
 [test_givenReferralPending_whenCaughtCallbackRetries]: transferPendingPayoutCallback.t.sol#L15
 [test_givenReferralPending_whenPropagatedCallbackRetries]: transferPendingPayoutCallback.t.sol#L38
-
 [invariant_backingBucketsIndexesAndRoutes]: accounting.invariants.t.sol#L77
-[test_givenReferralOnlyAndMixedBuckets_whenModelBoundarySeeds]: accounting.invariants.t.sol#L257
-[test_givenMaximumReferralOnly_whenModelBoundarySeed]: accounting.invariants.t.sol#L288
-[invariant_referralReceiptsAndFixedFeesConserved]: ../BurnerLoansDebt/referralFees.invariant.t.sol#L120
-
-[test_givenAllBucketsOverlap_whenRetiredPausedPayoutClaims_thenEveryBucketPaidOnce]: ./transferPendingPayout.t.sol#L290
-[test_givenAllBucketsOverlap_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L686
-[test_givenAllRoutesDistinct_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L705
+[test_givenReferralOnlyAndMixedBuckets_whenModelBoundarySeeds]: accounting.invariants.t.sol#L261
+[test_givenMaximumReferralOnly_whenModelBoundarySeed]: accounting.invariants.t.sol#L292
+[invariant_referralReceiptsAndFixedFeesConserved]: ../BurnerLoansDebt/referralFees.invariant.t.sol#L124
+[test_givenAllBucketsOverlap_whenRetiredPausedPayoutClaims_thenEveryBucketPaidOnce]: ./transferPendingPayout.t.sol#L301
+[test_givenAllBucketsOverlap_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L703
+[test_givenAllRoutesDistinct_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L722
 [test_givenCaughtIncomingCallback_whenCoreSettles_thenNoPrematureRecovery]: ./transferPendingPayoutCallback.t.sol#L111
 [test_givenCaughtNestedRetry_whenRetried_thenOnePayment]: ./transferPendingPayoutCallback.t.sol#L61
-[test_givenFeeAndKeeperOverlap_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L647
-[test_givenFeeAndSeizureOverlap_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L628
-[test_givenFeeFlagRotation_whenRetried_thenFeeMovesAndKeeperStays]: ./transferPendingPayout.t.sol#L552
-[test_givenFeeOnly_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L577
-[test_givenFirstSharedBucketFails_whenRetried_thenLaterBucketsStillPaid]: ./transferPendingPayout.t.sol#L449
-[test_givenKeeperOnly_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L611
-[test_givenLastSharedBucketFails_whenRetried_thenOnlyKeeperRetained]: ./transferPendingPayout.t.sol#L497
-[test_givenNoEntitlement_whenRetried_thenNoCallsOrEvents]: ./transferPendingPayout.t.sol#L333
-[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./transferPendingPayout.t.sol#L810
-[test_givenPayoutInactive_whenRetried_reverts]: ./transferPendingPayout.t.sol#L797
+[test_givenFeeAndKeeperOverlap_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L664
+[test_givenFeeAndLiquidationOverlap_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L645
+[test_givenFeeFlagRotation_whenRetried_thenFeeMovesAndKeeperStays]: ./transferPendingPayout.t.sol#L566
+[test_givenFeeOnly_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L592
+[test_givenFirstSharedBucketFails_whenRetried_thenLaterBucketsStillPaid]: ./transferPendingPayout.t.sol#L463
+[test_givenKeeperOnly_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L628
+[test_givenLastSharedBucketFails_whenRetried_thenOnlyKeeperRetained]: ./transferPendingPayout.t.sol#L511
+[test_givenNoEntitlement_whenRetried_thenNoCallsOrEvents]: ./transferPendingPayout.t.sol#L347
+[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./transferPendingPayout.t.sol#L828
+[test_givenPayoutInactive_whenRetried_reverts]: ./transferPendingPayout.t.sol#L815
 [test_givenPropagatedIncomingCallback_whenCoreSettles_thenOuterRollback]: ./transferPendingPayoutCallback.t.sol#L133
 [test_givenPropagatedNestedRetry_whenRetried_thenPendingRetained]: ./transferPendingPayoutCallback.t.sol#L85
-[test_givenSecondSharedBucketReturnsFalse_whenRetried_thenOnlySeizureRetained]: ./transferPendingPayout.t.sol#L476
-[test_givenSeizureAndKeeperOverlap_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L667
-[test_givenSeizureOnly_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L594
-[test_givenSharedRecipientAndOtherKeeper_whenRetried_thenOnlySelectedClaimsPaid]: ./transferPendingPayout.t.sol#L420
-[test_givenTreasuryReplacement_whenRetried_thenGenericBucketsFollowLiveModule]: ./transferPendingPayout.t.sol#L521
-[test_givenUnrelatedRecipient_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L725
+[test_givenSecondSharedBucketReturnsFalse_whenRetried_thenOnlyLiquidationRetained]: ./transferPendingPayout.t.sol#L490
+[test_givenLiquidationAndKeeperOverlap_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L684
+[test_givenLiquidationOnly_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L609
+[test_givenSharedRecipientAndOtherKeeper_whenRetried_thenOnlySelectedClaimsPaid]: ./transferPendingPayout.t.sol#L434
+[test_givenTreasuryReplacement_whenRetried_thenGenericBucketsFollowLiveModule]: ./transferPendingPayout.t.sol#L535
+[test_givenUnrelatedRecipient_whenRetried_thenExactEligibleBuckets]: ./transferPendingPayout.t.sol#L742
 [test_givenReferralOnly_whenModelRescuesBoundarySeeds]: ./accounting.invariants.t.sol#L62
 [test_givenProtocolRouteBecomesPayout_whenRetried_reverts]: ./transferPendingPayout.t.sol#L42
 [test_whenRecipientIsZero_reverts]: transferPendingPayout.t.sol#L24

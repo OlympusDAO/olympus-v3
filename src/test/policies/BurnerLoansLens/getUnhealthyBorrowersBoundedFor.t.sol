@@ -10,7 +10,7 @@ import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoans
 import {IDepositManagerV1_1} from "src/policies/interfaces/deposits/IDepositManagerV1_1.sol";
 
 // Libraries
-import {BURNER_LOANS_SEIZER_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {BURNER_LOANS_LIQUIDATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {BurnerLoansLensTest} from "./BurnerLoansLensTest.sol";
@@ -19,11 +19,11 @@ import {Actions} from "src/Kernel.sol";
 // Raw units, tiny populations and numeric maxima are explicit test boundaries.
 // forge-lint: disable-start(literal-instead-of-constant,unsafe-typecast,calls-loop,unused-return)
 contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTest {
-    address internal _seizerActor = makeAddr("lens seizer");
+    address internal _liquidatorActor = makeAddr("lens liquidator");
 
     function setUp() public override {
         super.setUp();
-        _grantFixtureRole(BURNER_LOANS_SEIZER_ROLE, _seizerActor);
+        _grantFixtureRole(BURNER_LOANS_LIQUIDATOR_ROLE, _liquidatorActor);
         vm.mockCall(
             address(_depositManager),
             abi.encodeWithSelector(IDepositManagerV1_1.previewWithdraw.selector),
@@ -43,7 +43,7 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
         (address[] memory borrowers, uint256 cursor, uint256 reward) = IBurnerLoansLens(
             address(_lens)
         ).getUnhealthyBorrowersBoundedFor(
-                _seizerActor,
+                _liquidatorActor,
                 address(_asset),
                 0,
                 type(uint256).max,
@@ -191,7 +191,7 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
                 asset_
             )
         );
-        _lens.getUnhealthyBorrowersBoundedFor(_seizerActor, asset_, 0, 0, 0);
+        _lens.getUnhealthyBorrowersBoundedFor(_liquidatorActor, asset_, 0, 0, 0);
     }
 
     // Scenarios: BLLENS-UNHEALTHY-I02.
@@ -202,7 +202,7 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
                 address(0)
             )
         );
-        _lens.getUnhealthyBorrowersBoundedFor(_seizerActor, address(0), 0, 0, 0);
+        _lens.getUnhealthyBorrowersBoundedFor(_liquidatorActor, address(0), 0, 0, 0);
     }
 
     // Scenarios: BLLENS-UNHEALTHY-D01.
@@ -213,7 +213,7 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
             abi.encodeWithSelector(FloanReadFailed.selector)
         );
         vm.expectRevert(FloanReadFailed.selector);
-        _lens.getUnhealthyBorrowersBoundedFor(_seizerActor, address(_asset), 0, 0, 0);
+        _lens.getUnhealthyBorrowersBoundedFor(_liquidatorActor, address(_asset), 0, 0, 0);
     }
 
     // Scenarios: BLLENS-UNHEALTHY-D01.
@@ -228,7 +228,7 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
             abi.encodeWithSelector(FloanReadFailed.selector)
         );
         vm.expectRevert(FloanReadFailed.selector);
-        _lens.getUnhealthyBorrowersBoundedFor(_seizerActor, address(_asset), 0, 1, 1);
+        _lens.getUnhealthyBorrowersBoundedFor(_liquidatorActor, address(_asset), 0, 1, 1);
     }
 
     // Scenarios: BLLENS-UNHEALTHY-D01.
@@ -240,7 +240,7 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
             abi.encodeWithSelector(FloanReadFailed.selector)
         );
         vm.expectRevert(FloanReadFailed.selector);
-        _lens.getUnhealthyBorrowersBoundedFor(_seizerActor, address(_asset), 0, 1, 1);
+        _lens.getUnhealthyBorrowersBoundedFor(_liquidatorActor, address(_asset), 0, 1, 1);
     }
 
     // Scenarios: BLLENS-UNHEALTHY-D02.
@@ -256,7 +256,7 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
             abi.encodeWithSelector(SnapshotReadFailed.selector)
         );
         vm.expectRevert(SnapshotReadFailed.selector);
-        _lens.getUnhealthyBorrowersBoundedFor(_seizerActor, address(_asset), 0, 4, 4);
+        _lens.getUnhealthyBorrowersBoundedFor(_liquidatorActor, address(_asset), 0, 4, 4);
     }
 
     // Scenarios: BLLENS-UNHEALTHY-P01, BLLENS-UNHEALTHY-N01.
@@ -281,7 +281,7 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
             abi.encodeWithSelector(RiskHealthFailed.selector)
         );
         vm.expectRevert(RiskHealthFailed.selector);
-        _lens.getUnhealthyBorrowersBoundedFor(_seizerActor, address(_asset), 0, 4, 4);
+        _lens.getUnhealthyBorrowersBoundedFor(_liquidatorActor, address(_asset), 0, 4, 4);
     }
 
     // Scenarios: BLLENS-UNHEALTHY-D03.
@@ -293,7 +293,7 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
             abi.encodeWithSelector(WithdrawalPreviewFailed.selector)
         );
         vm.expectRevert(WithdrawalPreviewFailed.selector);
-        _lens.getUnhealthyBorrowersBoundedFor(_seizerActor, address(_asset), 0, 4, 4);
+        _lens.getUnhealthyBorrowersBoundedFor(_liquidatorActor, address(_asset), 0, 4, 4);
     }
 
     // Scenarios: BLLENS-UNHEALTHY-D03.
@@ -305,13 +305,14 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
             abi.encodeWithSelector(RewardQuoteFailed.selector)
         );
         vm.expectRevert(RewardQuoteFailed.selector);
-        _lens.getUnhealthyBorrowersBoundedFor(_seizerActor, address(_asset), 0, 4, 4);
+        _lens.getUnhealthyBorrowersBoundedFor(_liquidatorActor, address(_asset), 0, 4, 4);
     }
 
     // Scenarios: BLLENS-UNHEALTHY-A01.
     function test_givenOrdinaryActor_whenQuoted(address caller_, address actor_) public {
         vm.assume(
-            !_roles.hasRole(actor_, HEART_ROLE) && !_roles.hasRole(actor_, BURNER_LOANS_SEIZER_ROLE)
+            !_roles.hasRole(actor_, HEART_ROLE) &&
+                !_roles.hasRole(actor_, BURNER_LOANS_LIQUIDATOR_ROLE)
         );
         _mixed();
         _assertActorQuote(caller_, actor_, false, 7);
@@ -320,7 +321,7 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
     // Scenarios: BLLENS-UNHEALTHY-A01.
     function test_givenProtocolCaller_whenZeroOrdinaryActorQuoted() public {
         _mixed();
-        _assertActorQuote(_seizerActor, address(0), false, 7);
+        _assertActorQuote(_liquidatorActor, address(0), false, 7);
     }
 
     // Scenarios: BLLENS-UNHEALTHY-A01.
@@ -332,17 +333,17 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
         vm.assume(
             actor_ != address(0) &&
                 !_roles.hasRole(actor_, HEART_ROLE) &&
-                !_roles.hasRole(actor_, BURNER_LOANS_SEIZER_ROLE)
+                !_roles.hasRole(actor_, BURNER_LOANS_LIQUIDATOR_ROLE)
         );
         roleClass_ = uint8(bound(roleClass_, 0, 2));
-        if (roleClass_ != 1) _grantFixtureRole(BURNER_LOANS_SEIZER_ROLE, actor_);
+        if (roleClass_ != 1) _grantFixtureRole(BURNER_LOANS_LIQUIDATOR_ROLE, actor_);
         if (roleClass_ != 0) _grantFixtureRole(HEART_ROLE, actor_);
         _mixed();
         _assertActorQuote(caller_, actor_, true, 0);
     }
 
     // Scenarios: BLLENS-UNHEALTHY-A01.
-    function test_givenSeizerOnlyActor_whenQuoted() public {
+    function test_givenLiquidatorOnlyActor_whenQuoted() public {
         test_givenProtocolActor_whenRoleClassesFuzzed(address(0), _BOB, 0);
     }
 
@@ -397,7 +398,13 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
         uint256 next_
     ) private view {
         (address[] memory borrowers, uint256 cursor, uint256 reward) = _lens
-            .getUnhealthyBorrowersBoundedFor(_seizerActor, address(_asset), start_, count_, limit_);
+            .getUnhealthyBorrowersBoundedFor(
+                _liquidatorActor,
+                address(_asset),
+                start_,
+                count_,
+                limit_
+            );
         assertEq(borrowers, expected_, "Exact unexpired unhealthy selection");
         assertEq(cursor, next_, "Exact first unexamined active-list index");
         assertEq(reward, 0, "Protocol actor quote remains zero");
@@ -411,7 +418,7 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
                 population_
             )
         );
-        _lens.getUnhealthyBorrowersBoundedFor(_seizerActor, address(_asset), start_, 0, 0);
+        _lens.getUnhealthyBorrowersBoundedFor(_liquidatorActor, address(_asset), start_, 0, 0);
         vm.expectRevert(
             abi.encodeWithSelector(
                 IBurnerLoansLens.BurnerLoansLens_InvalidStart.selector,
@@ -420,7 +427,7 @@ contract BurnerLoansLensGetUnhealthyBorrowersBoundedForTest is BurnerLoansLensTe
             )
         );
         _lens.getUnhealthyBorrowersBoundedFor(
-            _seizerActor,
+            _liquidatorActor,
             address(_asset),
             start_,
             type(uint256).max,

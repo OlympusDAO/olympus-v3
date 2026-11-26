@@ -27,7 +27,7 @@ import {IBurnerLoansPayout} from "src/policies/interfaces/burnerloans/IBurnerLoa
 import {IBurnerLoansPayoutConfigTimelock} from "src/policies/interfaces/burnerloans/IBurnerLoansPayoutConfigTimelock.sol";
 import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoansRisk.sol";
 import {IBurnerLoansRiskConfigTimelock} from "src/policies/interfaces/burnerloans/IBurnerLoansRiskConfigTimelock.sol";
-import {IBurnerLoansSeizerTask} from "src/policies/interfaces/burnerloans/IBurnerLoansSeizerTask.sol";
+import {IBurnerLoansLiquidatorTask} from "src/policies/interfaces/burnerloans/IBurnerLoansLiquidatorTask.sol";
 import {IBurnerLoansYieldClaimerTask} from "src/policies/interfaces/burnerloans/IBurnerLoansYieldClaimerTask.sol";
 import {IDepositManagerConfigTimelock} from "src/policies/interfaces/deposits/IDepositManagerConfigTimelock.sol";
 import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.sol";
@@ -39,7 +39,7 @@ import {IBurnerLoansActivator} from "src/proposals/interfaces/IBurnerLoansActiva
 import {toSubKeycode} from "src/Submodules.sol";
 import {SafeCall} from "src/libraries/SafeCall.sol";
 import {BL_COLLATERAL_POLICY_ROLE, BL_DEBT_POLICY_ROLE, BL_LIQUIDATION_POLICY_ROLE, BL_YIELD_CLAIMER_ROLE} from "src/policies/burnerloans/libraries/LoanActionRoles.sol";
-import {ADMIN_ROLE, BURNER_LOANS_SEIZER_ROLE, DEPOSIT_OPERATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {ADMIN_ROLE, BURNER_LOANS_LIQUIDATOR_ROLE, DEPOSIT_OPERATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {SimplePriceFeedStrategy} from "src/modules/PRICE/submodules/strategies/SimplePriceFeedStrategy.sol";
@@ -47,7 +47,7 @@ import {ChainlinkPriceFeeds} from "src/modules/PRICE/submodules/feeds/ChainlinkP
 import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 import {RevenueDistributorTask} from "src/policies/RevenueDistributorTask.sol";
 import {Kernel, Module, Policy, toKeycode} from "src/Kernel.sol";
-import {BurnerLoansSeizerTask} from "src/policies/burnerloans/BurnerLoansSeizerTask.sol";
+import {BurnerLoansLiquidatorTask} from "src/policies/burnerloans/BurnerLoansLiquidatorTask.sol";
 
 /// @notice Executes the reviewed Burner Loans launch using temporary governance authority.
 /// @dev Deployment, module installation and policy activation precede this contract's one-use launch.
@@ -65,19 +65,19 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
     uint48 internal constant PRICE_CACHE_MAX_AGE = 300; // 300 seconds (five minutes).
     uint16 internal constant MAX_LTV_BPS = 8500; // 85% maximum loan-to-value.
     uint16 internal constant BACKING_MULTIPLIER_BPS = 12500; // 125% of OHM backing.
-    uint16 internal constant KEEPER_REWARD_BPS = 100; // 1% of seized collateral.
+    uint16 internal constant KEEPER_REWARD_BPS = 100; // 1% of liquidated collateral.
     uint16 internal constant FEE_KINK_BPS = 8000; // 80% utilization.
     uint48 internal constant TERM_LENGTH = 30 days;
     uint48 internal constant MATURITY_HORIZON = 90 days;
     uint128 internal constant MAX_KEEPER_REWARD = 100e18; // 100 collateral tokens.
-    uint16 internal constant SEIZER_CHECK_LIMIT = 100; // Check at most 100 borrowers per run.
-    uint8 internal constant SEIZER_SEIZE_LIMIT = 25; // Seize at most 25 borrowers per run.
-    uint32 internal constant SEIZER_GAS_LIMIT = 10_000_000; // Ten million execution gas.
+    uint16 internal constant LIQUIDATOR_CHECK_LIMIT = 100; // Check at most 100 borrowers per run.
+    uint8 internal constant LIQUIDATOR_SETTLEMENT_LIMIT = 25; // Liquidate at most 25 borrowers per run.
+    uint32 internal constant LIQUIDATOR_GAS_LIMIT = 10_000_000; // Ten million execution gas.
     uint32 internal constant TASK_GAS_LIMIT = 1_000_000; // One million execution gas per task.
     uint32 internal constant TASK_MINIMUM_GAS = 250_000; // Minimum gas before attempting a task.
     uint32 internal constant TASK_GAS_RESERVE = 100_000; // Gas retained by each task wrapper.
-    uint256 internal constant SEIZER_TASK_INDEX = 3; // After custody and reserve preparation.
-    uint256 internal constant YIELD_TASK_INDEX = 4; // Collect yield after seizure.
+    uint256 internal constant LIQUIDATOR_TASK_INDEX = 3; // After custody and reserve preparation.
+    uint256 internal constant YIELD_TASK_INDEX = 4; // Collect yield after liquidation.
     uint256 internal constant DISTRIBUTOR_TASK_INDEX = 5; // Distribute revenue before Operator.
     uint16 internal constant BASELINE_HEART_TASK_COUNT = 6;
     // Two offsets, two lengths, and one word per task and selector.
@@ -115,9 +115,9 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
     address internal immutable _RISK;
     address internal immutable _COLLATERAL;
     address internal immutable _DEBT;
-    address internal immutable _SEIZE;
+    address internal immutable _LIQUIDATE;
     address internal immutable _LENS;
-    address internal immutable _SEIZER_TASK;
+    address internal immutable _LIQUIDATOR_TASK;
     address internal immutable _YIELD_CLAIMER_TASK;
     address internal immutable _CONFIG_TIMELOCK;
     address internal immutable _RISK_TIMELOCK;
@@ -157,9 +157,9 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         _RISK = deployment_.risk;
         _COLLATERAL = deployment_.collateral;
         _DEBT = deployment_.debt;
-        _SEIZE = deployment_.seize;
+        _LIQUIDATE = deployment_.liquidate;
         _LENS = deployment_.lens;
-        _SEIZER_TASK = deployment_.seizerTask;
+        _LIQUIDATOR_TASK = deployment_.liquidatorTask;
         _YIELD_CLAIMER_TASK = deployment_.yieldClaimerTask;
         _CONFIG_TIMELOCK = deployment_.configTimelock;
         _RISK_TIMELOCK = deployment_.riskTimelock;
@@ -204,8 +204,8 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         targets[5] = _RISK;
         targets[6] = _COLLATERAL;
         targets[7] = _DEBT;
-        targets[8] = _SEIZE;
-        targets[9] = _SEIZER_TASK;
+        targets[8] = _LIQUIDATE;
+        targets[9] = _LIQUIDATOR_TASK;
         targets[10] = _YIELD_CLAIMER_TASK;
         targets[11] = _CONFIG_TIMELOCK;
         targets[12] = _RISK_TIMELOCK;
@@ -307,9 +307,9 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
             _CORE,
             _COLLATERAL,
             _DEBT,
-            _SEIZE,
+            _LIQUIDATE,
             _YIELD_CLAIMER_TASK,
-            _SEIZER_TASK,
+            _LIQUIDATOR_TASK,
             _HEART
         ];
         bytes32[REQUIRED_ROLE_COUNT] memory required = [
@@ -319,7 +319,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
             BL_DEBT_POLICY_ROLE,
             BL_LIQUIDATION_POLICY_ROLE,
             BL_YIELD_CLAIMER_ROLE,
-            BURNER_LOANS_SEIZER_ROLE,
+            BURNER_LOANS_LIQUIDATOR_ROLE,
             HEART_ROLE
         ];
         for (uint256 i; i < holders.length; ++i) {
@@ -420,7 +420,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         IConfigOperator(_CONFIG).setConfigOperator(_CONFIG_TIMELOCK);
         IEnabler(_COLLATERAL).enable("");
         IEnabler(_DEBT).enable("");
-        IEnabler(_SEIZE).enable("");
+        IEnabler(_LIQUIDATE).enable("");
         IDepositManager(_DEPOSIT_MANAGER).setOperatorName(_CORE, OPERATOR_NAME);
     }
 
@@ -461,36 +461,39 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         IEnabler(_INVENTORY_TIMELOCK).enable("");
         IEnabler(_REVENUE_DISTRIBUTOR_TIMELOCK).enable("");
         // Limit the keeper's scan to the two admitted markets and apply explicit gas budgets.
-        IBurnerLoansSeizerTask(_SEIZER_TASK).addAsset(_USDS);
-        IBurnerLoansSeizerTask(_SEIZER_TASK).addAsset(_USDE);
-        IBurnerLoansSeizerTask(_SEIZER_TASK).setScanLimits(SEIZER_CHECK_LIMIT, SEIZER_SEIZE_LIMIT);
-        IBurnerLoansSeizerTask(_SEIZER_TASK).setExecutionGasLimit(SEIZER_GAS_LIMIT);
+        IBurnerLoansLiquidatorTask(_LIQUIDATOR_TASK).addAsset(_USDS);
+        IBurnerLoansLiquidatorTask(_LIQUIDATOR_TASK).addAsset(_USDE);
+        IBurnerLoansLiquidatorTask(_LIQUIDATOR_TASK).setScanLimits(
+            LIQUIDATOR_CHECK_LIMIT,
+            LIQUIDATOR_SETTLEMENT_LIMIT
+        );
+        IBurnerLoansLiquidatorTask(_LIQUIDATOR_TASK).setExecutionGasLimit(LIQUIDATOR_GAS_LIMIT);
         IBurnerLoansYieldClaimerTask(_YIELD_CLAIMER_TASK).setExecutionGasLimit(TASK_GAS_LIMIT);
         IBurnerLoansYieldClaimerTask(_YIELD_CLAIMER_TASK).setMinimumGasToAttempt(TASK_MINIMUM_GAS);
         IBurnerLoansYieldClaimerTask(_YIELD_CLAIMER_TASK).setGasReserve(TASK_GAS_RESERVE);
-        IEnabler(_SEIZER_TASK).enable("");
+        IEnabler(_LIQUIDATOR_TASK).enable("");
         IEnabler(_YIELD_CLAIMER_TASK).enable("");
         RevenueDistributorTask(_REVENUE_DISTRIBUTOR_TASK).setExecutionGasLimit(TASK_GAS_LIMIT);
         RevenueDistributorTask(_REVENUE_DISTRIBUTOR_TASK).setMinimumGasToAttempt(TASK_MINIMUM_GAS);
         RevenueDistributorTask(_REVENUE_DISTRIBUTOR_TASK).setGasReserve(TASK_GAS_RESERVE);
         IEnabler(_REVENUE_DISTRIBUTOR_TASK).enable("");
-        // New indexes 3/4/5: finish custody/reserve preparation, then seize defaults,
+        // New indexes 3/4/5: finish custody/reserve preparation, then liquidate defaults,
         // collect yield and distribute revenue immediately before Operator operates.
         // Mainnet baseline at block 25,973,712; existing selectors remain unchanged:
         // Task                            Existing index -> Revised index
         // ConvertibleDepositFacility                 0   -> 0
         // ReserveMigrator                            1   -> 1
         // ReserveWrapper                             2   -> 2
-        // BurnerLoansSeizerTask                     new  -> 3
+        // BurnerLoansLiquidatorTask                     new  -> 3
         // BurnerLoansYieldClaimerTask               new  -> 4
         // RevenueDistributorTask                   new  -> 5
         // Operator                                   3   -> 6
         // YieldRepurchaseFacility                    4   -> 7
         // EmissionManager                            5   -> 8
         IPeriodicTaskManager(_HEART).addPeriodicTaskAtIndex(
-            _SEIZER_TASK, // Task to insert into Heart.
+            _LIQUIDATOR_TASK, // Task to insert into Heart.
             bytes4(0), // Use its default execute() selector.
-            SEIZER_TASK_INDEX // Insert here, shifting subsequent tasks one position right.
+            LIQUIDATOR_TASK_INDEX // Insert here, shifting subsequent tasks one position right.
         );
         IPeriodicTaskManager(_HEART).addPeriodicTaskAtIndex(
             _YIELD_CLAIMER_TASK, // Task to insert into Heart.
@@ -565,7 +568,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
             _RISK,
             _COLLATERAL,
             _DEBT,
-            _SEIZE,
+            _LIQUIDATE,
             _LENS,
             _YIELD_CLAIMER_TASK
         ];
@@ -589,8 +592,11 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
                 _INVENTORY,
             _INVENTORY_TIMELOCK
         );
-        _bound(address(IBurnerLoansSeizerTask(_SEIZER_TASK).seize()) == _SEIZE, _SEIZER_TASK);
-        _bound(BurnerLoansSeizerTask(_SEIZER_TASK).lens() == _LENS, _SEIZER_TASK);
+        _bound(
+            address(IBurnerLoansLiquidatorTask(_LIQUIDATOR_TASK).liquidate()) == _LIQUIDATE,
+            _LIQUIDATOR_TASK
+        );
+        _bound(BurnerLoansLiquidatorTask(_LIQUIDATOR_TASK).lens() == _LENS, _LIQUIDATOR_TASK);
         _bound(
             IERC4626(_SUSDS).asset() == _USDS &&
                 IERC4626(_SUSDE).asset() == _USDE &&
@@ -610,7 +616,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
             IBurnerLoansRisk.AssetRiskConfigInput({
                 maxLtvBps: MAX_LTV_BPS, // Maximum loan-to-value ratio, in basis points.
                 backingMultiplierBps: BACKING_MULTIPLIER_BPS, // Backing valuation multiplier, in basis points.
-                keeperRewardBps: KEEPER_REWARD_BPS, // Seizure reward rate, in basis points.
+                keeperRewardBps: KEEPER_REWARD_BPS, // Liquidation reward rate, in basis points.
                 termLength: TERM_LENGTH, // Initial loan term, in seconds.
                 maxMaturityHorizon: MATURITY_HORIZON, // Maximum maturity horizon, in seconds.
                 maxKeeperReward: MAX_KEEPER_REWARD // Reward cap, in 18-decimal collateral units.

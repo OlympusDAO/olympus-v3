@@ -73,7 +73,7 @@ abstract contract BurnerLoansPayoutConfigTimelockTest is BurnerLoansModularTest 
             abi.encode(false)
         );
         vm.prank(address(_core));
-        _payout.creditSeizure(address(_asset), _recipient, amount_, 0);
+        _payout.creditLiquidation(address(_asset), _recipient, amount_, 0);
         vm.clearMockedCalls();
     }
 
@@ -90,7 +90,7 @@ abstract contract BurnerLoansPayoutConfigTimelockTest is BurnerLoansModularTest 
     }
 
     function _payoutDigest() internal view returns (bytes32) {
-        (uint256 fees, , uint256 seized, , uint256 pending) = _payout.pendingAmounts(
+        (uint256 fees, , uint256 liquidated, , uint256 pending) = _payout.pendingAmounts(
             address(_asset)
         );
         return
@@ -101,7 +101,7 @@ abstract contract BurnerLoansPayoutConfigTimelockTest is BurnerLoansModularTest 
                     _payout.sendFeesToDistributor(),
                     _payout.sendYieldToDistributor(),
                     fees,
-                    seized,
+                    liquidated,
                     pending,
                     _payout.pendingRecipientAmount(address(_asset), _recipient),
                     _asset.balanceOf(address(_payout)),

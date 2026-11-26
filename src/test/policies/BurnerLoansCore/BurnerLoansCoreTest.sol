@@ -161,13 +161,13 @@ abstract contract BurnerLoansCoreTest is BurnerLoansModularTest {
                 _floan.getMarketPrincipalDefaulted(market)
             )
         );
-        (uint256 fee, , uint256 seized, , uint256 reserved) = _payout.pendingAmounts(
+        (uint256 fee, , uint256 liquidated, , uint256 reserved) = _payout.pendingAmounts(
             address(_asset)
         );
         bytes32 payouts = keccak256(
             abi.encode(
                 fee,
-                seized,
+                liquidated,
                 reserved,
                 _payout.getPendingPayoutTokens(),
                 _payout.getPendingKeepers(address(_asset)),

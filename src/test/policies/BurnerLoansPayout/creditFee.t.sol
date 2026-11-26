@@ -29,11 +29,16 @@ contract BurnerLoansPayoutCreditFeeTest is BurnerLoansPayoutTest {
         );
         assertTrue(success, "Reserve getter succeeds");
         assertEq(result.length, 5 * 32, "Reserve API exposes every bucket and the total");
-        (uint256 protocol, uint256 referral, uint256 seized, uint256 keeper, uint256 total) = abi
-            .decode(result, (uint256, uint256, uint256, uint256, uint256));
+        (
+            uint256 protocol,
+            uint256 referral,
+            uint256 liquidated,
+            uint256 keeper,
+            uint256 total
+        ) = abi.decode(result, (uint256, uint256, uint256, uint256, uint256));
         assertEq(protocol, 11, "Protocol fees exclude referral allocations");
         assertEq(referral, 30, "Referral reserve sums both original recipients: 13 + 17");
-        assertEq(seized, 7, "Seized collateral remains separate");
+        assertEq(liquidated, 7, "Liquidated collateral remains separate");
         assertEq(
             keeper,
             5,
@@ -41,10 +46,10 @@ contract BurnerLoansPayoutCreditFeeTest is BurnerLoansPayoutTest {
         );
         assertEq(
             total,
-            protocol + referral + seized + keeper,
+            protocol + referral + liquidated + keeper,
             "Every pending bucket sums to the total"
         );
-        assertEq(total, 53, "Total includes protocol11 + referral30 + seized7 + keeper5");
+        assertEq(total, 53, "Total includes protocol11 + referral30 + liquidated7 + keeper5");
     }
 
     // Scenarios: BLCU-CREDIT-FEE-L07.
@@ -95,7 +100,7 @@ contract BurnerLoansPayoutCreditFeeTest is BurnerLoansPayoutTest {
         assertEq(
             _payout.pendingRecipientAmount(address(_token), treasuryRecipient),
             24,
-            "Protocol11 plus seized13 remains readable"
+            "Protocol11 plus liquidated13 remains readable"
         );
         assertEq(
             _payout.pendingKeeperReward(address(_token), _keeper),
@@ -137,13 +142,13 @@ contract BurnerLoansPayoutCreditFeeTest is BurnerLoansPayoutTest {
         (
             uint256 protocol,
             uint256 referral,
-            uint256 seized,
+            uint256 liquidated,
             uint256 keeper,
             uint256 total
         ) = _payout.pendingAmounts(token_);
         assertEq(protocol, 0, "Empty token has no protocol fees");
         assertEq(referral, 0, "Empty token has no referral fees");
-        assertEq(seized, 0, "Empty token has no seized collateral");
+        assertEq(liquidated, 0, "Empty token has no liquidated collateral");
         assertEq(keeper, 0, "Empty token has no keeper rewards");
         assertEq(total, 0, "Empty token has no aggregate obligation");
         assertEq(
@@ -179,7 +184,7 @@ contract BurnerLoansPayoutCreditFeeTest is BurnerLoansPayoutTest {
     // Scenarios: BLCU-CREDIT-FEE-P13.
     function test_givenOverlappingRecipientSets_whenRecipientsRead() public {
         _seedBuckets(11, 7, 5, _keeper);
-        _deferSeizure(_token, _secondKeeper, 3, 0);
+        _deferLiquidation(_token, _secondKeeper, 3, 0);
         _token.setTransferReverts(_thirdKeeper, true);
         _creditReferral(_token, 0, _keeper, 13);
         _creditReferral(_token, 0, _thirdKeeper, 17);
@@ -197,7 +202,7 @@ contract BurnerLoansPayoutCreditFeeTest is BurnerLoansPayoutTest {
         assertEq(
             _payout.pendingRecipientAmount(address(_token), _treasury()),
             18,
-            "Protocol11 plus seized7"
+            "Protocol11 plus liquidated7"
         );
         assertEq(
             _payout.getPendingPayoutRecipients(address(_otherToken)).length,
@@ -546,7 +551,7 @@ contract BurnerLoansPayoutCreditFeeTest is BurnerLoansPayoutTest {
     function test_givenOverlappingOldBuckets_whenNewReferralFeeAccrues() public {
         address recipient = _treasury();
         _deferFee(_token, 30);
-        _deferSeizure(_token, recipient, 10, 20);
+        _deferLiquidation(_token, recipient, 10, 20);
         _creditReferral(_token, 0, recipient, 40);
         _token.setTransferReverts(recipient, false);
         _token.mint(address(_payout), 101);

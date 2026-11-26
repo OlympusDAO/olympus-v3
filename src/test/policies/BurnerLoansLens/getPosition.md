@@ -4,7 +4,7 @@ Source: [getPosition](../../../policies/burnerloans/BurnerLoansLens.sol#L63).
 
 ## Domains and notation
 
-Scenario scope: `BLLENS-POSITION`. Lens remains a plain helper, without Kernel membership or IEnabler; SeizerTask owns operational control. Core is its immutable read dependency. All queries are read-only and emit no events. `MAXn=2**n-1`.
+Scenario scope: `BLLENS-POSITION`. Lens remains a plain helper, without Kernel membership or IEnabler; LiquidatorTask owns operational control. Core is its immutable read dependency. All queries are read-only and emit no events. `MAXn=2**n-1`.
 
 Returns `(collateral,principal,maturity,lastBorrowBlock)` from the first canonical FLOAN position for the selected market/borrower. Missing positions produce four zeros. Collateral amounts below have 6 decimals; OHM has 9. T/T2 are distinct valid expiry timestamps; B/B2 are distinct borrow blocks. No Risk or pricing dependency is used.
 
@@ -77,5 +77,4 @@ The canonical position remains unchanged while unrelated services change.
 [test_whenUnknownAsset_reverts]: ./getPosition.t.sol#L54
 [test_whenZeroAsset_reverts]: ./getPosition.t.sol#L41
 [test_whenZeroBorrower]: ./getPosition.t.sol#L72
-
 [test_givenDisabledCore_whenLensReads_thenPositionRemainsVisible]: getPosition.t.sol#L230

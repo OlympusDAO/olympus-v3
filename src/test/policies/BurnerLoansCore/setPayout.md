@@ -85,7 +85,7 @@ Fixed for this table: Accounting / events: Unchanged.
 
 ## Shared assertions
 
-Retired Payout remains claimable and rejects new credits; new Payout receives subsequent fees and seizure outputs, old obligations unchanged. Reselecting an old Payout is permitted by binding checks.
+Retired Payout remains claimable and rejects new credits; new Payout receives subsequent fees and liquidation outputs, old obligations unchanged. Reselecting an old Payout is permitted by binding checks.
 
 Co-located API assertions: `payout`. These must be asserted independently of the action return value.
 
@@ -127,8 +127,8 @@ Retire BLCORE-CUSTODY-D02: selecting a disabled replacement is no longer permitt
 [test_givenCompatibleReadyService_whenSelected]: setPayout.t.sol#L91
 [test_givenCoreInactive_whenSelected_reverts]: setPayout.t.sol#L45
 [test_givenDirtyCore_whenSelected_reverts]: setPayout.t.sol#L432
-[test_givenDirtyKernelPadding_whenSelected_reverts]: setPayout.t.sol#L734
-[test_givenEOA_whenSelected_reverts]: setPayout.t.sol#L150
+[test_givenDirtyKernelPadding_whenSelected_reverts]: setPayout.t.sol#L737
+[test_givenEOA_whenSelected_reverts]: setPayout.t.sol#L149
 [test_givenEnabledInterface_whenSelected_reverts]: setPayout.t.sol#L208
 [test_givenLyingERC165_whenSelected_reverts]: setPayout.t.sol#L619
 [test_givenMalformedCore_whenSelected_reverts]: setPayout.t.sol#L301
@@ -137,7 +137,7 @@ Retire BLCORE-CUSTODY-D02: selecting a disabled replacement is no longer permitt
 [test_givenMalformedKernel_whenSelected_reverts]: setPayout.t.sol#L485
 [test_givenMissingCore_whenSelected_reverts]: setPayout.t.sol#L275
 [test_givenNoncanonicalERC165_whenSelected_reverts]: setPayout.t.sol#L568
-[test_givenOldPendingObligations_whenPayoutSelected]: setPayout.t.sol#L790
+[test_givenOldPendingObligations_whenPayoutSelected]: setPayout.t.sol#L796
 [test_givenOtherCore_whenSelected_reverts]: setPayout.t.sol#L252
 [test_givenRevertingCore_whenSelected_reverts]: setPayout.t.sol#L332
 [test_givenRevertingERC165_whenSelected_reverts]: setPayout.t.sol#L358
@@ -145,14 +145,14 @@ Retire BLCORE-CUSTODY-D02: selecting a disabled replacement is no longer permitt
 [test_givenRevertingKernel_whenSelected_reverts]: setPayout.t.sol#L459
 [test_givenServiceInterface_whenSelected_reverts]: setPayout.t.sol#L186
 [test_givenServiceUnavailable_whenSelected_reverts]: setPayout.t.sol#L113
-[test_givenSingleDirtyCorePaddingBit_whenSelected_reverts]: setPayout.t.sol#L774
+[test_givenSingleDirtyCorePaddingBit_whenSelected_reverts]: setPayout.t.sol#L779
 [test_givenVersionInterface_whenSelected_reverts]: setPayout.t.sol#L230
 [test_givenWritingCore_whenSelected_reverts]: setPayout.t.sol#L597
-[test_givenWrongKernel_whenSelected_reverts]: setPayout.t.sol#L166
-[test_givenZero_whenSelected_reverts]: setPayout.t.sol#L135
+[test_givenWrongKernel_whenSelected_reverts]: setPayout.t.sol#L165
+[test_givenZero_whenSelected_reverts]: setPayout.t.sol#L134
 [test_whenCallerIsNotAdmin_reverts]: setPayout.t.sol#L35
-[test_whenCoreReturnLengthSeeds_reverts]: setPayout.t.sol#L696
+[test_whenCoreReturnLengthSeeds_reverts]: setPayout.t.sol#L697
 [test_whenCurrentAddressIsSelected_reverts]: setPayout.t.sol#L65
-[test_whenEnabledReturnShapeSeeds_reverts]: setPayout.t.sol#L750
-[test_whenKernelReturnLengthSeeds_reverts]: setPayout.t.sol#L715
-[test_whenUnavailableServiceStatesSeeded_reverts]: setPayout.t.sol#L685
+[test_whenEnabledReturnShapeSeeds_reverts]: setPayout.t.sol#L754
+[test_whenKernelReturnLengthSeeds_reverts]: setPayout.t.sol#L717
+[test_whenUnavailableServiceStatesSeeded_reverts]: setPayout.t.sol#L686

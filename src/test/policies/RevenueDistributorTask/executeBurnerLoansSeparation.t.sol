@@ -90,11 +90,11 @@ contract RevenueDistributorTaskBurnerLoansSeparationTest is BurnerLoansModularTe
             borrowed.fee,
             "Task leaves deferred Burner Loans fee owed"
         );
-        (uint256 pendingFee, , uint256 seized, , uint256 total) = _payout.pendingAmounts(
+        (uint256 pendingFee, , uint256 liquidated, , uint256 total) = _payout.pendingAmounts(
             address(_asset)
         );
         assertEq(pendingFee, borrowed.fee, "Raw fee bucket is unchanged");
-        assertEq(seized, 0, "No seizure liability created");
+        assertEq(liquidated, 0, "No liquidation liability created");
         assertEq(total, borrowed.fee, "Aggregate Payout reserve is unchanged");
         assertEq(_asset.balanceOf(address(_payout)), borrowed.fee, "Payout custody is untouched");
 

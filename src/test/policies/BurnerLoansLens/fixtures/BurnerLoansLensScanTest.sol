@@ -9,7 +9,7 @@ import {IFLOANv1} from "src/modules/FLOAN/IFLOAN.v1.sol";
 import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoansRisk.sol";
 
 // Libraries
-import {BURNER_LOANS_SEIZER_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {BURNER_LOANS_LIQUIDATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 
@@ -43,7 +43,7 @@ abstract contract BurnerLoansLensScanTest is BurnerLoansLensTest {
     ) internal {
         vm.prank(caller_);
         (address[] memory borrowers, uint256 cursor, uint256 reward) = _lens
-            .getSeizableBorrowersBoundedFor(actor_, address(_asset), 0, count_, limit_);
+            .getLiquidatableBorrowersBoundedFor(actor_, address(_asset), 0, count_, limit_);
         assertEq(borrowers.length, 0, "Zero limit returns no borrowers");
         assertEq(cursor, 0, "Zero limit preserves the starting cursor");
         assertEq(reward, 0, "Empty page receives no reward");
@@ -52,7 +52,7 @@ abstract contract BurnerLoansLensScanTest is BurnerLoansLensTest {
     function _assumeOrdinary(address caller_) internal view {
         vm.assume(
             !_roles.hasRole(caller_, HEART_ROLE) &&
-                !_roles.hasRole(caller_, BURNER_LOANS_SEIZER_ROLE)
+                !_roles.hasRole(caller_, BURNER_LOANS_LIQUIDATOR_ROLE)
         );
     }
 
@@ -111,16 +111,13 @@ abstract contract BurnerLoansLensScanTest is BurnerLoansLensTest {
     ) internal {
         vm.recordLogs();
         vm.prank(caller_);
-        (address[] memory borrowers, uint256 cursor, uint256 reward) = _lens.getSeizableBorrowers(
-            address(_asset),
-            start_,
-            count_
-        );
+        (address[] memory borrowers, uint256 cursor, uint256 reward) = _lens
+            .getLiquidatableBorrowers(address(_asset), start_, count_);
         assertEq(borrowers, expected_, "Convenience candidate order");
         assertEq(cursor, cursor_, "Convenience cursor");
         assertEq(reward, reward_, "Convenience reward");
         vm.prank(explicitQuoteCaller_);
-        (borrowers, cursor, reward) = _lens.getSeizableBorrowersFor(
+        (borrowers, cursor, reward) = _lens.getLiquidatableBorrowersFor(
             caller_,
             address(_asset),
             start_,
@@ -141,9 +138,9 @@ abstract contract BurnerLoansLensScanTest is BurnerLoansLensTest {
     ) internal {
         vm.expectRevert(error_);
         vm.prank(caller_);
-        _lens.getSeizableBorrowers(asset_, start_, count_);
+        _lens.getLiquidatableBorrowers(asset_, start_, count_);
         vm.expectRevert(error_);
-        _lens.getSeizableBorrowersFor(caller_, asset_, start_, count_);
+        _lens.getLiquidatableBorrowersFor(caller_, asset_, start_, count_);
     }
 
     function _expectNoScanWork() internal {

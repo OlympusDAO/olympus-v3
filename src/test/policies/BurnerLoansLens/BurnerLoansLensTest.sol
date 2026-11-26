@@ -63,7 +63,7 @@ abstract contract BurnerLoansLensTest is BurnerLoansModularTest {
         _price.setPrice(address(_asset), 1e18);
         address[] memory borrowers = new address[](1);
         borrowers[0] = borrower_;
-        _liquidation.seize(address(_asset), borrowers);
+        _liquidation.liquidate(address(_asset), borrowers);
     }
 
     function _mockPosition(

@@ -272,10 +272,10 @@ abstract contract BurnerLoansForkTest is ProposalTest {
         addresses.addAddress("olympus-policy-burner-loans-risk", _graph.risk);
         addresses.addAddress("olympus-policy-burner-loans-collateral", _graph.collateral);
         addresses.addAddress("olympus-policy-burner-loans-debt", _graph.debt);
-        addresses.addAddress("olympus-policy-burner-loans-seize", _graph.seize);
+        addresses.addAddress("olympus-policy-burner-loans-liquidate", _graph.liquidate);
         addresses.addAddress("olympus-periphery-burner-loans-auth", _graph.auth);
         addresses.addAddress("olympus-periphery-burner-loans-lens", _graph.lens);
-        addresses.addAddress("olympus-policy-burner-loans-seizer-task", _graph.seizerTask);
+        addresses.addAddress("olympus-policy-burner-loans-liquidator-task", _graph.liquidatorTask);
         addresses.addAddress(
             "olympus-policy-burner-loans-yield-claimer-task",
             _graph.yieldClaimerTask
@@ -354,8 +354,12 @@ abstract contract BurnerLoansForkTest is ProposalTest {
             _existingHeartTasks.length + 3,
             "Heart retains all previous tasks plus three launch tasks"
         );
-        assertEq(tasks[3], _graph.seizerTask, "Seizer follows custody and reserve preparation");
-        assertEq(tasks[4], _graph.yieldClaimerTask, "Yield collection follows seizure");
+        assertEq(
+            tasks[3],
+            _graph.liquidatorTask,
+            "Liquidator follows custody and reserve preparation"
+        );
+        assertEq(tasks[4], _graph.yieldClaimerTask, "Yield collection follows liquidation");
         assertEq(
             tasks[5],
             _graph.revenueDistributorTask,

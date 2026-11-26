@@ -41,7 +41,7 @@ contract BurnerLoansPayoutAccountingInvariantsTest is BurnerLoansPayoutTest {
         _grantFixtureRole(ADMIN_ROLE, address(_handler));
         bytes4[] memory selectors = new bytes4[](14);
         selectors[0] = _handler.creditFee.selector;
-        selectors[1] = _handler.creditSeizure.selector;
+        selectors[1] = _handler.creditLiquidation.selector;
         selectors[2] = _handler.retry.selector;
         selectors[3] = _handler.setBlocked.selector;
         selectors[4] = _handler.setFeeRoute.selector;
@@ -122,12 +122,12 @@ contract BurnerLoansPayoutAccountingInvariantsTest is BurnerLoansPayoutTest {
         (
             uint256 fee,
             uint256 referral,
-            uint256 seized,
+            uint256 liquidated,
             uint256 keeperReward,
             uint256 total
         ) = _payout.pendingAmounts(address(token_));
         assertEq(fee, _handler.fee(t_), "Raw fee matches model");
-        assertEq(seized, _handler.seized(t_), "Raw seizure matches model");
+        assertEq(liquidated, _handler.liquidated(t_), "Raw liquidation matches model");
         assertEq(
             referral,
             _handler.referral(t_, 0) + _handler.referral(t_, 1) + _handler.referral(t_, 2),
@@ -138,7 +138,11 @@ contract BurnerLoansPayoutAccountingInvariantsTest is BurnerLoansPayoutTest {
             _handler.reward(t_, 0) + _handler.reward(t_, 1) + _handler.reward(t_, 2),
             "Aggregate keeper reserve matches independent per-recipient model"
         );
-        assertEq(total, fee + referral + seized + keeperReward, "Complete breakdown sums to total");
+        assertEq(
+            total,
+            fee + referral + liquidated + keeperReward,
+            "Complete breakdown sums to total"
+        );
         assertEq(total, _handler.total(t_), "Aggregate equals independent bucket sum");
         assertEq(
             token_.balanceOf(address(_payout)),
@@ -262,7 +266,7 @@ contract BurnerLoansPayoutAccountingInvariantsTest is BurnerLoansPayoutTest {
         invariant_backingBucketsIndexesAndRoutes();
         _handler.setBlocked(0, 0, true);
         _handler.creditFee(0, 1);
-        _handler.creditSeizure(0, 2, 1, 1);
+        _handler.creditLiquidation(0, 2, 1, 1);
         _handler.setBlocked(1, 1, true);
         _handler.creditReferral(1, 1, 0, 1);
         _handler.donate(1, 1);
@@ -288,7 +292,7 @@ contract BurnerLoansPayoutAccountingInvariantsTest is BurnerLoansPayoutTest {
     function test_givenMaximumReferralOnly_whenModelBoundarySeed() public {
         _handler.seedMaximumReferral();
         invariant_backingBucketsIndexesAndRoutes();
-        _handler.creditSeizure(0, 0, 0, 0);
+        _handler.creditLiquidation(0, 0, 0, 0);
         _handler.rescueSurplus(0, 0);
         invariant_backingBucketsIndexesAndRoutes();
         _handler.setBlocked(0, 2, false);

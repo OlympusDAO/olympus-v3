@@ -49,7 +49,7 @@ Fixed for this table: Accounting / events: Unchanged.
 
 ## Shared assertions
 
-Pending fee bucket follows fee destination resolved by Payout from the Payout's local routing flags at retry; seizure backing follows current Treasury, keeper remains original. Yield goes directly to route and has no pending Payout bucket. A flag change never moves existing balances.
+Pending fee bucket follows fee destination resolved by Payout from the Payout's local routing flags at retry; liquidation backing follows current Treasury, keeper remains original. Yield goes directly to route and has no pending Payout bucket. A flag change never moves existing balances.
 
 Co-located API assertions: `sendYieldToDistributor`. These must be asserted independently of the action return value.
 
@@ -99,27 +99,27 @@ Caller is ADMIN or stored nonzero configOperator, fuzz both exclusive classes an
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | BLCU-YIELD-L24 | Fuzz unauthorized callers; excludes stored operator and ADMIN identities | false | Fuzz true/false | ROLES calls revert; otherwise valid action | BurnerLoans_PolicyNotActive(Payout) before caller/role reads | Unchanged; no committed logs | Covered: [test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins][test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins] |
 
-[test_givenAlreadyFalseAndInvalidDistributor_givenEachRecoveryRole_whenSetFalse_thenNoOp]: ./setSendYieldToDistributor.t.sol#L308
-[test_givenAlreadyFalseAndInvalidDistributor_whenSetFalse_thenNoOp]: ./setSendYieldToDistributor.t.sol#L104
-[test_givenAlreadyTrue_givenEachRecoveryRole_whenSetTrue_thenValidatedNoOp]: ./setSendYieldToDistributor.t.sol#L276
-[test_givenAlreadyTrue_whenSetTrue_thenValidatedNoOp]: ./setSendYieldToDistributor.t.sol#L55
-[test_givenDistributorKernelDrift_givenEachRecoveryRole_whenSetFalse_thenRepairWorks]: ./setSendYieldToDistributor.t.sol#L383
-[test_givenDistributorKernelDrift_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L368
-[test_givenDistributorKernelDrift_whenSetFalse_thenRepairWorks]: ./setSendYieldToDistributor.t.sol#L220
-[test_givenDistributorKernelDrift_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L195
-[test_givenEachRecoveryRole_whenEnabled_thenOnlyFlagChanges]: ./setSendYieldToDistributor.t.sol#L261
-[test_givenInactiveDistributor_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L338
-[test_givenInactiveDistributor_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L153
-[test_givenPausedDistributor_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L353
-[test_givenPausedDistributor_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L174
-[test_givenPayoutActive_givenEachRecoveryRole_whenDisabled_thenRepairWorks]: ./setSendYieldToDistributor.t.sol#L291
-[test_givenPayoutActive_whenDisabled_thenRepairWorks]: ./setSendYieldToDistributor.t.sol#L75
-[test_givenPayoutActive_whenEveryCoreAndEnabledState_thenRecoveryAvailable]: ./setSendYieldToDistributor.t.sol#L399
-[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./setSendYieldToDistributor.t.sol#L479
-[test_givenPayoutInactive_whenCalled_reverts]: ./setSendYieldToDistributor.t.sol#L461
-[test_givenUnavailableStoredController_whenOperatorDisables_thenIdentitySuffices]: ./setSendYieldToDistributor.t.sol#L241
-[test_givenUnsetDistributor_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L324
-[test_givenUnsetDistributor_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L127
+[test_givenAlreadyFalseAndInvalidDistributor_givenEachRecoveryRole_whenSetFalse_thenNoOp]: ./setSendYieldToDistributor.t.sol#L323
+[test_givenAlreadyFalseAndInvalidDistributor_whenSetFalse_thenNoOp]: ./setSendYieldToDistributor.t.sol#L109
+[test_givenAlreadyTrue_givenEachRecoveryRole_whenSetTrue_thenValidatedNoOp]: ./setSendYieldToDistributor.t.sol#L291
+[test_givenAlreadyTrue_whenSetTrue_thenValidatedNoOp]: ./setSendYieldToDistributor.t.sol#L56
+[test_givenDistributorKernelDrift_givenEachRecoveryRole_whenSetFalse_thenRepairWorks]: ./setSendYieldToDistributor.t.sol#L398
+[test_givenDistributorKernelDrift_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L383
+[test_givenDistributorKernelDrift_whenSetFalse_thenRepairWorks]: ./setSendYieldToDistributor.t.sol#L231
+[test_givenDistributorKernelDrift_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L204
+[test_givenEachRecoveryRole_whenEnabled_thenOnlyFlagChanges]: ./setSendYieldToDistributor.t.sol#L276
+[test_givenInactiveDistributor_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L353
+[test_givenInactiveDistributor_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L159
+[test_givenPausedDistributor_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L368
+[test_givenPausedDistributor_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L181
+[test_givenPayoutActive_givenEachRecoveryRole_whenDisabled_thenRepairWorks]: ./setSendYieldToDistributor.t.sol#L306
+[test_givenPayoutActive_whenDisabled_thenRepairWorks]: ./setSendYieldToDistributor.t.sol#L78
+[test_givenPayoutActive_whenEveryCoreAndEnabledState_thenRecoveryAvailable]: ./setSendYieldToDistributor.t.sol#L414
+[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./setSendYieldToDistributor.t.sol#L499
+[test_givenPayoutInactive_whenCalled_reverts]: ./setSendYieldToDistributor.t.sol#L481
+[test_givenUnavailableStoredController_whenOperatorDisables_thenIdentitySuffices]: ./setSendYieldToDistributor.t.sol#L254
+[test_givenUnsetDistributor_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L339
+[test_givenUnsetDistributor_whenSetTrue_reverts]: ./setSendYieldToDistributor.t.sol#L133
 [test_whenEnabled_thenOnlyFlagChanges]: ./setSendYieldToDistributor.t.sol#L36
-[test_whenSameFlagValue_thenRoutingSlotNotWritten]: ./setSendYieldToDistributor.t.sol#L449
+[test_whenSameFlagValue_thenRoutingSlotNotWritten]: ./setSendYieldToDistributor.t.sol#L467
 [test_whenUnauthorized_reverts]: ./setSendYieldToDistributor.t.sol#L26

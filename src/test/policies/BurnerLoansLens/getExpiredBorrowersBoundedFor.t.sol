@@ -10,7 +10,7 @@ import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoans
 import {IDepositManagerV1_1} from "src/policies/interfaces/deposits/IDepositManagerV1_1.sol";
 
 // Libraries
-import {BURNER_LOANS_SEIZER_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {BURNER_LOANS_LIQUIDATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {Actions} from "src/Kernel.sol";
@@ -19,11 +19,11 @@ import {BurnerLoansLensTest} from "./BurnerLoansLensTest.sol";
 // Small canonical populations and raw token units are intentional boundary fixtures.
 // forge-lint: disable-start(literal-instead-of-constant,unsafe-typecast,calls-loop,unused-return)
 contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest {
-    address internal _seizerActor = makeAddr("lens seizer");
+    address internal _liquidatorActor = makeAddr("lens liquidator");
 
     function setUp() public override {
         super.setUp();
-        _grantFixtureRole(BURNER_LOANS_SEIZER_ROLE, _seizerActor);
+        _grantFixtureRole(BURNER_LOANS_LIQUIDATOR_ROLE, _liquidatorActor);
         vm.mockCall(
             address(_depositManager),
             abi.encodeWithSelector(IDepositManagerV1_1.previewWithdraw.selector),
@@ -63,7 +63,7 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
                 asset_
             )
         );
-        _lens.getExpiredBorrowersBoundedFor(_seizerActor, asset_, 0, 0, 0);
+        _lens.getExpiredBorrowersBoundedFor(_liquidatorActor, asset_, 0, 0, 0);
     }
 
     // Scenarios: BLLENS-EXPIRED-D01.
@@ -74,7 +74,7 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
             abi.encodeWithSelector(FloanReadFailed.selector)
         );
         vm.expectRevert(FloanReadFailed.selector);
-        _lens.getExpiredBorrowersBoundedFor(_seizerActor, address(_asset), 0, 0, 0);
+        _lens.getExpiredBorrowersBoundedFor(_liquidatorActor, address(_asset), 0, 0, 0);
     }
 
     // Scenarios: BLLENS-EXPIRED-D01.
@@ -86,7 +86,7 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
             abi.encodeWithSelector(FloanReadFailed.selector)
         );
         vm.expectRevert(FloanReadFailed.selector);
-        _lens.getExpiredBorrowersBoundedFor(_seizerActor, address(_asset), 0, 1, 1);
+        _lens.getExpiredBorrowersBoundedFor(_liquidatorActor, address(_asset), 0, 1, 1);
     }
 
     // Scenarios: BLLENS-EXPIRED-D01.
@@ -98,7 +98,7 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
             abi.encodeWithSelector(FloanReadFailed.selector)
         );
         vm.expectRevert(FloanReadFailed.selector);
-        _lens.getExpiredBorrowersBoundedFor(_seizerActor, address(_asset), 0, 1, 1);
+        _lens.getExpiredBorrowersBoundedFor(_liquidatorActor, address(_asset), 0, 1, 1);
     }
 
     // Scenarios: BLLENS-EXPIRED-P01, BLLENS-EXPIRED-N01.
@@ -109,7 +109,7 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
         vm.prank(caller_);
         (address[] memory borrowers, uint256 cursor, uint256 reward) = _lens
             .getExpiredBorrowersBoundedFor(
-                _seizerActor,
+                _liquidatorActor,
                 address(_asset),
                 0,
                 type(uint256).max,
@@ -162,7 +162,7 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
                 address(0)
             )
         );
-        _lens.getExpiredBorrowersBoundedFor(_seizerActor, address(0), 0, 0, 0);
+        _lens.getExpiredBorrowersBoundedFor(_liquidatorActor, address(0), 0, 0, 0);
     }
 
     // Scenarios: BLLENS-EXPIRED-P02.
@@ -279,10 +279,10 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
         );
         vm.prank(caller_);
         _assertPage(0, 4, 4, _two(_BOB, _DAVE), 0);
-        _grantFixtureRole(HEART_ROLE, _seizerActor);
+        _grantFixtureRole(HEART_ROLE, _liquidatorActor);
         vm.prank(caller_);
         _assertPage(0, 4, 4, _two(_BOB, _DAVE), 0);
-        _revokeFixtureRole(BURNER_LOANS_SEIZER_ROLE, _seizerActor);
+        _revokeFixtureRole(BURNER_LOANS_LIQUIDATOR_ROLE, _liquidatorActor);
         vm.prank(caller_);
         _assertPage(0, 4, 4, _two(_BOB, _DAVE), 0);
     }
@@ -290,7 +290,8 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
     // Scenarios: BLLENS-EXPIRED-A02.
     function test_givenOrdinaryActor_whenQuoted(address caller_, address actor_) public {
         vm.assume(
-            !_roles.hasRole(actor_, HEART_ROLE) && !_roles.hasRole(actor_, BURNER_LOANS_SEIZER_ROLE)
+            !_roles.hasRole(actor_, HEART_ROLE) &&
+                !_roles.hasRole(actor_, BURNER_LOANS_LIQUIDATOR_ROLE)
         );
         _mixed();
         _ordinaryQuote(caller_, actor_);
@@ -299,7 +300,7 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
     // Scenarios: BLLENS-EXPIRED-A02.
     function test_givenProtocolCaller_whenZeroOrdinaryActorQuoted() public {
         _mixed();
-        _ordinaryQuote(_seizerActor, address(0));
+        _ordinaryQuote(_liquidatorActor, address(0));
     }
 
     // Scenarios: BLLENS-EXPIRED-D02.
@@ -307,7 +308,8 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
         address actor_
     ) public {
         vm.assume(
-            !_roles.hasRole(actor_, HEART_ROLE) && !_roles.hasRole(actor_, BURNER_LOANS_SEIZER_ROLE)
+            !_roles.hasRole(actor_, HEART_ROLE) &&
+                !_roles.hasRole(actor_, BURNER_LOANS_LIQUIDATOR_ROLE)
         );
         _mixed();
         _failSnapshot();
@@ -332,7 +334,7 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
             abi.encodeWithSelector(WithdrawalPreviewFailed.selector)
         );
         vm.expectRevert(WithdrawalPreviewFailed.selector);
-        _lens.getExpiredBorrowersBoundedFor(_seizerActor, address(_asset), 0, 4, 4);
+        _lens.getExpiredBorrowersBoundedFor(_liquidatorActor, address(_asset), 0, 4, 4);
     }
 
     // Scenarios: BLLENS-EXPIRED-D04.
@@ -344,7 +346,7 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
             abi.encodeWithSelector(RewardQuoteFailed.selector)
         );
         vm.expectRevert(RewardQuoteFailed.selector);
-        _lens.getExpiredBorrowersBoundedFor(_seizerActor, address(_asset), 0, 4, 4);
+        _lens.getExpiredBorrowersBoundedFor(_liquidatorActor, address(_asset), 0, 4, 4);
     }
 
     function _ordinaryQuote(address caller_, address actor_) internal {
@@ -429,7 +431,13 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
         uint256 cursor_
     ) internal view {
         (address[] memory borrowers, uint256 cursor, uint256 reward) = _lens
-            .getExpiredBorrowersBoundedFor(_seizerActor, address(_asset), start_, count_, limit_);
+            .getExpiredBorrowersBoundedFor(
+                _liquidatorActor,
+                address(_asset),
+                start_,
+                count_,
+                limit_
+            );
         assertEq(borrowers, expected_, "Exact canonical expired selection");
         assertEq(cursor, cursor_, "Exact first unexamined cursor");
         assertEq(reward, 0, "Protocol actor quote is zero");
@@ -443,7 +451,7 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
                 population_
             )
         );
-        _lens.getExpiredBorrowersBoundedFor(_seizerActor, address(_asset), start_, 0, 0);
+        _lens.getExpiredBorrowersBoundedFor(_liquidatorActor, address(_asset), start_, 0, 0);
         vm.expectRevert(
             abi.encodeWithSelector(
                 IBurnerLoansLens.BurnerLoansLens_InvalidStart.selector,
@@ -452,7 +460,7 @@ contract BurnerLoansLensGetExpiredBorrowersBoundedForTest is BurnerLoansLensTest
             )
         );
         _lens.getExpiredBorrowersBoundedFor(
-            _seizerActor,
+            _liquidatorActor,
             address(_asset),
             start_,
             type(uint256).max,

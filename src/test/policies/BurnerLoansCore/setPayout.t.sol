@@ -815,7 +815,7 @@ contract BurnerLoansCoreSetPayoutTest is BurnerLoansCoreTest {
         vm.prank(address(_core));
         _payout.creditFee(address(_asset), 17, address(0), 0);
         vm.prank(address(_core));
-        _payout.creditSeizure(address(_asset), _recipient, 3, 5);
+        _payout.creditLiquidation(address(_asset), _recipient, 3, 5);
         _setPolicyLifecycle(_core, true, enabled_);
         bytes32 ledger = _ledger();
         uint256 allowance = _asset.allowance(_borrower, address(_core));
@@ -824,9 +824,11 @@ contract BurnerLoansCoreSetPayoutTest is BurnerLoansCoreTest {
         vm.prank(caller_);
         _core.setPayout(address(_next));
         assertEq(_ledger(), ledger, "Pointer replacement preserves all old custody and loans");
-        (uint256 fee, , uint256 seized, , uint256 total) = _payout.pendingAmounts(address(_asset));
+        (uint256 fee, , uint256 liquidated, , uint256 total) = _payout.pendingAmounts(
+            address(_asset)
+        );
         assertEq(fee, 17, "Old fee bucket retained");
-        assertEq(seized, 5, "Old Treasury bucket retained");
+        assertEq(liquidated, 5, "Old Treasury bucket retained");
         assertEq(total, 25, "Old aggregate includes original keeper reward");
         assertEq(
             _payout.pendingRecipientAmount(address(_asset), _recipient),

@@ -8,7 +8,7 @@ import {IBurnerLoansActivator} from "src/proposals/interfaces/IBurnerLoansActiva
 
 // Libraries
 import {BL_COLLATERAL_POLICY_ROLE, BL_DEBT_POLICY_ROLE, BL_LIQUIDATION_POLICY_ROLE, BL_YIELD_CLAIMER_ROLE} from "src/policies/burnerloans/libraries/LoanActionRoles.sol";
-import {ADMIN_ROLE, BACKING_ADMIN_ROLE, BURNER_LOANS_ADMIN_ROLE, BURNER_LOANS_INVENTORY_PROVIDER_ROLE, BURNER_LOANS_SEIZER_ROLE, DEPOSIT_OPERATOR_ROLE, DEPOSIT_MANAGER_ADMIN_ROLE, EMERGENCY_ROLE, HEART_ROLE, REVENUE_DISTRIBUTOR_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {ADMIN_ROLE, BACKING_ADMIN_ROLE, BURNER_LOANS_ADMIN_ROLE, BURNER_LOANS_INVENTORY_PROVIDER_ROLE, BURNER_LOANS_LIQUIDATOR_ROLE, DEPOSIT_OPERATOR_ROLE, DEPOSIT_MANAGER_ADMIN_ROLE, EMERGENCY_ROLE, HEART_ROLE, REVENUE_DISTRIBUTOR_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {Addresses} from "proposal-sim/addresses/Addresses.sol";
@@ -38,23 +38,23 @@ contract BurnerLoansProposal is GovernorBravoProposal {
                 "# Burner Loans\n\n",
                 "## Summary\n\n",
                 "This proposal activates the Burner Loans shorting facility. Initial collateral assets are USDS and USDe, held in sUSDS and sUSDe through shared DepositManager v1.1. Borrowers deposit collateral to borrow OHM for fixed terms; collateral must satisfy both the market LTV limit and the OHM backing requirement.\n\n",
-                "Both markets launch with an 85% maximum LTV, a 125% backing multiplier, a 30-day term and a 90-day maximum maturity horizon. Each market has a 50,000 OHM debt cap and the facility has a 100,000 OHM global cap. Origination fees are zero at launch. Seizure rewards are 1%, capped at 100 collateral tokens. USDe withdrawals return sUSDe shares because the vault cannot synchronously redeem underlying.\n\n",
+                "Both markets launch with an 85% maximum LTV, a 125% backing multiplier, a 30-day term and a 90-day maximum maturity horizon. Each market has a 50,000 OHM debt cap and the facility has a 100,000 OHM global cap. Origination fees are zero at launch. Liquidation rewards are 1%, capped at 100 collateral tokens. USDe withdrawals return sUSDe shares because the vault cannot synchronously redeem underlying.\n\n",
                 "## Resources\n\n",
                 "- Pull request: TBC\n",
                 "- Audit report: TBC\n",
                 "\n",
                 "## Assumptions\n\n",
                 "- The reviewed contracts are deployed and recorded in the address registry.\n",
-                "- The DAO multisig, as Kernel executor, has installed the OlympusFixedTermLoan (FLOAN) module and activated the following policies without enabling them: DepositManager v1.1 and DepositManagerConfigTimelock; PriceCache; BackingOracle and BackingOracleConfigTimelock; RevenueDistributor, RevenueDistributorConfigTimelock and RevenueDistributorTask; BurnerLoansCore, Config, Inventory, Payout, Risk, Collateral, Debt and Seize; BurnerLoansConfigTimelock, RiskConfigTimelock, PayoutConfigTimelock and InventoryConfigTimelock; BurnerLoansSeizerTask and BurnerLoansYieldClaimerTask.\n",
+                "- The DAO multisig, as Kernel executor, has installed the OlympusFixedTermLoan (FLOAN) module and activated the following policies without enabling them: DepositManager v1.1 and DepositManagerConfigTimelock; PriceCache; BackingOracle and BackingOracleConfigTimelock; RevenueDistributor, RevenueDistributorConfigTimelock and RevenueDistributorTask; BurnerLoansCore, Config, Inventory, Payout, Risk, Collateral, Debt and Liquidate; BurnerLoansConfigTimelock, RiskConfigTimelock, PayoutConfigTimelock and InventoryConfigTimelock; BurnerLoansLiquidatorTask and BurnerLoansYieldClaimerTask.\n",
                 "- BurnerLoansAuth, BurnerLoansLens and the one-use BurnerLoansActivator are deployed periphery/helpers, rather than Kernel policies.\n",
                 "- Heart and PriceConfigv2 are active and enabled, and Heart already holds HEART_ROLE. PRICE supports OHM and USDS. Heart retains the reviewed six-task order: ConvertibleDepositFacility, ReserveMigrator, ReserveWrapper, Operator, YieldRepurchaseFacility and EmissionManager.\n",
                 "- The governance timelock holds ADMIN and controls RolesAdmin. No DAO multisig initial enablement or configuration-operator selection is assumed.\n\n",
                 "## Proposal Steps\n\n",
-                "1. Grant the custody, settlement and automation roles required by Core, Collateral, Debt, Seize, SeizerTask and YieldClaimerTask. Grant the named lending, inventory, revenue, backing and custody operational roles to the DAO multisig.\n",
+                "1. Grant the custody, settlement and automation roles required by Core, Collateral, Debt, Liquidate, LiquidatorTask and YieldClaimerTask. Grant the named lending, inventory, revenue, backing and custody operational roles to the DAO multisig.\n",
                 "2. Grant temporary ADMIN to the one-use activator.\n",
                 "3. Call the activator atomically. It verifies the prepared Kernel membership, immutable target bindings and fresh disabled state; adds USDe PRICE support if absent; initializes BackingOracle to $11.99 per OHM and selects and enables its configuration timelock.\n",
-                "4. Select Core-bound Auth, services and delayed configuration operators. Enable PriceCache, RevenueDistributor, DepositManager v1.1, Inventory, Payout, Risk, Core, Config, Collateral, Debt and Seize in dependency order. Configure Treasury-only routes for USDS, sUSDS, USDe and sUSDe revenue. Select DepositManager's configuration timelock after manager enablement.\n",
-                "5. Register USDS/sUSDS and USDe/sUSDe custody routes and markets with the published launch parameters. Enable all six lending/revenue/custody configuration timelocks and the SeizerTask, YieldClaimerTask and RevenueDistributorTask. Insert these tasks at Heart indexes 3, 4 and 5, respectively, after reserve preparation and immediately before Operator. Existing tasks and their selectors retain relative order.\n",
+                "4. Select Core-bound Auth, services and delayed configuration operators. Enable PriceCache, RevenueDistributor, DepositManager v1.1, Inventory, Payout, Risk, Core, Config, Collateral, Debt and Liquidate in dependency order. Configure Treasury-only routes for USDS, sUSDS, USDe and sUSDe revenue. Select DepositManager's configuration timelock after manager enablement.\n",
+                "5. Register USDS/sUSDS and USDe/sUSDe custody routes and markets with the published launch parameters. Enable all six lending/revenue/custody configuration timelocks and the LiquidatorTask, YieldClaimerTask and RevenueDistributorTask. Insert these tasks at Heart indexes 3, 4 and 5, respectively, after reserve preparation and immediately before Operator. Existing tasks and their selectors retain relative order.\n",
                 "6. Revoke the activator ADMIN role in the same governance execution. Any failed action rolls back the entire proposal.\n\n",
                 "## Next Steps\n\n",
                 "No further governance action is required to enable the configured markets. Yield recipient remains unset and all new revenue goes to Treasury. When YRF V2 is deployed and activated, its own OCG must select the compatible IYieldRepurchaseRecipient through ADMIN before enabling nonzero repurchase allocations. Before borrowers can draw debt, the DAO inventory provider must supply OHM or the delegated lending administrator must configure a Treasury-backed mint limit. Operators must confirm live prices and capacity, then monitor Heart task execution, outstanding debt and collateral custody using the launch runbook.\n"
@@ -100,7 +100,7 @@ contract BurnerLoansProposal is GovernorBravoProposal {
             admin,
             roles,
             BL_LIQUIDATION_POLICY_ROLE,
-            addresses.getAddress("olympus-policy-burner-loans-seize")
+            addresses.getAddress("olympus-policy-burner-loans-liquidate")
         );
         _grant(
             admin,
@@ -111,8 +111,8 @@ contract BurnerLoansProposal is GovernorBravoProposal {
         _grant(
             admin,
             roles,
-            BURNER_LOANS_SEIZER_ROLE,
-            addresses.getAddress("olympus-policy-burner-loans-seizer-task")
+            BURNER_LOANS_LIQUIDATOR_ROLE,
+            addresses.getAddress("olympus-policy-burner-loans-liquidator-task")
         );
         _grant(admin, roles, BURNER_LOANS_ADMIN_ROLE, addresses.getAddress("olympus-multisig-dao"));
         _grant(

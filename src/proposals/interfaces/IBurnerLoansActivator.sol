@@ -19,9 +19,9 @@ interface IBurnerLoansActivator {
         address risk;
         address collateral;
         address debt;
-        address seize;
+        address liquidate;
         address lens;
-        address seizerTask;
+        address liquidatorTask;
         address yieldClaimerTask;
         address configTimelock;
         address riskTimelock;

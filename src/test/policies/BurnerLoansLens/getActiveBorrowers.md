@@ -4,7 +4,7 @@ Source: [getActiveBorrowers](../../../policies/burnerloans/BurnerLoansLens.sol#L
 
 ## Domains and notation
 
-Scenario scope: `BLLENS-BORROWERS`. Lens remains a plain helper, without Kernel membership or IEnabler; SeizerTask owns operational control. Core is its immutable read dependency. All queries are read-only and emit no events. `MAXn=2**n-1`.
+Scenario scope: `BLLENS-BORROWERS`. Lens remains a plain helper, without Kernel membership or IEnabler; LiquidatorTask owns operational control. Core is its immutable read dependency. All queries are read-only and emit no events. `MAXn=2**n-1`.
 
 Active means at least one outstanding debt position in the selected FLOAN market; collateral alone does not qualify. Array order is not promised. Assert the unique borrower set and array length, and independently check the co-located `assetActiveDebtOhm(asset)` result. Principal amounts below use 9-decimal OHM.
 

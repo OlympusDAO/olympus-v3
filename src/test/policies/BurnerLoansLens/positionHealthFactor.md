@@ -4,7 +4,7 @@ Source: [positionHealthFactor](../../../policies/burnerloans/BurnerLoansLens.sol
 
 ## Domains and notation
 
-Scenario scope: `BLLENS-POSITION-HEALTH`. Lens stays a plain read-only helper without Kernel membership or IEnabler. SeizerTask owns operational control; Core is its immutable read dependency. All cases assert no state writes or committed events. `MAXn=2**n-1`.
+Scenario scope: `BLLENS-POSITION-HEALTH`. Lens stays a plain read-only helper without Kernel membership or IEnabler. LiquidatorTask owns operational control; Core is its immutable read dependency. All cases assert no state writes or committed events. `MAXn=2**n-1`.
 
 Inputs collateral and debt are uint256 raw token amounts. Output H is WAD-scaled regardless of PRICE decimals. Zero debt returns MAX256 before any asset/Risk/price lookup. Debt-bearing quotes read the currently selected Risk snapshot, then health. Unit tests mock Risk to prove exact forwarding; the fixed integration cases below use actual Risk arithmetic.
 
@@ -129,19 +129,19 @@ These are fixture/arithmetic precedents, not Covered mappings for this API. Keep
 [test_givenOhmPriceChanges_whenQuoted]: ./positionHealthFactorIntegration.t.sol#L246
 [test_givenOneRawCollateral_whenRealHealthQuoted]: ./positionHealthFactorIntegration.t.sol#L84
 [test_givenOneRawPrices_whenRealHealthQuoted]: ./positionHealthFactorIntegration.t.sol#L98
-[test_givenReplacementActiveCache_whenQuoted]: ./positionHealthFactorIntegration.t.sol#L388
-[test_givenReplacementOracleChanges_whenQuoted]: ./positionHealthFactorIntegration.t.sol#L303
-[test_givenReplacementPriceModule_whenQuoted]: ./positionHealthFactorIntegration.t.sol#L368
+[test_givenReplacementActiveCache_whenQuoted]: ./positionHealthFactorIntegration.t.sol#L390
+[test_givenReplacementOracleChanges_whenQuoted]: ./positionHealthFactorIntegration.t.sol#L304
+[test_givenReplacementPriceModule_whenQuoted]: ./positionHealthFactorIntegration.t.sol#L370
 [test_givenReplacementRisk_whenQuoted]: ./positionHealthFactor.t.sol#L207
 [test_givenSnapshotFailure_whenQuoted_reverts]: ./positionHealthFactor.t.sol#L176
-[test_givenStalePrice_whenQuoted_reverts]: ./positionHealthFactorIntegration.t.sol#L359
+[test_givenStalePrice_whenQuoted_reverts]: ./positionHealthFactorIntegration.t.sol#L361
 [test_givenUnavailablePrice_whenDebtIsZero]: ./positionHealthFactor.t.sol#L72
 [test_givenUnknownAsset_whenDebtIsZero]: ./positionHealthFactor.t.sol#L61
 [test_givenZeroAsset_whenDebtIsZero]: ./positionHealthFactor.t.sol#L50
-[test_givenZeroBacking_whenQuoted_reverts]: ./positionHealthFactorIntegration.t.sol#L350
-[test_givenZeroCollateralPrice_whenQuoted_reverts]: ./positionHealthFactorIntegration.t.sol#L324
+[test_givenZeroBacking_whenQuoted_reverts]: ./positionHealthFactorIntegration.t.sol#L352
+[test_givenZeroCollateralPrice_whenQuoted_reverts]: ./positionHealthFactorIntegration.t.sol#L326
 [test_givenZeroCollateral_whenDebtIsZero]: ./positionHealthFactor.t.sol#L83
 [test_givenZeroCollateral_whenRealHealthQuoted]: ./positionHealthFactorIntegration.t.sol#L70
-[test_givenZeroOhmPrice_whenQuoted_reverts]: ./positionHealthFactorIntegration.t.sol#L337
+[test_givenZeroOhmPrice_whenQuoted_reverts]: ./positionHealthFactorIntegration.t.sol#L339
 [test_whenUnknownDebtBearingAsset_reverts]: ./positionHealthFactor.t.sol#L123
 [test_whenZeroDebtBearingAsset_reverts]: ./positionHealthFactor.t.sol#L105

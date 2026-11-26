@@ -62,7 +62,7 @@ Fixed caller; ordinary underlying-output mode unless specified. Use 9-decimal OH
 
 ## Fixed rounding regressions
 
-Use the fixed fixtures in [seize's payout rounding cases](../BurnerLoansSeize/seize.md#fixed-payout-rounding-and-zero-output-cases). Use a fixed caller; hard-code the expected integer reward rather than deriving it with LoanMath/FullMath or the implementation under test. For underlying cases principal=1e9 raw OHM units, OHM decimals=9, underlying decimals=6, live OHM/collateral prices=1e18, backing=1e12 and backingMultiplierBps=10000 and maxKeeperReward=1000 underlying units; required backing is exactly 1 underlying unit after rounding up.
+Use the fixed fixtures in [liquidate's payout rounding cases](../BurnerLoansLiquidate/liquidate.md#fixed-payout-rounding-and-zero-output-cases). Use a fixed caller; hard-code the expected integer reward rather than deriving it with LoanMath/FullMath or the implementation under test. For underlying cases principal=1e9 raw OHM units, OHM decimals=9, underlying decimals=6, live OHM/collateral prices=1e18, backing=1e12 and backingMultiplierBps=10000 and maxKeeperReward=1000 underlying units; required backing is exactly 1 underlying unit after rounding up.
 
 | ID | Caller | Output mode | Collateral / output | keeperRewardBps | Expected return | Required proof | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -103,7 +103,7 @@ shortcuts, which do not consume backing.
 The function receives no caller-supplied snapshot. After lifecycle and canonical-market validation,
 protocol callers and zero reward configurations return zero without pricing. Other rewards read
 Risk's current cached/live snapshot using the market's underlying collateral token. All calls
-preserve storage, balances and cache observations. The public Seize action retains its ordinary
+preserve storage, balances and cache observations. The public Liquidate action retains its ordinary
 keeper pricing admission, including zero configured rewards.
 
 For the fixed positive-reward cases below, principal=10e9 OHM, collateral/output=100e6 units,
@@ -147,11 +147,8 @@ The 10% reward is 10e6 units, below surplus; independent expected reward is 10e6
 [test_whenSharesBelowUnity]: keeperReward.t.sol#L238
 [test_whenZeroCollateralOutputEndpoints]: keeperReward.t.sol#L319
 [test_whenZeroShareOutput]: keeperReward.t.sol#L274
-
 [test_givenBackingUnavailable_whenConsumed_reverts]: ./keeperReward.t.sol#L390
-
 [test_givenBackingLifecycleBoundaries_whenConsumed_reverts]: ./keeperReward.t.sol#L404
-
 [test_givenFreshCachedPrices_whenRewardQuoted]: keeperReward.t.sol#L85
 [test_givenLivePrices_whenRewardQuoted]: keeperReward.t.sol#L103
 [test_givenMissingMarket_whenRewardQuoted_reverts]: keeperReward.t.sol#L73

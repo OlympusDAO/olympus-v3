@@ -18,7 +18,7 @@ Payout is a Kernel Policy with IEnabler. New credits require the immutable Core 
 
 Recovery `transferPendingPayout/rescue/rescuePendingPayout` uses local guard then Core.requireNotReentrant(), followed by own activity before authority, inputs or token work. During Core incoming receipt before credit, recovery rejects Core's `ReentrancyGuardReentrantCall()`. Outside settlement, current/previous Payout recovery works with Core enabled/disabled and active/inactive. Retry is permissionless. Rescue authority is ADMIN from Payout's Kernel or the locally stored nonzero configOperator address. The controller is upstream: Payout does not inspect its activity, enablement, Kernel or interface. Another non-ADMIN fails `NotAuthorised()`.
 
-State per token: pendingProtocolFees F; pendingSeizedCollateral S; pendingKeeperRewards K[recipient]; pendingReferralFees R[recipient]; totalPendingKeeperRewards Kt=sum(K); totalPendingReferralFees Rt=sum(R); totalPending T=F+S+Kt+Rt. Fee bucket follows Payout's local fee routing flags; S follows Payout Kernel's current Treasury; K follows original keeper; R follows original referrer. Independent recipient equalities: fee=Treasury, keeper=fee, keeper=Treasury, all equal, all distinct, unrelated recipient, zero route. Incoming funds are already in Payout when credited; no Core→Payout forwarding. Retired/new Payout contracts have separate buckets and balances.
+State per token: pendingProtocolFees F; pendingLiquidationProceeds S; pendingKeeperRewards K[recipient]; pendingReferralFees R[recipient]; totalPendingKeeperRewards Kt=sum(K); totalPendingReferralFees Rt=sum(R); totalPending T=F+S+Kt+Rt. Fee bucket follows Payout's local fee routing flags; S follows Payout Kernel's current Treasury; K follows original keeper; R follows original referrer. Independent recipient equalities: fee=Treasury, keeper=fee, keeper=Treasury, all equal, all distinct, unrelated recipient, zero route. Incoming funds are already in Payout when credited; no Core→Payout forwarding. Retired/new Payout contracts have separate buckets and balances.
 
 ## Invalid inputs
 
@@ -102,40 +102,40 @@ Arm callbacks only after setup. Fund and authorize each nested route so it passe
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | BLCU-RESCUE-L04 | Fuzz unauthorized callers; excludes stored operator and ADMIN identities | false | Fuzz true/false | ROLES calls revert; otherwise valid action | BurnerLoans_PolicyNotActive(Payout) before caller/role reads | Unchanged; no committed logs | Covered: [test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins][test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins] |
 
-[test_givenBackedReserves_givenEachRecoveryRole_whenSurplusRescued_thenOnlyExcessMoves]: ./rescue.t.sol#L346
+[test_givenBackedReserves_givenEachRecoveryRole_whenSurplusRescued_thenOnlyExcessMoves]: ./rescue.t.sol#L348
 [test_givenBackedReserves_whenSurplusRescued_thenOnlyExcessMoves]: ./rescue.t.sol#L24
-[test_givenBlockedTransfer_givenEachRecoveryRole_whenSurplusRescued_reverts]: ./rescue.t.sol#L401
-[test_givenBlockedTransfer_whenSurplusRescued_reverts]: ./rescue.t.sol#L105
+[test_givenBlockedTransfer_givenEachRecoveryRole_whenSurplusRescued_reverts]: ./rescue.t.sol#L403
+[test_givenBlockedTransfer_whenSurplusRescued_reverts]: ./rescue.t.sol#L107
 [test_givenCaughtNestedRetry_givenEachRecoveryRole_whenRecovered_thenAppliedOnce]: ./rescueCallback.t.sol#L69
 [test_givenCaughtNestedRetry_whenRecovered_thenAppliedOnce]: ./rescueCallback.t.sol#L13
-[test_givenControllerDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L499
-[test_givenControllerDestination_whenRecovered_reverts]: ./rescue.t.sol#L292
-[test_givenCoreDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L471
-[test_givenCoreDestination_whenRecovered_reverts]: ./rescue.t.sol#L256
-[test_givenDeficitOrExactBacking_givenEachRecoveryRole_whenRescued_thenNoTransfer]: ./rescue.t.sol#L364
+[test_givenControllerDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L501
+[test_givenControllerDestination_whenRecovered_reverts]: ./rescue.t.sol#L294
+[test_givenCoreDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L473
+[test_givenCoreDestination_whenRecovered_reverts]: ./rescue.t.sol#L258
+[test_givenDeficitOrExactBacking_givenEachRecoveryRole_whenRescued_thenNoTransfer]: ./rescue.t.sol#L366
 [test_givenDeficitOrExactBacking_whenRescued_thenNoTransfer]: ./rescue.t.sol#L40
-[test_givenEoaToken_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L443
-[test_givenEoaToken_whenRecovered_reverts]: ./rescue.t.sol#L220
-[test_givenFalseTransfer_givenEachRecoveryRole_whenSurplusRescued_reverts]: ./rescue.t.sol#L415
-[test_givenFalseTransfer_whenSurplusRescued_reverts]: ./rescue.t.sol#L123
-[test_givenFormerController_whenRescued_reverts]: ./rescue.t.sol#L98
-[test_givenKernelDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L513
-[test_givenKernelDestination_whenRecovered_reverts]: ./rescue.t.sol#L310
-[test_givenNoSurplusAtTypeBoundaries_whenRescued_thenNoTransfer]: ./rescue.t.sol#L569
-[test_givenPayoutActive_givenEachRecoveryRole_whenRescued_thenRecoveryAvailable]: ./rescue.t.sol#L382
-[test_givenPayoutActive_whenEveryCoreAndEnabledState_thenRecoveryAvailable]: ./rescue.t.sol#L597
+[test_givenEoaToken_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L445
+[test_givenEoaToken_whenRecovered_reverts]: ./rescue.t.sol#L222
+[test_givenFalseTransfer_givenEachRecoveryRole_whenSurplusRescued_reverts]: ./rescue.t.sol#L417
+[test_givenFalseTransfer_whenSurplusRescued_reverts]: ./rescue.t.sol#L125
+[test_givenFormerController_whenRescued_reverts]: ./rescue.t.sol#L99
+[test_givenKernelDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L515
+[test_givenKernelDestination_whenRecovered_reverts]: ./rescue.t.sol#L312
+[test_givenNoSurplusAtTypeBoundaries_whenRescued_thenNoTransfer]: ./rescue.t.sol#L571
+[test_givenPayoutActive_givenEachRecoveryRole_whenRescued_thenRecoveryAvailable]: ./rescue.t.sol#L384
+[test_givenPayoutActive_whenEveryCoreAndEnabledState_thenRecoveryAvailable]: ./rescue.t.sol#L599
 [test_givenPayoutActive_whenRescued_thenRecoveryAvailable]: ./rescue.t.sol#L68
-[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./rescue.t.sol#L638
-[test_givenPayoutInactive_whenCalled_reverts]: ./rescue.t.sol#L618
+[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./rescue.t.sol#L640
+[test_givenPayoutInactive_whenCalled_reverts]: ./rescue.t.sol#L620
 [test_givenPropagatedNestedRetry_givenEachRecoveryRole_whenRecovered_thenCompleteRollback]: ./rescueCallback.t.sol#L82
 [test_givenPropagatedNestedRetry_whenRecovered_thenCompleteRollback]: ./rescueCallback.t.sol#L39
-[test_givenSelfDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L485
-[test_givenSelfDestination_whenRecovered_reverts]: ./rescue.t.sol#L274
-[test_givenSurplusAndReserveAtTypeBoundaries_whenRescued_thenOnlyExcessMoves]: ./rescue.t.sol#L541
-[test_givenTokenDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L527
-[test_givenTokenDestination_whenRecovered_reverts]: ./rescue.t.sol#L328
-[test_givenUnauthorizedCaller_whenRescued_reverts]: ./rescue.t.sol#L85
-[test_givenZeroDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L457
-[test_givenZeroDestination_whenRecovered_reverts]: ./rescue.t.sol#L238
-[test_givenZeroToken_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L429
-[test_givenZeroToken_whenRecovered_reverts]: ./rescue.t.sol#L202
+[test_givenSelfDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L487
+[test_givenSelfDestination_whenRecovered_reverts]: ./rescue.t.sol#L276
+[test_givenSurplusAndReserveAtTypeBoundaries_whenRescued_thenOnlyExcessMoves]: ./rescue.t.sol#L543
+[test_givenTokenDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L529
+[test_givenTokenDestination_whenRecovered_reverts]: ./rescue.t.sol#L330
+[test_givenUnauthorizedCaller_whenRescued_reverts]: ./rescue.t.sol#L86
+[test_givenZeroDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L459
+[test_givenZeroDestination_whenRecovered_reverts]: ./rescue.t.sol#L240
+[test_givenZeroToken_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L431
+[test_givenZeroToken_whenRecovered_reverts]: ./rescue.t.sol#L204

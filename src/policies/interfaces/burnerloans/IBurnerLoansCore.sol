@@ -34,13 +34,13 @@ interface IBurnerLoansCore {
     /// @param asset Collateral asset added to the append-only registry.
     event AssetRegistered(address indexed asset);
 
-    /// @notice Emitted for each borrower included in a successful seizure batch.
-    /// @param caller Keeper that initiated the seizure.
-    /// @param asset Collateral asset seized from the position.
+    /// @notice Emitted for each borrower included in a successful liquidation batch.
+    /// @param caller Keeper that initiated the liquidation.
+    /// @param asset Collateral asset liquidated from the position.
     /// @param borrower Borrower whose position defaulted.
     /// @param debtOhm Principal defaulted, in OHM decimals.
     /// @param collateral Asset-denominated collateral credit removed from the position.
-    event Seized(
+    event PositionLiquidated(
         address indexed caller,
         address indexed asset,
         address indexed borrower,
@@ -48,21 +48,21 @@ interface IBurnerLoansCore {
         uint256 collateral
     );
 
-    /// @notice Emitted after a seizure batch is settled and collateral is distributed.
-    /// @param caller Keeper that initiated the seizure.
+    /// @notice Emitted after a liquidation batch is settled and collateral is distributed.
+    /// @param caller Keeper that initiated the liquidation.
     /// @param asset Collateral asset settled by the batch.
-    /// @param borrowerCount Number of borrowers seized.
-    /// @param seizedDebtOhm Aggregate principal defaulted, in OHM decimals.
-    /// @param seizedCollateral Aggregate collateral seized.
+    /// @param borrowerCount Number of borrowers liquidated.
+    /// @param liquidatedDebtOhm Aggregate principal defaulted, in OHM decimals.
+    /// @param liquidatedCollateral Aggregate collateral liquidated.
     /// @param tokenOut Token returned by DepositManager.
     /// @param keeperReward Output-token amount awarded to the keeper.
     /// @param collateralToTreasury Output-token amount routed to Treasury.
-    event SeizureBatchSettled(
+    event LiquidationBatchSettled(
         address indexed caller,
         address indexed asset,
         uint256 borrowerCount,
-        uint256 seizedDebtOhm,
-        uint256 seizedCollateral,
+        uint256 liquidatedDebtOhm,
+        uint256 liquidatedCollateral,
         address tokenOut,
         uint256 keeperReward,
         uint256 collateralToTreasury
@@ -160,7 +160,7 @@ interface IBurnerLoansCore {
     /// @param collateralDecimals Decimal precision of the collateral token.
     /// @param maxLtvBps Maximum loan-to-value ratio applied to collateral value.
     /// @param backingMultiplierBps Multiplier applied to the protocol backing floor.
-    /// @param keeperRewardBps Share of underlying-denominated seized collateral awarded to the keeper.
+    /// @param keeperRewardBps Share of underlying-denominated liquidated collateral awarded to the keeper.
     /// @param termLength Duration added to the current timestamp for a new maturity.
     /// @param maxMaturityHorizon Maximum permitted distance between maturity and current time.
     /// @param debtCap Maximum active principal for the asset, in OHM decimals.
@@ -208,15 +208,15 @@ interface IBurnerLoansCore {
         bool solvent;
     }
 
-    /// @notice Projected aggregate result of a seizure batch.
-    /// @param seizedDebtOhm Principal defaulted, in OHM decimals.
-    /// @param seizedCollateral Collateral seized, in collateral token decimals.
+    /// @notice Projected aggregate result of a liquidation batch.
+    /// @param liquidatedDebtOhm Principal defaulted, in OHM decimals.
+    /// @param liquidatedCollateral Collateral liquidated, in collateral token decimals.
     /// @param tokenOut Token returned by DepositManager.
     /// @param collateralToTreasury Output-token amount routed to Treasury.
     /// @param keeperReward Output-token amount awarded to the keeper.
-    struct SeizePreview {
-        uint256 seizedDebtOhm;
-        uint256 seizedCollateral;
+    struct LiquidationPreview {
+        uint256 liquidatedDebtOhm;
+        uint256 liquidatedCollateral;
         address tokenOut;
         uint256 collateralToTreasury;
         uint256 keeperReward;
@@ -371,11 +371,11 @@ interface IBurnerLoansCore {
     /// @param borrowers Distinct accounts approved for liquidation by the calling policy.
     /// @param keeper Keeper identity used to determine protocol reward eligibility.
     /// @return result Batch principal, actual redemption proceeds and allocated payouts.
-    function settleSeize(
+    function settleLiquidation(
         address asset,
         address[] calldata borrowers,
         address keeper
-    ) external returns (SeizePreview memory result);
+    ) external returns (LiquidationPreview memory result);
 
     /// @notice Returns the registered market identifier, including market zero.
     /// @param asset Registered underlying collateral token.
@@ -447,7 +447,7 @@ interface IBurnerLoansCore {
         address recipient
     ) external returns (address token, uint256 output);
 
-    /// @notice Selected Payout receiving new fees and seizure proceeds directly.
+    /// @notice Selected Payout receiving new fees and liquidation proceeds directly.
     /// @return custodian Custodian receiving new fees and liquidation proceeds.
     function payout() external view returns (address custodian);
 

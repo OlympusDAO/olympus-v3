@@ -123,29 +123,28 @@ Core, the selected Auth and the admitted Collateral action are active/enabled. A
 | --- | --- | --- | --- | --- | --- |
 | BLCORE-SETTLE-WITHDRAW-I03 | Unadmitted recipient account | amount > uint128 maximum | Compiler ABI rejection before role checks; empty returndata | Custody and positions unchanged | Covered: [test][test_whenMalformedEconomicRequest_thenAbiDecodingRejectsBeforeRoleCheck] |
 
-[invariant_canonicalDebtAndCustodyMatchIndependentModel]: settleSeize.t.sol#L987
-[test_givenAboveCollateral_whenWithdrawn_reverts]: settleWithdraw.t.sol#L258
-[test_givenActualOutputDifferentFromDebit_whenWithdrawn]: settleWithdraw.t.sol#L348
-[test_givenAdmittedAction_whenLocalPauseAndCoreBindingDiffer]: settleWithdraw.t.sol#L211
-[test_givenCallerInactive_whenSettled]: settleWithdraw.t.sol#L198
-[test_givenCoreDisabled_whenSettled_reverts]: settleWithdraw.t.sol#L155
-[test_givenCoreInactive_whenSettled_reverts]: settleWithdraw.t.sol#L174
+[invariant_canonicalDebtAndCustodyMatchIndependentModel]: settleLiquidation.t.sol#L930
+[test_givenAboveCollateral_whenWithdrawn_reverts]: settleWithdraw.t.sol#L260
+[test_givenActualOutputDifferentFromDebit_whenWithdrawn]: settleWithdraw.t.sol#L350
+[test_givenAdmittedAction_whenLocalPauseAndCoreBindingDiffer]: settleWithdraw.t.sol#L213
+[test_givenCallerInactive_whenSettled]: settleWithdraw.t.sol#L200
+[test_givenCoreDisabled_whenSettled_reverts]: settleWithdraw.t.sol#L156
+[test_givenCoreInactive_whenSettled_reverts]: settleWithdraw.t.sol#L176
 [test_givenDelegatedGrant_whenRemainingCollateralBelowFloor_reverts]: authorizationLifecycleWithdraw.t.sol#L15
 [test_givenDelegatedGrant_whenRemainingCollateralEqualsFloor]: authorizationLifecycleWithdraw.t.sol#L40
-[test_givenMissingPosition_whenWithdrawn_reverts]: settleWithdraw.t.sol#L280
+[test_givenMissingPosition_whenWithdrawn_reverts]: settleWithdraw.t.sol#L282
 [test_givenOnlySiblingRole_whenSettled_reverts]: settleWithdraw.t.sol#L121
-[test_givenPayoutRecipientAndInexactDelta_whenWithdrawn_reverts]: settleWithdraw.t.sol#L419
-[test_givenRealCustody_whenWithdrawn]: settleWithdraw.t.sol#L386
-[test_givenRoleHoldingEOA_whenSettled]: settleWithdraw.t.sol#L204
-[test_givenSettlementCallback_whenCaught]: settleWithdraw.t.sol#L454
-[test_givenSettlementCallback_whenPropagated]: settleWithdraw.t.sol#L496
-[test_givenUnexpectedOutputToken_whenWithdrawn_reverts]: settleWithdraw.t.sol#L322
+[test_givenPayoutRecipientAndInexactDelta_whenWithdrawn_reverts]: settleWithdraw.t.sol#L421
+[test_givenRealCustody_whenWithdrawn]: settleWithdraw.t.sol#L388
+[test_givenRoleHoldingEOA_whenSettled]: settleWithdraw.t.sol#L206
+[test_givenSettlementCallback_whenCaught]: settleWithdraw.t.sol#L456
+[test_givenSettlementCallback_whenPropagated]: settleWithdraw.t.sol#L498
+[test_givenUnexpectedOutputToken_whenWithdrawn_reverts]: settleWithdraw.t.sol#L324
 [test_givenWrongKernelCaller_whenSettled]: settleWithdraw.t.sol#L141
-[test_givenZeroAmount_whenWithdrawn_reverts]: settleWithdraw.t.sol#L237
-[test_givenZeroOutput_whenWithdrawn_reverts]: settleWithdraw.t.sol#L298
+[test_givenZeroAmount_whenWithdrawn_reverts]: settleWithdraw.t.sol#L239
+[test_givenZeroOutput_whenWithdrawn_reverts]: settleWithdraw.t.sol#L300
 [test_whenCallerLacksSettlementRole_reverts]: settleWithdraw.t.sol#L100
-[test_whenCollateralDebitMaximumSeed_reverts]: settleWithdraw.t.sol#L537
+[test_whenCollateralDebitMaximumSeed_reverts]: settleWithdraw.t.sol#L539
 [test_whenMalformedEconomicRequest_thenAbiDecodingRejectsBeforeRoleCheck]: ./settleWithdraw.t.sol#L35
-[test_whenWithdrawalBoundarySeeds]: settleWithdraw.t.sol#L443
-
+[test_whenWithdrawalBoundarySeeds]: settleWithdraw.t.sol#L445
 [test_givenLiveGrant_whenUnadmittedCallerReusesContext_reverts]: ./settleWithdraw.t.sol#L57

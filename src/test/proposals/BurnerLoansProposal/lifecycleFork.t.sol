@@ -9,8 +9,8 @@ import {IFLOANv1} from "src/modules/FLOAN/IFLOAN.v1.sol";
 import {IBurnerLoansCollateral} from "src/policies/interfaces/burnerloans/IBurnerLoansCollateral.sol";
 import {IBurnerLoansCore} from "src/policies/interfaces/burnerloans/IBurnerLoansCore.sol";
 import {IBurnerLoansDebt} from "src/policies/interfaces/burnerloans/IBurnerLoansDebt.sol";
-import {IBurnerLoansSeize} from "src/policies/interfaces/burnerloans/IBurnerLoansSeize.sol";
-import {IBurnerLoansSeizerTask} from "src/policies/interfaces/burnerloans/IBurnerLoansSeizerTask.sol";
+import {IBurnerLoansLiquidate} from "src/policies/interfaces/burnerloans/IBurnerLoansLiquidate.sol";
+import {IBurnerLoansLiquidatorTask} from "src/policies/interfaces/burnerloans/IBurnerLoansLiquidatorTask.sol";
 import {IBurnerLoansYieldClaim} from "src/policies/interfaces/burnerloans/IBurnerLoansYieldClaim.sol";
 import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.sol";
 
@@ -92,13 +92,13 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
     }
 
     // Scenarios: BLPF-P05.
-    function test_givenExpiredLoans_whenKeeperSeizesBothMarkets() public {
+    function test_givenExpiredLoans_whenKeeperLiquidatesBothMarkets() public {
         address borrower = makeAddr("expiredBorrower");
         _openLoan(_graph.usds, _graph.susds, borrower);
         _openLoan(_graph.usde, _graph.susde, borrower);
         vm.warp(vm.getBlockTimestamp() + 30 days + 1);
-        _seizeAndAssert(_graph.usds, _graph.usds, borrower);
-        _seizeAndAssert(_graph.usde, _graph.susde, borrower);
+        _liquidateAndAssert(_graph.usds, _graph.usds, borrower);
+        _liquidateAndAssert(_graph.usde, _graph.susde, borrower);
         assertEq(_core.totalActiveDebtOhm(), 0, "Both defaults clear Core active debt");
         assertEq(_inventory.activePrincipalOhm(), 0, "Both defaults clear Inventory active debt");
     }
@@ -191,22 +191,22 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
             "Actual heartbeat traverses the configured task list"
         );
         assertEq(
-            IBurnerLoansSeizerTask(_graph.seizerTask).nextAssetIndex(),
+            IBurnerLoansLiquidatorTask(_graph.liquidatorTask).nextAssetIndex(),
             1,
-            "Actual Heart executes the new Seizer task"
+            "Actual Heart executes the new Liquidator task"
         );
         _assertHeartOrder();
     }
 
     // Scenarios: BLPF-P08.
-    function test_givenExpiredPosition_whenHeartSeizerTaskRuns() public {
+    function test_givenExpiredPosition_whenHeartLiquidatorTaskRuns() public {
         address borrower = makeAddr("automatedDefaultBorrower");
         _openLoan(_graph.usds, _graph.susds, borrower);
         vm.warp(vm.getBlockTimestamp() + 30 days + 1);
         address treasury = address(_kernel.getModuleForKeycode(toKeycode("TRSRY")));
         uint256 treasuryBefore = IERC20(_graph.usds).balanceOf(treasury);
         vm.prank(_graph.heart);
-        IPeriodicTask(_graph.seizerTask).execute();
+        IPeriodicTask(_graph.liquidatorTask).execute();
         assertEq(
             _lens.getPosition(_graph.usds, borrower).debtOhm,
             0,
@@ -215,15 +215,15 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
         assertEq(
             _inventory.activePrincipalOhm(),
             0,
-            "Automated seizure settles Inventory default accounting"
+            "Automated liquidation settles Inventory default accounting"
         );
         assertGt(
             IERC20(_graph.usds).balanceOf(treasury),
             treasuryBefore,
-            "Automated seizure routes collateral to Treasury"
+            "Automated liquidation routes collateral to Treasury"
         );
         assertEq(
-            IERC20(_graph.usds).balanceOf(_graph.seizerTask),
+            IERC20(_graph.usds).balanceOf(_graph.liquidatorTask),
             0,
             "Protocol automation retains no keeper reward"
         );
@@ -237,26 +237,27 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
         _fundAndApprove(asset_, borrower_);
         credit = _depositAndAssert(asset_, vault_, borrower_);
         vm.prank(borrower_);
-        // This helper prepares debt for seizure/restart scenarios; servicing tests check the quote.
+        // This helper prepares debt for liquidation/restart scenarios; servicing tests check the quote.
         // forge-lint: disable-next-item(unused-return)
         _debt.borrow(asset_, 100e9, borrower_, borrower_, 0, address(0));
     }
 
-    function _seizeAndAssert(address asset_, address output_, address borrower_) private {
+    function _liquidateAndAssert(address asset_, address output_, address borrower_) private {
         {
-            address keeper = makeAddr("seizureKeeper");
+            address keeper = makeAddr("liquidationKeeper");
             address treasury = address(_kernel.getModuleForKeycode(toKeycode("TRSRY")));
             address[] memory borrowers = new address[](1);
             borrowers[0] = borrower_;
-            IBurnerLoansCore.SeizePreview memory quote = IBurnerLoansSeize(_graph.seize)
-                .previewSeizeFor(keeper, asset_, borrowers);
+            IBurnerLoansCore.LiquidationPreview memory quote = IBurnerLoansLiquidate(
+                _graph.liquidate
+            ).previewLiquidateFor(keeper, asset_, borrowers);
             uint256 keeperBefore = IERC20(output_).balanceOf(keeper);
             uint256 treasuryBefore = IERC20(output_).balanceOf(treasury);
             vm.prank(keeper);
-            (address token, uint256 reward, uint256 treasuryAmount) = IBurnerLoansSeize(
-                _graph.seize
-            ).seize(asset_, borrowers);
-            assertEq(token, output_, "Seizure uses approved underlying/share output mode");
+            (address token, uint256 reward, uint256 treasuryAmount) = IBurnerLoansLiquidate(
+                _graph.liquidate
+            ).liquidate(asset_, borrowers);
+            assertEq(token, output_, "Liquidation uses approved underlying/share output mode");
             assertEq(reward, quote.keeperReward, "Actual keeper allocation matches preview");
             assertEq(
                 treasuryAmount,
@@ -277,7 +278,7 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
         assertEq(
             _lens.getPosition(asset_, borrower_).depositedCollateral,
             0,
-            "Seizure clears borrower collateral"
+            "Liquidation clears borrower collateral"
         );
         assertEq(
             IFLOANv1(_graph.floan).getMarketPrincipalDue(_core.marketId(asset_)),
@@ -295,7 +296,7 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
                 _graph.core
             ),
             0,
-            "Seizure clears custody liabilities"
+            "Liquidation clears custody liabilities"
         );
     }
 

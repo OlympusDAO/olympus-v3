@@ -10,7 +10,7 @@ import {IBurnerLoansActivator} from "src/proposals/interfaces/IBurnerLoansActiva
 
 // Libraries
 import {BL_COLLATERAL_POLICY_ROLE, BL_DEBT_POLICY_ROLE, BL_LIQUIDATION_POLICY_ROLE, BL_YIELD_CLAIMER_ROLE} from "src/policies/burnerloans/libraries/LoanActionRoles.sol";
-import {ADMIN_ROLE, BURNER_LOANS_SEIZER_ROLE, DEPOSIT_OPERATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {ADMIN_ROLE, BURNER_LOANS_LIQUIDATOR_ROLE, DEPOSIT_OPERATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {BurnerLoansDeployHarness} from "./BurnerLoansDeployHarness.sol";
@@ -123,9 +123,9 @@ abstract contract BurnerLoansActivatorTest is Test {
         _graph.risk = _policy("BurnerLoansRisk");
         _graph.collateral = _policy("BurnerLoansCollateral");
         _graph.debt = _policy("BurnerLoansDebt");
-        _graph.seize = _policy("BurnerLoansSeize");
+        _graph.liquidate = _policy("BurnerLoansLiquidate");
         _graph.lens = _deployer.resolve("olympus.periphery.BurnerLoansLens");
-        _graph.seizerTask = _policy("BurnerLoansSeizerTask");
+        _graph.liquidatorTask = _policy("BurnerLoansLiquidatorTask");
         _graph.yieldClaimerTask = _policy("BurnerLoansYieldClaimerTask");
         _graph.configTimelock = _policy("BurnerLoansConfigTimelock");
         _graph.riskTimelock = _policy("BurnerLoansRiskConfigTimelock");
@@ -169,9 +169,9 @@ abstract contract BurnerLoansActivatorTest is Test {
         _rolesAdmin.grantRole(DEPOSIT_OPERATOR_ROLE, _graph.core);
         _rolesAdmin.grantRole(BL_COLLATERAL_POLICY_ROLE, _graph.collateral);
         _rolesAdmin.grantRole(BL_DEBT_POLICY_ROLE, _graph.debt);
-        _rolesAdmin.grantRole(BL_LIQUIDATION_POLICY_ROLE, _graph.seize);
+        _rolesAdmin.grantRole(BL_LIQUIDATION_POLICY_ROLE, _graph.liquidate);
         _rolesAdmin.grantRole(BL_YIELD_CLAIMER_ROLE, _graph.yieldClaimerTask);
-        _rolesAdmin.grantRole(BURNER_LOANS_SEIZER_ROLE, _graph.seizerTask);
+        _rolesAdmin.grantRole(BURNER_LOANS_LIQUIDATOR_ROLE, _graph.liquidatorTask);
         _rolesAdmin.grantRole(HEART_ROLE, address(_heart));
         vm.stopPrank();
         vm.startPrank(_launchAdmin);

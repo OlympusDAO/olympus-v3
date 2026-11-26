@@ -15,7 +15,7 @@ import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Check
 import {LoanCustody} from "src/policies/burnerloans/libraries/LoanCustody.sol";
 import {LoanMarket} from "src/policies/burnerloans/libraries/LoanMarket.sol";
 import {LoanPositions} from "src/policies/burnerloans/libraries/LoanPositions.sol";
-import {BURNER_LOANS_SEIZER_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {BURNER_LOANS_LIQUIDATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {ERC165} from "@openzeppelin-5.7.0/utils/introspection/ERC165.sol";
@@ -115,8 +115,13 @@ contract BurnerLoansLens is ERC165, IBurnerLoansLens, IVersioned, IBurnerLoansCo
     }
 
     /// @inheritdoc IBurnerLoansLens
-    /// @dev Reads without state changes; errors from dependency views propagate.
-    function isSeizable(address asset_, address borrower_) external view override returns (bool) {
+    /// @dev Reverts if:
+    ///      - The asset or its FLOAN position cannot be read.
+    ///      - An unexpired debt position requires unavailable prices or health evaluation.
+    function isLiquidatable(
+        address asset_,
+        address borrower_
+    ) external view override returns (bool) {
         (, , IFLOANv1.Position memory p) = LoanPositions.forCore(_CORE, asset_, borrower_);
         if (p.principalDue == 0) return false;
         // Expiry equality is an intentional protocol deadline.
@@ -145,20 +150,22 @@ contract BurnerLoansLens is ERC165, IBurnerLoansLens, IVersioned, IBurnerLoansCo
     }
 
     /// @inheritdoc IBurnerLoansLens
-    /// @dev Reads without state changes; errors from dependency views propagate.
-    function getSeizableBorrowers(
+    /// @dev Reverts if:
+    ///      - The asset is unregistered or the start is out of range.
+    ///      - FLOAN, Risk, or custody cannot supply the data needed for the scan and reward.
+    function getLiquidatableBorrowers(
         address asset_,
         uint256 start_,
         uint256 count_
     ) external view override returns (address[] memory, uint256, uint256) {
-        return getSeizableBorrowersFor(msg.sender, asset_, start_, count_);
+        return getLiquidatableBorrowersFor(msg.sender, asset_, start_, count_);
     }
 
     /// @inheritdoc IBurnerLoansLens
     /// @dev Reverts if:
-    ///      - The starting offset is outside the current active borrower list.
-    ///      Reads without state changes; errors from dependency views propagate.
-    function getSeizableBorrowersFor(
+    ///      - The asset is unregistered or the start is out of range.
+    ///      - FLOAN, Risk, or custody cannot supply the data needed for the scan and reward.
+    function getLiquidatableBorrowersFor(
         address actor_,
         address asset_,
         uint256 start_,
@@ -175,7 +182,7 @@ contract BurnerLoansLens is ERC165, IBurnerLoansLens, IVersioned, IBurnerLoansCo
     ///
     /// @dev These checks precede zero-limit shortcuts. Scan work and selected results are bounded independently;
     ///      scanning stops at the result cap without dropping eligible borrowers from a larger page.
-    function getSeizableBorrowersBoundedFor(
+    function getLiquidatableBorrowersBoundedFor(
         address actor_,
         address asset_,
         uint256 start_,
@@ -244,18 +251,18 @@ contract BurnerLoansLens is ERC165, IBurnerLoansLens, IVersioned, IBurnerLoansCo
         ROLESv1 roles = ROLESv1(
             address(Policy(address(_CORE)).kernel().getModuleForKeycode(toKeycode("ROLES")))
         );
-        bool protocolCaller = roles.hasRole(actor_, BURNER_LOANS_SEIZER_ROLE) ||
+        bool protocolCaller = roles.hasRole(actor_, BURNER_LOANS_LIQUIDATOR_ROLE) ||
             roles.hasRole(actor_, HEART_ROLE);
         return _risk().keeperReward(market, scan_.debt, scan_.collateral, output, protocolCaller);
     }
 
-    /// @notice Builds a bounded list of currently seizable borrowers.
+    /// @notice Builds a bounded list of currently liquidatable borrowers.
     /// @dev Reads without state changes; errors from dependency views propagate.
     /// @param asset_ Underlying collateral token identifying the market.
     /// @param start_ Initial borrower index in the active borrower list.
     /// @param count_ Maximum active borrowers examined in the remaining suffix.
     /// @param maxResults_ Maximum eligible borrowers selected before stopping the scan.
-    /// @param selection_ Select combined seizable, expiry-only or unexpired unhealthy debt.
+    /// @param selection_ Select combined liquidatable, expiry-only or unexpired unhealthy debt.
     /// @return scan Bounded selected borrowers, active borrower list cursor and aggregate position amounts.
     // Borrower dependency reads are bounded by the clipped borrower suffix.
     // forge-lint: disable-start(calls-loop)
@@ -300,7 +307,7 @@ contract BurnerLoansLens is ERC165, IBurnerLoansLens, IVersioned, IBurnerLoansCo
             scan.collateral += p.collateral;
         }
         // A zero cursor signals wraparound. Borrower indices can move after debt closes; the task
-        // consuming these pages repairs stale offsets and adjusts progress after successful seizures.
+        // consuming these pages repairs stale offsets and adjusts progress after successful liquidations.
         if (scan.cursor == population) scan.cursor = 0;
         scan.borrowers = new address[](returned);
         for (uint256 i; i < returned; ++i) scan.borrowers[i] = candidates[i];
@@ -320,7 +327,7 @@ contract BurnerLoansLens is ERC165, IBurnerLoansLens, IVersioned, IBurnerLoansCo
         bool expired = block.timestamp >= position_.maturity;
         if (selection_ == Selection.Expired) return expired && position_.principalDue != 0;
         if (selection_ == Selection.Unhealthy && expired) return false;
-        return LoanPositions.isSeizable(evaluator_, prices_, market_, position_);
+        return LoanPositions.isLiquidatable(evaluator_, prices_, market_, position_);
     }
 
     /// @inheritdoc ERC165

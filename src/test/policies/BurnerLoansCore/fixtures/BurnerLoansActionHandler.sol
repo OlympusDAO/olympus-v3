@@ -3,7 +3,7 @@ pragma solidity >=0.8.24;
 import {Test} from "@forge-std-1.16.2/Test.sol";
 import {BurnerLoansCollateral} from "src/policies/burnerloans/BurnerLoansCollateral.sol";
 import {BurnerLoansDebt} from "src/policies/burnerloans/BurnerLoansDebt.sol";
-import {BurnerLoansSeize} from "src/policies/burnerloans/BurnerLoansSeize.sol";
+import {BurnerLoansLiquidate} from "src/policies/burnerloans/BurnerLoansLiquidate.sol";
 import {MockERC20} from "src/test/mocks/MockERC20.sol";
 import {MockPrice} from "src/test/mocks/MockPrice.v2.sol";
 
@@ -12,7 +12,7 @@ import {MockPrice} from "src/test/mocks/MockPrice.v2.sol";
 contract BurnerLoansActionHandler is Test {
     BurnerLoansCollateral internal _collateral;
     BurnerLoansDebt internal _debt;
-    BurnerLoansSeize internal _seize;
+    BurnerLoansLiquidate internal _liquidate;
     MockERC20 internal _asset;
     MockERC20 internal _ohm;
     MockPrice internal _price;
@@ -26,7 +26,7 @@ contract BurnerLoansActionHandler is Test {
     constructor(
         BurnerLoansCollateral collateral_,
         BurnerLoansDebt debt_,
-        BurnerLoansSeize seize_,
+        BurnerLoansLiquidate liquidate_,
         MockERC20 asset_,
         MockERC20 ohm_,
         MockPrice price_,
@@ -34,7 +34,7 @@ contract BurnerLoansActionHandler is Test {
     ) {
         _collateral = collateral_;
         _debt = debt_;
-        _seize = seize_;
+        _liquidate = liquidate_;
         _asset = asset_;
         _ohm = ohm_;
         _price = price_;
@@ -90,13 +90,13 @@ contract BurnerLoansActionHandler is Test {
         ++withdrawals;
     }
 
-    function seizeExpired() external {
+    function liquidateExpired() external {
         if (principal == 0) return;
         vm.warp(vm.getBlockTimestamp() + 30 days);
         _price.setTimestamp(uint48(block.timestamp));
         address[] memory borrowers = new address[](1);
         borrowers[0] = address(this);
-        _seize.seize(address(_asset), borrowers);
+        _liquidate.liquidate(address(_asset), borrowers);
         collateral = 0;
         principal = 0;
     }

@@ -11,12 +11,12 @@ interface IBurnerLoansPayout {
     /// @param amount Transferred amount.
     event AssetRescued(address indexed token, address indexed destination, uint256 amount);
 
-    /// @notice An original keeper's pending seizure reward was redirected.
+    /// @notice An original keeper's pending liquidation reward was redirected.
     /// @param token Token owed.
     /// @param originalRecipient Original payout recipient.
     /// @param destination Rescue recipient.
     /// @param amount Amount debited from this liability.
-    event PendingSeizureRewardRescued(
+    event PendingLiquidationRewardRescued(
         address indexed token,
         address indexed originalRecipient,
         address indexed destination,
@@ -41,11 +41,15 @@ interface IBurnerLoansPayout {
     /// @param amount Amount debited from this liability.
     event PendingFeeRescued(address indexed token, address indexed destination, uint256 amount);
 
-    /// @notice Pending seizure was redirected.
+    /// @notice Pending liquidation was redirected.
     /// @param token Token owed.
     /// @param destination Rescue recipient.
     /// @param amount Amount debited from this liability.
-    event PendingSeizureRescued(address indexed token, address indexed destination, uint256 amount);
+    event PendingLiquidationRescued(
+        address indexed token,
+        address indexed destination,
+        uint256 amount
+    );
 
     /// @notice A token transfer failed, leaving this amount owed by payout type.
     /// @param token Token held by Burner Loans.
@@ -120,8 +124,8 @@ interface IBurnerLoansPayout {
     /// @notice Source of a deferred token payout.
     enum PayoutKind {
         Fee,
-        Seizure,
-        SeizureReward,
+        Liquidation,
+        LiquidationReward,
         Referral
     }
 
@@ -187,7 +191,7 @@ interface IBurnerLoansPayout {
     /// @param keeper Original keeper entitled to the reward.
     /// @param reward Keeper allocation in output token units.
     /// @param remainder Treasury allocation in output token units.
-    function creditSeizure(
+    function creditLiquidation(
         address token,
         address keeper,
         uint256 reward,
@@ -210,7 +214,7 @@ interface IBurnerLoansPayout {
     function rescue(address token, address destination) external;
 
     /// @notice Redirects part of a recipient's pending entitlement using rescue authority.
-    /// @dev Consumes keeper rewards, protocol fees, seized collateral, then referral fees.
+    /// @dev Consumes keeper rewards, protocol fees, liquidated collateral, then referral fees.
     ///      Emits one event per nonzero bucket and transfers once. Available while locally disabled.
     /// @param token Token whose pending entitlement is redirected.
     /// @param recipient Original keeper, original referrer or current protocol destination holding the entitlement.
@@ -240,7 +244,7 @@ interface IBurnerLoansPayout {
     /// @param token Token whose reserves are queried.
     /// @return protocolFee Outstanding protocol fees in token units.
     /// @return referralFee Outstanding referral fees across all original recipients, in token units.
-    /// @return seized Outstanding Treasury liquidation proceeds in token units.
+    /// @return liquidated Outstanding Treasury liquidation proceeds in token units.
     /// @return keeperReward Outstanding keeper rewards across all original recipients, in token units.
     /// @return total Total outstanding obligations, including keeper rewards and referral fees, in token units.
     function pendingAmounts(
@@ -251,7 +255,7 @@ interface IBurnerLoansPayout {
         returns (
             uint256 protocolFee,
             uint256 referralFee,
-            uint256 seized,
+            uint256 liquidated,
             uint256 keeperReward,
             uint256 total
         );

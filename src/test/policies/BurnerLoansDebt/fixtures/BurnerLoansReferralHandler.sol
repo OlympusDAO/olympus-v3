@@ -458,13 +458,13 @@ contract BurnerLoansReferralHandler is Test {
                 _services.asset.allowance(_services.borrower, address(_services.core))
             )
         );
-        (uint256 fees, , uint256 seized, , uint256 total) = _services.payout.pendingAmounts(
+        (uint256 fees, , uint256 liquidated, , uint256 total) = _services.payout.pendingAmounts(
             address(_services.asset)
         );
         bytes32 payout = keccak256(
             abi.encode(
                 fees,
-                seized,
+                liquidated,
                 total,
                 _services.payout.getPendingPayoutTokens(),
                 _services.payout.getPendingReferralRecipients(address(_services.asset)),

@@ -36,7 +36,7 @@ import {BurnerLoansInventory} from "src/policies/burnerloans/BurnerLoansInventor
 import {BurnerLoansLens} from "src/policies/burnerloans/BurnerLoansLens.sol";
 import {BurnerLoansPayout} from "src/policies/burnerloans/BurnerLoansPayout.sol";
 import {BurnerLoansRisk} from "src/policies/burnerloans/BurnerLoansRisk.sol";
-import {BurnerLoansSeize} from "src/policies/burnerloans/BurnerLoansSeize.sol";
+import {BurnerLoansLiquidate} from "src/policies/burnerloans/BurnerLoansLiquidate.sol";
 import {DepositManager} from "src/policies/deposits/DepositManager.sol";
 import {ReceiptTokenManager} from "src/policies/deposits/ReceiptTokenManager.sol";
 import {MockERC20} from "src/test/mocks/MockERC20.sol";
@@ -61,7 +61,7 @@ abstract contract BurnerLoansModularTest is Test {
     BurnerLoansConfig internal _config;
     BurnerLoansCollateral internal _collateral;
     BurnerLoansDebt internal _debt;
-    BurnerLoansSeize internal _liquidation;
+    BurnerLoansLiquidate internal _liquidation;
     BurnerLoansRisk internal _risk;
     BurnerLoansLens internal _lens;
     DepositManager internal _depositManager;
@@ -102,7 +102,7 @@ abstract contract BurnerLoansModularTest is Test {
         _lens = new BurnerLoansLens(address(_core));
         _collateral = new BurnerLoansCollateral(_kernel, _core);
         _debt = new BurnerLoansDebt(_kernel, _core);
-        _liquidation = new BurnerLoansSeize(_kernel, _core);
+        _liquidation = new BurnerLoansLiquidate(_kernel, _core);
         _executeFixtureKernelAction(Actions.InstallModule, address(_floan));
         _executeFixtureKernelAction(
             Actions.InstallModule,

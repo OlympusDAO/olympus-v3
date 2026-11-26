@@ -52,7 +52,7 @@ bytes32 constant BURNER_LOANS_ADMIN_ROLE = "burner_loans_admin";
 ///      config timelock after the configured delay.
 bytes32 constant REVENUE_DISTRIBUTOR_ADMIN_ROLE = "revenue_distributor_admin";
 /// @dev Burner Loans protocol seizer role, e.g. performing periodic seizure without keeper rewards.
-bytes32 constant BURNER_LOANS_SEIZER_ROLE = "burner_loans_seizer";
+bytes32 constant BURNER_LOANS_LIQUIDATOR_ROLE = "burner_loans_liquidator";
 /// @dev Supplies and withdraws protocol-owned OHM held by Burner Loans Inventory.
 bytes32 constant BURNER_LOANS_INVENTORY_PROVIDER_ROLE = "burner_loans_inventory_provider";
 /// @dev Deposit Manager parameter proposer and bounded lifecycle recovery role.

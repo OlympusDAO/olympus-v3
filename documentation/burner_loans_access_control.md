@@ -33,9 +33,9 @@ A queue does not remove direct ADMIN authority. Revoking a queue as config opera
 | `backing_admin` | Separate backing-oracle proposals and bounded re-enablement of the oracle and its queue |
 | `emergency` | Pauses enabled policies and cancels queued actions |
 | `heart` | Calls periodic `execute()` entry points |
-| `burner_loans_seizer` | Marks protocol seizure with no keeper reward; required on SeizerTask |
+| `burner_loans_liquidator` | Marks protocol liquidation with no keeper reward, required on LiquidatorTask |
 | `burner_loans_inventory_provider` | Supplies OHM and withdraws that provider's available claim |
-| Operation-specific settlement roles | Permit Collateral, Debt, Seize and YieldClaimerTask to call the corresponding Core settlements |
+| Operation-specific settlement roles | Permit Collateral, Debt, Liquidate and YieldClaimerTask to call the corresponding Core settlements |
 | Core config operator | The selected BurnerLoansConfig; also the manager of registered FLOAN markets |
 | Config's local config operator | Usually ConfigTimelock for delegated market changes |
 | Risk's local config operator | RiskConfigTimelock for delayed referral and cache-age settings; Config remains an alternative for cache-age forwarding |
@@ -70,8 +70,8 @@ Core also validates the original user authorization before and after protected s
 | Inventory | `rescueSurplus` | ADMIN or Inventory's selected operator | Inventory active; local disablement permitted; preserves supplied idle OHM |
 | Payout | `setRevenueDistributor`, `setConfigOperator` | ADMIN | Payout Kernel-active and both settlement guards idle; local Payout pause and replacement permit repair; Core activity/enablement is not checked |
 | Payout | Fee/yield flags | ADMIN or Payout's selected operator | Payout Kernel-active and settlement idle; local pause permitted; enabling revalidates the distributor, even for an unchanged true flag |
-| SeizerTask | `addAsset`, `removeAsset` | ADMIN | Task Kernel-active; valid managed-set transition; adding requires a configured market |
-| SeizerTask | Scan/gas limits and both cursor setters | ADMIN or `burner_loans_admin` | Task Kernel-active; valid limits/indexes; local disablement permitted |
+| LiquidatorTask | `addAsset`, `removeAsset` | ADMIN | Task Kernel-active; valid managed-set transition; adding requires a configured market |
+| LiquidatorTask | Scan/gas limits and both cursor setters | ADMIN or `burner_loans_admin` | Task Kernel-active; valid limits/indexes; local disablement permitted |
 | YieldClaimerTask | Gas limit, attempt threshold, reserve and cursor setters | ADMIN or `burner_loans_admin` | Task Kernel-active; valid limits/index; local disablement permitted |
 
 Core rejects a zero or unchanged config operator. Its operator setter does not inspect the upstream operator's code, interface, Kernel or lifecycle. Config validates its own binding when activated. Risk, Inventory and Payout controllers do not change when Core's controller changes.
@@ -119,7 +119,7 @@ See [Operating states](burner_loans.md#operating-states) for the effect of the a
 
 ## Policy-lifecycle matrix
 
-Core, Collateral, Debt, Seize, Risk, Inventory, Payout, Config, all four config queues and both Burner Loans tasks use the shared enable/disable and re-enable/grace model. Lens has no Kernel lifecycle.
+Core, Collateral, Debt, Liquidate, Risk, Inventory, Payout, Config, all four config queues and both Burner Loans tasks use the shared enable/disable and re-enable/grace model. Lens has no Kernel lifecycle.
 
 | Transition | Caller | Conditions |
 | --- | --- | --- |
@@ -143,19 +143,19 @@ Payout uses a seven-day default grace window measured from its last transition. 
 | Collateral | Deposit/withdraw | Borrower or an authorized operator |
 | Debt | Borrow/extend | Borrower or an authorized operator |
 | Debt | Repay | Any payer using its own OHM |
-| Seize | Seize | Any caller; reward depends on keeper identity/roles |
+| Liquidate | `liquidate`, `liquidate` | Any caller; reward depends on keeper identity and roles |
 | YieldClaimerTask | `claimYield` | Any caller |
 | Payout | Pending discovery and `transferPendingPayout` | Any caller; retries require Kernel activity and permit local pause or replacement |
 | Payout | `validatePayoutRecipient` | Any caller; view independent of Kernel activity, enablement and Core state |
 | Core | Surplus rescue | Core's selected Config or ADMIN; Core active, local disablement permitted |
 | Config | Forward Core surplus rescue | Config's local operator or ADMIN; Config active/enabled and Core recovery checks pass |
 | Payout | Surplus and pending-entitlement rescue | Payout's local operator or ADMIN; Payout Kernel-active, local pause/replacement permitted, outside settlement; Core activity/enablement is not checked |
-| SeizerTask / YieldClaimerTask | `execute` | `heart`; inactive task reverts, active disabled task returns without work |
+| LiquidatorTask / YieldClaimerTask | `execute` | `heart`; inactive task reverts, active disabled task returns without work |
 | Either task | `selfExecuteTask` | The task itself |
 
 Action previews and Lens reads are permissionless. They retain their applicable input, lifecycle and economic checks. A preview is not a borrower authorization or an executable commitment.
 
-An account's intrinsic authority needs no self-grant. Delegation uses deposit/borrow/withdraw/extend bits `0x01/0x02/0x04/0x08`; unsupported single-action checks fail before owner bypass. Temporary grants permit repeated selected actions only in the accepting transaction. Reusable grants remain live through their deadline until replacement, cancellation or context invalidation. Repayment and seizure do not acquire borrower-grant requirements.
+An account's intrinsic authority needs no self-grant. Delegation uses deposit/borrow/withdraw/extend bits `0x01/0x02/0x04/0x08`; unsupported single-action checks fail before owner bypass. Temporary grants permit repeated selected actions only in the accepting transaction. Reusable grants remain live through their deadline until replacement, cancellation or context invalidation. Repayment and liquidation do not acquire borrower-grant requirements.
 
 Account/pair epochs belong to each Auth instance and are independent of its custom storage-key context. Account-wide cancellation invalidates old local account epochs, including future pair/global requests within that Auth. It does not cancel independently signed requests for another Auth. Clients must distinguish cancellation on retired A from cancellation on current B.
 

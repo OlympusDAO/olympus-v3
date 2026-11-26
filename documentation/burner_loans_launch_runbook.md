@@ -26,7 +26,7 @@ Repeat for each sequence. Add `--broadcast true --verify true` only for the revi
 The wrapper selects the `deploy` Foundry profile. Deployment does not activate or enable policies.
 Auth deploys immediately after Core and is permanently bound to it and the trusted Kernel.
 It is periphery, so it needs no Kernel policy activation, role or independent enable call.
-Lens also has no Kernel lifecycle: `deployBurnerLoansLens` binds it to Core, and SeizerTask
+Lens also has no Kernel lifecycle: `deployBurnerLoansLens` binds it to Core, and LiquidatorTask
 receives that Lens in its constructor. Activator verifies both links at deployment and launch.
 OCG selects Auth on Core before enabling Core.
 Oracle factories are not required: PriceCache reads PRICE directly.
@@ -66,12 +66,12 @@ these Kernel actions through governance. Create a reviewed args file, for exampl
           "olympus.policies.BurnerLoansConfig",
           "olympus.policies.BurnerLoansCollateral",
           "olympus.policies.BurnerLoansDebt",
-          "olympus.policies.BurnerLoansSeize",
+          "olympus.policies.BurnerLoansLiquidate",
           "olympus.policies.BurnerLoansConfigTimelock",
           "olympus.policies.BurnerLoansRiskConfigTimelock",
           "olympus.policies.BurnerLoansPayoutConfigTimelock",
           "olympus.policies.BurnerLoansInventoryConfigTimelock",
-          "olympus.policies.BurnerLoansSeizerTask",
+          "olympus.policies.BurnerLoansLiquidatorTask",
           "olympus.policies.BurnerLoansYieldClaimerTask",
           "olympus.policies.PriceCache"
         ]
@@ -179,7 +179,7 @@ deploy profile.
 
 The mainnet fork at block **25,973,712** has the following six tasks. The three new tasks run
 after ConvertibleDepositFacility, ReserveMigrator and ReserveWrapper, immediately before Operator:
-seize defaults, collect yield, then distribute the resulting receipts. Existing task order and
+liquidate defaults, collect yield, then distribute the resulting receipts. Existing task order and
 custom selectors are retained. Re-read the live list before approving deployment.
 
 The activator hard-codes the six reviewed mainnet identities and selectors shown below. It does
@@ -196,7 +196,7 @@ ordering and update the activator before deployment; do not bypass the check.
 | 0 | 0 | ConvertibleDepositFacility | `0xEBDe552D851DD6Dfd3D360C596D3F4aF6e5F9678` | `execute()` |
 | 1 | 1 | ReserveMigrator | `0x986b99579BEc7B990331474b66CcDB94Fa2419F5` | `migrate()` (`0x8fd3ab80`) |
 | 2 | 2 | ReserveWrapper | `0xcA6cd4F0a0033f8C20cF68d6dF277E7001a386f9` | `execute()` |
-| - | 3 | BurnerLoansSeizerTask | New deployment | `execute()` |
+| - | 3 | BurnerLoansLiquidatorTask | New deployment | `execute()` |
 | - | 4 | BurnerLoansYieldClaimerTask | New deployment | `execute()` |
 | - | 5 | RevenueDistributorTask | New deployment | `execute()` |
 | 3 | 6 | Operator | `0x6417F206a0a6628Da136C0Faa39026d0134D2b52` | `operate()` (`0x7159a618`) |
@@ -212,7 +212,7 @@ transactions; read-only previews fall back to PRICE. No separate price-cache per
 Confirm helper ADMIN was revoked, both custody/market configurations match the approved settings,
 required Core action roles are present, configuration timelocks are selected and enabled, and the
 Heart list matches the recorded order. The lifecycle fork suite tests deposit, borrow, extend,
-repay, withdraw, seize, provider funding and automation under the unmodified launch settings.
+repay, withdraw, liquidate, provider funding and automation under the unmodified launch settings.
 
 ### Deploy and enable Composites
 
@@ -254,10 +254,10 @@ one-day notice and a seven-day execution window; lending/distributor/custody que
 Use `EnablerBatch.disable` and `EnablerBatch.reEnable` for reviewed target lists. For all fourteen
 Burner Loans contracts, use these orders (names below omit the `BurnerLoans` prefix):
 
-- Disable: YieldClaimerTask, SeizerTask, Debt, Collateral, Seize, InventoryConfigTimelock,
+- Disable: YieldClaimerTask, LiquidatorTask, Debt, Collateral, Liquidate, InventoryConfigTimelock,
   PayoutConfigTimelock, RiskConfigTimelock, ConfigTimelock, Config, Core, Risk, Payout, Inventory.
-- Re-enable: Inventory, Payout, Risk, Core, Config, Collateral, Debt, Seize, ConfigTimelock,
-  RiskConfigTimelock, PayoutConfigTimelock, InventoryConfigTimelock, SeizerTask, YieldClaimerTask.
+- Re-enable: Inventory, Payout, Risk, Core, Config, Collateral, Debt, Liquidate, ConfigTimelock,
+  RiskConfigTimelock, PayoutConfigTimelock, InventoryConfigTimelock, LiquidatorTask, YieldClaimerTask.
 
 Supply the resolved deployment addresses in `targets`. Disable also takes matching empty hex
 payloads in `data`; initial enable takes each target's required payload. Restore any unavailable

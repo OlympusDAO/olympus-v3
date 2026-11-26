@@ -8,7 +8,7 @@ import {BurnerLoansPayoutHarness} from "./BurnerLoansPayoutHarness.sol";
 contract PayoutReadObserver {
     BurnerLoansPayoutHarness internal immutable _PAYOUT;
     uint256 public fee;
-    uint256 public seized;
+    uint256 public liquidated;
     uint256 public total;
     uint256 public reward;
     uint256 public referral;
@@ -23,7 +23,7 @@ contract PayoutReadObserver {
     }
 
     function observe(address token_, address keeper_) external {
-        (fee, totalReferral, seized, totalKeeperReward, total) = _PAYOUT.pendingAmounts(token_);
+        (fee, totalReferral, liquidated, totalKeeperReward, total) = _PAYOUT.pendingAmounts(token_);
         reward = _PAYOUT.keeperReward(token_, keeper_);
         referral = _PAYOUT.pendingReferralFee(token_, keeper_);
         tokenIndexed = _PAYOUT.hasPendingToken(token_);

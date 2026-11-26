@@ -240,7 +240,7 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
         assertEq(
             _payout.transferPendingPayout(address(_token), _treasury()),
             70,
-            "Seized30 plus referral40"
+            "Liquidated30 plus referral40"
         );
         _assertBuckets(address(_token), _keeper, 20, 0, 10, 30);
         _assertReferral(address(_token), _treasury(), 0);
@@ -284,8 +284,8 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
             abi.encode(false)
         );
         _expectPayoutTransferred(recipient, IBurnerLoansPayout.PayoutKind.Fee, 20);
-        _expectPayoutDeferred(recipient, IBurnerLoansPayout.PayoutKind.Seizure, 30);
-        _expectPayoutTransferred(recipient, IBurnerLoansPayout.PayoutKind.SeizureReward, 10);
+        _expectPayoutDeferred(recipient, IBurnerLoansPayout.PayoutKind.Liquidation, 30);
+        _expectPayoutTransferred(recipient, IBurnerLoansPayout.PayoutKind.LiquidationReward, 10);
         _expectPayoutDeferred(recipient, IBurnerLoansPayout.PayoutKind.Referral, 40);
         vm.prank(caller_);
         assertEq(
@@ -303,10 +303,12 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
     ) public {
         address recipient = _treasury();
         _seedBuckets(10, 20, 30, recipient);
-        (uint256 fee, , uint256 seized, , uint256 total) = _payout.pendingAmounts(address(_token));
+        (uint256 fee, , uint256 liquidated, , uint256 total) = _payout.pendingAmounts(
+            address(_token)
+        );
         assertEq(fee, 10, "Pending fee bucket");
-        assertEq(seized, 20, "Pending Treasury bucket");
-        assertEq(total, 60, "10 fee + 20 seizure + 30 keeper = 60 raw units");
+        assertEq(liquidated, 20, "Pending Treasury bucket");
+        assertEq(total, 60, "10 fee + 20 liquidation + 30 keeper = 60 raw units");
         vm.prank(_fixtureAdmin);
         _core.setPayout(address(_otherPayout));
         _setPolicyLifecycle(_payout, true, false);
@@ -315,9 +317,9 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
         uint256 paid = _payout.transferPendingPayout(address(_token), recipient);
         assertEq(paid, 60, "All three entitlements paid once");
         assertEq(_token.balanceOf(recipient), 60, "Recipient receives sum of distinct buckets");
-        (fee, , seized, , total) = _payout.pendingAmounts(address(_token));
+        (fee, , liquidated, , total) = _payout.pendingAmounts(address(_token));
         assertEq(fee, 0, "Fee cleared");
-        assertEq(seized, 0, "Seizure cleared");
+        assertEq(liquidated, 0, "Liquidation cleared");
         assertEq(total, 0, "Aggregate cleared");
         assertEq(_payout.getPendingKeepers(address(_token)).length, 0, "Keeper index cleared");
         assertEq(_payout.getPendingPayoutTokens().length, 0, "Token index cleared");
@@ -330,13 +332,13 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
 
     struct RetryAllocation {
         uint256 fee;
-        uint256 seized;
+        uint256 liquidated;
         uint256 reward;
         address keeper;
         address recipient;
         uint256 paid;
         uint256 feeLeft;
-        uint256 seizedLeft;
+        uint256 liquidatedLeft;
         uint256 rewardLeft;
         uint256 totalLeft;
     }
@@ -357,7 +359,7 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     function _assertRetry(RetryAllocation memory a_, address caller_) internal {
-        _seedBuckets(a_.fee, a_.seized, a_.reward, a_.keeper);
+        _seedBuckets(a_.fee, a_.liquidated, a_.reward, a_.keeper);
         _token.setTransferReverts(a_.recipient, false);
         uint256 beforeBalance = _token.balanceOf(a_.recipient);
         uint256 calls = _token.transferCallCount();
@@ -374,16 +376,16 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
                 IBurnerLoansPayout.PayoutKind.Fee,
                 a_.fee - a_.feeLeft
             );
-        if (a_.seized != a_.seizedLeft)
+        if (a_.liquidated != a_.liquidatedLeft)
             _expectPayoutTransferred(
                 a_.recipient,
-                IBurnerLoansPayout.PayoutKind.Seizure,
-                a_.seized - a_.seizedLeft
+                IBurnerLoansPayout.PayoutKind.Liquidation,
+                a_.liquidated - a_.liquidatedLeft
             );
         if (a_.reward != a_.rewardLeft)
             _expectPayoutTransferred(
                 a_.recipient,
-                IBurnerLoansPayout.PayoutKind.SeizureReward,
+                IBurnerLoansPayout.PayoutKind.LiquidationReward,
                 a_.reward - a_.rewardLeft
             );
         vm.prank(caller_);
@@ -396,7 +398,7 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
             address(_token),
             a_.keeper,
             a_.feeLeft,
-            a_.seizedLeft,
+            a_.liquidatedLeft,
             a_.rewardLeft,
             a_.totalLeft
         );
@@ -411,7 +413,7 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
             "Unpaid liabilities retain custody"
         );
         uint256 paidKinds = (a_.fee != a_.feeLeft ? 1 : 0) +
-            (a_.seized != a_.seizedLeft ? 1 : 0) +
+            (a_.liquidated != a_.liquidatedLeft ? 1 : 0) +
             (a_.reward != a_.rewardLeft ? 1 : 0);
         assertEq(
             _token.transferCallCount(),
@@ -433,7 +435,7 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
         address caller_
     ) public {
         _seedBuckets(10, 20, 30, _treasury());
-        _deferSeizure(_token, _secondKeeper, 7, 0);
+        _deferLiquidation(_token, _secondKeeper, 7, 0);
         _token.setTransferReverts(_treasury(), false);
         vm.prank(caller_);
         assertEq(
@@ -472,8 +474,8 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
             )
         );
         _expectPayoutDeferred(_treasury(), IBurnerLoansPayout.PayoutKind.Fee, 10);
-        _expectPayoutTransferred(_treasury(), IBurnerLoansPayout.PayoutKind.Seizure, 20);
-        _expectPayoutTransferred(_treasury(), IBurnerLoansPayout.PayoutKind.SeizureReward, 30);
+        _expectPayoutTransferred(_treasury(), IBurnerLoansPayout.PayoutKind.Liquidation, 20);
+        _expectPayoutTransferred(_treasury(), IBurnerLoansPayout.PayoutKind.LiquidationReward, 30);
         vm.prank(caller_);
         assertEq(
             _payout.transferPendingPayout(address(_token), _treasury()),
@@ -485,7 +487,7 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCUTRY-T01.
-    function test_givenSecondSharedBucketReturnsFalse_whenRetried_thenOnlySeizureRetained(
+    function test_givenSecondSharedBucketReturnsFalse_whenRetried_thenOnlyLiquidationRetained(
         address caller_
     ) public {
         _seedBuckets(10, 20, 30, _treasury());
@@ -499,7 +501,7 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
         assertEq(
             _payout.transferPendingPayout(address(_token), _treasury()),
             40,
-            "False seized payout does not block fee or reward"
+            "False liquidated payout does not block fee or reward"
         );
         _assertBuckets(address(_token), _treasury(), 0, 20, 0, 20);
         assertEq(_token.balanceOf(_treasury()), 40, "Only paid kinds delivered");
@@ -523,7 +525,7 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
         assertEq(
             _payout.transferPendingPayout(address(_token), _treasury()),
             30,
-            "Fee and seized collateral paid"
+            "Fee and liquidated collateral paid"
         );
         _assertBuckets(address(_token), _treasury(), 0, 0, 30, 30);
         assertEq(_token.balanceOf(_treasury()), 30, "Failed reward stays owed");
@@ -549,7 +551,7 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
         assertEq(
             _payout.transferPendingPayout(address(_token), address(replacement)),
             30,
-            "New Treasury receives generic fee and seized backing"
+            "New Treasury receives generic fee and liquidated backing"
         );
         _assertBuckets(address(_token), old, 0, 0, 0, 0);
         assertEq(_token.balanceOf(old), 30, "Keeper reward never migrates");
@@ -590,13 +592,13 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
     function test_givenFeeOnly_whenRetried_thenExactEligibleBuckets(address caller_) public {
         RetryAllocation memory allocation = RetryAllocation({
             fee: 10,
-            seized: 0,
+            liquidated: 0,
             reward: 0,
             keeper: _keeper,
             recipient: _treasury(),
             paid: 10,
             feeLeft: 0,
-            seizedLeft: 0,
+            liquidatedLeft: 0,
             rewardLeft: 0,
             totalLeft: 0
         });
@@ -604,16 +606,18 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCUTRY-P04.
-    function test_givenSeizureOnly_whenRetried_thenExactEligibleBuckets(address caller_) public {
+    function test_givenLiquidationOnly_whenRetried_thenExactEligibleBuckets(
+        address caller_
+    ) public {
         RetryAllocation memory allocation = RetryAllocation({
             fee: 0,
-            seized: 20,
+            liquidated: 20,
             reward: 0,
             keeper: _keeper,
             recipient: _treasury(),
             paid: 20,
             feeLeft: 0,
-            seizedLeft: 0,
+            liquidatedLeft: 0,
             rewardLeft: 0,
             totalLeft: 0
         });
@@ -624,13 +628,13 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
     function test_givenKeeperOnly_whenRetried_thenExactEligibleBuckets(address caller_) public {
         RetryAllocation memory allocation = RetryAllocation({
             fee: 0,
-            seized: 0,
+            liquidated: 0,
             reward: 30,
             keeper: _keeper,
             recipient: _keeper,
             paid: 30,
             feeLeft: 0,
-            seizedLeft: 0,
+            liquidatedLeft: 0,
             rewardLeft: 0,
             totalLeft: 0
         });
@@ -638,18 +642,18 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCUTRY-P06.
-    function test_givenFeeAndSeizureOverlap_whenRetried_thenExactEligibleBuckets(
+    function test_givenFeeAndLiquidationOverlap_whenRetried_thenExactEligibleBuckets(
         address caller_
     ) public {
         RetryAllocation memory allocation = RetryAllocation({
             fee: 10,
-            seized: 20,
+            liquidated: 20,
             reward: 0,
             keeper: _keeper,
             recipient: _treasury(),
             paid: 30,
             feeLeft: 0,
-            seizedLeft: 0,
+            liquidatedLeft: 0,
             rewardLeft: 0,
             totalLeft: 0
         });
@@ -663,13 +667,13 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
         _useDistributor();
         RetryAllocation memory allocation = RetryAllocation({
             fee: 10,
-            seized: 0,
+            liquidated: 0,
             reward: 30,
             keeper: address(_distributor),
             recipient: address(_distributor),
             paid: 40,
             feeLeft: 0,
-            seizedLeft: 0,
+            liquidatedLeft: 0,
             rewardLeft: 0,
             totalLeft: 0
         });
@@ -677,18 +681,18 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
     }
 
     // Scenarios: BLCUTRY-P08.
-    function test_givenSeizureAndKeeperOverlap_whenRetried_thenExactEligibleBuckets(
+    function test_givenLiquidationAndKeeperOverlap_whenRetried_thenExactEligibleBuckets(
         address caller_
     ) public {
         RetryAllocation memory allocation = RetryAllocation({
             fee: 0,
-            seized: 20,
+            liquidated: 20,
             reward: 30,
             keeper: _treasury(),
             recipient: _treasury(),
             paid: 50,
             feeLeft: 0,
-            seizedLeft: 0,
+            liquidatedLeft: 0,
             rewardLeft: 0,
             totalLeft: 0
         });
@@ -701,13 +705,13 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
     ) public {
         RetryAllocation memory allocation = RetryAllocation({
             fee: 10,
-            seized: 20,
+            liquidated: 20,
             reward: 30,
             keeper: _treasury(),
             recipient: _treasury(),
             paid: 60,
             feeLeft: 0,
-            seizedLeft: 0,
+            liquidatedLeft: 0,
             rewardLeft: 0,
             totalLeft: 0
         });
@@ -721,13 +725,13 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
         _useDistributor();
         RetryAllocation memory allocation = RetryAllocation({
             fee: 10,
-            seized: 20,
+            liquidated: 20,
             reward: 30,
             keeper: _keeper,
             recipient: _keeper,
             paid: 30,
             feeLeft: 10,
-            seizedLeft: 20,
+            liquidatedLeft: 20,
             rewardLeft: 0,
             totalLeft: 30
         });
@@ -741,13 +745,13 @@ contract BurnerLoansPayoutTransferPendingPayoutTest is BurnerLoansPayoutTest {
         _useDistributor();
         RetryAllocation memory allocation = RetryAllocation({
             fee: 10,
-            seized: 20,
+            liquidated: 20,
             reward: 30,
             keeper: _keeper,
             recipient: _destination,
             paid: 0,
             feeLeft: 10,
-            seizedLeft: 20,
+            liquidatedLeft: 20,
             rewardLeft: 30,
             totalLeft: 60
         });

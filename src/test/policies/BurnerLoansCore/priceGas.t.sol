@@ -6,10 +6,10 @@ import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
 import {ISimplePriceFeedStrategy} from "src/modules/PRICE/submodules/strategies/ISimplePriceFeedStrategy.sol";
 import {IBurnerLoansDebt} from "src/policies/interfaces/burnerloans/IBurnerLoansDebt.sol";
 import {IBurnerLoansLens} from "src/policies/interfaces/burnerloans/IBurnerLoansLens.sol";
-import {IBurnerLoansSeize} from "src/policies/interfaces/burnerloans/IBurnerLoansSeize.sol";
+import {IBurnerLoansLiquidate} from "src/policies/interfaces/burnerloans/IBurnerLoansLiquidate.sol";
 
 // Libraries
-import {BURNER_LOANS_SEIZER_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {BURNER_LOANS_LIQUIDATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 import {ModuleTestFixtureGenerator} from "test/lib/ModuleTestFixtureGenerator.sol";
 import {ModulePermissions} from "test/lib/generated/ModulePermissions.sol";
 
@@ -20,7 +20,7 @@ import {OlympusPricev2} from "src/modules/PRICE/OlympusPrice.v2.sol";
 import {ChainlinkPriceFeeds} from "src/modules/PRICE/submodules/feeds/ChainlinkPriceFeeds.sol";
 import {SimplePriceFeedStrategy} from "src/modules/PRICE/submodules/strategies/SimplePriceFeedStrategy.sol";
 import {PriceCacherTask} from "src/policies/PriceCacherTask.sol";
-import {BurnerLoansSeizerTask} from "src/policies/burnerloans/BurnerLoansSeizerTask.sol";
+import {BurnerLoansLiquidatorTask} from "src/policies/burnerloans/BurnerLoansLiquidatorTask.sol";
 import {PriceCache} from "src/policies/price/PriceCache.sol";
 import {MockPeriodicTaskManager} from "src/test/bases/PeriodicTaskManager/MockPeriodicTaskManager.sol";
 import {MockERC20} from "src/test/mocks/MockERC20.sol";
@@ -163,9 +163,11 @@ contract BurnerLoansPriceIntegrationTest is BurnerLoansModularTest {
 
     // gas viability gate
     // given two active collateral markets and identical production-oracle observations
-    //  when a complete Heart-style PriceCacherTask-plus-Seizer beat is compared with direct PRICE
-    //   then the independent two-pair cache cost is reported separately from Seizer's one-asset scan
-    function test_gasMeasurement_twoPairPriceCacherTaskAndSeizerRecordsIndependentCost() public {
+    //  when a complete Heart-style PriceCacherTask-plus-Liquidator beat is compared with direct PRICE
+    //   then the independent two-pair cache cost is reported separately from Liquidator's one-asset scan
+    function test_gasMeasurement_twoPairPriceCacherTaskAndLiquidatorRecordsIndependentCost()
+        public
+    {
         MockERC20 usde = _configureUsdeMarket();
 
         {
@@ -196,13 +198,13 @@ contract BurnerLoansPriceIntegrationTest is BurnerLoansModularTest {
         }
 
         PriceCache cache = _installOperationalPriceCache(_MAX_CACHE_AGE);
-        BurnerLoansSeizerTask seizer;
+        BurnerLoansLiquidatorTask liquidator;
         PriceCacherTask cacher;
         MockPeriodicTaskManager directPriceBeat;
         MockPeriodicTaskManager cachedPriceBeat;
-        seizer = new BurnerLoansSeizerTask(
+        liquidator = new BurnerLoansLiquidatorTask(
             _kernel,
-            IBurnerLoansSeize(address(_liquidation)),
+            IBurnerLoansLiquidate(address(_liquidation)),
             IBurnerLoansLens(address(_lens)),
             10,
             5,
@@ -212,34 +214,38 @@ contract BurnerLoansPriceIntegrationTest is BurnerLoansModularTest {
         cacher = new PriceCacherTask(_kernel, cache, 2_000_000, 800_000);
         directPriceBeat = new MockPeriodicTaskManager(_kernel);
         cachedPriceBeat = new MockPeriodicTaskManager(_kernel);
-        _executeFixtureKernelAction(Actions.ActivatePolicy, address(seizer));
+        _executeFixtureKernelAction(Actions.ActivatePolicy, address(liquidator));
         _executeFixtureKernelAction(Actions.ActivatePolicy, address(cacher));
         _executeFixtureKernelAction(Actions.ActivatePolicy, address(directPriceBeat));
         _executeFixtureKernelAction(Actions.ActivatePolicy, address(cachedPriceBeat));
         _grantFixtureRole(HEART_ROLE, address(directPriceBeat));
         _grantFixtureRole(HEART_ROLE, address(cachedPriceBeat));
-        _grantFixtureRole(BURNER_LOANS_SEIZER_ROLE, address(seizer));
+        _grantFixtureRole(BURNER_LOANS_LIQUIDATOR_ROLE, address(liquidator));
         vm.startPrank(_fixtureAdmin);
-        seizer.addAsset(address(_asset));
-        seizer.enable("");
+        liquidator.addAsset(address(_asset));
+        liquidator.enable("");
         cacher.addAssetPair(address(_ohm), address(_asset));
         cacher.addAssetPair(address(_ohm), address(usde));
         cacher.enable("");
-        directPriceBeat.addPeriodicTask(address(seizer));
+        directPriceBeat.addPeriodicTask(address(liquidator));
         cachedPriceBeat.addPeriodicTask(address(cacher));
-        cachedPriceBeat.addPeriodicTask(address(seizer));
+        cachedPriceBeat.addPeriodicTask(address(liquidator));
         vm.stopPrank();
 
         vm.prank(_fixtureAdmin);
         _risk.setPriceCache(address(0));
 
         uint256 state = vm.snapshotState();
-        vm.startSnapshotGas("BurnerLoans.heart.directPriceSeizer");
+        vm.startSnapshotGas("BurnerLoans.heart.directPriceLiquidator");
         directPriceBeat.executeAllTasks();
         uint256 directPriceGas = vm.stopSnapshotGas();
-        assertEq(_core.totalActiveDebtOhm(), 0, "Direct PRICE beat actually seizes the position");
+        assertEq(
+            _core.totalActiveDebtOhm(),
+            0,
+            "Direct PRICE beat actually liquidates the position"
+        );
 
-        assertTrue(vm.revertToState(state), "state snapshot should restore Seizer baseline");
+        assertTrue(vm.revertToState(state), "state snapshot should restore Liquidator baseline");
         vm.prank(_fixtureAdmin);
         _risk.setPriceCache(address(cache));
 
@@ -254,21 +260,25 @@ contract BurnerLoansPriceIntegrationTest is BurnerLoansModularTest {
             "OHM/USDe cache should start empty"
         );
 
-        vm.startSnapshotGas("BurnerLoans.heart.priceCacherPlusSeizer");
+        vm.startSnapshotGas("BurnerLoans.heart.priceCacherPlusLiquidator");
         cachedPriceBeat.executeAllTasks();
-        uint256 cacheAndSeizerGas = vm.stopSnapshotGas();
-        assertEq(_core.totalActiveDebtOhm(), 0, "Cached PRICE beat actually seizes the position");
-        uint256 absoluteGasDelta = cacheAndSeizerGas > directPriceGas
-            ? cacheAndSeizerGas - directPriceGas
-            : directPriceGas - cacheAndSeizerGas;
+        uint256 cacheAndLiquidatorGas = vm.stopSnapshotGas();
+        assertEq(
+            _core.totalActiveDebtOhm(),
+            0,
+            "Cached PRICE beat actually liquidates the position"
+        );
+        uint256 absoluteGasDelta = cacheAndLiquidatorGas > directPriceGas
+            ? cacheAndLiquidatorGas - directPriceGas
+            : directPriceGas - cacheAndLiquidatorGas;
         vm.snapshotValue("BurnerLoans.heart.absoluteDelta", absoluteGasDelta);
 
         // Both rounds start at zero. A final round of one proves PriceCacherTask populated each pair
-        // once and the following Seizer scan reused OHM/USDS instead of refreshing it again.
+        // once and the following Liquidator scan reused OHM/USDS instead of refreshing it again.
         assertEq(
             cache.getCachedPrice(address(_ohm), address(_asset)).roundId,
             1,
-            "Seizer should reuse the OHM/USDS round populated by PriceCacherTask"
+            "Liquidator should reuse the OHM/USDS round populated by PriceCacherTask"
         );
         assertEq(
             cache.getCachedPrice(address(_ohm), address(usde)).roundId,
@@ -276,21 +286,24 @@ contract BurnerLoansPriceIntegrationTest is BurnerLoansModularTest {
             "PriceCacherTask should populate OHM/USDe exactly once"
         );
 
-        emit log_named_uint("direct PRICE Heart Seizer beat gas", directPriceGas);
-        emit log_named_uint("PriceCacherTask plus Seizer Heart beat gas", cacheAndSeizerGas);
-        if (cacheAndSeizerGas < directPriceGas) {
+        emit log_named_uint("direct PRICE Heart Liquidator beat gas", directPriceGas);
+        emit log_named_uint(
+            "PriceCacherTask plus Liquidator Heart beat gas",
+            cacheAndLiquidatorGas
+        );
+        if (cacheAndLiquidatorGas < directPriceGas) {
             emit log_named_uint(
-                "two-pair cache plus Seizer savings",
-                directPriceGas - cacheAndSeizerGas
+                "two-pair cache plus Liquidator savings",
+                directPriceGas - cacheAndLiquidatorGas
             );
         } else {
             emit log_named_uint(
-                "two-pair cache plus Seizer overhead",
-                cacheAndSeizerGas - directPriceGas
+                "two-pair cache plus Liquidator overhead",
+                cacheAndLiquidatorGas - directPriceGas
             );
         }
         assertGt(directPriceGas, 0, "direct PRICE beat gas");
-        assertGt(cacheAndSeizerGas, 0, "PriceCacherTask plus Seizer beat gas");
+        assertGt(cacheAndLiquidatorGas, 0, "PriceCacherTask plus Liquidator beat gas");
     }
 
     function _configureRepresentativePriceFeeds(

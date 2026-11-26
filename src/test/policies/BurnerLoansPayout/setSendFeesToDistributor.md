@@ -49,7 +49,7 @@ Fixed for this table: Accounting / events: Unchanged.
 
 ## Shared assertions
 
-Pending fee bucket follows fee destination resolved by Payout from the Payout's local routing flags at retry; seizure backing follows current Treasury, keeper remains original. Yield goes directly to route and has no pending Payout bucket. A flag change never moves existing balances.
+Pending fee bucket follows fee destination resolved by Payout from the Payout's local routing flags at retry; liquidation backing follows current Treasury, keeper remains original. Yield goes directly to route and has no pending Payout bucket. A flag change never moves existing balances.
 
 Co-located API assertions: `sendFeesToDistributor`, fee routing. These must be asserted independently of the action return value.
 
@@ -99,27 +99,27 @@ Caller is ADMIN or stored nonzero configOperator, fuzz both exclusive classes an
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | BLCU-FEES-L24 | Fuzz unauthorized callers; excludes stored operator and ADMIN identities | false | Fuzz true/false | ROLES calls revert; otherwise valid action | BurnerLoans_PolicyNotActive(Payout) before caller/role reads | Unchanged; no committed logs | Covered: [test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins][test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins] |
 
-[test_givenAlreadyFalseAndInvalidDistributor_givenEachRecoveryRole_whenSetFalse_thenNoOp]: ./setSendFeesToDistributor.t.sol#L305
-[test_givenAlreadyFalseAndInvalidDistributor_whenSetFalse_thenNoOp]: ./setSendFeesToDistributor.t.sol#L101
-[test_givenAlreadyTrue_givenEachRecoveryRole_whenSetTrue_thenValidatedNoOp]: ./setSendFeesToDistributor.t.sol#L273
-[test_givenAlreadyTrue_whenSetTrue_thenValidatedNoOp]: ./setSendFeesToDistributor.t.sol#L52
-[test_givenDistributorKernelDrift_givenEachRecoveryRole_whenSetFalse_thenRepairWorks]: ./setSendFeesToDistributor.t.sol#L380
-[test_givenDistributorKernelDrift_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L365
-[test_givenDistributorKernelDrift_whenSetFalse_thenRepairWorks]: ./setSendFeesToDistributor.t.sol#L217
-[test_givenDistributorKernelDrift_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L192
-[test_givenEachRecoveryRole_whenEnabled_thenOnlyFlagChanges]: ./setSendFeesToDistributor.t.sol#L258
-[test_givenInactiveDistributor_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L335
-[test_givenInactiveDistributor_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L150
-[test_givenPausedDistributor_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L350
-[test_givenPausedDistributor_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L171
-[test_givenPayoutActive_givenEachRecoveryRole_whenDisabled_thenRepairWorks]: ./setSendFeesToDistributor.t.sol#L288
-[test_givenPayoutActive_whenDisabled_thenRepairWorks]: ./setSendFeesToDistributor.t.sol#L72
-[test_givenPayoutActive_whenEveryCoreAndEnabledState_thenRecoveryAvailable]: ./setSendFeesToDistributor.t.sol#L396
-[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./setSendFeesToDistributor.t.sol#L447
-[test_givenPayoutInactive_whenCalled_reverts]: ./setSendFeesToDistributor.t.sol#L429
-[test_givenUnavailableStoredController_whenOperatorDisables_thenIdentitySuffices]: ./setSendFeesToDistributor.t.sol#L238
-[test_givenUnsetDistributor_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L321
-[test_givenUnsetDistributor_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L124
+[test_givenAlreadyFalseAndInvalidDistributor_givenEachRecoveryRole_whenSetFalse_thenNoOp]: ./setSendFeesToDistributor.t.sol#L320
+[test_givenAlreadyFalseAndInvalidDistributor_whenSetFalse_thenNoOp]: ./setSendFeesToDistributor.t.sol#L106
+[test_givenAlreadyTrue_givenEachRecoveryRole_whenSetTrue_thenValidatedNoOp]: ./setSendFeesToDistributor.t.sol#L288
+[test_givenAlreadyTrue_whenSetTrue_thenValidatedNoOp]: ./setSendFeesToDistributor.t.sol#L53
+[test_givenDistributorKernelDrift_givenEachRecoveryRole_whenSetFalse_thenRepairWorks]: ./setSendFeesToDistributor.t.sol#L395
+[test_givenDistributorKernelDrift_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L380
+[test_givenDistributorKernelDrift_whenSetFalse_thenRepairWorks]: ./setSendFeesToDistributor.t.sol#L228
+[test_givenDistributorKernelDrift_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L201
+[test_givenEachRecoveryRole_whenEnabled_thenOnlyFlagChanges]: ./setSendFeesToDistributor.t.sol#L273
+[test_givenInactiveDistributor_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L350
+[test_givenInactiveDistributor_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L156
+[test_givenPausedDistributor_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L365
+[test_givenPausedDistributor_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L178
+[test_givenPayoutActive_givenEachRecoveryRole_whenDisabled_thenRepairWorks]: ./setSendFeesToDistributor.t.sol#L303
+[test_givenPayoutActive_whenDisabled_thenRepairWorks]: ./setSendFeesToDistributor.t.sol#L75
+[test_givenPayoutActive_whenEveryCoreAndEnabledState_thenRecoveryAvailable]: ./setSendFeesToDistributor.t.sol#L411
+[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./setSendFeesToDistributor.t.sol#L464
+[test_givenPayoutInactive_whenCalled_reverts]: ./setSendFeesToDistributor.t.sol#L446
+[test_givenUnavailableStoredController_whenOperatorDisables_thenIdentitySuffices]: ./setSendFeesToDistributor.t.sol#L251
+[test_givenUnsetDistributor_givenEachRecoveryRole_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L336
+[test_givenUnsetDistributor_whenSetTrue_reverts]: ./setSendFeesToDistributor.t.sol#L130
 [test_whenEnabled_thenOnlyFlagChanges]: ./setSendFeesToDistributor.t.sol#L33
-[test_whenSameFlagValue_thenRoutingSlotNotWritten]: ./setSendFeesToDistributor.t.sol#L417
+[test_whenSameFlagValue_thenRoutingSlotNotWritten]: ./setSendFeesToDistributor.t.sol#L432
 [test_whenUnauthorized_reverts]: ./setSendFeesToDistributor.t.sol#L23

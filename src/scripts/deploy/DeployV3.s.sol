@@ -33,7 +33,7 @@ import {IBurnerLoansInventory} from "src/policies/interfaces/burnerloans/IBurner
 import {IBurnerLoansLens} from "src/policies/interfaces/burnerloans/IBurnerLoansLens.sol";
 import {IBurnerLoansPayout} from "src/policies/interfaces/burnerloans/IBurnerLoansPayout.sol";
 import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoansRisk.sol";
-import {IBurnerLoansSeize} from "src/policies/interfaces/burnerloans/IBurnerLoansSeize.sol";
+import {IBurnerLoansLiquidate} from "src/policies/interfaces/burnerloans/IBurnerLoansLiquidate.sol";
 import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.sol";
 import {IBurnerLoansActivator} from "src/proposals/interfaces/IBurnerLoansActivator.sol";
 import {OlympusFixedTermLoan} from "src/modules/FLOAN/OlympusFixedTermLoan.sol";
@@ -52,8 +52,8 @@ import {BurnerLoansPayout} from "src/policies/burnerloans/BurnerLoansPayout.sol"
 import {BurnerLoansPayoutConfigTimelock} from "src/policies/burnerloans/BurnerLoansPayoutConfigTimelock.sol";
 import {BurnerLoansRisk} from "src/policies/burnerloans/BurnerLoansRisk.sol";
 import {BurnerLoansRiskConfigTimelock} from "src/policies/burnerloans/BurnerLoansRiskConfigTimelock.sol";
-import {BurnerLoansSeize} from "src/policies/burnerloans/BurnerLoansSeize.sol";
-import {BurnerLoansSeizerTask} from "src/policies/burnerloans/BurnerLoansSeizerTask.sol";
+import {BurnerLoansLiquidate} from "src/policies/burnerloans/BurnerLoansLiquidate.sol";
+import {BurnerLoansLiquidatorTask} from "src/policies/burnerloans/BurnerLoansLiquidatorTask.sol";
 import {BurnerLoansYieldClaimerTask} from "src/policies/burnerloans/BurnerLoansYieldClaimerTask.sol";
 import {BurnerLoansActivator} from "src/proposals/BurnerLoansActivator.sol";
 import {WithEnvironment} from "src/scripts/WithEnvironment.s.sol";
@@ -1801,8 +1801,8 @@ contract DeployV3 is WithEnvironment {
         return (address(burnerLoansDebt), "olympus.policies");
     }
 
-    /// @notice Deploys the seizure action without granting settlement authority.
-    function deployBurnerLoansSeize() public returns (address, string memory) {
+    /// @notice Deploys the liquidation action without granting settlement authority.
+    function deployBurnerLoansLiquidate() public returns (address, string memory) {
         // Dependencies
         console2.log("Checking dependencies");
         Kernel kernel = _getKernel();
@@ -1811,15 +1811,15 @@ contract DeployV3 is WithEnvironment {
         );
 
         // Log parameters
-        console2.log("BurnerLoansSeize parameters:");
+        console2.log("BurnerLoansLiquidate parameters:");
         console2.log("  kernel", address(kernel));
         console2.log("  core", address(core));
 
         // Deploy
         vm.broadcast();
-        BurnerLoansSeize burnerLoansSeize = new BurnerLoansSeize(kernel, core);
-        console2.log("BurnerLoansSeize deployed at", address(burnerLoansSeize));
-        return (address(burnerLoansSeize), "olympus.policies");
+        BurnerLoansLiquidate burnerLoansLiquidate = new BurnerLoansLiquidate(kernel, core);
+        console2.log("BurnerLoansLiquidate deployed at", address(burnerLoansLiquidate));
+        return (address(burnerLoansLiquidate), "olympus.policies");
     }
 
     /// @notice Deploys the read-only Lens, which has no Kernel lifecycle.
@@ -1944,48 +1944,48 @@ contract DeployV3 is WithEnvironment {
         return (address(burnerLoansInventoryConfigTimelock), "olympus.policies");
     }
 
-    /// @notice Deploys bounded seizure automation using checked constructor argument widths.
-    function deployBurnerLoansSeizerTask() public returns (address, string memory) {
+    /// @notice Deploys bounded liquidation automation using checked constructor argument widths.
+    function deployBurnerLoansLiquidatorTask() public returns (address, string memory) {
         // Dependencies
         console2.log("Checking dependencies");
         uint16 checks = SafeCast.encodeUInt16(
-            _readDeploymentArgUint256("BurnerLoansSeizerTask", "maxBorrowersToCheck")
+            _readDeploymentArgUint256("BurnerLoansLiquidatorTask", "maxBorrowersToCheck")
         );
-        uint8 seizures = SafeCast.encodeUInt8(
-            _readDeploymentArgUint256("BurnerLoansSeizerTask", "maxBorrowersToSeize")
+        uint8 liquidations = SafeCast.encodeUInt8(
+            _readDeploymentArgUint256("BurnerLoansLiquidatorTask", "maxBorrowersToLiquidate")
         );
         uint32 gasLimit = SafeCast.encodeUInt32(
-            _readDeploymentArgUint256("BurnerLoansSeizerTask", "executionGasLimit")
+            _readDeploymentArgUint256("BurnerLoansLiquidatorTask", "executionGasLimit")
         );
         Kernel kernel = _getKernel();
-        IBurnerLoansSeize seize = IBurnerLoansSeize(
-            _getAddressNotZero("olympus.policies.BurnerLoansSeize")
+        IBurnerLoansLiquidate liquidate = IBurnerLoansLiquidate(
+            _getAddressNotZero("olympus.policies.BurnerLoansLiquidate")
         );
         IBurnerLoansLens lens = IBurnerLoansLens(
             _getAddressNotZero("olympus.periphery.BurnerLoansLens")
         );
 
         // Log parameters
-        console2.log("BurnerLoansSeizerTask parameters:");
+        console2.log("BurnerLoansLiquidatorTask parameters:");
         console2.log("  kernel", address(kernel));
-        console2.log("  seize", address(seize));
+        console2.log("  liquidate", address(liquidate));
         console2.log("  lens", address(lens));
         console2.log("  maxBorrowersToCheck", checks);
-        console2.log("  maxBorrowersToSeize", seizures);
+        console2.log("  maxBorrowersToLiquidate", liquidations);
         console2.log("  executionGasLimit", gasLimit);
 
         // Deploy
         vm.broadcast();
-        BurnerLoansSeizerTask burnerLoansSeizerTask = new BurnerLoansSeizerTask(
+        BurnerLoansLiquidatorTask burnerLoansLiquidatorTask = new BurnerLoansLiquidatorTask(
             kernel,
-            seize,
+            liquidate,
             lens,
             checks,
-            seizures,
+            liquidations,
             gasLimit
         );
-        console2.log("BurnerLoansSeizerTask deployed at", address(burnerLoansSeizerTask));
-        return (address(burnerLoansSeizerTask), "olympus.policies");
+        console2.log("BurnerLoansLiquidatorTask deployed at", address(burnerLoansLiquidatorTask));
+        return (address(burnerLoansLiquidatorTask), "olympus.policies");
     }
 
     /// @notice Deploys yield automation using the supplied complete-task gas budget.
@@ -2094,9 +2094,9 @@ contract DeployV3 is WithEnvironment {
         console2.log("  risk", d.risk);
         console2.log("  collateral", d.collateral);
         console2.log("  debt", d.debt);
-        console2.log("  seize", d.seize);
+        console2.log("  liquidate", d.liquidate);
         console2.log("  lens", d.lens);
-        console2.log("  seizerTask", d.seizerTask);
+        console2.log("  liquidatorTask", d.liquidatorTask);
         console2.log("  yieldClaimerTask", d.yieldClaimerTask);
         console2.log("  configTimelock", d.configTimelock);
         console2.log("  riskTimelock", d.riskTimelock);
@@ -2142,9 +2142,9 @@ contract DeployV3 is WithEnvironment {
         d.risk = _getAddressNotZero("olympus.policies.BurnerLoansRisk");
         d.collateral = _getAddressNotZero("olympus.policies.BurnerLoansCollateral");
         d.debt = _getAddressNotZero("olympus.policies.BurnerLoansDebt");
-        d.seize = _getAddressNotZero("olympus.policies.BurnerLoansSeize");
+        d.liquidate = _getAddressNotZero("olympus.policies.BurnerLoansLiquidate");
         d.lens = _getAddressNotZero("olympus.periphery.BurnerLoansLens");
-        d.seizerTask = _getAddressNotZero("olympus.policies.BurnerLoansSeizerTask");
+        d.liquidatorTask = _getAddressNotZero("olympus.policies.BurnerLoansLiquidatorTask");
         d.yieldClaimerTask = _getAddressNotZero("olympus.policies.BurnerLoansYieldClaimerTask");
         d.configTimelock = _getAddressNotZero("olympus.policies.BurnerLoansConfigTimelock");
         d.riskTimelock = _getAddressNotZero("olympus.policies.BurnerLoansRiskConfigTimelock");

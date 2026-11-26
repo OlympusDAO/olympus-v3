@@ -4,10 +4,10 @@ pragma solidity >=0.8.24;
 // Interfaces
 import {IBurnerLoansCore} from "src/policies/interfaces/burnerloans/IBurnerLoansCore.sol";
 
-/// @notice Read-only positions, custody status, health and seizure scanning for one Core.
+/// @notice Read-only positions, custody status, health and liquidation scanning for one Core.
 /// @dev Lens has no policy lifecycle. Economic queries use Core's currently selected Risk.
 interface IBurnerLoansLens {
-    /// @notice Seizure selection or the corresponding discovery cursor scope.
+    /// @notice Liquidation selection or the corresponding discovery cursor scope.
     enum Selection {
         All,
         Expired,
@@ -57,8 +57,11 @@ interface IBurnerLoansLens {
     /// @notice Returns whether a debt-bearing position is expired or unhealthy.
     /// @param asset_ Registered underlying collateral token.
     /// @param borrower_ Borrower whose position is queried.
-    /// @return seizable True at or after expiry, or when unexpired health is below 1e18.
-    function isSeizable(address asset_, address borrower_) external view returns (bool seizable);
+    /// @return liquidatable True at or after expiry, or when unexpired health is below 1e18.
+    function isLiquidatable(
+        address asset_,
+        address borrower_
+    ) external view returns (bool liquidatable);
 
     /// @notice Returns DepositManager coverage for the Core operator namespace.
     /// @param asset_ Registered underlying collateral token.
@@ -74,7 +77,7 @@ interface IBurnerLoansLens {
     /// @return borrowers All eligible borrowers in the examined forward-only page.
     /// @return nextCursor Next unexamined index, or zero at the end; this call never wraps.
     /// @return keeperReward Estimated reward for msg.sender, in withdrawal-output token units.
-    function getSeizableBorrowers(
+    function getLiquidatableBorrowers(
         address asset_,
         uint256 start_,
         uint256 count_
@@ -88,7 +91,7 @@ interface IBurnerLoansLens {
     /// @return borrowers All eligible borrowers in the examined forward-only page.
     /// @return nextCursor Next unexamined index, or zero at the end; this call never wraps.
     /// @return keeperReward Estimated reward for actor_, in withdrawal-output token units.
-    function getSeizableBorrowersFor(
+    function getLiquidatableBorrowersFor(
         address actor_,
         address asset_,
         uint256 start_,
@@ -98,13 +101,13 @@ interface IBurnerLoansLens {
     /// @notice Scans a bounded page and stops as soon as the result limit is reached.
     /// @param actor_ Reward identity, independent of the caller.
     /// @param asset_ Registered underlying collateral token.
-    /// @param start_ Zero-based offset, with the same validity rules as getSeizableBorrowersFor.
+    /// @param start_ Zero-based offset, with the same validity rules as getLiquidatableBorrowersFor.
     /// @param count_ Maximum active borrowers examined, clipped to the remaining suffix.
     /// @param maxResults_ Maximum eligible borrowers returned; zero performs no scan work.
     /// @return borrowers Eligible borrowers in scan order, up to maxResults_.
     /// @return nextCursor First unexamined borrower index in the active borrower list, or zero at the end; no candidate is discarded.
     /// @return keeperReward Estimated reward for actor_ over the returned borrowers.
-    function getSeizableBorrowersBoundedFor(
+    function getLiquidatableBorrowersBoundedFor(
         address actor_,
         address asset_,
         uint256 start_,
@@ -115,10 +118,10 @@ interface IBurnerLoansLens {
     /// @notice Selects only expired debt and quotes the aggregate reward for an explicit actor.
     /// @dev Unexpired positions are skipped without classifying their health. Protocol actors receive
     ///      zero without price reads. Risk owns reward pricing, including zero-configured-reward
-    ///      shortcuts. Selection and reward estimation do not assert Seize execution admission.
+    ///      shortcuts. Selection and reward estimation do not assert Liquidate execution admission.
     /// @param actor_ Reward identity, independent of the caller; conveys no execution authority.
     /// @param asset_ Registered underlying collateral token.
-    /// @param start_ Zero-based offset, with the same validity rules as getSeizableBorrowersFor.
+    /// @param start_ Zero-based offset, with the same validity rules as getLiquidatableBorrowersFor.
     /// @param count_ Maximum active borrowers examined, clipped to the remaining suffix.
     /// @param maxResults_ Maximum expired borrowers returned; zero performs no scan work.
     /// @return borrowers Borrowers with positive principal and maturity at or before now, in scan order.

@@ -107,26 +107,25 @@ Arm callbacks only after setup. Fund and authorize each nested route so it passe
 | BLCORE-SETTLE-REPAY-C01 | Selected same-Kernel active action with the matching settlement role | Payer→Inventory OHM transferFrom before Inventory.settleRepayment enters its local guard | Otherwise-valid authorized public action reaching guarded Core settlement; callback catches the guard rejection | Nested call rejects ReentrancyGuardReentrantCall(); outer operation succeeds | One actual debt reduction and exact OHM collection; correct Inventory retained/burned amounts and provider claims | Covered: [test][test_givenOhmCallback_whenCaught] |
 | BLCORE-SETTLE-REPAY-C02 | Selected same-Kernel active action with the matching settlement role | Payer→Inventory OHM transferFrom before Inventory.settleRepayment enters its local guard | Otherwise-valid authorized public action reaching guarded Core settlement; token propagates the guard rejection | Exact propagated token/dependency error rejects outer operation | Full pre-call rollback of affected positions, debt, claims, token/receipt balances, allowances, reserves, indexes, approvals and committed logs, including earlier subcalls | Covered: [test][test_givenOhmCallback_whenPropagated] |
 
-[test_givenAdmittedAction_whenLocalPauseAndCoreBindingDiffer]: settleRepay.t.sol#L107
-[test_givenBurnFailure_whenRepaid]: settleRepay.t.sol#L248
-[test_givenCallerInactive_whenSettled]: settleRepay.t.sol#L94
-[test_givenCoreDisabled_whenSettled_reverts]: settleRepay.t.sol#L69
-[test_givenCoreInactive_whenSettled_reverts]: settleRepay.t.sol#L79
-[test_givenExcessIncomingReceipt_whenSettled_reverts]: settleRepay.t.sol#L378
-[test_givenInventoryFailure_whenRepaid_reverts]: settleRepay.t.sol#L169
-[test_givenLiveDebt_whenRepaid]: settleRepay.t.sol#L187
-[test_givenMissingPosition_whenRepaid_reverts]: settleRepay.t.sol#L160
-[test_givenNoDebt_whenRepaid_reverts]: settleRepay.t.sol#L127
-[test_givenOhmCallback_whenCaught]: settleRepay.t.sol#L267
-[test_givenOhmCallback_whenPropagated]: settleRepay.t.sol#L304
+[test_givenAdmittedAction_whenLocalPauseAndCoreBindingDiffer]: settleRepay.t.sol#L109
+[test_givenBurnFailure_whenRepaid]: settleRepay.t.sol#L253
+[test_givenCallerInactive_whenSettled]: settleRepay.t.sol#L96
+[test_givenCoreDisabled_whenSettled_reverts]: settleRepay.t.sol#L70
+[test_givenCoreInactive_whenSettled_reverts]: settleRepay.t.sol#L81
+[test_givenExcessIncomingReceipt_whenSettled_reverts]: settleRepay.t.sol#L383
+[test_givenInventoryFailure_whenRepaid_reverts]: settleRepay.t.sol#L171
+[test_givenLiveDebt_whenRepaid]: settleRepay.t.sol#L189
+[test_givenMissingPosition_whenRepaid_reverts]: settleRepay.t.sol#L162
+[test_givenNoDebt_whenRepaid_reverts]: settleRepay.t.sol#L129
+[test_givenOhmCallback_whenCaught]: settleRepay.t.sol#L272
+[test_givenOhmCallback_whenPropagated]: settleRepay.t.sol#L309
 [test_givenOnlySiblingRole_whenSettled_reverts]: settleRepay.t.sol#L44
-[test_givenOverpayment_whenRepaid_reverts]: settleRepay.t.sol#L137
-[test_givenRoleHoldingEOA_whenSettled]: settleRepay.t.sol#L100
-[test_givenShortIncomingReceipt_whenSettled_reverts]: settleRepay.t.sol#L341
+[test_givenOverpayment_whenRepaid_reverts]: settleRepay.t.sol#L139
+[test_givenRoleHoldingEOA_whenSettled]: settleRepay.t.sol#L102
+[test_givenShortIncomingReceipt_whenSettled_reverts]: settleRepay.t.sol#L346
 [test_givenWrongKernelCaller_whenSettled]: settleRepay.t.sol#L55
-[test_givenZeroAmount_whenRepaid_reverts]: settleRepay.t.sol#L149
+[test_givenZeroAmount_whenRepaid_reverts]: settleRepay.t.sol#L151
 [test_whenCallerLacksSettlementRole_reverts]: settleRepay.t.sol#L32
-[test_whenOverpaymentMaximumSeed_reverts]: settleRepay.t.sol#L415
-[test_whenRepaymentBoundarySeeds]: settleRepay.t.sol#L237
-
-[invariant_canonicalDebtAndCustodyMatchIndependentModel]: settleSeize.t.sol#L987
+[test_whenOverpaymentMaximumSeed_reverts]: settleRepay.t.sol#L420
+[test_whenRepaymentBoundarySeeds]: settleRepay.t.sol#L242
+[invariant_canonicalDebtAndCustodyMatchIndependentModel]: settleLiquidation.t.sol#L930

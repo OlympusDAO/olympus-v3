@@ -18,14 +18,14 @@ import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoans
 import {IBurnerLoansCore} from "src/policies/interfaces/burnerloans/IBurnerLoansCore.sol";
 import {IBurnerLoansDebt} from "src/policies/interfaces/burnerloans/IBurnerLoansDebt.sol";
 import {IBurnerLoansLens} from "src/policies/interfaces/burnerloans/IBurnerLoansLens.sol";
-import {IBurnerLoansSeizerTask} from "src/policies/interfaces/burnerloans/IBurnerLoansSeizerTask.sol";
-import {IBurnerLoansSeize} from "src/policies/interfaces/burnerloans/IBurnerLoansSeize.sol";
+import {IBurnerLoansLiquidatorTask} from "src/policies/interfaces/burnerloans/IBurnerLoansLiquidatorTask.sol";
+import {IBurnerLoansLiquidate} from "src/policies/interfaces/burnerloans/IBurnerLoansLiquidate.sol";
 import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQueue.sol";
 
 // Libraries
 import {BL_YIELD_CLAIMER_ROLE} from "src/policies/burnerloans/libraries/LoanActionRoles.sol";
 import {LoanParameters} from "src/policies/burnerloans/libraries/LoanParameters.sol";
-import {BURNER_LOANS_ADMIN_ROLE, BURNER_LOANS_SEIZER_ROLE, BURNER_LOANS_INVENTORY_PROVIDER_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {BURNER_LOANS_ADMIN_ROLE, BURNER_LOANS_LIQUIDATOR_ROLE, BURNER_LOANS_INVENTORY_PROVIDER_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {ERC20} from "@openzeppelin-5.7.0/token/ERC20/ERC20.sol";
@@ -33,7 +33,7 @@ import {Actions, toKeycode} from "src/Kernel.sol";
 import {OlympusMinter} from "src/modules/MINTR/OlympusMinter.sol";
 import {BurnerLoansConfig} from "src/policies/burnerloans/BurnerLoansConfig.sol";
 import {BurnerLoansCore} from "src/policies/burnerloans/BurnerLoansCore.sol";
-import {BurnerLoansSeizerTask} from "src/policies/burnerloans/BurnerLoansSeizerTask.sol";
+import {BurnerLoansLiquidatorTask} from "src/policies/burnerloans/BurnerLoansLiquidatorTask.sol";
 import {BurnerLoansYieldClaimerTask} from "src/policies/burnerloans/BurnerLoansYieldClaimerTask.sol";
 import {MockERC20} from "src/test/mocks/MockERC20.sol";
 import {MockERC4626} from "src/test/mocks/MockERC4626.sol";
@@ -44,9 +44,9 @@ contract BurnerLoansEndToEndGasTest is BurnerLoansConfigTimelockTest {
     uint128 internal constant _COLLATERAL = 2_000e6;
     uint128 internal constant _DEBT = 100e9;
     uint16 internal constant _MAX_BORROWERS_TO_CHECK = 500;
-    uint8 internal constant _MAX_BORROWERS_TO_SEIZE = 50;
+    uint8 internal constant _MAX_BORROWERS_TO_LIQUIDATE = 50;
 
-    BurnerLoansSeizerTask internal _seizer;
+    BurnerLoansLiquidatorTask internal _liquidator;
     BurnerLoansYieldClaimerTask internal _claimer;
     OlympusMinter internal _mintr;
     address internal _treasury;
@@ -71,20 +71,20 @@ contract BurnerLoansEndToEndGasTest is BurnerLoansConfigTimelockTest {
         _heart = makeAddr("gasHeart");
         // Measure completed batches even with unoptimized local bytecode. The scanGas suite
         // separately tests failure and recovery under a ten-million-gas task budget.
-        _seizer = new BurnerLoansSeizerTask(
+        _liquidator = new BurnerLoansLiquidatorTask(
             _kernel,
-            IBurnerLoansSeize(address(_liquidation)),
+            IBurnerLoansLiquidate(address(_liquidation)),
             IBurnerLoansLens(address(_lens)),
             _MAX_BORROWERS_TO_CHECK,
-            _MAX_BORROWERS_TO_SEIZE,
+            _MAX_BORROWERS_TO_LIQUIDATE,
             100_000_000
         );
-        _executeFixtureKernelAction(Actions.ActivatePolicy, address(_seizer));
+        _executeFixtureKernelAction(Actions.ActivatePolicy, address(_liquidator));
         _grantFixtureRole(HEART_ROLE, _heart);
-        _grantFixtureRole(BURNER_LOANS_SEIZER_ROLE, address(_seizer));
+        _grantFixtureRole(BURNER_LOANS_LIQUIDATOR_ROLE, address(_liquidator));
         vm.startPrank(_fixtureAdmin);
-        _seizer.addAsset(address(_asset));
-        _seizer.enable("");
+        _liquidator.addAsset(address(_asset));
+        _liquidator.enable("");
         vm.stopPrank();
     }
 
@@ -413,17 +413,17 @@ contract BurnerLoansEndToEndGasTest is BurnerLoansConfigTimelockTest {
         _assertGasRecorded(gasUsed);
     }
 
-    // seize
+    // liquidate
     // given one borrower has an unhealthy active position
-    //  when a _keeper seizes the position
+    //  when a _keeper liquidates the position
     //   then it records the end-to-end default and collateral-routing gas cost
-    function test_gasSnapshot_seize_single() public {
+    function test_gasSnapshot_liquidate_single() public {
         _makeUnhealthy(_borrower);
         address[] memory borrowers = _single(_borrower);
 
         vm.startPrank(_keeper);
-        vm.startSnapshotGas("BurnerLoansSeize.seize.single");
-        _liquidation.seize(address(_asset), borrowers);
+        vm.startSnapshotGas("BurnerLoansLiquidate.liquidate.single");
+        _liquidation.liquidate(address(_asset), borrowers);
         uint256 gasUsed = vm.stopSnapshotGas();
         vm.stopPrank();
 
@@ -511,7 +511,7 @@ contract BurnerLoansEndToEndGasTest is BurnerLoansConfigTimelockTest {
         _inventory.setGlobalDebtCap(_DEBT);
         _makeUnhealthy(_borrower);
         vm.prank(_keeper);
-        _liquidation.seize(address(_asset), _single(_borrower));
+        _liquidation.liquidate(address(_asset), _single(_borrower));
         vm.prank(address(_inventory));
         _mintr.decreaseMintApproval(address(_inventory), _DEBT);
 
@@ -535,14 +535,14 @@ contract BurnerLoansEndToEndGasTest is BurnerLoansConfigTimelockTest {
     }
 
     // execute
-    // given no borrowers are seizable
-    //  when Heart executes the seizer task
+    // given no borrowers are liquidatable
+    //  when Heart executes the liquidator task
     //   then it records scanning and no-op reconciliation gas
-    function test_gasSnapshot_seizer_execute_noSeizures() public {
+    function test_gasSnapshot_liquidator_execute_noLiquidations() public {
         vm.recordLogs();
         vm.startPrank(_heart);
-        vm.startSnapshotGas("BurnerLoansSeizerTask.execute.noSeizures");
-        _seizer.execute();
+        vm.startSnapshotGas("BurnerLoansLiquidatorTask.execute.noLiquidations");
+        _liquidator.execute();
         uint256 gasUsed = vm.stopSnapshotGas();
         vm.stopPrank();
 
@@ -554,71 +554,71 @@ contract BurnerLoansEndToEndGasTest is BurnerLoansConfigTimelockTest {
             "mint approval"
         );
         Vm.Log[] memory logs = vm.getRecordedLogs();
-        _assertSeizerExecutionEvents(logs, false);
+        _assertLiquidatorExecutionEvents(logs, false);
         _assertGasRecorded(gasUsed);
     }
 
     // execute
-    // given one equivalent position is seizable
-    //  when Heart executes the seizer task
-    //   then it records seizure and reconciliation gas
-    function test_gasSnapshot_seizer_execute_oneSeizure() public {
+    // given one equivalent position is liquidatable
+    //  when Heart executes the liquidator task
+    //   then it records liquidation and reconciliation gas
+    function test_gasSnapshot_liquidator_execute_oneLiquidation() public {
         _makeUnhealthyBatch(1);
         uint256 treasuryBefore = _asset.balanceOf(_treasury);
 
         vm.recordLogs();
         vm.startPrank(_heart);
-        vm.startSnapshotGas("BurnerLoansSeizerTask.execute.oneSeizure");
-        _seizer.execute();
+        vm.startSnapshotGas("BurnerLoansLiquidatorTask.execute.oneLiquidation");
+        _liquidator.execute();
         uint256 gasUsed = vm.stopSnapshotGas();
         vm.stopPrank();
 
         Vm.Log[] memory logs = vm.getRecordedLogs();
-        _assertSeizerBatchResult(1, treasuryBefore);
-        _assertSeizerExecutionEvents(logs, true);
+        _assertLiquidatorBatchResult(1, treasuryBefore);
+        _assertLiquidatorExecutionEvents(logs, true);
         _assertGasRecorded(gasUsed);
     }
 
     // execute
-    // given ten equivalent positions are seizable
-    //  when Heart executes the seizer task
-    //   then it records medium-batch seizure and reconciliation gas
-    function test_gasSnapshot_seizer_execute_batch10() public {
+    // given ten equivalent positions are liquidatable
+    //  when Heart executes the liquidator task
+    //   then it records medium-batch liquidation and reconciliation gas
+    function test_gasSnapshot_liquidator_execute_batch10() public {
         _makeUnhealthyBatch(10);
         uint256 treasuryBefore = _asset.balanceOf(_treasury);
 
         vm.recordLogs();
         vm.startPrank(_heart);
-        vm.startSnapshotGas("BurnerLoansSeizerTask.execute.batch10");
-        _seizer.execute();
+        vm.startSnapshotGas("BurnerLoansLiquidatorTask.execute.batch10");
+        _liquidator.execute();
         uint256 gasUsed = vm.stopSnapshotGas();
         vm.stopPrank();
 
         Vm.Log[] memory logs = vm.getRecordedLogs();
-        _assertSeizerBatchResult(10, treasuryBefore);
-        _assertSeizerExecutionEvents(logs, true);
+        _assertLiquidatorBatchResult(10, treasuryBefore);
+        _assertLiquidatorExecutionEvents(logs, true);
         _assertGasRecorded(gasUsed);
     }
 
     // execute
-    // given the maximum batch of fifty equivalent positions is seizable
-    //  when Heart executes the seizer task
-    //   then it records maximum-batch seizure and reconciliation gas
-    function test_gasSnapshot_seizer_execute_maximumBatch() public {
-        uint256 borrowerCount = _seizer.maxBorrowersToSeize();
+    // given the maximum batch of fifty equivalent positions is liquidatable
+    //  when Heart executes the liquidator task
+    //   then it records maximum-batch liquidation and reconciliation gas
+    function test_gasSnapshot_liquidator_execute_maximumBatch() public {
+        uint256 borrowerCount = _liquidator.maxBorrowersToLiquidate();
         _makeUnhealthyBatch(borrowerCount);
         uint256 treasuryBefore = _asset.balanceOf(_treasury);
 
         vm.recordLogs();
         vm.startPrank(_heart);
-        vm.startSnapshotGas("BurnerLoansSeizerTask.execute.maximumBatch");
-        _seizer.execute();
+        vm.startSnapshotGas("BurnerLoansLiquidatorTask.execute.maximumBatch");
+        _liquidator.execute();
         uint256 gasUsed = vm.stopSnapshotGas();
         vm.stopPrank();
 
         Vm.Log[] memory logs = vm.getRecordedLogs();
-        _assertSeizerBatchResult(borrowerCount, treasuryBefore);
-        _assertSeizerExecutionEvents(logs, true);
+        _assertLiquidatorBatchResult(borrowerCount, treasuryBefore);
+        _assertLiquidatorExecutionEvents(logs, true);
         _assertGasRecorded(gasUsed);
     }
 
@@ -983,7 +983,7 @@ contract BurnerLoansEndToEndGasTest is BurnerLoansConfigTimelockTest {
         _configurePrice(address(_ohm), 20e18);
     }
 
-    function _assertSeizerBatchResult(
+    function _assertLiquidatorBatchResult(
         uint256 borrowerCount_,
         uint256 treasuryBefore_
     ) internal view {
@@ -1019,20 +1019,23 @@ contract BurnerLoansEndToEndGasTest is BurnerLoansConfigTimelockTest {
         return address(bytes20(keccak256(abi.encode("gasBorrower", index_))));
     }
 
-    function _assertSeizerExecutionEvents(Vm.Log[] memory logs_, bool seizure_) internal view {
-        if (seizure_) {
+    function _assertLiquidatorExecutionEvents(
+        Vm.Log[] memory logs_,
+        bool liquidation_
+    ) internal view {
+        if (liquidation_) {
             _assertEventEmitted(
                 logs_,
                 address(_core),
                 keccak256(
-                    "SeizureBatchSettled(address,address,uint256,uint256,uint256,address,uint256,uint256)"
+                    "LiquidationBatchSettled(address,address,uint256,uint256,uint256,address,uint256,uint256)"
                 )
             );
         }
         _assertEventEmitted(
             logs_,
-            address(_seizer),
-            IBurnerLoansSeizerTask.SeizureExecuted.selector
+            address(_liquidator),
+            IBurnerLoansLiquidatorTask.LiquidationExecuted.selector
         );
     }
 
