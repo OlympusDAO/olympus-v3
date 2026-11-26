@@ -166,6 +166,30 @@ interface IBurnerLoansRisk {
         bool finalPosition
     ) external view returns (uint256 healthFactor);
 
+    /// @notice Calculates the minimum healthy collateral value, in oracle quote units.
+    /// @param prices Operation-local prices and backing.
+    /// @param marketId Canonical FLOAN market.
+    /// @param principal Outstanding principal in raw OHM units.
+    /// @return requiredValue Collateral quote value rounded up.
+    function requiredCollateralValue(
+        PriceSnapshot calldata prices,
+        uint32 marketId,
+        uint256 principal
+    ) external view returns (uint256 requiredValue);
+
+    /// @notice Calculates the maximum total outstanding principal the collateral supports.
+    /// @param prices Operation-local prices and backing.
+    /// @param marketId Canonical FLOAN market.
+    /// @param collateral Position collateral in raw asset units.
+    /// @param principalLimit Upper bound in raw OHM units.
+    /// @return principal Total principal limit in raw OHM units, including any existing debt.
+    function maxTotalPrincipalForCollateral(
+        PriceSnapshot calldata prices,
+        uint32 marketId,
+        uint128 collateral,
+        uint128 principalLimit
+    ) external view returns (uint256 principal);
+
     /// @notice Quotes the upfront fee over the supplied duration using pre-settlement utilization.
     /// @param prices Operation-local prices and backing.
     /// @param marketId Canonical FLOAN market.

@@ -22,6 +22,32 @@ library LoanMath {
     /// @dev Exact number of WAD units represented by one basis point.
     uint256 internal constant _BPS_TO_WAD = _WAD / _BPS;
 
+    /// @notice Returns the latest storable maturity permitted by the rolling horizon.
+    /// @dev Reverts if:
+    ///      - Adding the horizon to the timestamp exceeds uint256.
+    ///
+    /// @param timestamp_ Current chain timestamp in seconds.
+    /// @param horizon_ Maximum remaining duration in seconds.
+    /// @return uint256 Latest allowed absolute maturity in seconds.
+    function latestMaturity(uint256 timestamp_, uint48 horizon_) internal pure returns (uint256) {
+        return Math.min(timestamp_ + horizon_, type(uint48).max);
+    }
+
+    /// @notice Adds whole configured terms to a stored maturity.
+    /// @dev Does not intentionally revert.
+    ///
+    /// @param maturity_ Stored absolute deadline in seconds.
+    /// @param termLength_ Duration of a configured term in seconds.
+    /// @param terms_ Number of whole terms to add.
+    /// @return uint256 Proposed absolute timestamp in seconds before validation or storage casting.
+    function extendedMaturity(
+        uint48 maturity_,
+        uint48 termLength_,
+        uint16 terms_
+    ) internal pure returns (uint256) {
+        return uint256(maturity_) + uint256(termLength_) * terms_;
+    }
+
     /// @notice A base-ten scale cannot be represented by uint256.
     /// @param decimals Invalid decimal precision.
     error LoanMath_UnsupportedDecimals(uint8 decimals);

@@ -369,6 +369,19 @@ Before retiring an old Core stack:
 
 Previews belong to their actions: Collateral, Debt, Liquidate and YieldClaimerTask. Core and Payout expose previews for their own rescue operations. Lens supplies position views and scans.
 
+The Lens `max` helpers quote limits independently of DepositManager solvency and collateral
+availability. `maxBorrow` uses position health, market debt headroom and OHM Inventory capacity.
+`maxExtensions` uses position health and the configured maturity horizon, returning whole terms
+and the resulting maturity. `maxWithdraw` quotes credited collateral above the current health
+requirement in raw underlying units. For a debt-free position, it returns the full credited balance.
+Borrow and extension previews and execution check custody solvency. Withdrawal settlement applies
+the current custody and vault limits.
+
+`liquidationPrice` returns the maximum healthy rate in collateral tokens per OHM, scaled by
+`1e18` and rounded down. It divides the current OHM/USD price by the first healthy collateral/USD
+oracle tick, using the larger of the market-LTV and backing requirements. A drop in collateral/USD
+raises the number of collateral tokens per OHM.
+
 Previews are permissionless and apply the relevant input, lifecycle and economic checks. Invalid requests revert. Collateral, Debt and Liquidate previews have no `executable` field. `ClaimYieldPreview` retains that boolean in its ABI and returns it as true on a successful quote; it does not report invalid requests as false. Execution still checks borrower/operator authority and required token transfers. Liquidation quotes use the supplied keeper context where that changes the reward.
 
 A preview does not reserve prices, fees, capacity, custody output or maturity. Another transaction or a permissionless cache write can change the result before execution. Use the same block for related off-chain reads and retain execution fee limits.

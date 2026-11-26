@@ -6,14 +6,19 @@ import {IVersioned} from "src/interfaces/IVersioned.sol";
 import {IFLOANv1} from "src/modules/FLOAN/IFLOAN.v1.sol";
 import {IBurnerLoansCore} from "src/policies/interfaces/burnerloans/IBurnerLoansCore.sol";
 import {IBurnerLoansCoreBound} from "src/policies/interfaces/burnerloans/IBurnerLoansCoreBound.sol";
+import {IBurnerLoansInventory} from "src/policies/interfaces/burnerloans/IBurnerLoansInventory.sol";
 import {IBurnerLoansLens} from "src/policies/interfaces/burnerloans/IBurnerLoansLens.sol";
 import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoansRisk.sol";
 import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.sol";
 
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
+import {Math} from "@openzeppelin-5.7.0/utils/math/Math.sol";
+import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
+import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 import {LoanCustody} from "src/policies/burnerloans/libraries/LoanCustody.sol";
 import {LoanMarket} from "src/policies/burnerloans/libraries/LoanMarket.sol";
+import {LoanMath} from "src/policies/burnerloans/libraries/LoanMath.sol";
 import {LoanPositions} from "src/policies/burnerloans/libraries/LoanPositions.sol";
 import {BURNER_LOANS_LIQUIDATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
@@ -94,6 +99,145 @@ contract BurnerLoansLens is ERC165, IBurnerLoansLens, IVersioned, IBurnerLoansCo
     /// @dev Reads without state changes; errors from dependency views propagate.
     function assetActiveDebtOhm(address asset_) public view override returns (uint256) {
         return IFLOANv1(_CORE.floan()).getMarketPrincipalDue(_CORE.marketId(asset_));
+    }
+
+    /// @inheritdoc IBurnerLoansLens
+    /// @dev Reverts if:
+    ///      - The asset, market, or FLOAN position cannot be read.
+    ///      - Core or Inventory is unavailable for a candidate with borrow headroom.
+    ///      - The Risk snapshot or debt limit calculation fails.
+    function maxBorrow(address asset_, address borrower_) external view returns (uint128) {
+        (uint32 market, IBurnerLoansCore.AssetConfig memory cfg, ) = LoanMarket.configuration(
+            _CORE,
+            asset_
+        );
+        if (!cfg.originationsEnabled) return 0;
+        IFLOANv1.Position memory position;
+        uint256 capacity;
+        {
+            IFLOANv1 floan = IFLOANv1(_CORE.floan());
+            position = LoanPositions.getOrEmpty(floan, market, borrower_);
+            if (
+                position.collateral == 0 ||
+                // forge-lint: disable-next-line(block-timestamp)
+                (position.principalDue != 0 && block.timestamp >= position.maturity)
+            ) return 0;
+            capacity = Math.saturatingSub(cfg.debtCap, floan.getMarketPrincipalDue(market));
+            if (capacity == 0) return 0;
+        }
+        address inventory = _CORE.inventory();
+        address kernel = _requireCoreOperational();
+        PolicyDependency.requireActiveAndEnabled(inventory, kernel);
+        // Both caps use raw OHM. Inventory also limits its cap headroom to idle OHM and mint approval.
+        capacity = Math.min(capacity, IBurnerLoansInventory(inventory).availableCapacity());
+        // FLOAN's uint128 draw counter keeps accumulating after partial repayments.
+        if (position.principalDue != 0)
+            capacity = Math.min(capacity, type(uint128).max - position.principalDrawn);
+        if (capacity == 0) return 0;
+        IBurnerLoansRisk evaluator = _risk();
+        uint256 healthyPrincipal = evaluator.maxTotalPrincipalForCollateral(
+            evaluator.snapshot(asset_),
+            market,
+            position.collateral,
+            // Market headroom plus this position's existing debt cannot exceed the uint128 cap.
+            SafeCast.toUint128(position.principalDue + capacity)
+        );
+        return SafeCast.toUint128(Math.saturatingSub(healthyPrincipal, position.principalDue));
+    }
+
+    /// @inheritdoc IBurnerLoansLens
+    /// @dev Reverts if:
+    ///      - The asset, market, or FLOAN position cannot be read.
+    ///      - A debt-bearing position requires an unavailable Risk quote.
+    function maxWithdraw(address asset_, address borrower_) external view returns (uint128) {
+        (, , IFLOANv1.Position memory position) = LoanPositions.forCore(_CORE, asset_, borrower_);
+        if (position.collateral == 0 || position.principalDue == 0) return position.collateral;
+        (, IBurnerLoansCore.AssetConfig memory cfg, ) = LoanMarket.configuration(_CORE, asset_);
+        IBurnerLoansRisk evaluator = _risk();
+        IBurnerLoansRisk.PriceSnapshot memory prices = evaluator.snapshot(asset_);
+        uint256 required = LoanMath.requiredCollateralAsset(
+            evaluator.requiredCollateralValue(prices, position.marketId, position.principalDue),
+            prices.collateralUsdPrice,
+            cfg.collateralDecimals
+        );
+        return SafeCast.toUint128(Math.saturatingSub(position.collateral, required));
+    }
+
+    /// @inheritdoc IBurnerLoansLens
+    /// @dev Reverts if:
+    ///      - The asset, market, or FLOAN position cannot be read.
+    ///      - An otherwise eligible position encounters unavailable Core or an invalid Risk
+    ///        snapshot or health quote.
+    function maxExtensions(
+        address asset_,
+        address borrower_
+    ) external view returns (uint16 terms, uint48 expiry) {
+        (uint32 market, IBurnerLoansCore.AssetConfig memory cfg, ) = LoanMarket.configuration(
+            _CORE,
+            asset_
+        );
+        if (!cfg.originationsEnabled) return (0, 0);
+        IFLOANv1.Position memory position = LoanPositions.getOrEmpty(
+            IFLOANv1(_CORE.floan()),
+            market,
+            borrower_
+        );
+        if (position.principalDue == 0) return (0, 0);
+        // The rolling horizon and term length are both in seconds.
+        uint256 now_ = block.timestamp;
+        uint256 horizon = LoanMath.latestMaturity(now_, cfg.maxMaturityHorizon);
+        if (horizon <= position.maturity) return (0, 0);
+        terms = SafeCast.toUint16(
+            Math.min((horizon - position.maturity) / cfg.termLength, type(uint16).max)
+        );
+        expiry = SafeCast.toUint48(
+            LoanMath.extendedMaturity(position.maturity, cfg.termLength, terms)
+        );
+        // Matches Debt's strict future-maturity check using chain time.
+        // forge-lint: disable-next-line(block-timestamp)
+        if (terms == 0 || expiry <= now_) return (0, 0);
+        _requireCoreOperational();
+        IBurnerLoansRisk evaluator = _risk();
+        if (
+            evaluator.health(
+                evaluator.snapshot(asset_),
+                position.marketId,
+                position.collateral,
+                position.principalDue
+            ) < _WAD
+        ) return (0, 0);
+    }
+
+    /// @inheritdoc IBurnerLoansLens
+    /// @dev Reverts if:
+    ///      - The asset, market, or FLOAN position cannot be read.
+    ///      - The price snapshot or collateral requirement for a debt-bearing position fails.
+    function liquidationPrice(address asset_, address borrower_) external view returns (uint256) {
+        (, , IFLOANv1.Position memory position) = LoanPositions.forCore(_CORE, asset_, borrower_);
+        if (position.principalDue == 0 || position.collateral == 0) return 0;
+        (, IBurnerLoansCore.AssetConfig memory cfg, ) = LoanMarket.configuration(_CORE, asset_);
+        IBurnerLoansRisk evaluator = _risk();
+        IBurnerLoansRisk.PriceSnapshot memory prices = evaluator.snapshot(asset_);
+        uint256 requiredUsd = evaluator.requiredCollateralValue(
+            prices,
+            position.marketId,
+            position.principalDue
+        );
+        // Convert required USD to the least whole oracle tick per full collateral token that
+        // satisfies health. Both oracle prices use the same scale, so their ratio is WAD.
+        uint256 minCollateralPrice = Math.mulDiv(
+            requiredUsd,
+            LoanMath.scale(cfg.collateralDecimals),
+            position.collateral,
+            Math.Rounding.Ceil
+        );
+        return Math.mulDiv(prices.ohmUsdPrice, _WAD, minCollateralPrice);
+    }
+
+    /// @dev Returns Core's current Kernel after checking its authoritative lifecycle.
+    function _requireCoreOperational() private view returns (address kernel) {
+        kernel = address(Policy(address(_CORE)).kernel());
+        PolicyDependency.requireActiveAndEnabled(address(_CORE), kernel);
     }
 
     /// @inheritdoc IBurnerLoansLens

@@ -43,6 +43,45 @@ interface IBurnerLoansLens {
     /// @return principal Outstanding principal in OHM token units.
     function assetActiveDebtOhm(address asset_) external view returns (uint256 principal);
 
+    /// @notice Quotes additional borrowing within the position, market and Inventory limits.
+    /// @dev The quote is independent of DepositManager custody solvency. Borrow previews and
+    ///      execution check solvency. Execution also checks caller grants and fee payment.
+    /// @param asset Underlying market asset.
+    /// @param borrower Owner of the position.
+    /// @return amount Maximum additional principal in raw OHM units.
+    function maxBorrow(address asset, address borrower) external view returns (uint128 amount);
+
+    /// @notice Quotes the credited collateral available above the position's collateral requirement.
+    /// @dev Returns all credited collateral for a debt-free position. The quote is independent of
+    ///      DepositManager solvency and available collateral. Withdrawal settlement applies current
+    ///      custody constraints and checks caller grants and recipient.
+    /// @param asset Underlying market asset.
+    /// @param borrower Owner of the position.
+    /// @return amount Position-health limit in raw underlying collateral units.
+    function maxWithdraw(address asset, address borrower) external view returns (uint128 amount);
+
+    /// @notice Quotes the most whole terms the position can extend at the current timestamp.
+    /// @dev The quote is independent of DepositManager custody solvency. Extension previews and
+    ///      execution check solvency. Execution also checks caller grants and fee payment.
+    /// @param asset Underlying market asset.
+    /// @param borrower Owner of the position.
+    /// @return terms Available whole terms, or zero when no extension fits.
+    /// @return expiry Resulting maturity, or zero when no extension fits.
+    function maxExtensions(
+        address asset,
+        address borrower
+    ) external view returns (uint16 terms, uint48 expiry);
+
+    /// @notice Maximum healthy collateral tokens per OHM, scaled by 1e18 and rounded down.
+    /// @dev Holds current OHM/USD and backing fixed. Returns zero for a debt-free or empty position.
+    /// @param asset Underlying market asset.
+    /// @param borrower Owner of the position.
+    /// @return price Maximum healthy exchange rate in collateral tokens per OHM.
+    function liquidationPrice(
+        address asset,
+        address borrower
+    ) external view returns (uint256 price);
+
     /// @notice Quotes position health under current Risk prices and configuration.
     /// @param asset_ Underlying collateral token identifying the risk configuration.
     /// @param collateral_ Collateral amount in underlying token units.

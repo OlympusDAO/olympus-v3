@@ -15,6 +15,7 @@ import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {BL_DEBT_POLICY_ROLE} from "src/policies/burnerloans/libraries/LoanActionRoles.sol";
 import {BL_ACTION_BORROW, BL_ACTION_EXTEND} from "src/policies/burnerloans/libraries/LoanActions.sol";
+import {LoanMath} from "src/policies/burnerloans/libraries/LoanMath.sol";
 import {LoanMarket} from "src/policies/burnerloans/libraries/LoanMarket.sol";
 import {LoanPositions} from "src/policies/burnerloans/libraries/LoanPositions.sol";
 import {LoanSolvency} from "src/policies/burnerloans/libraries/LoanSolvency.sol";
@@ -514,7 +515,7 @@ contract BurnerLoansDebt is BaseBurnerLoansAction, IBurnerLoansDebt {
         if (position.principalDue == 0) revert IBurnerLoansCore.BurnerLoansCore_NoDebt();
         // Extend from the stored deadline, not from now. An expired loan may be extended only if
         // the purchased terms reach the future and stay within the horizon measured from now.
-        uint256 nextMaturity = uint256(position.maturity) + uint256(cfg.termLength) * terms_;
+        uint256 nextMaturity = LoanMath.extendedMaturity(position.maturity, cfg.termLength, terms_);
         // Chain time defines this maturity/freshness boundary; its equality behavior is intentional.
         // forge-lint: disable-next-line(block-timestamp)
         if (nextMaturity <= block.timestamp)
@@ -522,12 +523,7 @@ contract BurnerLoansDebt is BaseBurnerLoansAction, IBurnerLoansDebt {
                 nextMaturity,
                 block.timestamp
             );
-        uint256 maximum = block.timestamp + uint256(cfg.maxMaturityHorizon);
-        // Chain time defines this maturity/freshness boundary; its equality behavior is intentional.
-        // forge-lint: disable-next-line(block-timestamp)
-        if (maximum > type(uint48).max) maximum = type(uint48).max;
-        // Chain time defines this maturity/freshness boundary; its equality behavior is intentional.
-        // forge-lint: disable-next-line(block-timestamp)
+        uint256 maximum = LoanMath.latestMaturity(block.timestamp, cfg.maxMaturityHorizon);
         if (nextMaturity > maximum)
             revert IBurnerLoansDebt.BurnerLoans_MaturityHorizonExceeded(nextMaturity, maximum);
         maturity = SafeCast.toUint48(nextMaturity);

@@ -417,6 +417,71 @@ contract BurnerLoansRisk is
     /// @inheritdoc IBurnerLoansRisk
     /// @dev Reverts if:
     ///      - Risk is Kernel-inactive or locally disabled.
+    ///      - FLOAN cannot read the market or its configuration, or the debt token does not match Risk.
+    ///      - The selected backing oracle is incompatible, inactive, or locally disabled.
+    ///      - Valuation or collateral requirement arithmetic cannot be represented.
+    function requiredCollateralValue(
+        IBurnerLoansRisk.PriceSnapshot calldata snapshot_,
+        uint32 marketId_,
+        uint256 principal_
+    ) external view onlyOperational returns (uint256) {
+        (IBurnerLoansCore.AssetConfig memory cfg, ) = _configuration(marketId_);
+        return _requiredUsd(snapshot_, cfg, principal_);
+    }
+
+    /// @inheritdoc IBurnerLoansRisk
+    /// @dev Reverts if:
+    ///      - Risk is Kernel-inactive or locally disabled.
+    ///      - The selected backing oracle is incompatible, inactive, or locally disabled.
+    ///      - FLOAN cannot read the market or its configuration, or the debt token does not match Risk.
+    ///      - The OHM price or backing per OHM is zero.
+    ///      - Collateral valuation or conversion arithmetic cannot be represented.
+    function maxTotalPrincipalForCollateral(
+        IBurnerLoansRisk.PriceSnapshot calldata snapshot_,
+        uint32 marketId_,
+        uint128 collateral_,
+        uint128 principalLimit_
+    ) external view onlyOperational returns (uint256) {
+        _requireBackingOracleReady();
+        (IBurnerLoansCore.AssetConfig memory cfg, ) = _configuration(marketId_);
+        uint256 collateralUsd = LoanMath.collateralValue(
+            collateral_,
+            snapshot_.collateralUsdPrice,
+            cfg.collateralDecimals
+        );
+        // Invert each rounded-up USD requirement by flooring its inverse in PRICE units.
+        uint256 marketUsd = Math.mulDiv(collateralUsd, cfg.maxLtvBps, _BPS);
+        uint256 backingUsd = Math.mulDiv(collateralUsd, _BPS, cfg.backingMultiplierBps);
+        return
+            Math.min(
+                _principalWithinUsd(marketUsd, snapshot_.ohmUsdPrice, principalLimit_),
+                _principalWithinUsd(backingUsd, snapshot_.backingPerOhmUsd, principalLimit_)
+            );
+    }
+
+    /// @notice Converts a quote-currency principal budget into raw OHM.
+    /// @dev Returns the requested principal limit directly when it fits the budget.
+    /// @dev Reverts if:
+    ///      - The price is zero.
+    ///      - Valuing the principal limit or converting the budget exceeds the arithmetic range.
+    ///
+    /// @param usd_ Principal budget in PRICE units.
+    /// @param price_ PRICE units per whole OHM.
+    /// @param limit_ Maximum principal to quote, in raw OHM units.
+    /// @return uint256 Maximum principal that fits both bounds, in raw OHM units.
+    function _principalWithinUsd(
+        uint256 usd_,
+        uint256 price_,
+        uint128 limit_
+    ) private view returns (uint256) {
+        if (price_ == 0) revert BurnerLoans_InvalidPrice();
+        if (usd_ >= LoanMath.debtValue(limit_, price_, _OHM_DECIMALS)) return limit_;
+        return Math.mulDiv(usd_, LoanMath.scale(_OHM_DECIMALS), price_);
+    }
+
+    /// @inheritdoc IBurnerLoansRisk
+    /// @dev Reverts if:
+    ///      - Risk is Kernel-inactive or locally disabled.
     ///      - FLOAN cannot read the market, stored debt, or fee and risk configuration.
     ///      - Stored market debt exceeds its configured cap.
     ///      - The collateral price is zero or the selected backing oracle is unavailable.
