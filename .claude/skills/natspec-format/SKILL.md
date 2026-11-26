@@ -54,7 +54,10 @@ event EventB();
 
 List distinct revert conditions in the concrete implementation's `@dev` documentation.
 Use `Reverts if:` followed by one bullet per condition in guard order where that order matters.
-Apply this to constructors and functions. Keep interface NatSpec focused on the external contract.
+Apply this to constructors and to external, public, internal, and private functions.
+Include failures propagated by modifiers, dependency calls, and numeric conversions when
+they affect the caller. If a function has no intentional revert path, state that in its
+concrete documentation. Keep interface NatSpec focused on the external contract.
 
 ```solidity
 /// @dev Reverts if:
@@ -67,10 +70,10 @@ Apply this to constructors and functions. Keep interface NatSpec focused on the 
 ### Core Formatting Rules
 
 1. **Blank line separator** - A `///` line between `@notice`/`@dev` and `@param`/`@return` tags
-2. **Tag spacing** - Use a single space in `@dev Reverts if:`. Follow other `@notice`, `@dev`,
-   `@param`, and `@return` tags with a tab.
-3. **Tab-aligned descriptions** - Align descriptions at the first tab stop after the longest parameter name in the list
-4. **Tab-aligned returns** - For `@return`: `@return<TAB>name-or-type<TAB>description`
+2. **Tag spacing** - Use one space after each tag and between a parameter or return name and
+   its description. Leave the revert list indented as shown above.
+3. **Parameter format** - Use `@param name description`.
+4. **Return format** - Use `@return name-or-type description`.
     - If the Solidity return value is named, use that return name.
     - If the Solidity return value is unnamed, use the return type.
 5. **Named interface returns** - Interface functions should name every return value. The interface NatSpec should document each return by name. Implementation contracts may omit return names when appropriate.
@@ -83,12 +86,12 @@ Apply this to constructors and functions. Keep interface NatSpec focused on the 
 
 ```solidity
 /// @notice Returns the average of prices that do not deviate from a benchmark
-/// @dev    Calculates benchmark (median for 3+ prices, average for 2), excludes
-/// @dev    outliers, and returns average of remaining prices.
+/// @dev Calculates benchmark (median for 3+ prices, average for 2), excludes
+/// @dev outliers, and returns average of remaining prices.
 ///
-/// @param  prices_         Array of prices from multiple feeds
-/// @param  aLongerParam_   Encoded DeviationParams
-/// @return uint256         The resolved price (average of non-deviating prices)
+/// @param prices_ Array of prices from multiple feeds
+/// @param aLongerParam_ Encoded DeviationParams
+/// @return uint256 The resolved price (average of non-deviating prices)
 function resolvePrice(
     uint256[] memory prices_,
     bytes calldata aLongerParam_
@@ -99,18 +102,21 @@ function resolvePrice(
 
 ## Function Documentation
 
-Every external and public function must have NatSpec documentation.
+Document every new or changed function, including constructors, internal helpers and private
+helpers. Cover every parameter and return value. For concrete overrides, `@inheritdoc`
+supplies the API documentation. Add the concrete revert list even when the interface already
+documents the function.
 
 ### Template
 
 ```solidity
 /// @notice Brief description of what the function does
-/// @dev    Implementation details or caveats
-/// @dev    Additional dev notes if needed
+/// @dev Reverts if:
+///      - The dependency is unavailable.
 ///
-/// @param  paramOne_    Description of first parameter
-/// @param  paramTwo_    Description of second parameter
-/// @return bool         Description of return value
+/// @param paramOne_ Description of first parameter
+/// @param paramTwo_ Description of second parameter
+/// @return bool Description of return value
 function exampleFunction(uint256 paramOne_, address paramTwo_) external returns (bool) {
     // implementation
 }
@@ -123,7 +129,7 @@ function exampleFunction(uint256 paramOne_, address paramTwo_) external returns 
 - **Revert conditions**: In concrete implementations, use `@dev Reverts if:` followed by a bulleted list. Put each independent failure condition in its own item. Keep combined conditions together when the failure requires both, such as a position being healthy and unexpired. Keep normal behavior and recovery notes outside the failure list. Interface NatSpec describes API purpose and observable behavior. Specify revert conditions on an interface only when implementations must adhere to them as part of the API contract; list those mandatory conditions explicitly. Keep implementation-specific guard details on the concrete contract.
 - **`@inheritdoc`**: Use when implementing functions from interfaces or parent contracts. Place as the first tag. This references the parent documentation and reduces duplication.
 - **`@param`**: Required for every parameter. Describe what the parameter represents.
-- **`@return`**: Required for non-void functions. Format: `@return<TAB>name-or-type<TAB>description`. Use the named return variable when present; otherwise use the return type.
+- **`@return`**: Required for non-void functions. Format: `@return name-or-type description`. Use the named return variable when present; otherwise use the return type.
 - **Interface returns**: Interface functions should name return values and NatSpec should use those names. Implementation contracts may omit return names; if an implementation function has its own NatSpec and an unnamed return, document the return by type.
 - **Removing implementation return names**: Update each explicit `@return` tag in the same change. Replace the removed name with the declared Solidity type, preserving the description and return order. Include qualified struct names and array dimensions; omit data locations such as `memory`. For example, `@return healthFactor Health ratio...` becomes `@return uint256 Health ratio...`. An `@inheritdoc`-only implementation needs no duplicate return tags.
 
@@ -164,7 +170,7 @@ When implementing a function defined in an interface, use `@inheritdoc` to refer
 
 ```solidity
 /// @inheritdoc ISimplePriceFeedStrategy
-/// @dev        List here any particular details about the implementation
+/// @dev List here any particular details about the implementation
 function getAveragePriceExcludingDeviations(
     uint256[] memory prices_,
     bytes memory params_
@@ -186,11 +192,11 @@ function getAveragePriceExcludingDeviations(
 
 ```solidity
 /// @notice Transfers tokens from caller to recipient
-/// @dev    Caller must have sufficient allowance. Emits Transfer event.
+/// @dev Caller must have sufficient allowance. Emits Transfer event.
 ///
-/// @param  to_      Address to receive tokens
-/// @param  amount_  Number of tokens to transfer
-/// @return bool     True if transfer succeeded
+/// @param to_ Address to receive tokens
+/// @param amount_ Number of tokens to transfer
+/// @return bool True if transfer succeeded
 function transfer(address to_, uint256 amount_) external returns (bool) {
     // implementation
 }
@@ -209,8 +215,8 @@ function transfer(address to_, uint256 amount_) external returns (bool) {
 
 ```solidity
 /// @notice Transfers tokens from caller to recipient
-/// @param  to_      Address to receive tokens
-/// @param  amount_  Number of tokens to transfer
+/// @param to_ Address to receive tokens
+/// @param amount_ Number of tokens to transfer
 function transfer(address to_, uint256 amount_) external {
     // implementation
 }
@@ -225,8 +231,8 @@ Structs document their fields at the struct level using `@param` tags, not inlin
 ```solidity
 /// @notice Brief description of the struct
 ///
-/// @param  fieldOne    Description of field one
-/// @param  fieldTwo    Description of field two
+/// @param fieldOne Description of field one
+/// @param fieldTwo Description of field two
 struct ExampleStruct {
     uint256 fieldOne;
     address fieldTwo;
@@ -240,9 +246,9 @@ struct ExampleStruct {
 ```solidity
 /// @notice Represents a position in the deposit facility
 ///
-/// @param  owner              Address that owns the position
-/// @param  amount             Deposit amount
-/// @param  conversionPrice    Price at conversion
+/// @param owner Address that owns the position
+/// @param amount Deposit amount
+/// @param conversionPrice Price at conversion
 struct DepositPosition {
     address owner;
     uint256 amount;
@@ -271,8 +277,8 @@ Events document when and why they are emitted.
 ```solidity
 /// @notice Description of when this event is emitted
 ///
-/// @param  paramOne_    Description of first indexed parameter
-/// @param  paramTwo_    Description of second parameter
+/// @param paramOne_ Description of first indexed parameter
+/// @param paramTwo_ Description of second parameter
 event ExampleEvent(address indexed paramOne_, uint256 paramTwo_);
 ```
 
@@ -283,8 +289,8 @@ event ExampleEvent(address indexed paramOne_, uint256 paramTwo_);
 ```solidity
 /// @notice Emitted when a new position is created
 ///
-/// @param  owner     Address that owns the new position
-/// @param  position  ID of the newly created position
+/// @param owner Address that owns the new position
+/// @param position ID of the newly created position
 event PositionCreated(address indexed owner, uint256 position);
 ```
 
@@ -297,7 +303,7 @@ Custom errors document when and why they are thrown.
 ```solidity
 /// @notice Description of when this error is thrown
 ///
-/// @param  contextParam    Description of the context parameter
+/// @param contextParam Description of the context parameter
 error ExampleError(address contextParam);
 ```
 
@@ -308,7 +314,7 @@ error ExampleError(address contextParam);
 ```solidity
 /// @notice Thrown when an invalid price is provided
 ///
-/// @param  price_    The invalid price that caused the revert
+/// @param price_ The invalid price that caused the revert
 error InvalidPrice(uint256 price_);
 ```
 
@@ -320,9 +326,9 @@ Modifiers document what they check or enforce.
 
 ```solidity
 /// @notice Description of what the modifier checks
-/// @dev    Any important implementation details
+/// @dev Any important implementation details
 ///
-/// @param  param_    Description of modifier parameter
+/// @param param_ Description of modifier parameter
 modifier exampleModifier(uint256 param_) {
     _;
 }
@@ -334,7 +340,7 @@ modifier exampleModifier(uint256 param_) {
 
 ```solidity
 /// @notice Ensures the caller is the contract admin
-/// @dev    Uses the ROLES module for access control
+/// @dev Uses the ROLES module for access control
 ///
 modifier onlyAdmin() {
     _;
@@ -346,8 +352,8 @@ modifier onlyAdmin() {
 | Issue                     | BAD                                        | GOOD                                             |
 | ------------------------- | ------------------------------------------ | ------------------------------------------------ |
 | Missing blank line        | `/// @notice ...` followed by `/// @param` | Add `///` separator line                         |
-| Missing tabs              | `/// @param prices_ Array...`              | `/// @param<TAB>prices_<TAB>Array...`            |
-| Return format incomplete  | `/// @return The resolved price`           | `/// @return<TAB>uint256<TAB>The resolved price` |
+| Inconsistent tag spacing | `/// @param<TAB>prices_<TAB>Array...` | `/// @param prices_ Array...` |
+| Return format incomplete  | `/// @return The resolved price`           | `/// @return uint256 The resolved price` |
 | Undocumented parameters   | No `@param` for some parameters            | All parameters documented                        |
 | Struct fields inline      | Inline `/// @notice` on each field         | Document fields as `@param` at struct level      |
 | Multi-line on single line | Very long `/// @notice` line               | Break across multiple `/// @notice` lines        |
@@ -361,12 +367,12 @@ modifier onlyAdmin() {
 
 ```solidity
 /// @notice Calculates the average price from multiple feeds
-/// @dev    Excludes prices that deviate more than the threshold
-/// @dev    from the median. Returns 0 if no valid prices exist.
+/// @dev Excludes prices that deviate more than the threshold
+/// @dev from the median. Returns 0 if no valid prices exist.
 ///
-/// @param  prices_       Array of prices from multiple feeds
-/// @param  deviationBps_ Maximum allowed deviation in basis points
-/// @return uint256       The average of non-deviating prices
+/// @param prices_ Array of prices from multiple feeds
+/// @param deviationBps_ Maximum allowed deviation in basis points
+/// @return uint256 The average of non-deviating prices
 function getAveragePrice(
     uint256[] memory prices_,
     uint256 deviationBps_
@@ -397,9 +403,9 @@ function getAveragePrice(
 ```solidity
 /// @notice Configuration for deviation-based price resolution
 ///
-/// @param  deviationBps    Maximum deviation threshold in basis points
-/// @param  minSources      Minimum number of price sources required
-/// @param  maxSources      Maximum number of price sources to use
+/// @param deviationBps Maximum deviation threshold in basis points
+/// @param minSources Minimum number of price sources required
+/// @param maxSources Maximum number of price sources to use
 struct DeviationConfig {
     uint256 deviationBps;
     uint256 minSources;
@@ -423,13 +429,13 @@ struct DeviationConfig {
 
 | Element                | Tag             | Required          | Format                                         |
 | ---------------------- | --------------- | ----------------- | ---------------------------------------------- |
-| Function description   | `@notice`       | Yes               | `/// @notice<TAB>description`                  |
-| Implementation details | `@dev`          | As needed         | `/// @dev<TAB>description`                     |
-| Parameters             | `@param`        | Yes (all)         | `/// @param<TAB>paramName_<TAB>description`    |
-| Return values          | `@return`       | Yes (if non-void) | `/// @return<TAB>name-or-type<TAB>description` |
-| Events                 | (use `@notice`) | Yes               | `/// @notice<TAB>when emitted`                 |
-| Struct fields          | `@param`        | Yes (all)         | `/// @param<TAB>fieldName<TAB>description`     |
-| Error params           | `@param`        | Yes (all)         | `/// @param<TAB>paramName_<TAB>description`    |
+| Function description   | `@notice`       | Yes               | `/// @notice description`                  |
+| Implementation details | `@dev`          | As needed         | `/// @dev description`                     |
+| Parameters             | `@param`        | Yes (all)         | `/// @param paramName_ description`    |
+| Return values          | `@return`       | Yes (if non-void) | `/// @return name-or-type description` |
+| Events                 | (use `@notice`) | Yes               | `/// @notice when emitted`                 |
+| Struct fields          | `@param`        | Yes (all)         | `/// @param fieldName description`     |
+| Error params           | `@param`        | Yes (all)         | `/// @param paramName_ description`    |
 
 ## Checklist
 
@@ -437,13 +443,13 @@ When writing NatSpec documentation:
 
 - [ ] Interface sections follow events, errors, enums, structs, functions; empty sections are omitted
 - [ ] An empty source line separates definitions, including consecutive events
-- [ ] Concrete implementations list distinct revert conditions in `@dev`
+- [ ] Every new or changed concrete function lists its revert conditions in `@dev` or states that it has no intentional revert
 - [ ] `@notice` tag present with clear user-facing description
 - [ ] `@dev` tags for implementation details (if needed)
 - [ ] Blank `///` line before `@param`/`@return` tags
 - [ ] All parameters documented with `@param`
 - [ ] Return values documented with `@return` (format: named return or unnamed type + description)
-- [ ] Descriptions tab-aligned based on longest parameter name
+- [ ] Tags, parameter or return names, and descriptions use single spaces
 - [ ] Parameter names use trailing underscore (e.g., `amount_`)
 - [ ] Struct fields documented at struct level, not inline
 
