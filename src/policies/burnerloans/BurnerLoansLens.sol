@@ -327,7 +327,14 @@ contract BurnerLoansLens is ERC165, IBurnerLoansLens, IVersioned, IBurnerLoansCo
         bool expired = block.timestamp >= position_.maturity;
         if (selection_ == Selection.Expired) return expired && position_.principalDue != 0;
         if (selection_ == Selection.Unhealthy && expired) return false;
-        return LoanPositions.isLiquidatable(evaluator_, prices_, market_, position_);
+        // forge-lint: disable-next-line(unused-return)
+        (bool eligible, ) = LoanPositions.liquidationEligibility(
+            evaluator_,
+            prices_,
+            market_,
+            position_
+        );
+        return eligible;
     }
 
     /// @inheritdoc ERC165

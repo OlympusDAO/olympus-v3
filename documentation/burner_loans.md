@@ -205,6 +205,8 @@ Borrow, extend and yield claims do not depend on a RevenueDistributor token rout
 
 Liquidation pays a permitted keeper reward and sends the entire remainder to Treasury. The remainder never follows RevenueDistributor flags. A caller with `heart` or `burner_loans_liquidator` receives no keeper reward.
 
+`BurnerLoansLiquidate.liquidate` emits `LoanLiquidated` for each borrower after settlement. `Expired` applies once the position reaches maturity. `Price` applies before maturity when the live health check fails, including a failure of the backing requirement. The action exposes `previewLiquidateFor` to quote a batch for a given keeper.
+
 | Pending amount | Destination when retried |
 | --- | --- |
 | Protocol share of borrow or extension fee | Current Payout fee recipient |

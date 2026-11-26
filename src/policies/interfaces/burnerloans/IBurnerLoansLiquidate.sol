@@ -6,6 +6,23 @@ import {IBurnerLoansCore} from "src/policies/interfaces/burnerloans/IBurnerLoans
 
 /// @notice Permissionless bounded liquidation batches bound to a permanent Burner Loans Core.
 interface IBurnerLoansLiquidate {
+    enum LiquidationReason {
+        Expired,
+        Price
+    }
+
+    /// @notice Identifies why the borrower's position was liquidated.
+    /// @param keeper Caller who settled the liquidation batch.
+    /// @param asset Underlying collateral token.
+    /// @param borrower Account whose debt and collateral were settled.
+    /// @param reason Maturity reached or the position failed the live health check.
+    event LoanLiquidated(
+        address indexed keeper,
+        address indexed asset,
+        address indexed borrower,
+        LiquidationReason reason
+    );
+
     /// @notice A batch is empty.
     error BurnerLoans_InvalidBatch();
 

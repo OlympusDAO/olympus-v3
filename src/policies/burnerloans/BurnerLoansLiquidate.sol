@@ -74,12 +74,20 @@ contract BurnerLoansLiquidate is BaseBurnerLoansAction, IBurnerLoansLiquidate {
         }
         // Admit the complete batch before the first default. One ineligible borrower rejects the
         // entire request instead of leaving the keeper with a partially executed selection.
-        _validatePositions(evaluator, snapshot, asset_, borrowers_);
+        LiquidationReason[] memory reasons = _validatePositions(
+            evaluator,
+            snapshot,
+            asset_,
+            borrowers_
+        );
         IBurnerLoansCore.LiquidationPreview memory result = _CORE.settleLiquidation(
             asset_,
             borrowers_,
             msg.sender
         );
+        for (uint256 i; i < borrowers_.length; ++i) {
+            emit LoanLiquidated(msg.sender, asset_, borrowers_[i], reasons[i]);
+        }
         return (result.tokenOut, result.keeperReward, result.collateralToTreasury);
     }
 
@@ -177,7 +185,7 @@ contract BurnerLoansLiquidate is BaseBurnerLoansAction, IBurnerLoansLiquidate {
         IFLOANv1 floan = IFLOANv1(_CORE.floan());
         uint32 market = _CORE.marketId(asset_);
         for (uint256 i; i < borrowers_.length; ++i) {
-            IFLOANv1.Position memory p = _validateLiquidatablePosition(
+            (IFLOANv1.Position memory p, ) = _validateLiquidatablePosition(
                 evaluator,
                 snapshot,
                 floan,
@@ -215,7 +223,7 @@ contract BurnerLoansLiquidate is BaseBurnerLoansAction, IBurnerLoansLiquidate {
             // Invalid selections reject before any oracle can mask the debt error.
             // forge-lint: disable-next-line(require-revert-in-loop)
             if (position.principalDue == 0) revert IBurnerLoansCore.BurnerLoansCore_NoDebt();
-            // Expiry equality qualifies the stored debt episode, as in LoanPositions.isLiquidatable.
+            // Expiry equality qualifies the stored debt episode, as in LoanPositions.liquidationEligibility.
             // forge-lint: disable-next-line(block-timestamp)
             if (block.timestamp < position.maturity) allExpired = false;
         }
@@ -252,17 +260,26 @@ contract BurnerLoansLiquidate is BaseBurnerLoansAction, IBurnerLoansLiquidate {
     /// @param snapshot Captured prices/backing in PRICE decimals.
     /// @param asset_ Configured underlying collateral asset.
     /// @param borrowers_ Complete bounded borrower list.
+    /// @return reasons Eligibility reason for each validated borrower.
     function _validatePositions(
         IBurnerLoansRisk evaluator,
         IBurnerLoansRisk.PriceSnapshot memory snapshot,
         address asset_,
         address[] calldata borrowers_
-    ) private view {
+    ) private view returns (LiquidationReason[] memory reasons) {
         LoanCustody.validateWithdrawalSupport(_CORE, asset_, address(kernel));
         IFLOANv1 floan = IFLOANv1(_CORE.floan());
         uint32 market = _CORE.marketId(asset_);
+        reasons = new LiquidationReason[](borrowers_.length);
         for (uint256 i; i < borrowers_.length; ++i) {
-            _validateLiquidatablePosition(evaluator, snapshot, floan, market, borrowers_[i]);
+            (, bool expired) = _validateLiquidatablePosition(
+                evaluator,
+                snapshot,
+                floan,
+                market,
+                borrowers_[i]
+            );
+            reasons[i] = expired ? LiquidationReason.Expired : LiquidationReason.Price;
         }
         LoanSolvency.requireSolvent(
             IDepositManager(_CORE.depositManager()),
@@ -282,19 +299,27 @@ contract BurnerLoansLiquidate is BaseBurnerLoansAction, IBurnerLoansLiquidate {
     /// @param	floan_	Canonical FLOAN module, resolved once for the batch.
     /// @param	market_	Canonical market, resolved once for the batch.
     /// @param	borrower_	Borrower whose position is evaluated.
-    /// @return	position	Canonical debt-bearing position eligible for liquidation.
+    /// @return position Canonical debt-bearing position eligible for liquidation.
+    /// @return expired Whether eligibility comes from reaching maturity.
     function _validateLiquidatablePosition(
         IBurnerLoansRisk evaluator_,
         IBurnerLoansRisk.PriceSnapshot memory snapshot_,
         IFLOANv1 floan_,
         uint32 market_,
         address borrower_
-    ) private view returns (IFLOANv1.Position memory position) {
+    ) private view returns (IFLOANv1.Position memory position, bool expired) {
         position = LoanPositions.getOrEmpty(floan_, market_, borrower_);
         // Each selected position must pass validation and settle atomically with the batch.
         // forge-lint: disable-next-line(require-revert-in-loop)
         if (position.principalDue == 0) revert IBurnerLoansCore.BurnerLoansCore_NoDebt();
-        if (!LoanPositions.isLiquidatable(evaluator_, snapshot_, position.marketId, position))
+        bool eligible;
+        (eligible, expired) = LoanPositions.liquidationEligibility(
+            evaluator_,
+            snapshot_,
+            position.marketId,
+            position
+        );
+        if (!eligible)
             // Each selected position must pass validation and settle atomically with the batch.
             // forge-lint: disable-next-line(require-revert-in-loop)
             revert IBurnerLoansLiquidate.BurnerLoans_PositionNotLiquidatable(borrower_);

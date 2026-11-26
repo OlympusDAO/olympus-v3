@@ -11,29 +11,6 @@ import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoans
 /// @dev	FLOAN permits multiple positions. Burner Loans intentionally operates only on the first
 /// @dev	indexed position and leaves any later positions to their originating facility implementation.
 library LoanPositions {
-    /// @notice	Reports a position's health without requiring an unhealthy position to be cured.
-    /// @dev Reverts if:
-    ///      - Risk health evaluation fails for a debt-bearing position.
-    ///
-    /// @param	evaluator_	Risk implementation using the captured snapshot.
-    /// @param	snapshot_	Captured prices and backing, in PRICE decimals.
-    /// @param	position_	Actual or projected canonical position being evaluated.
-    /// @return	uint256	Health in WAD, rounded down, or uint256.max for a debt-free position.
-    function health(
-        IBurnerLoansRisk evaluator_,
-        IBurnerLoansRisk.PriceSnapshot memory snapshot_,
-        IFLOANv1.Position memory position_
-    ) internal view returns (uint256) {
-        if (position_.principalDue == 0) return type(uint256).max;
-        return
-            evaluator_.health(
-                snapshot_,
-                position_.marketId,
-                position_.collateral,
-                position_.principalDue
-            );
-    }
-
     /// @notice	Validates the health of an actual or projected final position.
     /// @dev Reverts if:
     ///      - Risk health evaluation fails.
@@ -59,36 +36,32 @@ library LoanPositions {
             );
     }
 
-    /// @notice	Checks whether a debt-bearing position is matured or unhealthy.
+    /// @notice Classifies a debt-bearing position under the captured snapshot.
     /// @dev Reverts if:
     ///      - Risk health evaluation fails for an unexpired debt-bearing position.
     ///
-    /// @param	evaluator_	Risk implementation using the captured snapshot.
-    /// @param	snapshot_	Captured prices and backing, in PRICE decimals.
-    /// @param	market_	Canonical FLOAN market identifier.
-    /// @param	position_	Canonical position being evaluated.
-    /// @return	bool	Whether the position can be liquidated under the captured snapshot.
-    function isLiquidatable(
+    /// @param evaluator_ Risk implementation using the captured snapshot.
+    /// @param snapshot_ Captured prices and backing, in PRICE decimals.
+    /// @param market_ Canonical FLOAN market identifier.
+    /// @param position_ Canonical position being evaluated.
+    /// @return eligible Whether the position can be liquidated.
+    /// @return expired Whether the position is eligible because it reached maturity.
+    function liquidationEligibility(
         IBurnerLoansRisk evaluator_,
         IBurnerLoansRisk.PriceSnapshot memory snapshot_,
         uint32 market_,
         IFLOANv1.Position memory position_
-    ) internal view returns (bool) {
-        // Each selected borrower needs its own canonical position or health read.
-        // This multiline operation needs a range; the suppression ends immediately after it.
+    ) internal view returns (bool eligible, bool expired) {
+        if (position_.principalDue == 0) return (false, false);
+        // Expiry equality qualifies the stored debt episode without reading Risk.
+        // forge-lint: disable-next-line(block-timestamp)
+        expired = block.timestamp >= position_.maturity;
+        // Each unexpired candidate needs its own health read.
         // forge-lint: disable-start(calls-loop)
-        return
-            position_.principalDue != 0 &&
-            // Expiry equality qualifies the stored debt episode.
-            // forge-lint: disable-next-line(block-timestamp)
-            (block.timestamp >= position_.maturity ||
-                evaluator_.health(
-                    snapshot_,
-                    market_,
-                    position_.collateral,
-                    position_.principalDue
-                ) <
-                1e18);
+        eligible =
+            expired ||
+            evaluator_.health(snapshot_, market_, position_.collateral, position_.principalDue) <
+            1e18;
         // forge-lint: disable-end(calls-loop)
     }
 
