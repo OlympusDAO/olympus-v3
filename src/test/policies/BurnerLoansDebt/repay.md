@@ -179,81 +179,74 @@ Use raw return data to prove both functions encode exactly one ABI word (32 byte
 | BLDEBT-REPAY-P05 | Unrelated payer | D=100e9, A=50e9; valid funding | Exactly 32 return bytes, decoded principal=50e9; normal exact settlement | Exactly 32 return bytes, decoded remainingPrincipal=50e9; no writes | Covered: [test][test_givenPartialRepayment_whenReturnDataInspected] |
 | BLDEBT-REPAY-P06 | Unrelated payer | D=100e9, A=100e9; pricing unavailable | Exactly 32 return bytes, decoded principal=0; no additional health sentinel | Exactly 32 return bytes, decoded remainingPrincipal=0; no writes | Covered: [test][test_givenFullRepayment_whenReturnDataInspected] |
 
-[test_givenActionKernelGetterReverts_whenRepaid_thenGetterIsNotRead]: repay.t.sol#L443
-[test_givenActionReportedKernelMismatch_whenRepaid_thenGetterIsNotRead]: repay.t.sol#L430
-[test_givenActionRoleRevoked_whenRepaid_reverts]: repay.t.sol#L419
-[test_givenAnyDebt_whenRepaymentExceedsIt_thenExactLiveDebtError]: repay.t.sol#L661
-[test_givenAnyPrincipal_whenFullyRepaid_thenEpisodeAndFundingClear]: repay.t.sol#L568
-[test_givenAnyPrincipal_whenPartiallyRepaid_thenAggregatesAgree]: repay.t.sol#L522
+## Operator whitelist
+
+| ID | Caller | State or input | Expected result | Test |
+| --- | --- | --- | --- | --- |
+| BLDEBT-REPAY-A90 | Borrower or third-party payer | Fuzz the payer and the enforcement setting independently | Direct repayment clears the full debt under either setting. | Covered: [test][test_whenBorrowerOrThirdPartyRepaysWithWhitelist] |
+
+[test_givenActionKernelGetterReverts_whenRepaid_thenGetterIsNotRead]: repay.t.sol#L444
+[test_givenActionReportedKernelMismatch_whenRepaid_thenGetterIsNotRead]: repay.t.sol#L431
+[test_givenActionRoleRevoked_whenRepaid_reverts]: repay.t.sol#L420
+[test_givenAnyDebt_whenRepaymentExceedsIt_thenExactLiveDebtError]: repay.t.sol#L665
+[test_givenAnyPrincipal_whenFullyRepaid_thenEpisodeAndFundingClear]: repay.t.sol#L572
+[test_givenAnyPrincipal_whenPartiallyRepaid_thenAggregatesAgree]: repay.t.sol#L526
 [test_givenAuthorizedBorrowCacheCallback_whenPartiallyRepaid]: repayPriceCallbacks.t.sol#L16
 [test_givenFullRepaymentCacheCallback_whenPartiallyRepaid]: repayPriceCallbacks.t.sol#L34
 [test_givenPartialRepaymentCacheCallback_whenPartiallyRepaid]: repayPriceCallbacks.t.sol#L45
 [test_givenCatchingUnauthorizedCacheCallback_whenPartiallyRepaid]: repayPriceCallbacks.t.sol#L56
-[test_givenCoreUnavailable_whenCalled_thenDependencyIdentified]: repay.t.sol#L490
-[test_givenDisabledDebtAction_whenCalled_thenPauseWins]: repay.t.sol#L473
+[test_givenCoreUnavailable_whenCalled_thenDependencyIdentified]: repay.t.sol#L492
+[test_givenDisabledDebtAction_whenCalled_thenPauseWins]: repay.t.sol#L474
 [test_givenExpiredDebt_whenFullyRepaid_thenAllowed]: repay.t.sol#L121
 [test_givenFullDebt_whenAnyPayerRepays_thenNoPricing]: repay.t.sol#L99
-[test_givenInactiveDebtAction_whenCalled_thenSubjectIdentified]: repay.t.sol#L452
-[test_givenInactiveSubject_whenAdmissionAxesSeeded_thenExactError]: repay.t.sol#L721
-[test_givenInsolventCollateral_whenFullyRepaid_thenAllowed]: repay.t.sol#L165
-[test_givenInventoryUnavailable_whenRepaid_reverts]: repay.t.sol#L252
-[test_givenLatestBorrowBlock_whenRepaid_reverts]: repay.t.sol#L237
-[test_givenMintrApprovalFailure_whenRepaid_thenSafeApprovalDeficitRemains]: repay.t.sol#L368
-[test_givenMintrBurnFailure_whenRepaid_thenDebtReducedAndOhmRetained]: repay.t.sol#L325
-[test_givenNearMaximumDebt_whenMaximumRepaid_reverts]: repay.t.sol#L687
+[test_givenInactiveDebtAction_whenCalled_thenSubjectIdentified]: repay.t.sol#L453
+[test_givenInactiveSubject_whenAdmissionAxesSeeded_thenExactError]: repay.t.sol#L725
+[test_givenInsolventCollateral_whenFullyRepaid_thenAllowed]: repay.t.sol#L166
+[test_givenInventoryUnavailable_whenRepaid_reverts]: repay.t.sol#L253
+[test_givenLatestBorrowBlock_whenRepaid_reverts]: repay.t.sol#L238
+[test_givenMintrApprovalFailure_whenRepaid_thenSafeApprovalDeficitRemains]: repay.t.sol#L369
+[test_givenMintrBurnFailure_whenRepaid_thenDebtReducedAndOhmRetained]: repay.t.sol#L326
+[test_givenNearMaximumDebt_whenMaximumRepaid_reverts]: repay.t.sol#L691
 [test_givenOhmCallback_whenRepaid_thenMandatoryReceiptFailureRollsBack]: repayCallbacks.t.sol#L15
-[test_givenOneUnitDebt_whenRepaymentExceedsByOne_reverts]: repay.t.sol#L682
+[test_givenOneUnitDebt_whenRepaymentExceedsByOne_reverts]: repay.t.sol#L686
 [test_givenOriginationsDisabled_whenRepaid_thenAllowed]: repay.t.sol#L159
 [test_givenPartialDebt_whenAnyPayerRepays_thenExactAccounting]: repay.t.sol#L42
-[test_givenPartialDebt_whenPricingUnavailable]: repay.t.sol#L267
-[test_givenPausedSubject_whenAdmissionAxesSeeded_thenExactError]: repay.t.sol#L745
-[test_givenPolicyReactivated_whenRepayExecuted_thenSucceeds]: repay.t.sol#L766
+[test_givenPartialDebt_whenPricingUnavailable]: repay.t.sol#L268
+[test_givenPausedSubject_whenAdmissionAxesSeeded_thenExactError]: repay.t.sol#L749
+[test_givenPolicyReactivated_whenRepayExecuted_thenSucceeds]: repay.t.sol#L770
 [test_givenPropagatingUnauthorizedCacheCallback_whenPartiallyRepaid]: repayPriceCallbacks.t.sol#L63
-[test_givenReEnabled_whenRepayExecuted_thenSucceeds]: repay.t.sol#L773
+[test_givenReEnabled_whenRepayExecuted_thenSucceeds]: repay.t.sol#L777
 [test_givenRealRisk_whenUnrelatedPayerPartiallyRepays_thenIndependentHealth]: repayIntegration.t.sol#L107
 [test_givenStalePrices_whenPartialRepaymentExecuted]: repayIntegration.t.sol#L154
 [test_givenTwoBorrowers_whenOneFullyRepaid]: repayIntegration.t.sol#L21
 [test_givenTwoMarkets_whenOnePartiallyRepaid]: repayIntegration.t.sol#L67
 [test_givenUnhealthyDebt_whenPartiallyRepaid_thenHelpfulRepaymentAllowed]: repay.t.sol#L127
-[test_givenZeroDebt_whenPositiveRepayment_reverts]: repay.t.sol#L203
+[test_givenZeroDebt_whenPositiveRepayment_reverts]: repay.t.sol#L204
 [test_whenAllButOneRawUnitRepaid_thenOneRemains]: repay.t.sol#L91
-[test_whenAmountZero_reverts]: repay.t.sol#L171
-[test_whenBorrowerZero_reverts]: repay.t.sol#L181
-[test_whenIncomingOhmInexact_thenDebtAndAllowanceRollBack]: repay.t.sol#L284
-[test_whenMaximumFullRepayment_thenNoNarrowing]: repay.t.sol#L612
-[test_whenMaximumPartialRepayment_thenNoNarrowing]: repay.t.sol#L629
+[test_whenAmountZero_reverts]: repay.t.sol#L172
+[test_whenBorrowerZero_reverts]: repay.t.sol#L182
+[test_whenIncomingOhmInexact_thenDebtAndAllowanceRollBack]: repay.t.sol#L285
+[test_whenMaximumFullRepayment_thenNoNarrowing]: repay.t.sol#L616
+[test_whenMaximumPartialRepayment_thenNoNarrowing]: repay.t.sol#L633
 [test_whenOneRawUnitRepaid_thenExactRemainingDebt]: repay.t.sol#L86
-[test_whenOneUnitFullRepayment_thenNoNarrowing]: repay.t.sol#L607
-[test_whenOneUnitPartialRepayment_thenNoNarrowing]: repay.t.sol#L620
-[test_whenPayerIsInventory_thenQuoteSucceedsAndExactReceiptRejectsSelfTransfer]: repay.t.sol#L696
-[test_whenPayerIsZero_thenQuoteSucceedsAndTokenRejectsAllowance]: repay.t.sol#L638
-[test_whenPositionAbsent_reverts]: repay.t.sol#L191
-[test_whenRepaymentExceedsDebt_reverts]: repay.t.sol#L222
-
+[test_whenOneUnitFullRepayment_thenNoNarrowing]: repay.t.sol#L611
+[test_whenOneUnitPartialRepayment_thenNoNarrowing]: repay.t.sol#L624
+[test_whenPayerIsInventory_thenQuoteSucceedsAndExactReceiptRejectsSelfTransfer]: repay.t.sol#L700
+[test_whenPayerIsZero_thenQuoteSucceedsAndTokenRejectsAllowance]: repay.t.sol#L642
+[test_whenPositionAbsent_reverts]: repay.t.sol#L192
+[test_whenRepaymentExceedsDebt_reverts]: repay.t.sol#L223
 [test_givenPausedBacking_whenPartialRepaymentExecuted]: ./repayIntegration.t.sol#L198
-
 [test_givenBackingPaused_whenFullyRepaid_thenDebtCloses]: ./repayIntegration.t.sol#L140
-
 [test_givenStalePrices_whenPartialRepaymentQuoted]: repayIntegration.t.sol#L182
-
 [test_givenPausedBacking_whenPartialRepaymentQuoted]: repayIntegration.t.sol#L212
-
 [test_givenRealUnhealthyPosition_whenPartiallyRepaid]: repayIntegration.t.sol#L275
-
-[test_givenRiskLifecycleDrift_whenPartiallyRepaid]: repay.t.sol#L780
-
-[test_givenRiskActiveEnabled_whenPartiallyRepaid]: repay.t.sol#L804
-
-[test_givenRiskActiveDisabled_whenPartiallyRepaid]: repay.t.sol#L809
-
-[test_givenRiskInactiveEnabled_whenPartiallyRepaid]: repay.t.sol#L814
-
-[test_givenRiskInactiveDisabled_whenPartiallyRepaid]: repay.t.sol#L819
-
+[test_givenRiskLifecycleDrift_whenPartiallyRepaid]: repay.t.sol#L786
+[test_givenRiskActiveEnabled_whenPartiallyRepaid]: repay.t.sol#L810
+[test_givenRiskActiveDisabled_whenPartiallyRepaid]: repay.t.sol#L815
+[test_givenRiskInactiveEnabled_whenPartiallyRepaid]: repay.t.sol#L820
+[test_givenRiskInactiveDisabled_whenPartiallyRepaid]: repay.t.sol#L825
 [test_givenOperationalCacheFailure_whenPartiallyRepaid]: repayIntegration.t.sol#L305
-
 [test_givenBackingReadFailure_whenPartiallyRepaid]: repayIntegration.t.sol#L338
-
 [test_givenPartialRepayment_whenReturnDataInspected]: repayIntegration.t.sol#L228
-
 [test_givenFullRepayment_whenReturnDataInspected]: repayIntegration.t.sol#L251
+[test_whenBorrowerOrThirdPartyRepaysWithWhitelist]: repayIntegration.t.sol#L362

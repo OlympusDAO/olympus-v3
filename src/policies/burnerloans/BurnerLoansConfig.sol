@@ -284,6 +284,30 @@ contract BurnerLoansConfig is
 
     /// @inheritdoc IBurnerLoansConfig
     /// @dev Reverts if:
+    ///      - Config is Kernel-inactive or locally disabled.
+    ///      - The caller is neither ADMIN nor the selected config operator.
+    ///      - Core is inactive, paused, or settling, or Config lacks authority on Core.
+    function setOperatorWhitelistEnabled(
+        bool enabled_
+    ) external onlyActive givenEnabled onlyConfigOperatorOrAdmin {
+        _CORE.setOperatorWhitelistEnabled(enabled_);
+    }
+
+    /// @inheritdoc IBurnerLoansConfig
+    /// @dev Reverts if:
+    ///      - Config is Kernel-inactive or locally disabled.
+    ///      - The caller is neither ADMIN nor the selected config operator.
+    ///      - Core is inactive, paused, or settling, or Config lacks authority on Core.
+    ///      - The operator listing is invalid.
+    function setOperatorWhitelisted(
+        address operator_,
+        bool whitelisted_
+    ) external onlyActive givenEnabled onlyConfigOperatorOrAdmin {
+        _CORE.setOperatorWhitelisted(operator_, whitelisted_);
+    }
+
+    /// @inheritdoc IBurnerLoansConfig
+    /// @dev Reverts if:
     ///      - The caller is neither admin nor the selected config operator.
     ///      - Config is locally disabled or inactive in its Kernel.
     ///      - The facility rejects the rescue. The facility may be locally disabled.

@@ -2,6 +2,7 @@
 pragma solidity >=0.8.24;
 
 // Interfaces
+import {IBurnerLoansCore} from "src/policies/interfaces/burnerloans/IBurnerLoansCore.sol";
 import {IBurnerLoansDebt} from "src/policies/interfaces/burnerloans/IBurnerLoansDebt.sol";
 import {IBurnerLoansInventory} from "src/policies/interfaces/burnerloans/IBurnerLoansInventory.sol";
 import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoansRisk.sol";
@@ -375,6 +376,125 @@ contract BurnerLoansDebtBorrowIntegrationTest is BurnerLoansDebtIntegrationTest 
             "Action-owned quote uses the same health rules"
         );
         assertEq(result.fee, quote.fee, "Action-owned quote uses the same fee rules");
+    }
+
+    // Scenarios: BLDEBT-BORROW-A90.
+    function test_givenUnlistedOperatorWithGrant_whenBorrowing_reverts()
+        public
+        givenDebtBearingPosition
+    {
+        _approveOperator(_borrower, address(this), type(uint48).max);
+        _asset.mint(address(this), 100e6);
+        _asset.approve(address(_core), 100e6);
+        vm.prank(_fixtureAdmin);
+        _core.setOperatorWhitelistEnabled(true);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IBurnerLoansCore.BurnerLoansCore_UnlistedOperator.selector,
+                address(this)
+            )
+        );
+
+        _debt.borrow(address(_asset), 1e9, _borrower, _borrower, 100e6, address(0));
+
+        assertEq(
+            _lens.getPosition(address(_asset), _borrower).debtOhm,
+            100e9,
+            "rejected action leaves the position unchanged"
+        );
+    }
+
+    // Scenarios: BLDEBT-BORROW-A91.
+    function test_givenWhitelistedOperatorWithGrant_whenBorrowing()
+        public
+        givenDebtBearingPosition
+    {
+        _approveOperator(_borrower, address(this), type(uint48).max);
+        vm.startPrank(_fixtureAdmin);
+        _core.setOperatorWhitelisted(address(this), true);
+        _core.setOperatorWhitelistEnabled(true);
+        vm.stopPrank();
+        _asset.mint(address(this), 100e6);
+        _asset.approve(address(_core), 100e6);
+
+        _debt.borrow(address(_asset), 1e9, _borrower, _borrower, 100e6, address(0));
+
+        assertEq(
+            _lens.getPosition(address(_asset), _borrower).debtOhm,
+            101e9,
+            "whitelisted operator settles the action"
+        );
+    }
+
+    // Scenarios: BLDEBT-BORROW-A92.
+    function test_givenOperatorRemoved_whenBorrowingWithLiveGrant_reverts()
+        public
+        givenDebtBearingPosition
+    {
+        _approveOperator(_borrower, address(this), type(uint48).max);
+        vm.startPrank(_fixtureAdmin);
+        _core.setOperatorWhitelisted(address(this), true);
+        _core.setOperatorWhitelistEnabled(true);
+        _core.setOperatorWhitelisted(address(this), false);
+        vm.stopPrank();
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IBurnerLoansCore.BurnerLoansCore_UnlistedOperator.selector,
+                address(this)
+            )
+        );
+
+        _debt.borrow(address(_asset), 1e9, _borrower, _borrower, 100e6, address(0));
+
+        assertEq(
+            _lens.getPosition(address(_asset), _borrower).debtOhm,
+            100e9,
+            "removed operator cannot draw"
+        );
+    }
+
+    // Scenarios: BLDEBT-BORROW-A93.
+    function test_givenWhitelistedOperatorWithoutGrant_whenBorrowing_reverts()
+        public
+        givenDebtBearingPosition
+    {
+        vm.startPrank(_fixtureAdmin);
+        _core.setOperatorWhitelisted(address(this), true);
+        _core.setOperatorWhitelistEnabled(true);
+        vm.stopPrank();
+        vm.expectRevert(_unauthorizedOperatorError(address(this)));
+
+        _debt.borrow(address(_asset), 1e9, _borrower, _borrower, 100e6, address(0));
+
+        assertEq(
+            _lens.getPosition(address(_asset), _borrower).debtOhm,
+            100e9,
+            "missing grant prevents draw"
+        );
+    }
+
+    // Scenarios: BLDEBT-BORROW-A94.
+    function test_givenWhitelistEnabled_whenBorrowerCallsDirectly_reverts()
+        public
+        givenDebtBearingPosition
+    {
+        vm.prank(_fixtureAdmin);
+        _core.setOperatorWhitelistEnabled(true);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IBurnerLoansCore.BurnerLoansCore_UnlistedOperator.selector,
+                _borrower
+            )
+        );
+
+        vm.prank(_borrower);
+        _debt.borrow(address(_asset), 1e9, _borrower, _borrower, 100e6, address(0));
+
+        assertEq(
+            _lens.getPosition(address(_asset), _borrower).debtOhm,
+            100e9,
+            "direct draw is blocked"
+        );
     }
 }
 

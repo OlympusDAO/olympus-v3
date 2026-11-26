@@ -2,6 +2,7 @@
 pragma solidity >=0.8.24;
 
 // Interfaces
+import {IBurnerLoansCore} from "src/policies/interfaces/burnerloans/IBurnerLoansCore.sol";
 import {IFLOANv1} from "src/modules/FLOAN/IFLOAN.v1.sol";
 import {IBurnerLoansDebt} from "src/policies/interfaces/burnerloans/IBurnerLoansDebt.sol";
 import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoansRisk.sol";
@@ -224,6 +225,56 @@ contract BurnerLoansDebtExtendIntegrationTest is BurnerLoansDebtIntegrationTest 
             _stateDigest(_borrower),
             state,
             "Real pricing failure restores all ledgers, custody and allowances"
+        );
+    }
+
+    // Scenarios: BLEXT-EXTEND-A90.
+    function test_givenUnlistedOperatorWithGrant_whenExtending_reverts()
+        public
+        givenDebtBearingPosition
+    {
+        uint48 priorMaturity = _lens.getPosition(address(_asset), _borrower).maturity;
+        _approveOperator(_borrower, address(this), type(uint48).max);
+        _asset.mint(address(this), 100e6);
+        _asset.approve(address(_core), 100e6);
+        vm.prank(_fixtureAdmin);
+        _core.setOperatorWhitelistEnabled(true);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IBurnerLoansCore.BurnerLoansCore_UnlistedOperator.selector,
+                address(this)
+            )
+        );
+
+        _debt.extend(address(_asset), _borrower, 1, 100e6, address(0));
+
+        assertEq(
+            _lens.getPosition(address(_asset), _borrower).maturity,
+            priorMaturity,
+            "rejected action leaves the position unchanged"
+        );
+    }
+
+    // Scenarios: BLEXT-EXTEND-A91.
+    function test_givenWhitelistedOperatorWithGrant_whenExtending()
+        public
+        givenDebtBearingPosition
+    {
+        uint48 priorMaturity = _lens.getPosition(address(_asset), _borrower).maturity;
+        _approveOperator(_borrower, address(this), type(uint48).max);
+        vm.startPrank(_fixtureAdmin);
+        _core.setOperatorWhitelisted(address(this), true);
+        _core.setOperatorWhitelistEnabled(true);
+        vm.stopPrank();
+        _asset.mint(address(this), 100e6);
+        _asset.approve(address(_core), 100e6);
+
+        _debt.extend(address(_asset), _borrower, 1, 100e6, address(0));
+
+        assertEq(
+            _lens.getPosition(address(_asset), _borrower).maturity,
+            priorMaturity + 30 days,
+            "whitelisted operator settles the action"
         );
     }
 }

@@ -137,6 +137,32 @@ abstract contract BurnerLoansConfigTimelockTest is BurnerLoansModularTest {
             );
     }
 
+    function _operatorWhitelistToggleAction()
+        internal
+        view
+        returns (ITimelockBatchQueue.BatchAction memory)
+    {
+        return
+            ITimelockBatchQueue.BatchAction(
+                address(_config),
+                IBurnerLoansConfig.setOperatorWhitelistEnabled.selector,
+                abi.encode(true)
+            );
+    }
+
+    function _operatorWhitelistMembershipAction()
+        internal
+        view
+        returns (ITimelockBatchQueue.BatchAction memory)
+    {
+        return
+            ITimelockBatchQueue.BatchAction(
+                address(_config),
+                IBurnerLoansConfig.setOperatorWhitelisted.selector,
+                abi.encode(address(this), true)
+            );
+    }
+
     function _ageAction(
         uint48 age_
     ) internal view returns (ITimelockBatchQueue.BatchAction memory) {
@@ -177,7 +203,9 @@ abstract contract BurnerLoansConfigTimelockTest is BurnerLoansModularTest {
     }
 
     function _key(ITimelockBatchQueue.BatchAction memory a_) internal pure returns (bytes32) {
-        bytes32 local = a_.selector == IBurnerLoansRisk.setPriceCacheMaxAge.selector
+        bool selectorOnly = a_.selector == IBurnerLoansRisk.setPriceCacheMaxAge.selector ||
+            a_.selector == IBurnerLoansConfig.setOperatorWhitelistEnabled.selector;
+        bytes32 local = selectorOnly
             ? keccak256(abi.encode(a_.selector))
             : keccak256(abi.encode(a_.selector, abi.decode(a_.payload, (address))));
         return keccak256(abi.encode(a_.target, local));
@@ -538,13 +566,15 @@ abstract contract BurnerLoansConfigTimelockTest is BurnerLoansModularTest {
         view
         returns (ITimelockBatchQueue.BatchAction[] memory a)
     {
-        a = new ITimelockBatchQueue.BatchAction[](6);
+        a = new ITimelockBatchQueue.BatchAction[](8);
         a[0] = _capAction(address(_asset), 200000e9);
         a[1] = _originationsAction(address(_asset), false);
         a[2] = _riskAction(address(_asset), _riskInput());
         a[3] = _sharesAction(address(_asset), false);
         a[4] = _feeAction(address(_asset), _fees());
         a[5] = _rescueAction(address(_asset), _recipient);
+        a[6] = _operatorWhitelistToggleAction();
+        a[7] = _operatorWhitelistMembershipAction();
     }
 
     function _alternative(

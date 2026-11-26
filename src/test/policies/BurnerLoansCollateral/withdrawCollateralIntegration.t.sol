@@ -545,6 +545,50 @@ contract BurnerLoansCollateralWithdrawCollateralIntegrationTest is BurnerLoansCo
             "Failed real refresh preserves cached round, timestamp and prices"
         );
     }
+
+    // Scenarios: BLCOLL-WITHDRAW-A90.
+    function test_givenUnlistedOperatorWithGrant_whenWithdrawing_reverts()
+        public
+        givenDebtBearingPosition
+    {
+        _approveOperator(_borrower, address(this), type(uint48).max);
+        vm.prank(_fixtureAdmin);
+        _core.setOperatorWhitelistEnabled(true);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IBurnerLoansCore.BurnerLoansCore_UnlistedOperator.selector,
+                address(this)
+            )
+        );
+
+        _collateral.withdrawCollateral(address(_asset), 5e6, _borrower, _borrower);
+
+        assertEq(
+            _lens.getPosition(address(_asset), _borrower).depositedCollateral,
+            2_000e6,
+            "rejected action leaves the position unchanged"
+        );
+    }
+
+    // Scenarios: BLCOLL-WITHDRAW-A91.
+    function test_givenWhitelistedOperatorWithGrant_whenWithdrawing()
+        public
+        givenDebtBearingPosition
+    {
+        _approveOperator(_borrower, address(this), type(uint48).max);
+        vm.startPrank(_fixtureAdmin);
+        _core.setOperatorWhitelisted(address(this), true);
+        _core.setOperatorWhitelistEnabled(true);
+        vm.stopPrank();
+
+        _collateral.withdrawCollateral(address(_asset), 5e6, _borrower, _borrower);
+
+        assertEq(
+            _lens.getPosition(address(_asset), _borrower).depositedCollateral,
+            1_995e6,
+            "whitelisted operator settles the action"
+        );
+    }
 }
 
 // forge-lint: disable-end(literal-instead-of-constant,unsafe-typecast,unused-return,calls-loop,reentrancy-no-eth)

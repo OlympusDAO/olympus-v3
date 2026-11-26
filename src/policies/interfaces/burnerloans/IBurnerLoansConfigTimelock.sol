@@ -48,6 +48,22 @@ interface IBurnerLoansConfigTimelock {
     /// @return window_ The execution window, in seconds.
     function EXECUTION_WINDOW() external view returns (uint48 window_);
 
+    /// @notice Queues an independent change to borrower operator enforcement.
+    ///
+    /// @param enabled True to enforce operator membership on protected actions.
+    /// @return actionId Identifier of the queued timelock action.
+    function queueSetOperatorWhitelistEnabled(bool enabled) external returns (uint64 actionId);
+
+    /// @notice Queues an independent membership change for one operator.
+    ///
+    /// @param operator Address whose whitelist membership is checked or changed.
+    /// @param whitelisted True to list the operator and false to remove it.
+    /// @return actionId Identifier of the queued timelock action.
+    function queueSetOperatorWhitelisted(
+        address operator,
+        bool whitelisted
+    ) external returns (uint64 actionId);
+
     // ========== QUEUE FUNCTIONS ========== //
 
     /// @notice Queues an asset fee-curve update.

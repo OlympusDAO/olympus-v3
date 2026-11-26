@@ -68,6 +68,10 @@ Temporary grants are usable repeatedly only in the accepting transaction, even w
 
 Selected per-action records bind explicit collateral assets. Borrow and withdraw can constrain independent recipients. Limits apply to resulting credited collateral, principal due, remaining collateral or absolute maturity, not per-call transfer amounts or a transaction budget. Owners need no self-grant and bypass delegated bounds; ordinary lending rules remain.
 
+The operator whitelist starts disabled. When `isOperatorWhitelistEnabled()` is true, the actual caller of deposit, borrow, withdraw, and extend must be whitelisted. `isOperatorWhitelisted(address)` reports membership independently of enforcement. A whitelisted operator acting for a borrower also needs a live borrower grant. Anyone can repay a loan using their own OHM in either mode.
+
+The Config Timelock exposes `queueSetOperatorWhitelistEnabled` for enforcement and `queueSetOperatorWhitelisted` for membership. The switch and each operator's membership are independent settings. One `queueBatch` can add BurnerLoansComposites and enable enforcement in either order. Changes to the same membership share one conflict key.
+
 Cancellation is local to an Auth instance and remains available while that Auth is retired or Core is paused/inactive. `A.cancelAllGrants()` does not cancel a request deliberately signed for B. Core changing Auth increments the global epoch and revokes authority from earlier installations, including when returning to an old Auth address. Accounts and Safes must reapprove afterward. See [OperatorAuth](operator_auth.md) for exact schemas, signing fields, custom extension hooks and rollback examples.
 
 ## Position lifecycle

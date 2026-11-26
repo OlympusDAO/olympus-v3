@@ -58,6 +58,8 @@ Core also validates the original user authorization before and after protected s
 | Config | `addAsset` | ADMIN | Config active/enabled and downstream custody, price and registration checks pass |
 | Config | Asset cap, risk struct, fee struct, origination and withdrawal-mode setters | ADMIN or Config's selected operator | Config active/enabled; function-specific validation and downstream authority apply |
 | Config | `setPriceCacheMaxAge` | ADMIN or Config's selected operator | Config active/enabled; Risk active/enabled and independently authorizes Config |
+| Config | `setOperatorWhitelistEnabled`, `setOperatorWhitelisted` | ADMIN or Config's selected operator | Config and Core active/enabled; Core selects Config; positive membership requires contract code |
+| Core | `setOperatorWhitelistEnabled`, `setOperatorWhitelisted` | ADMIN or Core's selected Config | Core active/enabled and settlement idle; same-value changes are no-ops |
 | Risk | `setBackingOracle`, `setPriceCache`, `setConfigOperator` | ADMIN | Risk active; local disablement permitted; compatibility checks apply to addresses |
 | Risk | `setPriceCacheMaxAge` | ADMIN or Risk's selected operator | Risk active and enabled; unchanged numeric age is a no-op |
 | Risk | `setReferralFeeBps`, `setReferrerAllowed` | ADMIN or Risk's selected operator | Risk active/enabled; percentage 0..10000; nonzero referrer; unchanged values are event-free no-ops |
@@ -95,6 +97,7 @@ pause, and makes no calls to the target.
 | Queue/action | Target and authority | Queue and execution gates |
 | --- | --- | --- |
 | ConfigTimelock market/risk/fee parameters and Core surplus rescue | Constructor-bound Config; queue selected as Config's local operator | Queue and Config active/enabled; action-specific downstream checks pass |
+| ConfigTimelock `setOperatorWhitelistEnabled` and `setOperatorWhitelisted` | Constructor-bound Config selected by Core. Config selects the queue as its local operator. | Queue, Config and Core active/enabled. Adding an operator requires contract code at that address. |
 | RiskConfigTimelock referral percentage, whitelist and cache age | Constructor-bound Risk; queue selected as Risk's local operator | Queue and Risk active/enabled with matching Kernel; Config and Core are not consulted |
 | PayoutConfigTimelock flags and surplus/pending recovery | Constructor-bound Payout; queue selected as Payout's local operator | Queue active/enabled and matching Payout Kernel; Payout mutations and recovery previews require Payout active; local Payout pause and Core state do not gate recovery; settlement must be idle |
 | InventoryConfigTimelock surplus burn/rescue | Constructor-bound Inventory; queue selected as Inventory's local operator | Queue active/enabled, Inventory active with matching Kernel, Core idle; burning also requires Inventory enabled, rescue permits local Inventory pause |
@@ -140,10 +143,10 @@ Payout uses a seven-day default grace window measured from its last transition. 
 | Auth | `acceptGrant` | Designated operator only; valid account EOA/ERC-1271 signature required |
 | Auth | `cancelGrant`, `cancelAllGrants` | The account itself; local Auth cancellation remains available while retired or Core disabled/inactive |
 | Auth | Stored-grant, capture and validation views | Any caller; a returned context does not authorize its holder to settle |
-| Collateral | Deposit/withdraw | Borrower or an authorized operator |
-| Debt | Borrow/extend | Borrower or an authorized operator |
+| Collateral | Deposit/withdraw | Borrower or an authorized operator. When enforcement is enabled, the caller must also be whitelisted. |
+| Debt | Borrow/extend | Borrower or an authorized operator. When enforcement is enabled, the caller must also be whitelisted. |
 | Debt | Repay | Any payer using its own OHM |
-| Liquidate | `liquidate`, `liquidate` | Any caller; reward depends on keeper identity and roles |
+| Liquidate | `liquidate` | Any caller. Reward depends on keeper identity and roles. |
 | YieldClaimerTask | `claimYield` | Any caller |
 | Payout | Pending discovery and `transferPendingPayout` | Any caller; retries require Kernel activity and permit local pause or replacement |
 | Payout | `validatePayoutRecipient` | Any caller; view independent of Kernel activity, enablement and Core state |
@@ -156,6 +159,8 @@ Payout uses a seven-day default grace window measured from its last transition. 
 Action previews and Lens reads are permissionless. They retain their applicable input, lifecycle and economic checks. A preview is not a borrower authorization or an executable commitment.
 
 An account's intrinsic authority needs no self-grant. Delegation uses deposit/borrow/withdraw/extend bits `0x01/0x02/0x04/0x08`; unsupported single-action checks fail before owner bypass. Temporary grants permit repeated selected actions only in the accepting transaction. Reusable grants remain live through their deadline until replacement, cancellation or context invalidation. Repayment and liquidation do not acquire borrower-grant requirements.
+
+With whitelist enforcement enabled, Core admits only listed callers for the four grant-based actions. The independent timelock keys for the switch and each address let governance add a contract and enable enforcement in one atomic batch. The switch defaults to off and repayment remains permissionless.
 
 Account/pair epochs belong to each Auth instance and are independent of its custom storage-key context. Account-wide cancellation invalidates old local account epochs, including future pair/global requests within that Auth. It does not cancel independently signed requests for another Auth. Clients must distinguish cancellation on retired A from cancellation on current B.
 

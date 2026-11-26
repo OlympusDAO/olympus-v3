@@ -27,6 +27,19 @@ contract BurnerLoansLiquidationReasonTest is BurnerLoansModularTest {
         _liquidate();
     }
 
+    // Scenarios: BLLIQ-LIQUIDATE-P05.
+    function test_givenWhitelistEnforced_whenUnlistedKeeperLiquidates()
+        public
+        givenDebtBearingPosition
+    {
+        vm.prank(_fixtureAdmin);
+        _core.setOperatorWhitelistEnabled(true);
+        assertFalse(_core.isOperatorWhitelisted(address(this)), "keeper is unlisted");
+        _price.setPrice(address(_asset), 0.05e18);
+        _expectLiquidated(IBurnerLoansLiquidate.LiquidationReason.Price);
+        _liquidate();
+    }
+
     // Scenarios: BLLIQ-LIQUIDATE-P03.
     function test_givenExpiredLoan_givenOracleOutage_whenProtocolLiquidates()
         public

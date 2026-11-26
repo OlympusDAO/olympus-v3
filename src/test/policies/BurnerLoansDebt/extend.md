@@ -310,6 +310,13 @@ Earlier borrower/action/health admission passes. Configure the reached Risk.fee 
 | BLEXT-EXTEND-AUTH-C20 | Actual token transfer callback | Cancel or accept identical permissions at a newer epoch; original captured authority fails completion and restores all accounting/token/epoch changes | [test_givenFeeCollectionCallback_whenOriginalGrantCancelled_reverts][test_givenFeeCollectionCallback_whenOriginalGrantCancelled_reverts] |
 | BLEXT-EXTEND-AUTH-C21 | Actual token transfer callback | Cancel or accept identical permissions at a newer epoch; original captured authority fails completion and restores all accounting/token/epoch changes | [test_givenFeeCollectionCallback_whenIdenticalGrantReaccepted_reverts][test_givenFeeCollectionCallback_whenIdenticalGrantReaccepted_reverts] |
 
+## Operator whitelist
+
+| ID | Caller | State or input | Expected result | Test |
+| --- | --- | --- | --- | --- |
+| BLEXT-EXTEND-A90 | Unlisted operator with a live borrower grant | Whitelist enabled and valid position | Reverts with BurnerLoansCore_UnlistedOperator and preserves the position. | Covered: [test][test_givenUnlistedOperatorWithGrant_whenExtending_reverts] |
+| BLEXT-EXTEND-A91 | Whitelisted operator with a live borrower grant | Whitelist enabled and valid position | Action settles and the position reflects the update. | Covered: [test][test_givenWhitelistedOperatorWithGrant_whenExtending] |
+
 [test_givenActionKernelGetterReverts_whenExtended_thenGetterIsNotRead]: extend.t.sol#L751
 [test_givenAnotherValidOperator_whenUnrelatedCallerActs_reverts]: extend.t.sol#L1131
 [test_givenAtDeadline_whenOperatorExtended_thenSuccessfulSettlement]: extend.t.sol#L1323
@@ -433,3 +440,5 @@ Earlier borrower/action/health admission passes. Configure the reached Risk.fee 
 [test_whenViewerHasNoPosition_thenSpecifiedBorrowerQuoted]: extend.t.sol#L1488
 [test_whenZeroComponents]: extendReferral.t.sol#L279
 [test_whenZeroReferrer]: extendReferral.t.sol#L309
+[test_givenUnlistedOperatorWithGrant_whenExtending_reverts]: extendIntegration.t.sol#L232
+[test_givenWhitelistedOperatorWithGrant_whenExtending]: extendIntegration.t.sol#L259

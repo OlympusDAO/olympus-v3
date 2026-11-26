@@ -357,6 +357,31 @@ contract BurnerLoansDebtRepayIntegrationTest is BurnerLoansDebtIntegrationTest {
         assertEq(_ohm.balanceOf(_recipient), 0, "Backing failure permits exact OHM collection");
         _assertMarketTotals(address(_asset), 50e9, 2000e6, 1);
     }
+
+    // Scenarios: BLDEBT-REPAY-A90.
+    function test_whenBorrowerOrThirdPartyRepaysWithWhitelist(
+        bool whitelistEnabled_,
+        bool thirdParty_
+    ) public givenDebtBearingPosition {
+        vm.prank(_fixtureAdmin);
+        _core.setOperatorWhitelistEnabled(whitelistEnabled_);
+        vm.roll(block.number + 1);
+        address payer = thirdParty_ ? _recipient : _borrower;
+        if (thirdParty_) _fundRepayer(payer, 100e9);
+        else {
+            vm.prank(payer);
+            _ohm.approve(address(_core), 100e9);
+        }
+
+        vm.prank(payer);
+        _debt.repay(address(_asset), 100e9, _borrower);
+
+        assertEq(
+            _lens.getPosition(address(_asset), _borrower).debtOhm,
+            0,
+            "payer clears full debt"
+        );
+    }
 }
 
 // forge-lint: disable-end(literal-instead-of-constant, unsafe-typecast, unused-return)

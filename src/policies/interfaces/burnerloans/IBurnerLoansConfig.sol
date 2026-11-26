@@ -163,6 +163,17 @@ interface IBurnerLoansConfig {
     /// @param priceCacheMaxAge_ New maximum cached-price age, in seconds.
     function setPriceCacheMaxAge(uint48 priceCacheMaxAge_) external;
 
+    /// @notice Restricts protected borrower actions to listed callers.
+    ///
+    /// @param enabled True to enforce operator membership on protected actions.
+    function setOperatorWhitelistEnabled(bool enabled) external;
+
+    /// @notice Adds or removes a caller from the facility list without changing borrower grants.
+    ///
+    /// @param operator Address whose whitelist membership is checked or changed.
+    /// @param whitelisted True to list the operator and false to remove it.
+    function setOperatorWhitelisted(address operator, bool whitelisted) external;
+
     /// @notice Enables or disables new originations for a configured asset.
     /// @dev Callable only by OCG admin or the config operator while Config is enabled.
     ///      Enabling also revalidates PRICE and custody

@@ -56,6 +56,7 @@ contract BurnerLoansConfigTimelock is
 
     uint16 internal constant _MAX_REVERT_DATA_BYTES = 256;
     uint256 private constant _ABI_WORD_BYTES = 32;
+    uint256 private constant _ADDRESS_AND_VALUE_PAYLOAD_BYTES = 2 * _ABI_WORD_BYTES;
     uint256 private constant _FEE_CONFIG_WORDS = 5;
     uint256 private constant _RISK_CONFIG_WORDS = 7;
 
@@ -154,6 +155,42 @@ contract BurnerLoansConfigTimelock is
     /// @return IBurnerLoansConfig The Burner Loans Config policy.
     function burnerLoans() external view override returns (IBurnerLoansConfig) {
         return _BURNER_LOANS_CONFIG;
+    }
+
+    /// @inheritdoc IBurnerLoansConfigTimelock
+    /// @dev Reverts if:
+    ///      - The timelock is inactive or locally disabled.
+    ///      - The caller lacks proposer authority or the queue is full.
+    ///      - Config or Core is unavailable or their authority bindings have changed.
+    ///      - An enforcement change is already pending.
+    function queueSetOperatorWhitelistEnabled(
+        bool enabled_
+    ) external onlyActive givenEnabled onlyProposerRole withinQueueBounds returns (uint64) {
+        return
+            _queueAction(
+                address(_BURNER_LOANS_CONFIG),
+                IBurnerLoansConfig.setOperatorWhitelistEnabled.selector,
+                abi.encode(enabled_)
+            );
+    }
+
+    /// @inheritdoc IBurnerLoansConfigTimelock
+    /// @dev Reverts if:
+    ///      - The timelock is inactive or locally disabled.
+    ///      - The caller lacks proposer authority or the queue is full.
+    ///      - Config or Core is unavailable or their authority bindings have changed.
+    ///      - The listing is invalid.
+    ///      - The same operator has a pending change.
+    function queueSetOperatorWhitelisted(
+        address operator_,
+        bool whitelisted_
+    ) external onlyActive givenEnabled onlyProposerRole withinQueueBounds returns (uint64) {
+        return
+            _queueAction(
+                address(_BURNER_LOANS_CONFIG),
+                IBurnerLoansConfig.setOperatorWhitelisted.selector,
+                abi.encode(operator_, whitelisted_)
+            );
     }
 
     /// @dev Reverts if:
@@ -387,7 +424,10 @@ contract BurnerLoansConfigTimelock is
         ITimelockBatchQueue.BatchAction memory action_
     ) internal pure override returns (bytes32[] memory keys) {
         keys = new bytes32[](1);
-        keys[0] = keccak256(abi.encode(action_.selector, abi.decode(action_.payload, (address))));
+        bytes4 selector = action_.selector;
+        keys[0] = selector == IBurnerLoansConfig.setOperatorWhitelistEnabled.selector
+            ? keccak256(abi.encode(selector))
+            : keccak256(abi.encode(selector, abi.decode(action_.payload, (address))));
     }
 
     /// @notice Selects the configuration contract that owns the guarded domains.
@@ -416,6 +456,29 @@ contract BurnerLoansConfigTimelock is
         address facility = _BURNER_LOANS_CONFIG.facility();
         address operator = _readConfigOperator();
 
+        if (selector == IBurnerLoansConfig.setOperatorWhitelistEnabled.selector)
+            return
+                keccak256(
+                    abi.encode(
+                        facility,
+                        IConfigOperator(facility).configOperator(),
+                        operator,
+                        IBurnerLoansCore(facility).isOperatorWhitelistEnabled()
+                    )
+                );
+        if (selector == IBurnerLoansConfig.setOperatorWhitelisted.selector) {
+            address member = abi.decode(action_.payload, (address));
+            return
+                keccak256(
+                    abi.encode(
+                        facility,
+                        IConfigOperator(facility).configOperator(),
+                        operator,
+                        member,
+                        IBurnerLoansCore(facility).isOperatorWhitelisted(member)
+                    )
+                );
+        }
         if (selector == IBurnerLoansConfig.rescue.selector)
             return
                 keccak256(
@@ -624,7 +687,14 @@ contract BurnerLoansConfigTimelock is
             _validateQueuedRiskConfig(action_);
             return;
         }
-        _requirePayloadLength(action_, 64);
+        if (
+            selector == IBurnerLoansConfig.setOperatorWhitelistEnabled.selector ||
+            selector == IBurnerLoansConfig.setOperatorWhitelisted.selector
+        ) {
+            _validateQueuedOperatorAccessAction(action_);
+            return;
+        }
+        _requirePayloadLength(action_, _ADDRESS_AND_VALUE_PAYLOAD_BYTES);
         uint256[2] memory words = abi.decode(action_.payload, (uint256[2]));
         if (words[0] > type(uint160).max)
             revert ITimelockBatchQueue_ActionInvalid(action_.target, selector);
@@ -652,6 +722,36 @@ contract BurnerLoansConfigTimelock is
             return;
         }
         revert ITimelockBatchQueue_ActionInvalid(action_.target, selector);
+    }
+
+    /// @notice Checks an operator-access sub-action before reserving its conflict key.
+    /// @dev The queue controls Config, which must separately control the facility.
+    /// @dev Reverts if:
+    ///      - The facility is inactive, disabled, or does not select Config.
+    ///      - The payload has an invalid length or noncanonical address or boolean.
+    ///      - The proposed listing has an invalid operator address.
+    ///
+    /// @param action_ Decoded operator-access sub-action with a validated target and selector.
+    function _validateQueuedOperatorAccessAction(
+        ITimelockBatchQueue.BatchAction memory action_
+    ) private view {
+        address facilityAddress = _BURNER_LOANS_CONFIG.facility();
+        PolicyDependency.requireActiveAndEnabled(facilityAddress, address(kernel));
+        if (IConfigOperator(facilityAddress).configOperator() != address(_BURNER_LOANS_CONFIG))
+            revert BurnerLoansConfigTimelock_InvalidCore(facilityAddress);
+        bytes4 selector = action_.selector;
+        if (selector == IBurnerLoansConfig.setOperatorWhitelistEnabled.selector) {
+            _requirePayloadLength(action_, _ABI_WORD_BYTES);
+            if (abi.decode(action_.payload, (uint256)) > 1)
+                revert ITimelockBatchQueue_ActionInvalid(action_.target, selector);
+            return;
+        }
+        _requirePayloadLength(action_, _ADDRESS_AND_VALUE_PAYLOAD_BYTES);
+        (uint256 operator, uint256 allowed) = abi.decode(action_.payload, (uint256, uint256));
+        if (operator > type(uint160).max || allowed > 1)
+            revert ITimelockBatchQueue_ActionInvalid(action_.target, selector);
+        (address member, bool membership) = abi.decode(action_.payload, (address, bool));
+        IBurnerLoansCore(facilityAddress).validateOperatorWhitelistUpdate(member, membership);
     }
 
     function _validateQueuedAssetToggle(

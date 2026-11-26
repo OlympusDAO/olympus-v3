@@ -360,6 +360,16 @@ Earlier borrower/action/health admission passes. Configure the reached Risk.fee 
 | BLDEBT-BORROW-N95 | Borrower | Timestamp equals stored maturity | Preview rejects the expired position with its stored maturity. | Covered: [test][test_givenExistingDebt_whenTopUpAtMaturity_reverts] |
 | BLDEBT-BORROW-P90 | Borrower | Fee rate is zero | The draw succeeds at a zero fee limit and preserves maturity. | Covered: [test][test_givenExistingDebt_givenZeroFee_whenToppingUp] |
 
+## Operator whitelist
+
+| ID | Caller | State or input | Expected result | Test |
+| --- | --- | --- | --- | --- |
+| BLDEBT-BORROW-A90 | Unlisted operator with a live borrower grant | Whitelist enabled and valid position | Reverts with BurnerLoansCore_UnlistedOperator and preserves the position. | Covered: [test][test_givenUnlistedOperatorWithGrant_whenBorrowing_reverts] |
+| BLDEBT-BORROW-A91 | Whitelisted operator with a live borrower grant | Whitelist enabled and valid position | Action settles and the position reflects the update. | Covered: [test][test_givenWhitelistedOperatorWithGrant_whenBorrowing] |
+| BLDEBT-BORROW-A92 | Removed operator contract | Whitelist enabled and the borrower's grant is still active | Rejects the draw with BurnerLoansCore_UnlistedOperator. | Covered: [test][test_givenOperatorRemoved_whenBorrowingWithLiveGrant_reverts] |
+| BLDEBT-BORROW-A93 | Whitelisted operator without a borrower grant | Whitelist enabled | Borrower grant validation rejects the draw. | Covered: [test][test_givenWhitelistedOperatorWithoutGrant_whenBorrowing_reverts] |
+| BLDEBT-BORROW-A94 | Borrower calling directly | Whitelist enabled | Direct borrowing reverts with BurnerLoansCore_UnlistedOperator and preserves debt. | Covered: [test][test_givenWhitelistEnabled_whenBorrowerCallsDirectly_reverts] |
+
 [test_givenActionKernelGetterReverts_whenBorrowed_thenGetterIsNotRead]: borrow.t.sol#L878
 [test_givenActionReportedKernelMismatch_whenBorrowed_thenGetterIsNotRead]: borrow.t.sol#L866
 [test_givenActionRoleRevoked_whenBorrowed_reverts]: borrow.t.sol#L854
@@ -517,3 +527,8 @@ Earlier borrower/action/health admission passes. Configure the reached Risk.fee 
 [test_givenExistingDebt_givenZeroFee_whenToppingUp]: ./borrow.t.sol#L1704
 [test_givenTwoDaysRemain_whenFeeLimitIsOneBelowQuote_reverts]: ./borrow.t.sol#L1599
 [test_givenExistingDebt_whenTopUpAtMaturity_reverts]: ./borrow.t.sol#L1663
+[test_givenUnlistedOperatorWithGrant_whenBorrowing_reverts]: borrowIntegration.t.sol#L382
+[test_givenWhitelistedOperatorWithGrant_whenBorrowing]: borrowIntegration.t.sol#L408
+[test_givenOperatorRemoved_whenBorrowingWithLiveGrant_reverts]: borrowIntegration.t.sol#L430
+[test_givenWhitelistedOperatorWithoutGrant_whenBorrowing_reverts]: borrowIntegration.t.sol#L457
+[test_givenWhitelistEnabled_whenBorrowerCallsDirectly_reverts]: borrowIntegration.t.sol#L477

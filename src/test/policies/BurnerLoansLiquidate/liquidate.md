@@ -302,7 +302,7 @@ reward for the task actor and permits expired protocol settlement without prices
 and Risk quote failures remain errors. Priced Lens APIs and Liquidate admission are unchanged:
 ordinary execution still requires prices and protocol all-expired selections receive zero reward.
 
-## Liquidation reasons
+## Liquidation reasons and operator access
 
 | ID | Caller | Conditions | Expected result | Test |
 | --- | --- | --- | --- | --- |
@@ -311,6 +311,7 @@ ordinary execution still requires prices and protocol all-expired selections rec
 | BLLIQ-LIQUIDATE-P03 | Protocol keeper | Protocol keeper with all loans expired during an oracle outage | Settle and emit `Expired` using the price-independent path. | Covered: [test][test_givenExpiredLoan_givenOracleOutage_whenProtocolLiquidates] |
 | BLLIQ-LIQUIDATE-P04 | Ordinary keeper | Expired and unexpired unhealthy debt in one batch | Settle both and emit the reason for each borrower. | Covered: [test][test_givenExpiredAndUnexpiredLoans_whenBatchLiquidated] |
 | BLLIQ-LIQUIDATE-T01 | Ordinary keeper | Mandatory Core settlement reverts | Propagate the error, preserve debt and emit no liquidation event. | Covered: [test][test_givenUnhealthyLoan_whenSettlementFails_reverts] |
+| BLLIQ-LIQUIDATE-P05 | Unlisted keeper | Whitelist enabled and unexpired unhealthy loan | Liquidation settles the debt and emits the Price reason. | Covered: [test][test_givenWhitelistEnforced_whenUnlistedKeeperLiquidates] |
 
 [invariant_modelMatchesEveryAuthoritativeLedger]: accounting.invariants.t.sol#L39
 [invariant_shareCustodyAndPositionAccountingConserve]: liquidateShares.invariant.t.sol#L209
@@ -422,6 +423,7 @@ ordinary execution still requires prices and protocol all-expired selections rec
 [test_givenExpiredOrdinaryDebt_givenZeroRewardConfig_givenOracleOutage_reverts]: liquidateIntegration.t.sol#L313
 [test_givenExpiredLoan_whenLiquidated]: liquidationReason.t.sol#L14
 [test_givenUnexpiredUnhealthyLoan_whenLiquidated]: liquidationReason.t.sol#L24
-[test_givenExpiredLoan_givenOracleOutage_whenProtocolLiquidates]: liquidationReason.t.sol#L31
-[test_givenExpiredAndUnexpiredLoans_whenBatchLiquidated]: liquidationReason.t.sol#L43
-[test_givenUnhealthyLoan_whenSettlementFails_reverts]: liquidationReason.t.sol#L78
+[test_givenExpiredLoan_givenOracleOutage_whenProtocolLiquidates]: liquidationReason.t.sol#L44
+[test_givenExpiredAndUnexpiredLoans_whenBatchLiquidated]: liquidationReason.t.sol#L56
+[test_givenUnhealthyLoan_whenSettlementFails_reverts]: liquidationReason.t.sol#L91
+[test_givenWhitelistEnforced_whenUnlistedKeeperLiquidates]: liquidationReason.t.sol#L31

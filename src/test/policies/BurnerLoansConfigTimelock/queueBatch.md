@@ -86,6 +86,9 @@ Fixed for this table: Accounting / events: No action ID/key acquired.
 | BLQB-N05 | Fuzz permitted role caller | nextActionId=MAX64; otherwise valid batch; proposed next counter is uint256(MAX64)+1=2**64 | SafeCastOverflowedUintDowncast(64,2**64) | Injected storage boundary; preserve counter, existing payloads/owners and all keys; no partial batch or committed event | Covered: [test_givenCounterOverflow_whenQueued_thenReadableError][test_givenCounterOverflow_whenQueued_thenReadableError] |
 | BLQB-N06 | Fuzz permitted role caller | queuedAt=MAX48-delay+1; otherwise valid batch; widened executableAt=uint256(queuedAt)+delay=2**48 | SafeCastOverflowedUintDowncast(48,2**48) while narrowing executableAt | Injected timestamp boundary; counter, pending keys, existing payloads and commitments unchanged; no partial batch or committed event | Covered: [test_givenExecutableTimestampOverflow_whenQueued_thenReadableError][test_givenExecutableTimestampOverflow_whenQueued_thenReadableError] |
 | BLQB-N07 | Fuzz permitted role caller | queuedAt=MAX48-delay-window+1; executableAt fits uint48; widened expiresAt=uint256(executableAt)+window=2**48 | SafeCastOverflowedUintDowncast(48,2**48) while narrowing expiresAt | Injected timestamp boundary; counter, pending keys, existing payloads and commitments unchanged; no partial batch or committed event | Covered: [test_givenExpiryTimestampOverflow_whenQueued_thenReadableError][test_givenExpiryTimestampOverflow_whenQueued_thenReadableError] |
+| BLQB-N08 | Fuzz permitted role caller | Whitelist toggle with a raw bool word from 2 through uint256.max | ITimelockBatchQueue_ActionInvalid(Config,selector) | No ID or key acquired | Covered: [test][test_whenWhitelistToggleHasNoncanonicalBool_reverts] |
+| BLQB-N09 | Fuzz permitted role caller | Whitelist membership with a valid operator and a raw bool word from 2 through uint256.max | ITimelockBatchQueue_ActionInvalid(Config,selector) | No ID or key acquired | Covered: [test][test_whenWhitelistMembershipHasNoncanonicalBool_reverts] |
+| BLQB-N10 | Fuzz permitted role caller | Whitelist membership with a valid operator in the low 160 bits and nonzero high bits | ITimelockBatchQueue_ActionInvalid(Config,selector) | No ID or key acquired | Covered: [test][test_whenWhitelistMembershipHasNoncanonicalAddress_reverts] |
 
 ## Configuration transitions
 
@@ -212,87 +215,103 @@ TL denotes this timelock. Unchanged includes the queue, lifecycle and custody fi
 | BLQB-L17 | Fuzz all callers | true | false | ROLES code rejects; empty batch where exposed | NotEnabled() | No ID, guard, payload or committed log | Covered: [test][test_givenActiveDisabled_givenBrokenRoles_whenQueueRequested_reverts] |
 | BLQB-A06 | Fuzz outside both accepted proposer roles | true | true | Target inactive or required metadata rejects; empty batch where exposed | NotAuthorised() | No ID, guard, payload or committed log | Covered: [test][test_givenUnauthorizedCaller_givenBrokenTarget_whenQueueRequested_reverts] |
 
+### Operator whitelist batches
+
+| ID | Caller | Conditions | Expected result | Test |
+| --- | --- | --- | --- | --- |
+| BLCT-QUEUE-BATCH-P90 | Authorized proposer and permissionless executor | Toggle and membership update in the same batch | Either order queues and executes after the delay. Enabling plus adding and disabling plus removing both succeed. | Covered: [test][test_whenSwitchAndOperatorAreBatched] |
+| BLCT-QUEUE-BATCH-P91 | Authorized proposer and permissionless executor | Toggle and distinct memberships are queued separately | Either order executes without staling the others. | Covered: [test][test_whenSwitchAndIndependentMembershipsAreQueued] |
+| BLCT-QUEUE-BATCH-P92 | ADMIN proposer | A batch contains two switch changes | Reverts with ConfigKeyPending and leaves no switch reservation or queued action. | Covered: [test][test_whenBatchContainsTwoSwitchChanges_reverts] |
+| BLCT-QUEUE-BATCH-T90 | Authorized proposer and permissionless executor | Second operation's membership changes before the batch executes | The membership commitment rejects execution and the earlier switch change rolls back. | Covered: [test][test_whenSecondActionStateChanges_reverts] |
+
 [test_givenUnauthorizedProposer_givenConfigEnabled_whenQueued_reverts]: ./queueBatch.t.sol#L26
-[test_givenUnauthorizedProposer_givenConfigDisabled_whenQueued_reverts]: ./queueBatch.t.sol#L38
-[test_givenWrongOperator_givenConfigEnabled_whenQueued_reverts]: ./queueBatch.t.sol#L51
-[test_givenWrongOperator_givenConfigDisabled_whenQueued_reverts]: ./queueBatch.t.sol#L71
+[test_givenUnauthorizedProposer_givenConfigDisabled_whenQueued_reverts]: ./queueBatch.t.sol#L37
+[test_givenWrongOperator_givenConfigEnabled_whenQueued_reverts]: ./queueBatch.t.sol#L50
+[test_givenWrongOperator_givenConfigDisabled_whenQueued_reverts]: ./queueBatch.t.sol#L70
 [test_givenPermittedProposer_whenQueued_thenValidatedAndStored]: ./queueBatch.t.sol#L92
-[test_givenTimelockActiveTrue_givenTimelockEnabledFalse_givenConfigActiveTrue_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L105
-[test_givenTimelockActiveTrue_givenTimelockEnabledFalse_givenConfigActiveTrue_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L120
-[test_givenTimelockActiveTrue_givenTimelockEnabledFalse_givenConfigActiveFalse_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L135
-[test_givenTimelockActiveTrue_givenTimelockEnabledFalse_givenConfigActiveFalse_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L150
-[test_givenTimelockActiveFalse_givenTimelockEnabledFalse_givenConfigActiveTrue_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L165
-[test_givenTimelockActiveFalse_givenTimelockEnabledFalse_givenConfigActiveTrue_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L185
-[test_givenTimelockActiveFalse_givenTimelockEnabledFalse_givenConfigActiveFalse_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L205
-[test_givenTimelockActiveFalse_givenTimelockEnabledFalse_givenConfigActiveFalse_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L225
-[test_givenTimelockActiveFalse_givenTimelockEnabledTrue_givenConfigActiveTrue_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L245
-[test_givenTimelockActiveFalse_givenTimelockEnabledTrue_givenConfigActiveTrue_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L265
-[test_givenTimelockActiveFalse_givenTimelockEnabledTrue_givenConfigActiveFalse_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L285
-[test_givenTimelockActiveFalse_givenTimelockEnabledTrue_givenConfigActiveFalse_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L305
-[test_givenTimelockActiveTrue_givenTimelockEnabledTrue_givenConfigActiveFalse_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L325
-[test_givenTimelockActiveTrue_givenTimelockEnabledTrue_givenConfigActiveFalse_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L345
-[test_givenTimelockActiveTrue_givenTimelockEnabledTrue_givenConfigActiveTrue_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L365
-[test_givenDisabledAndUnauthorized_whenEmptyBatchQueued_reverts]: ./queueBatch.t.sol#L385
-[test_givenWrongTarget_whenQueued_reverts]: ./queueBatch.t.sol#L419
-[test_givenEachSupportedShape_whenPayloadShortByOne_reverts]: ./queueBatch.t.sol#L435
-[test_givenEachSupportedShape_whenPayloadLongByOne_reverts]: ./queueBatch.t.sol#L453
-[test_givenEachSupportedShape_whenPayloadExtraWord_reverts]: ./queueBatch.t.sol#L471
-[test_givenLaterUnregisteredAsset_whenQueued_thenEarlierKeyRollsBack]: ./queueBatch.t.sol#L489
-[test_givenAnyCaller_whenOversizedBatchQueued_reverts]: ./queueBatch.t.sol#L397
-[test_givenUnsupportedSelector_whenQueued_reverts]: ./queueBatch.t.sol#L513
-[test_givenNoncanonicalBool_whenOriginationsQueued_reverts]: ./queueBatch.t.sol#L530
-[test_givenRawAbiN04Endpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./queueBatch.t.sol#L1341
-[test_givenCounterOverflow_whenQueued_thenReadableError]: ./queueBatch.t.sol#L562
-[test_givenExecutableTimestampOverflow_whenQueued_thenReadableError]: ./queueBatch.t.sol#L594
-[test_givenExpiryTimestampOverflow_whenQueued_thenReadableError]: ./queueBatch.t.sol#L622
-[test_givenRegisteredAsset_whenOriginationsTrueQueued_thenStored]: ./queueBatch.t.sol#L650
-[test_givenRegisteredAsset_whenOriginationsFalseQueued_thenStored]: ./queueBatch.t.sol#L663
-[test_givenFormerFeeRoutingSelector_whenQueued_reverts]: ./queueBatch.t.sol#L676
-[test_givenFormerYieldRoutingSelector_whenQueued_reverts]: ./queueBatch.t.sol#L690
-[test_givenFormerPendingPayoutRescueSelector_whenQueued_reverts]: ./queueBatch.t.sol#L704
-[test_givenLegacyPartialFeePayload_whenQueued_reverts]: ./queueBatch.t.sol#L718
-[test_givenLegacyPartialRiskPayload_whenQueued_reverts]: ./queueBatch.t.sol#L732
-[test_givenPayoutTarget_whenMarketSetterQueued_reverts]: ./queueBatch.t.sol#L746
-[test_givenEachSetterRepeatedInSameBatch_whenQueued_thenAtomicConflict]: ./queueBatch.t.sol#L821
-[test_givenEachSetterAlreadyPending_whenQueued_thenOriginalPreserved]: ./queueBatch.t.sol#L850
-[test_givenOneAction_whenQueued_thenExactCommitment]: ./queueBatch.t.sol#L874
-[test_givenFifteenDistinctKeys_whenQueued_thenExactOrderedMetadata]: ./queueBatch.t.sol#L887
-[test_givenNoncanonicalBool_whenWithdrawalQueued_reverts]: ./queueBatch.t.sol#L546
-[test_givenRawAbiP07Endpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./queueBatch.t.sol#L1358
-[test_givenDirtyAddressWord_whenQueued_reverts]: ./queueBatch.t.sol#L908
-[test_givenRawAbiP08Endpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./queueBatch.t.sol#L1375
-[test_givenEachNumericFieldAboveAbiWidth_whenQueued_reverts]: ./queueBatch.t.sol#L1476
-[test_givenRiskAndFeeForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L924
-[test_givenOriginationsPending_whenSameAssetQueuedAgain_reverts]: ./queueBatch.t.sol#L1054
-[test_givenOriginationsPending_whenOtherAssetQueued_thenIndependentBothOrders]: ./queueBatch.t.sol#L1075
-[test_givenCapPending_whenOriginationsQueued_thenIndependentBothOrders]: ./queueBatch.t.sol#L1089
-[test_givenRiskPending_whenOriginationsQueued_thenIndependentBothOrders]: ./queueBatch.t.sol#L1102
-[test_givenSharesPending_whenOriginationsQueued_thenIndependentBothOrders]: ./queueBatch.t.sol#L1115
-[test_givenFeePending_whenOriginationsQueued_thenIndependentBothOrders]: ./queueBatch.t.sol#L1128
-[test_givenCapAndOriginationsForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L937
-[test_givenCapAndRiskForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L950
-[test_givenCapAndSharesForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L963
-[test_givenCapAndFeeForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L976
-[test_givenOriginationsAndRiskForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L989
-[test_givenOriginationsAndSharesForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L1002
-[test_givenOriginationsAndFeeForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L1015
-[test_givenRiskAndSharesForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L1028
-[test_givenSharesAndFeeForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L1041
-[test_givenEachSetterForDifferentAssets_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L1141
-[test_givenConfigAgeForwarding_whenQueued_reverts]: ./queueBatch.t.sol#L760
-[test_givenRiskMarketSetter_whenQueued_reverts]: ./queueBatch.t.sol#L772
-[test_givenNonselectedRisk_whenQueued_reverts]: ./queueBatch.t.sol#L784
-[test_givenAdminOnlyRiskSelectors_whenQueued_reverts]: ./queueBatch.t.sol#L796
-[test_givenConfigAndRiskActions_whenBatched_thenIndependentTargets]: ./queueBatch.t.sol#L1165
-[test_givenRiskOperatorDifferent_whenConfigOnlyBatchQueued_thenAccepted]: ./queueBatch.t.sol#L1178
-[test_givenConfigOperatorRevoked_whenMixedBatchQueued_reverts]: ./queueBatch.t.sol#L1193
-[test_givenPendingBatch_whenEachValidSubactionRead_thenExactPayload]: ./queueBatch.t.sol#L1217
-[test_givenPendingBatch_whenStateRead_thenIndependentCommitment]: ./queueBatch.t.sol#L1242
-[test_givenMissingId_whenStateGettersRead_thenDefaults]: ./queueBatch.t.sol#L1257
-[test_givenPendingAction_whenStateIndexOutOfBounds_reverts]: ./queueBatch.t.sol#L1276
-[test_givenSTATEP03IndexEndpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./queueBatch.t.sol#L1317
-[test_givenPendingAction_whenPayloadIndexOutOfBounds_reverts]: ./queueBatch.t.sol#L1298
-[test_givenACTIONI01IndexEndpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./queueBatch.t.sol#L1329
-[test_givenPolicyInactive_givenBrokenRoles_whenQueueRequested_reverts]: ./queueBatch.t.sol#L1410
-[test_givenActiveDisabled_givenBrokenRoles_whenQueueRequested_reverts]: ./queueBatch.t.sol#L1436
-[test_givenUnauthorizedCaller_givenBrokenTarget_whenQueueRequested_reverts]: ./queueBatch.t.sol#L1456
+[test_givenTimelockActiveTrue_givenTimelockEnabledFalse_givenConfigActiveTrue_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L104
+[test_givenTimelockActiveTrue_givenTimelockEnabledFalse_givenConfigActiveTrue_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L118
+[test_givenTimelockActiveTrue_givenTimelockEnabledFalse_givenConfigActiveFalse_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L132
+[test_givenTimelockActiveTrue_givenTimelockEnabledFalse_givenConfigActiveFalse_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L146
+[test_givenTimelockActiveFalse_givenTimelockEnabledFalse_givenConfigActiveTrue_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L160
+[test_givenTimelockActiveFalse_givenTimelockEnabledFalse_givenConfigActiveTrue_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L179
+[test_givenTimelockActiveFalse_givenTimelockEnabledFalse_givenConfigActiveFalse_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L198
+[test_givenTimelockActiveFalse_givenTimelockEnabledFalse_givenConfigActiveFalse_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L217
+[test_givenTimelockActiveFalse_givenTimelockEnabledTrue_givenConfigActiveTrue_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L236
+[test_givenTimelockActiveFalse_givenTimelockEnabledTrue_givenConfigActiveTrue_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L255
+[test_givenTimelockActiveFalse_givenTimelockEnabledTrue_givenConfigActiveFalse_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L274
+[test_givenTimelockActiveFalse_givenTimelockEnabledTrue_givenConfigActiveFalse_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L293
+[test_givenTimelockActiveTrue_givenTimelockEnabledTrue_givenConfigActiveFalse_givenConfigEnabledTrue_whenQueued_reverts]: ./queueBatch.t.sol#L312
+[test_givenTimelockActiveTrue_givenTimelockEnabledTrue_givenConfigActiveFalse_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L331
+[test_givenTimelockActiveTrue_givenTimelockEnabledTrue_givenConfigActiveTrue_givenConfigEnabledFalse_whenQueued_reverts]: ./queueBatch.t.sol#L350
+[test_givenDisabledAndUnauthorized_whenEmptyBatchQueued_reverts]: ./queueBatch.t.sol#L369
+[test_givenWrongTarget_whenQueued_reverts]: ./queueBatch.t.sol#L404
+[test_givenEachSupportedShape_whenPayloadShortByOne_reverts]: ./queueBatch.t.sol#L419
+[test_givenEachSupportedShape_whenPayloadLongByOne_reverts]: ./queueBatch.t.sol#L437
+[test_givenEachSupportedShape_whenPayloadExtraWord_reverts]: ./queueBatch.t.sol#L455
+[test_givenLaterUnregisteredAsset_whenQueued_thenEarlierKeyRollsBack]: ./queueBatch.t.sol#L473
+[test_givenAnyCaller_whenOversizedBatchQueued_reverts]: ./queueBatch.t.sol#L382
+[test_givenUnsupportedSelector_whenQueued_reverts]: ./queueBatch.t.sol#L497
+[test_givenNoncanonicalBool_whenOriginationsQueued_reverts]: ./queueBatch.t.sol#L513
+[test_givenRawAbiN04Endpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./queueBatch.t.sol#L1310
+[test_givenCounterOverflow_whenQueued_thenReadableError]: ./queueBatch.t.sol#L543
+[test_givenExecutableTimestampOverflow_whenQueued_thenReadableError]: ./queueBatch.t.sol#L575
+[test_givenExpiryTimestampOverflow_whenQueued_thenReadableError]: ./queueBatch.t.sol#L603
+[test_givenRegisteredAsset_whenOriginationsTrueQueued_thenStored]: ./queueBatch.t.sol#L631
+[test_givenRegisteredAsset_whenOriginationsFalseQueued_thenStored]: ./queueBatch.t.sol#L643
+[test_givenFormerFeeRoutingSelector_whenQueued_reverts]: ./queueBatch.t.sol#L655
+[test_givenFormerYieldRoutingSelector_whenQueued_reverts]: ./queueBatch.t.sol#L668
+[test_givenFormerPendingPayoutRescueSelector_whenQueued_reverts]: ./queueBatch.t.sol#L681
+[test_givenLegacyPartialFeePayload_whenQueued_reverts]: ./queueBatch.t.sol#L694
+[test_givenLegacyPartialRiskPayload_whenQueued_reverts]: ./queueBatch.t.sol#L707
+[test_givenPayoutTarget_whenMarketSetterQueued_reverts]: ./queueBatch.t.sol#L720
+[test_givenEachSetterRepeatedInSameBatch_whenQueued_thenAtomicConflict]: ./queueBatch.t.sol#L794
+[test_givenEachSetterAlreadyPending_whenQueued_thenOriginalPreserved]: ./queueBatch.t.sol#L823
+[test_givenOneAction_whenQueued_thenExactCommitment]: ./queueBatch.t.sol#L846
+[test_givenFifteenDistinctKeys_whenQueued_thenExactOrderedMetadata]: ./queueBatch.t.sol#L858
+[test_givenNoncanonicalBool_whenWithdrawalQueued_reverts]: ./queueBatch.t.sol#L528
+[test_givenRawAbiP07Endpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./queueBatch.t.sol#L1327
+[test_givenDirtyAddressWord_whenQueued_reverts]: ./queueBatch.t.sol#L879
+[test_givenRawAbiP08Endpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./queueBatch.t.sol#L1344
+[test_givenEachNumericFieldAboveAbiWidth_whenQueued_reverts]: ./queueBatch.t.sol#L1448
+[test_givenRiskAndFeeForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L894
+[test_givenOriginationsPending_whenSameAssetQueuedAgain_reverts]: ./queueBatch.t.sol#L1024
+[test_givenOriginationsPending_whenOtherAssetQueued_thenIndependentBothOrders]: ./queueBatch.t.sol#L1043
+[test_givenCapPending_whenOriginationsQueued_thenIndependentBothOrders]: ./queueBatch.t.sol#L1057
+[test_givenRiskPending_whenOriginationsQueued_thenIndependentBothOrders]: ./queueBatch.t.sol#L1070
+[test_givenSharesPending_whenOriginationsQueued_thenIndependentBothOrders]: ./queueBatch.t.sol#L1083
+[test_givenFeePending_whenOriginationsQueued_thenIndependentBothOrders]: ./queueBatch.t.sol#L1096
+[test_givenCapAndOriginationsForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L907
+[test_givenCapAndRiskForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L920
+[test_givenCapAndSharesForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L933
+[test_givenCapAndFeeForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L946
+[test_givenOriginationsAndRiskForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L959
+[test_givenOriginationsAndSharesForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L972
+[test_givenOriginationsAndFeeForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L985
+[test_givenRiskAndSharesForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L998
+[test_givenSharesAndFeeForSameAsset_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L1011
+[test_givenEachSetterForDifferentAssets_whenBatched_thenIndependentBothOrders]: ./queueBatch.t.sol#L1109
+[test_givenConfigAgeForwarding_whenQueued_reverts]: ./queueBatch.t.sol#L733
+[test_givenRiskMarketSetter_whenQueued_reverts]: ./queueBatch.t.sol#L745
+[test_givenNonselectedRisk_whenQueued_reverts]: ./queueBatch.t.sol#L757
+[test_givenAdminOnlyRiskSelectors_whenQueued_reverts]: ./queueBatch.t.sol#L769
+[test_givenConfigAndRiskActions_whenBatched_thenIndependentTargets]: ./queueBatch.t.sol#L1133
+[test_givenRiskOperatorDifferent_whenConfigOnlyBatchQueued_thenAccepted]: ./queueBatch.t.sol#L1146
+[test_givenConfigOperatorRevoked_whenMixedBatchQueued_reverts]: ./queueBatch.t.sol#L1161
+[test_givenPendingBatch_whenEachValidSubactionRead_thenExactPayload]: ./queueBatch.t.sol#L1186
+[test_givenPendingBatch_whenStateRead_thenIndependentCommitment]: ./queueBatch.t.sol#L1212
+[test_givenMissingId_whenStateGettersRead_thenDefaults]: ./queueBatch.t.sol#L1226
+[test_givenPendingAction_whenStateIndexOutOfBounds_reverts]: ./queueBatch.t.sol#L1245
+[test_givenSTATEP03IndexEndpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./queueBatch.t.sol#L1286
+[test_givenPendingAction_whenPayloadIndexOutOfBounds_reverts]: ./queueBatch.t.sol#L1267
+[test_givenACTIONI01IndexEndpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./queueBatch.t.sol#L1298
+[test_givenPolicyInactive_givenBrokenRoles_whenQueueRequested_reverts]: ./queueBatch.t.sol#L1382
+[test_givenActiveDisabled_givenBrokenRoles_whenQueueRequested_reverts]: ./queueBatch.t.sol#L1408
+[test_givenUnauthorizedCaller_givenBrokenTarget_whenQueueRequested_reverts]: ./queueBatch.t.sol#L1428
+[test_whenSwitchAndOperatorAreBatched]: operatorWhitelist.t.sol#L32
+[test_whenSwitchAndIndependentMembershipsAreQueued]: operatorWhitelist.t.sol#L82
+[test_whenSecondActionStateChanges_reverts]: operatorWhitelist.t.sol#L65
+[test_whenBatchContainsTwoSwitchChanges_reverts]: operatorWhitelist.t.sol#L160
+[test_whenWhitelistToggleHasNoncanonicalBool_reverts]: queueBatch.t.sol#L1469
+[test_whenWhitelistMembershipHasNoncanonicalBool_reverts]: queueBatch.t.sol#L1490
+[test_whenWhitelistMembershipHasNoncanonicalAddress_reverts]: queueBatch.t.sol#L1511

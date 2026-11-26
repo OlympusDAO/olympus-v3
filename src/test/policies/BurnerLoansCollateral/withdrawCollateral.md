@@ -180,7 +180,7 @@ The action and Core are active and enabled. Core remains a member of the expecte
 
 ## Custody exit availability
 
-Action and Core are active/enabled. Permitted borrower for withdrawals; fuzz permissionless keeper for unavailable seizure custody. Other dependencies are ready.
+Action and Core are active/enabled. Permitted borrower for withdrawals; fuzz permissionless keeper for unavailable liquidation custody. Other dependencies are ready.
 
 | ID | Pre-state | Preview / execution | Effects | Test |
 | --- | --- | --- | --- | --- |
@@ -211,95 +211,102 @@ Rejection preserves authoritative accounting, custody and emitted logs.
 | BLCOL-WITHDRAW-AUTH-C01 | Account token cancels its operator grant during actual DepositManager delivery | Completion rejects original stamp; recipient delivery, canonical account collateral, custody/accounting, callback state and pair epoch roll back | [test][test_givenDelegatedWithdrawal_whenAccountCancelsDuringDelivery_reverts] |
 | BLCOL-WITHDRAW-AUTH-C02 | Account token accepts identical permissions at the next pair epoch during delivery | Completion cannot adopt replacement authority; complete rollback | [test][test_givenDelegatedWithdrawal_whenIdenticalPermissionsReacceptedDuringDelivery_reverts] |
 
+## Operator whitelist
+
+| ID | Caller | State or input | Expected result | Test |
+| --- | --- | --- | --- | --- |
+| BLCOLL-WITHDRAW-A90 | Unlisted operator with a live borrower grant | Whitelist enabled and valid position | Reverts with BurnerLoansCore_UnlistedOperator and preserves the position. | Covered: [test][test_givenUnlistedOperatorWithGrant_whenWithdrawing_reverts] |
+| BLCOLL-WITHDRAW-A91 | Whitelisted operator with a live borrower grant | Whitelist enabled and valid position | Action settles and the position reflects the update. | Covered: [test][test_givenWhitelistedOperatorWithGrant_whenWithdrawing] |
+
 [_withdrawSynchronousVault]: withdrawCollateralIntegration.t.sol#L28
-[test_givenActionKernelGetterReverts_whenWithdrawn_thenGetterIsNotRead]: withdrawCollateral.t.sol#L502
-[test_givenAnotherOperatorGrant_whenIndependentBoundaryTimesUsed_thenUnrelatedCallerRejected]: withdrawCollateral.t.sol#L865
-[test_givenAsynchronousVaultDrift_whenSharesRequested_thenExitRemainsAvailable]: withdrawCollateralIntegration.t.sol#L439
+[test_givenActionKernelGetterReverts_whenWithdrawn_thenGetterIsNotRead]: withdrawCollateral.t.sol#L505
+[test_givenAnotherOperatorGrant_whenIndependentBoundaryTimesUsed_thenUnrelatedCallerRejected]: withdrawCollateral.t.sol#L872
+[test_givenAsynchronousVaultDrift_whenSharesRequested_thenExitRemainsAvailable]: withdrawCollateralIntegration.t.sol#L440
 [test_givenAsynchronousVaultDrift_whenUnderlyingRequested_thenBothPathsReject]: withdrawCollateralIntegration.t.sol#L423
 [test_givenCacheWithdraws_whenOuterNowExceedsCollateral_thenRollback]: withdrawCollateralPriceCallbacks.t.sol#L19
-[test_givenCancelledGrant_whenOperatorActs_reverts]: withdrawCollateral.t.sol#L403
+[test_givenCancelledGrant_whenOperatorActs_reverts]: withdrawCollateral.t.sol#L405
 [test_givenCaughtUnauthorizedCacheAction_whenWithdrawing_thenOneDebit]: withdrawCollateralPriceCallbacks.t.sol#L56
-[test_givenCollateral_whenActionIsDisabled_reverts]: withdrawCollateral.t.sol#L269
-[test_givenCollateral_whenActionIsInactive_reverts]: withdrawCollateral.t.sol#L275
-[test_givenCollateral_whenAmountExceedsBalance_reverts]: withdrawCollateral.t.sol#L187
-[test_givenCollateral_whenAmountIsZero_reverts]: withdrawCollateral.t.sol#L178
-[test_givenCollateral_whenCoreIsDisabled_reverts]: withdrawCollateral.t.sol#L288
-[test_givenCollateral_whenCoreIsInactive_reverts]: withdrawCollateral.t.sol#L301
-[test_givenCollateral_whenImmediatelyOverBalance_thenBothPathsReject]: withdrawCollateral.t.sol#L697
-[test_givenCollateral_whenMaximumAmount_thenBothPathsReject]: withdrawCollateral.t.sol#L713
-[test_givenCollateral_whenRecipientIsAction_reverts]: withdrawCollateral.t.sol#L216
-[test_givenCollateral_whenRecipientIsCore_reverts]: withdrawCollateral.t.sol#L227
-[test_givenCollateral_whenRecipientIsCustody_reverts]: withdrawCollateral.t.sol#L238
-[test_givenCollateral_whenRecipientIsZero_reverts]: withdrawCollateral.t.sol#L208
-[test_givenCoreReportsAnotherKernel_whenWithdrawn_thenKernelMismatch]: withdrawCollateral.t.sol#L86
-[test_givenCoreUnavailable_whenInvoked_thenDependencyIdentified]: withdrawCollateral.t.sol#L463
-[test_givenDebtAndBrokenPricing_whenAmountExceedsCollateral_thenBoundsWin]: withdrawCollateral.t.sol#L881
+[test_givenCollateral_whenActionIsDisabled_reverts]: withdrawCollateral.t.sol#L271
+[test_givenCollateral_whenActionIsInactive_reverts]: withdrawCollateral.t.sol#L277
+[test_givenCollateral_whenAmountExceedsBalance_reverts]: withdrawCollateral.t.sol#L189
+[test_givenCollateral_whenAmountIsZero_reverts]: withdrawCollateral.t.sol#L180
+[test_givenCollateral_whenCoreIsDisabled_reverts]: withdrawCollateral.t.sol#L290
+[test_givenCollateral_whenCoreIsInactive_reverts]: withdrawCollateral.t.sol#L303
+[test_givenCollateral_whenImmediatelyOverBalance_thenBothPathsReject]: withdrawCollateral.t.sol#L702
+[test_givenCollateral_whenMaximumAmount_thenBothPathsReject]: withdrawCollateral.t.sol#L718
+[test_givenCollateral_whenRecipientIsAction_reverts]: withdrawCollateral.t.sol#L218
+[test_givenCollateral_whenRecipientIsCore_reverts]: withdrawCollateral.t.sol#L229
+[test_givenCollateral_whenRecipientIsCustody_reverts]: withdrawCollateral.t.sol#L240
+[test_givenCollateral_whenRecipientIsZero_reverts]: withdrawCollateral.t.sol#L210
+[test_givenCoreReportsAnotherKernel_whenWithdrawn_thenKernelMismatch]: withdrawCollateral.t.sol#L88
+[test_givenCoreUnavailable_whenInvoked_thenDependencyIdentified]: withdrawCollateral.t.sol#L466
+[test_givenDebtAndBrokenPricing_whenAmountExceedsCollateral_thenBoundsWin]: withdrawCollateral.t.sol#L888
 [test_givenDebtAndSubShareOutput_whenWithdrawn_thenBothPathsReject]: withdrawCollateralIntegration.t.sol#L400
-[test_givenDebtFreePosition_whenCallerIsUnauthorized_reverts]: withdrawCollateral.t.sol#L170
-[test_givenDebtFreePosition_whenCollateralIsWithdrawn_thenNoPriceIsRequired]: withdrawCollateral.t.sol#L105
-[test_givenDebtFreePosition_whenFullRangeWithdrawal_thenAllReturnsAndCustodyAgree]: withdrawCollateral.t.sol#L663
+[test_givenDebtFreePosition_whenCallerIsUnauthorized_reverts]: withdrawCollateral.t.sol#L172
+[test_givenDebtFreePosition_whenCollateralIsWithdrawn_thenNoPriceIsRequired]: withdrawCollateral.t.sol#L107
+[test_givenDebtFreePosition_whenFullRangeWithdrawal_thenAllReturnsAndCustodyAgree]: withdrawCollateral.t.sol#L668
 [test_givenDebt_whenCollateralIsWithdrawn_thenHealthUsesActualRemainingCollateral]: withdrawCollateralIntegration.t.sol#L257
-[test_givenDebt_whenHealthExactlyOne_thenAccepted]: withdrawCollateral.t.sol#L565
-[test_givenDebt_whenPostSettlementRiskValidationFails_thenTransfersAndAccountingRollBack]: withdrawCollateral.t.sol#L136
-[test_givenDebt_whenRiskReturnsBoundaryHealth_thenExactValueReturned]: withdrawCollateral.t.sol#L519
+[test_givenDebt_whenHealthExactlyOne_thenAccepted]: withdrawCollateral.t.sol#L568
+[test_givenDebt_whenPostSettlementRiskValidationFails_thenTransfersAndAccountingRollBack]: withdrawCollateral.t.sol#L138
+[test_givenDebt_whenRiskReturnsBoundaryHealth_thenExactValueReturned]: withdrawCollateral.t.sol#L522
 [test_givenDepositManagerInactive_whenWithdrawn_reverts]: withdrawCollateral.t.sol#L31
 [test_givenDepositManagerPaused_whenWithdrawn_reverts]: withdrawCollateral.t.sol#L47
-[test_givenDepositPeriodDisabled_whenWithdrawn_thenExitRemainsAvailable]: withdrawCollateral.t.sol#L60
-[test_givenDisabledAction_whenInvoked_thenLocalPauseWins]: withdrawCollateral.t.sol#L450
-[test_givenDisabled_whenAllLifecycleSeedsUsed_thenAdmissionWins]: withdrawCollateral.t.sol#L798
-[test_givenExpiredGrant_whenDeadlineBoundarySeedsUsed_thenUnauthorized]: withdrawCollateral.t.sol#L855
-[test_givenExpiredGrant_whenOperatorActs_reverts]: withdrawCollateral.t.sol#L414
-[test_givenExpiredGrant_whenUnrelatedViewerQuotes]: withdrawCollateral.t.sol#L985
+[test_givenDepositPeriodDisabled_whenWithdrawn_thenExitRemainsAvailable]: withdrawCollateral.t.sol#L61
+[test_givenDisabledAction_whenInvoked_thenLocalPauseWins]: withdrawCollateral.t.sol#L452
+[test_givenDisabled_whenAllLifecycleSeedsUsed_thenAdmissionWins]: withdrawCollateral.t.sol#L805
+[test_givenExpiredGrant_whenDeadlineBoundarySeedsUsed_thenUnauthorized]: withdrawCollateral.t.sol#L862
+[test_givenExpiredGrant_whenOperatorActs_reverts]: withdrawCollateral.t.sol#L416
+[test_givenExpiredGrant_whenUnrelatedViewerQuotes]: withdrawCollateral.t.sol#L992
 [test_givenDelegatedWithdrawal_whenAccountCancelsDuringDelivery_reverts]: withdrawCollateralCallbacks.t.sol#L108
 [test_givenDelegatedWithdrawal_whenIdenticalPermissionsReacceptedDuringDelivery_reverts]: withdrawCollateralCallbacks.t.sol#L113
 [test_givenExplicitWarmupRequirement_whenUnderlyingRequested_thenBothPathsReject]: withdrawCollateralIntegration.t.sol#L430
 [test_givenExternalSharesWithDifferentDecimals_whenWithdrawn_thenUnitsPreserved]: withdrawCollateralIntegration.t.sol#L107
 [test_givenExternalSharesWithSameDecimals_whenWithdrawn_thenExternalTokenDelivered]: withdrawCollateralIntegration.t.sol#L79
-[test_givenGrantDeadline_whenUnrelatedViewerQuotes]: withdrawCollateral.t.sol#L976
-[test_givenHealthImmediatelyAboveOne_whenWithdrawn_thenExactValueReturned]: withdrawCollateral.t.sol#L756
-[test_givenHealthImmediatelyBelowOne_whenWithdrawn_reverts]: withdrawCollateral.t.sol#L746
-[test_givenInactiveAction_whenInvoked_thenOwnAddressIdentified]: withdrawCollateral.t.sol#L432
-[test_givenInactive_whenAllLifecycleSeedsUsed_thenAdmissionWins]: withdrawCollateral.t.sol#L781
-[test_givenMaximumCollateral_whenFullyWithdrawn_thenAllReturnsAndCustodyAgree]: withdrawCollateral.t.sol#L684
-[test_givenMaximumHealth_whenWithdrawn_thenExactValueReturned]: withdrawCollateral.t.sol#L751
-[test_givenMaximumOperatorDeadline_whenWithdrawalBoundaryTimesUsed]: withdrawCollateral.t.sol#L638
+[test_givenGrantDeadline_whenUnrelatedViewerQuotes]: withdrawCollateral.t.sol#L983
+[test_givenHealthImmediatelyAboveOne_whenWithdrawn_thenExactValueReturned]: withdrawCollateral.t.sol#L761
+[test_givenHealthImmediatelyBelowOne_whenWithdrawn_reverts]: withdrawCollateral.t.sol#L751
+[test_givenInactiveAction_whenInvoked_thenOwnAddressIdentified]: withdrawCollateral.t.sol#L434
+[test_givenInactive_whenAllLifecycleSeedsUsed_thenAdmissionWins]: withdrawCollateral.t.sol#L788
+[test_givenMaximumCollateral_whenFullyWithdrawn_thenAllReturnsAndCustodyAgree]: withdrawCollateral.t.sol#L689
+[test_givenMaximumHealth_whenWithdrawn_thenExactValueReturned]: withdrawCollateral.t.sol#L756
+[test_givenMaximumOperatorDeadline_whenWithdrawalBoundaryTimesUsed]: withdrawCollateral.t.sol#L643
 [test_givenMaximumVaultCredit_whenFullyWithdrawn_thenFullWidthUnitsPreserved]: withdrawCollateralIntegration.t.sol#L218
-[test_givenMaximumVaultCredit_whenUnderlyingFullyWithdrawn]: withdrawCollateralIntegration.t.sol#L515
-[test_givenNoGrant_whenUnrelatedViewerQuotes]: withdrawCollateral.t.sol#L957
-[test_givenNoPosition_whenPositiveWithdrawal_thenBothPathsReject]: withdrawCollateral.t.sol#L907
+[test_givenMaximumVaultCredit_whenUnderlyingFullyWithdrawn]: withdrawCollateralIntegration.t.sol#L517
+[test_givenNoGrant_whenUnrelatedViewerQuotes]: withdrawCollateral.t.sol#L964
+[test_givenNoPosition_whenPositiveWithdrawal_thenBothPathsReject]: withdrawCollateral.t.sol#L914
 [test_givenOneRawVaultUnit_whenWithdrawn_thenExactOutput]: withdrawCollateralIntegration.t.sol#L223
-[test_givenOneUnitCollateral_whenFullyWithdrawn_thenAllReturnsAndCustodyAgree]: withdrawCollateral.t.sol#L692
-[test_givenOneVaultUnit_whenSharesWithdrawn]: withdrawCollateralIntegration.t.sol#L520
-[test_givenOperatorGrant_whenAtDeadline_thenWithdrawalSucceeds]: withdrawCollateral.t.sol#L627
-[test_givenOperatorGrant_whenBeforeDeadline_thenAllWithdrawalEffectsAgree]: withdrawCollateral.t.sol#L615
-[test_givenOriginationsAndInventoryDisabled_whenHealthyWithdrawn_thenServicingOpen]: withdrawCollateral.t.sol#L586
-[test_givenOtherOperatorGrant_whenUnrelatedCallerActs_reverts]: withdrawCollateral.t.sol#L385
+[test_givenOneUnitCollateral_whenFullyWithdrawn_thenAllReturnsAndCustodyAgree]: withdrawCollateral.t.sol#L697
+[test_givenOneVaultUnit_whenSharesWithdrawn]: withdrawCollateralIntegration.t.sol#L522
+[test_givenOperatorGrant_whenAtDeadline_thenWithdrawalSucceeds]: withdrawCollateral.t.sol#L632
+[test_givenOperatorGrant_whenBeforeDeadline_thenAllWithdrawalEffectsAgree]: withdrawCollateral.t.sol#L620
+[test_givenOriginationsAndInventoryDisabled_whenHealthyWithdrawn_thenServicingOpen]: withdrawCollateral.t.sol#L589
+[test_givenOtherOperatorGrant_whenUnrelatedCallerActs_reverts]: withdrawCollateral.t.sol#L387
 [test_givenPropagatedUnauthorizedCacheAction_whenWithdrawing_thenRollback]: withdrawCollateralPriceCallbacks.t.sol#L76
-[test_givenReEnabledAction_whenWithdrawn_thenOperational]: withdrawCollateral.t.sol#L761
-[test_givenReactivatedAction_whenWithdrawn_thenOperational]: withdrawCollateral.t.sol#L771
+[test_givenReEnabledAction_whenWithdrawn_thenOperational]: withdrawCollateral.t.sol#L766
+[test_givenReactivatedAction_whenWithdrawn_thenOperational]: withdrawCollateral.t.sol#L778
 [test_givenRealRisk_whenOneUnitBeyondHealthyWithdrawal_thenFullRollback]: withdrawCollateralIntegration.t.sol#L317
 [test_givenRealRisk_whenWithdrawalLeavesExactBacking_thenAccepted]: withdrawCollateralIntegration.t.sol#L292
 [test_givenRealStalePrice_whenWithdrawalQuotedOrExecuted_thenRejectsBeforeTransfers]: withdrawCollateralIntegration.t.sol#L228
 [test_givenRepeatedPartialWithdrawals_whenLastCreditConsumed_thenExactlyExhausted]: withdrawCollateralIntegration.t.sol#L369
-[test_givenReportedKernelMismatch_whenWithdrawn_thenGetterIsNotRead]: withdrawCollateral.t.sol#L490
-[test_givenRevokedGrant_whenUnrelatedViewerQuotes]: withdrawCollateral.t.sol#L998
-[test_givenSettlementRoleRevoked_whenWithdrawing_thenBothPathsReject]: withdrawCollateral.t.sol#L650
+[test_givenReportedKernelMismatch_whenWithdrawn_thenGetterIsNotRead]: withdrawCollateral.t.sol#L493
+[test_givenRevokedGrant_whenUnrelatedViewerQuotes]: withdrawCollateral.t.sol#L1005
+[test_givenSettlementRoleRevoked_whenWithdrawing_thenBothPathsReject]: withdrawCollateral.t.sol#L655
 [test_givenShareDeliveryCallback_whenActionReentryCaught]: withdrawCollateralCallbacks.t.sol#L192
 [test_givenShareDeliveryCallback_whenActionReentryPropagated]: withdrawCollateralCallbacks.t.sol#L208
 [test_givenShareDeliveryCallback_whenCoreReentryCaught]: withdrawCollateralCallbacks.t.sol#L225
 [test_givenShareDeliveryCallback_whenCoreReentryPropagated]: withdrawCollateralCallbacks.t.sol#L237
-[test_givenStaleRealCache_whenPriceFeedFails_thenQuoteAndExecutionRollBack]: withdrawCollateralIntegration.t.sol#L525
-[test_givenSynchronousVault_whenSharesWithdrawn]: withdrawCollateralIntegration.t.sol#L507
-[test_givenSynchronousVault_whenUnderlyingWithdrawn]: withdrawCollateralIntegration.t.sol#L499
-[test_givenTokenIsRecipient_whenWithdrawn_thenAllowedOverlap]: withdrawCollateral.t.sol#L830
-[test_givenUnavailableCore_whenAllLifecycleSeedsUsed_thenAdmissionWins]: withdrawCollateral.t.sol#L814
+[test_givenStaleRealCache_whenPriceFeedFails_thenQuoteAndExecutionRollBack]: withdrawCollateralIntegration.t.sol#L527
+[test_givenSynchronousVault_whenSharesWithdrawn]: withdrawCollateralIntegration.t.sol#L509
+[test_givenSynchronousVault_whenUnderlyingWithdrawn]: withdrawCollateralIntegration.t.sol#L501
+[test_givenTokenIsRecipient_whenWithdrawn_thenAllowedOverlap]: withdrawCollateral.t.sol#L837
+[test_givenUnavailableCore_whenAllLifecycleSeedsUsed_thenAdmissionWins]: withdrawCollateral.t.sol#L821
 [test_givenUnderlyingDeliveryCallback_whenActionReentryCaught]: withdrawCollateralCallbacks.t.sol#L27
 [test_givenUnderlyingDeliveryCallback_whenActionReentryPropagated]: withdrawCollateralCallbacks.t.sol#L43
 [test_givenUnderlyingDeliveryCallback_whenCoreReentryCaught]: withdrawCollateralCallbacks.t.sol#L35
 [test_givenUnderlyingDeliveryCallback_whenCoreReentryPropagated]: withdrawCollateralCallbacks.t.sol#L52
-[test_givenUnexpectedWithdrawalToken_whenWithdrawn_thenCollateralDebitRollsBack]: withdrawCollateral.t.sol#L314
-[test_givenUnhealthyFinalPosition_whenWithdrawn_thenExactErrorAndFullRollback]: withdrawCollateral.t.sol#L729
-[test_givenValidGrant_whenUnrelatedViewerQuotes]: withdrawCollateral.t.sol#L968
+[test_givenUnexpectedWithdrawalToken_whenWithdrawn_thenCollateralDebitRollsBack]: withdrawCollateral.t.sol#L316
+[test_givenUnhealthyFinalPosition_whenWithdrawn_thenExactErrorAndFullRollback]: withdrawCollateral.t.sol#L734
+[test_givenValidGrant_whenUnrelatedViewerQuotes]: withdrawCollateral.t.sol#L975
 [test_givenVaultLoss_whenWithdrawn_thenDepositManagerEnforcesPostExitSolvency]: withdrawCollateralIntegration.t.sol#L179
 [test_givenVaultRedemptionCallback_whenActionReentryCaught]: withdrawCollateralCallbacks.t.sol#L61
 [test_givenVaultRedemptionCallback_whenActionReentryPropagated]: withdrawCollateralCallbacks.t.sol#L77
@@ -307,9 +314,11 @@ Rejection preserves authoritative accounting, custody and emitted logs.
 [test_givenVaultRedemptionCallback_whenCoreReentryPropagated]: withdrawCollateralCallbacks.t.sol#L86
 [test_givenVaultYieldAfterQuote_whenSharesWithdrawn_thenActualOutputUsed]: withdrawCollateralIntegration.t.sol#L333
 [test_givenWithdrawalRoundsToZero_whenQuotedOrExecuted_thenRejectAndRollback]: withdrawCollateralIntegration.t.sol#L151
-[test_givenWithdrawalTokenReturnsFalse_whenWithdrawn_thenEntireExitRollsBack]: withdrawCollateral.t.sol#L343
-[test_whenAnyViewerQuotesWithoutAuthorizationRead]: withdrawCollateral.t.sol#L923
-[test_whenViewerHasAnotherPosition_thenSpecifiedBorrowerQuoted]: withdrawCollateral.t.sol#L1012
-[test_whenWithdrawalBorrowerZero_reverts]: withdrawCollateral.t.sol#L570
-[test_givenDebtAndBackingPaused_whenCollateralChanged_revertsWithoutSettlement]: ./withdrawCollateral.t.sol#L1034
-[test_givenDebtFreeAndBackingPaused_whenCollateralChanged]: ./withdrawCollateral.t.sol#L1061
+[test_givenWithdrawalTokenReturnsFalse_whenWithdrawn_thenEntireExitRollsBack]: withdrawCollateral.t.sol#L345
+[test_whenAnyViewerQuotesWithoutAuthorizationRead]: withdrawCollateral.t.sol#L930
+[test_whenViewerHasAnotherPosition_thenSpecifiedBorrowerQuoted]: withdrawCollateral.t.sol#L1019
+[test_whenWithdrawalBorrowerZero_reverts]: withdrawCollateral.t.sol#L573
+[test_givenDebtAndBackingPaused_whenCollateralChanged_revertsWithoutSettlement]: ./withdrawCollateral.t.sol#L1041
+[test_givenDebtFreeAndBackingPaused_whenCollateralChanged]: ./withdrawCollateral.t.sol#L1068
+[test_givenUnlistedOperatorWithGrant_whenWithdrawing_reverts]: withdrawCollateralIntegration.t.sol#L550
+[test_givenWhitelistedOperatorWithGrant_whenWithdrawing]: withdrawCollateralIntegration.t.sol#L574

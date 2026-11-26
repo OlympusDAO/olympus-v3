@@ -1464,4 +1464,87 @@ contract BurnerLoansConfigTimelockQueueBatchTest is BurnerLoansConfigTimelockTes
         _rejectWideField(_feeAction(address(_asset), _fees()), 3, 16, caller_);
         _rejectWideField(_feeAction(address(_asset), _fees()), 4, 16, caller_);
     }
+
+    // Scenarios: BLQB-N08.
+    function test_whenWhitelistToggleHasNoncanonicalBool_reverts(
+        address caller_,
+        uint8 role_,
+        uint256 word_
+    ) public {
+        _proposer(caller_, role_);
+        uint256[3] memory words = [
+            uint256(2),
+            bound(word_, 2, type(uint256).max),
+            type(uint256).max
+        ];
+        for (uint256 i; i < words.length; ++i) {
+            _rejectMalformedWhitelistPayload(
+                caller_,
+                _operatorWhitelistToggleAction(),
+                abi.encode(words[i])
+            );
+        }
+    }
+
+    // Scenarios: BLQB-N09.
+    function test_whenWhitelistMembershipHasNoncanonicalBool_reverts(
+        address caller_,
+        uint8 role_,
+        uint256 word_
+    ) public {
+        _proposer(caller_, role_);
+        uint256[3] memory words = [
+            uint256(2),
+            bound(word_, 2, type(uint256).max),
+            type(uint256).max
+        ];
+        for (uint256 i; i < words.length; ++i) {
+            _rejectMalformedWhitelistPayload(
+                caller_,
+                _operatorWhitelistMembershipAction(),
+                abi.encode(address(this), words[i])
+            );
+        }
+    }
+
+    // Scenarios: BLQB-N10.
+    function test_whenWhitelistMembershipHasNoncanonicalAddress_reverts(
+        address caller_,
+        uint8 role_,
+        uint96 upperBits_
+    ) public {
+        _proposer(caller_, role_);
+        uint256[3] memory upperBits = [
+            uint256(1),
+            bound(upperBits_, 1, type(uint96).max),
+            uint256(type(uint96).max)
+        ];
+        for (uint256 i; i < upperBits.length; ++i) {
+            // Keep the lower 160 bits a valid operator so only the address encoding is invalid.
+            uint256 addressWord = (upperBits[i] << 160) | uint160(address(this));
+            _rejectMalformedWhitelistPayload(
+                caller_,
+                _operatorWhitelistMembershipAction(),
+                abi.encode(addressWord, true)
+            );
+        }
+    }
+
+    function _rejectMalformedWhitelistPayload(
+        address caller_,
+        ITimelockBatchQueue.BatchAction memory action_,
+        bytes memory malformedPayload_
+    ) private {
+        bytes32 key = _key(action_);
+        uint64 originalOwner = _timelock.pendingActionId(key);
+        action_.payload = malformedPayload_;
+        _expectRejectedQueue(_invalid(action_));
+        _queue(caller_, action_);
+        _assertRejectedQueue(_single(action_));
+        assertEq(
+            _timelock.pendingActionId(key),
+            originalOwner,
+            "Malformed payload preserves the key"
+        );
+    }
 }

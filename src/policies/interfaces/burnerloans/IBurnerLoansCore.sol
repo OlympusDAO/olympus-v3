@@ -3,6 +3,25 @@ pragma solidity >=0.8.24;
 
 /// @notice Permanent custody and accounting boundary. Operation-role holders settle user operations.
 interface IBurnerLoansCore {
+    /// @notice Emitted when borrower operator enforcement changes.
+    ///
+    /// @param enabled True to restrict protected actions to listed callers.
+    event OperatorWhitelistEnabledSet(bool enabled);
+
+    /// @notice Emitted when an individual operator's membership changes.
+    ///
+    /// @param operator Address whose whitelist membership is checked or changed.
+    /// @param whitelisted True to list the operator and false to remove it.
+    event OperatorWhitelistMembershipSet(address indexed operator, bool whitelisted);
+
+    /// @notice The supplied address is invalid for the requested membership.
+    /// @param operator Address whose proposed membership is invalid.
+    error BurnerLoansCore_InvalidOperator(address operator);
+
+    /// @notice The actual borrower action caller is outside the enabled whitelist.
+    /// @param operator Caller missing from the enforced whitelist.
+    error BurnerLoansCore_UnlistedOperator(address operator);
+
     // ========== EVENTS ========== //
 
     /// @notice A new verifier was selected and the previous installation's authority was revoked.
@@ -304,6 +323,34 @@ interface IBurnerLoansCore {
     /// @notice ADMIN selects compatible Core-bound Auth, revoking previous-installation grants.
     /// @param auth New verifier; existing account approvals require reauthorization afterward.
     function setAuth(address auth) external;
+
+    /// @notice Whether protected borrower actions are restricted to listed callers.
+    ///
+    /// @return enabled True when the facility limits protected actions to listed callers.
+    function isOperatorWhitelistEnabled() external view returns (bool enabled);
+
+    /// @notice Whether a caller is listed for use when operator access is restricted.
+    ///
+    /// @param operator Address whose whitelist membership is checked or changed.
+    /// @return whitelisted Whether the address is listed.
+    function isOperatorWhitelisted(address operator) external view returns (bool whitelisted);
+
+    /// @notice Restricts protected borrower actions to listed callers.
+    ///
+    /// @param enabled True to enforce operator membership on protected actions.
+    function setOperatorWhitelistEnabled(bool enabled) external;
+
+    /// @notice Adds or removes a caller from the facility list without changing borrower grants.
+    ///
+    /// @param operator Address whose whitelist membership is checked or changed.
+    /// @param whitelisted True to list the operator and false to remove it.
+    function setOperatorWhitelisted(address operator, bool whitelisted) external;
+
+    /// @notice Validates an operator address for the proposed membership.
+    ///
+    /// @param operator Address whose whitelist membership is checked or changed.
+    /// @param whitelisted True to list the operator and false to remove it.
+    function validateOperatorWhitelistUpdate(address operator, bool whitelisted) external view;
 
     /// @notice Credits only the collateral actually recorded by DepositManager.
     /// @param request Deposit asset, requested amount and actual payer/borrower identities.

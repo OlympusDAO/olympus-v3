@@ -81,6 +81,11 @@ contract BurnerLoansCore is
     /// @dev Selected funding contract retaining its own provider claims and principal provenance.
     IBurnerLoansInventory internal _INVENTORY;
 
+    /// @inheritdoc IBurnerLoansCore
+    bool public override isOperatorWhitelistEnabled;
+
+    mapping(address operator => bool allowed) internal _whitelistedOperators;
+
     /// @notice Minimal local market identity and custody output mode; economic parameters live in FLOAN.
     struct MarketRecord {
         /// @dev Canonical FLOAN market identifier.
@@ -255,6 +260,53 @@ contract BurnerLoansCore is
         ++_authEpoch;
         _AUTHORIZATION = IBurnerLoansAuth(auth_);
         emit AuthSet(previous, auth_, _authEpoch);
+    }
+
+    /// @inheritdoc IBurnerLoansCore
+    /// @dev Does not intentionally revert.
+    function isOperatorWhitelisted(address operator_) external view returns (bool) {
+        return _whitelistedOperators[operator_];
+    }
+
+    /// @inheritdoc IBurnerLoansCore
+    /// @dev Reverts if:
+    ///      - Core is Kernel-inactive or locally disabled.
+    ///      - Settlement is in progress.
+    ///      - The caller is neither ADMIN nor the selected Config.
+    function setOperatorWhitelistEnabled(
+        bool enabled_
+    ) external nonReentrant onlyActive givenEnabled {
+        if (!_isConfigOperator(msg.sender)) _onlyAdmin();
+        if (isOperatorWhitelistEnabled == enabled_) return;
+        isOperatorWhitelistEnabled = enabled_;
+        emit OperatorWhitelistEnabledSet(enabled_);
+    }
+
+    /// @inheritdoc IBurnerLoansCore
+    /// @dev Reverts if:
+    ///      - Core is Kernel-inactive or locally disabled.
+    ///      - Settlement is in progress.
+    ///      - The caller is neither ADMIN nor the selected Config.
+    ///      - The address is zero, or an address being added does not have contract code.
+    function setOperatorWhitelisted(
+        address operator_,
+        bool whitelisted_
+    ) external nonReentrant onlyActive givenEnabled {
+        if (!_isConfigOperator(msg.sender)) _onlyAdmin();
+        validateOperatorWhitelistUpdate(operator_, whitelisted_);
+        if (_whitelistedOperators[operator_] == whitelisted_) return;
+        _whitelistedOperators[operator_] = whitelisted_;
+        emit OperatorWhitelistMembershipSet(operator_, whitelisted_);
+    }
+
+    /// @inheritdoc IBurnerLoansCore
+    /// @dev Removal remains possible if the operator no longer has code.
+    /// @dev Reverts if:
+    ///      - The address is zero.
+    ///      - The address is being added and has no contract code.
+    function validateOperatorWhitelistUpdate(address operator_, bool whitelisted_) public view {
+        if (operator_ == address(0) || (whitelisted_ && operator_.code.length == 0))
+            revert BurnerLoansCore_InvalidOperator(operator_);
     }
 
     /// @notice Validates the consumed Auth interfaces and permanent Core binding.
@@ -527,6 +579,7 @@ contract BurnerLoansCore is
     /// @dev Authenticates the same captured Core generation and grant at entry and completion.
     /// @dev Reverts if:
     ///      - The captured authorization contract or generation is stale.
+    ///      - Operator access is restricted and the caller is unlisted.
     ///      - Auth rejects the captured borrower grant or direct authority.
     ///
     /// @param account_ Borrower whose authority is used.
@@ -545,6 +598,8 @@ contract BurnerLoansCore is
         AuthorizationContext calldata originalContext_
     ) private view returns (uint128) {
         _requireOriginalAuth(originalContext_);
+        if (isOperatorWhitelistEnabled && !_whitelistedOperators[operator_])
+            revert BurnerLoansCore_UnlistedOperator(operator_);
         return
             _AUTHORIZATION.validate(
                 account_,

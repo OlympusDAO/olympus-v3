@@ -1,10 +1,10 @@
 {
-    "BurnerLoans.freshPriceCache.borrow.first": "677882",
-    "BurnerLoans.freshPriceCache.depositCollateral.existingDebtPosition": "337380",
-    "BurnerLoans.freshPriceCache.depositCollateral.newPosition": "562200",
-    "BurnerLoans.freshPriceCache.extend.oneTerm": "455865",
-    "BurnerLoans.freshPriceCache.liquidate.single": "570077",
-    "BurnerLoans.freshPriceCache.repay.partial": "233011",
-    "BurnerLoans.freshPriceCache.withdrawCollateral.allWithoutDebt": "286227",
-    "BurnerLoans.freshPriceCache.withdrawCollateral.partialWithDebt": "427476"
+    "BurnerLoans.freshPriceCache.borrow.first": "678929",
+    "BurnerLoans.freshPriceCache.depositCollateral.existingDebtPosition": "339778",
+    "BurnerLoans.freshPriceCache.depositCollateral.newPosition": "564598",
+    "BurnerLoans.freshPriceCache.extend.oneTerm": "458261",
+    "BurnerLoans.freshPriceCache.liquidate.single": "572640",
+    "BurnerLoans.freshPriceCache.repay.partial": "233123",
+    "BurnerLoans.freshPriceCache.withdrawCollateral.allWithoutDebt": "288690",
+    "BurnerLoans.freshPriceCache.withdrawCollateral.partialWithDebt": "430016"
 }

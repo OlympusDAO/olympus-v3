@@ -45,7 +45,8 @@ interface IBurnerLoansLens {
 
     /// @notice Quotes additional borrowing within the position, market and Inventory limits.
     /// @dev The quote is independent of DepositManager custody solvency. Borrow previews and
-    ///      execution check solvency. Execution also checks caller grants and fee payment.
+    ///      execution check solvency. Execution also checks caller grants, whitelist membership,
+    ///      and fee payment.
     /// @param asset Underlying market asset.
     /// @param borrower Owner of the position.
     /// @return amount Maximum additional principal in raw OHM units.
@@ -54,7 +55,7 @@ interface IBurnerLoansLens {
     /// @notice Quotes the credited collateral available above the position's collateral requirement.
     /// @dev Returns all credited collateral for a debt-free position. The quote is independent of
     ///      DepositManager solvency and available collateral. Withdrawal settlement applies current
-    ///      custody constraints and checks caller grants and recipient.
+    ///      custody constraints and checks caller grants, whitelist membership, and recipient.
     /// @param asset Underlying market asset.
     /// @param borrower Owner of the position.
     /// @return amount Position-health limit in raw underlying collateral units.
@@ -62,7 +63,8 @@ interface IBurnerLoansLens {
 
     /// @notice Quotes the most whole terms the position can extend at the current timestamp.
     /// @dev The quote is independent of DepositManager custody solvency. Extension previews and
-    ///      execution check solvency. Execution also checks caller grants and fee payment.
+    ///      execution check solvency. Execution also checks caller grants, whitelist membership,
+    ///      and fee payment.
     /// @param asset Underlying market asset.
     /// @param borrower Owner of the position.
     /// @return terms Available whole terms, or zero when no extension fits.

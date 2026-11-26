@@ -148,7 +148,13 @@ contract BurnerLoansCompositesExecuteWithGrantTest is BurnerLoansCompositesTest 
     }
 
     // Scenarios: BLREX-A01, BLREX-O01.
-    function test_whenEoaAcceptsSignedTemporaryGrant() public {
+    function test_whenEoaAcceptsSignedTemporaryGrant(bool whitelistEnabled_) public {
+        if (whitelistEnabled_) {
+            vm.startPrank(_fixtureAdmin);
+            _core.setOperatorWhitelisted(address(_executor), true);
+            _core.setOperatorWhitelistEnabled(true);
+            vm.stopPrank();
+        }
         _borrower = vm.addr(_SIGNER_KEY);
         _asset.mint(_borrower, 15e6);
         vm.prank(_borrower);

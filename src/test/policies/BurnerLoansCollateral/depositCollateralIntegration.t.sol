@@ -645,6 +645,54 @@ contract BurnerLoansCollateralDepositCollateralIntegrationTest is BurnerLoansCol
             assertTrue(vm.revertToState(checkpoint), "Restore state between vault outage seeds");
         }
     }
+
+    // Scenarios: BLCOLL-DEPOSIT-A90.
+    function test_givenUnlistedOperatorWithGrant_whenDepositing_reverts()
+        public
+        givenDebtBearingPosition
+    {
+        _approveOperator(_borrower, address(this), type(uint48).max);
+        _asset.mint(address(this), 5e6);
+        _asset.approve(address(_core), 5e6);
+        vm.prank(_fixtureAdmin);
+        _core.setOperatorWhitelistEnabled(true);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IBurnerLoansCore.BurnerLoansCore_UnlistedOperator.selector,
+                address(this)
+            )
+        );
+
+        _collateral.depositCollateral(address(_asset), 5e6, _borrower);
+
+        assertEq(
+            _lens.getPosition(address(_asset), _borrower).depositedCollateral,
+            2_000e6,
+            "rejected action leaves the position unchanged"
+        );
+    }
+
+    // Scenarios: BLCOLL-DEPOSIT-A91.
+    function test_givenWhitelistedOperatorWithGrant_whenDepositing()
+        public
+        givenDebtBearingPosition
+    {
+        _approveOperator(_borrower, address(this), type(uint48).max);
+        vm.startPrank(_fixtureAdmin);
+        _core.setOperatorWhitelisted(address(this), true);
+        _core.setOperatorWhitelistEnabled(true);
+        vm.stopPrank();
+        _asset.mint(address(this), 5e6);
+        _asset.approve(address(_core), 5e6);
+
+        _collateral.depositCollateral(address(_asset), 5e6, _borrower);
+
+        assertEq(
+            _lens.getPosition(address(_asset), _borrower).depositedCollateral,
+            2_005e6,
+            "whitelisted operator settles the action"
+        );
+    }
 }
 
 // forge-lint: disable-end(literal-instead-of-constant,unsafe-typecast,unused-return,calls-loop,reentrancy-no-eth)
