@@ -30,7 +30,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
         _mockCount(3);
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P01, BLSEIZ-UNHEALTHY-CURSOR-P01.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P01, BLLIQTASK-UNHEALTHY-CURSOR-P01.
     function test_givenPermittedCaller_whenNonzeroCursorSet(
         address caller_,
         uint8 role_,
@@ -41,7 +41,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
         _assertNonzero(caller_, role_, state_, population_, index_);
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P02, BLSEIZ-UNHEALTHY-CURSOR-P02.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P02, BLLIQTASK-UNHEALTHY-CURSOR-P02.
     function test_givenPermittedCaller_whenCursorReset_thenNoDownstreamReads(
         address caller_,
         uint8 role_,
@@ -71,7 +71,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
         _assertOtherState();
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P01, BLSEIZ-UNHEALTHY-CURSOR-P01.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P01, BLLIQTASK-UNHEALTHY-CURSOR-P01.
     function test_whenNonzeroCursorRoleLifecycleAndNumericBoundariesSeeded() public {
         uint256 checkpoint = vm.snapshotState();
         for (uint8 role; role < 3; ++role)
@@ -85,7 +85,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
             }
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P02, BLSEIZ-UNHEALTHY-CURSOR-P02.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P02, BLLIQTASK-UNHEALTHY-CURSOR-P02.
     function test_whenCursorResetRoleAndLifecycleBoundariesSeeded() public {
         uint256 checkpoint = vm.snapshotState();
         for (uint8 role; role < 3; ++role)
@@ -96,7 +96,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
             }
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P07, BLSEIZ-UNHEALTHY-CURSOR-P07.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P07, BLLIQTASK-UNHEALTHY-CURSOR-P07.
     function test_whenZeroUnchangedRoleAndLifecycleBoundariesSeeded() public {
         uint256 checkpoint = vm.snapshotState();
         for (uint8 role; role < 3; ++role)
@@ -111,7 +111,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
             }
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P02, BLSEIZ-UNHEALTHY-CURSOR-P02.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P02, BLLIQTASK-UNHEALTHY-CURSOR-P02.
     function test_givenUnequalCursors_whenZeroSelected_thenNoDownstreamReads() public {
         _mockCount(10);
         vm.prank(_liquidatorAdmin);
@@ -131,7 +131,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
         assertEq(_otherCursor(address(_asset)), otherBefore, "Zero preserves the other traversal");
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P10, BLSEIZ-UNHEALTHY-CURSOR-P10.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P10, BLLIQTASK-UNHEALTHY-CURSOR-P10.
     function test_givenUnequalCursors_whenSelectedLaneUnchanged_thenEventFreeNoOp() public {
         _mockCount(10);
         vm.prank(_liquidatorAdmin);
@@ -156,7 +156,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
         );
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-A01, BLSEIZ-UNHEALTHY-CURSOR-A01.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-A01, BLLIQTASK-UNHEALTHY-CURSOR-A01.
     function test_whenCallerHasNeitherRole_reverts(
         address caller_,
         address asset_,
@@ -171,26 +171,26 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
         _assertInitialCursors();
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-I01, BLSEIZ-UNHEALTHY-CURSOR-I01.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-I01, BLLIQTASK-UNHEALTHY-CURSOR-I01.
     function test_whenAssetUnmanaged_reverts(address asset_, uint256 index_) public {
         vm.assume(!_task.isAssetManaged(asset_));
         _assertUnmanaged(asset_, index_);
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-I01, BLSEIZ-UNHEALTHY-CURSOR-I01.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-I01, BLLIQTASK-UNHEALTHY-CURSOR-I01.
     function test_whenUnmanagedAddressBoundariesSeeded_reverts() public {
         _assertUnmanaged(address(0), 0);
         _assertUnmanaged(address(0), type(uint256).max);
         _assertUnmanaged(address(type(uint160).max), 1);
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-I02, BLSEIZ-UNHEALTHY-CURSOR-I02.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-I02, BLLIQTASK-UNHEALTHY-CURSOR-I02.
     function test_whenCursorOutsidePopulation_reverts(uint256 population_, uint256 index_) public {
         index_ = bound(index_, population_ == 0 ? 1 : population_, type(uint256).max);
         _assertInvalid(population_, index_);
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-I02, BLSEIZ-UNHEALTHY-CURSOR-I02.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-I02, BLLIQTASK-UNHEALTHY-CURSOR-I02.
     function test_whenInvalidNumericBoundariesSeeded_reverts() public {
         _assertInvalid(0, 1);
         _assertInvalid(0, type(uint256).max);
@@ -199,7 +199,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
         _assertInvalid(type(uint256).max, type(uint256).max);
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P03, BLSEIZ-UNHEALTHY-CURSOR-P03.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P03, BLLIQTASK-UNHEALTHY-CURSOR-P03.
     function test_whenCursorUnchanged_thenValidateAndNoEvent() public {
         _setCursor(_liquidatorAdmin, address(_asset), 1);
         vm.expectCall(address(_lens), _validation(1), uint64(1));
@@ -210,7 +210,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
         assertEq(_otherCursor(address(_asset)), 0, "Other lane stays independent");
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-I03, BLSEIZ-UNHEALTHY-CURSOR-I03.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-I03, BLLIQTASK-UNHEALTHY-CURSOR-I03.
     function test_givenSavedCursorStale_whenSameValueSelected_reverts() public {
         _setCursor(_liquidatorAdmin, address(_asset), 1);
         _mockCount(1);
@@ -226,7 +226,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
         assertEq(_otherCursor(address(_asset)), 0, "Failed validation preserves the other lane");
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-I04, BLSEIZ-UNHEALTHY-CURSOR-I04.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-I04, BLLIQTASK-UNHEALTHY-CURSOR-I04.
     function test_givenLensReadFailure_whenNonzeroCursorSelected_reverts() public {
         vm.mockCallRevert(
             address(_lens),
@@ -239,7 +239,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
         _assertOtherState();
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-L01, BLSEIZ-UNHEALTHY-CURSOR-L01.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-L01, BLLIQTASK-UNHEALTHY-CURSOR-L01.
     function test_givenInactiveTask_whenCursorSelected_reverts(bool disabled_, bool zero_) public {
         _setTaskEnabled(!disabled_);
         _setPolicyActive(address(_task), false);
@@ -257,7 +257,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
         assertEq(_otherCursor(address(_asset)), 0, "Reactivation does not select the other lane");
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P07, BLSEIZ-UNHEALTHY-CURSOR-P07.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P07, BLLIQTASK-UNHEALTHY-CURSOR-P07.
     function test_givenPermittedCaller_whenZeroUnchanged_thenNoDownstreamReads(
         address caller_,
         uint8 role_,
@@ -278,7 +278,7 @@ abstract contract BurnerLoansLiquidatorTaskCursorCases is BurnerLoansLiquidatorT
         _assertInitialCursors();
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-L02, BLSEIZ-UNHEALTHY-CURSOR-L02.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-L02, BLLIQTASK-UNHEALTHY-CURSOR-L02.
     function test_givenInactiveTask_givenRolesBroken_whenUnauthorized_reverts(
         address caller_,
         bool enabled_

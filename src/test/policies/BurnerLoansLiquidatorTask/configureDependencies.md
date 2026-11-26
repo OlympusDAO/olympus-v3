@@ -4,7 +4,7 @@ Source: [configureDependencies](../../../policies/burnerloans/BurnerLoansLiquida
 
 ## Domains and notation
 
-Scenario scope: `BLSEIZ-DEPENDENCIES` identifies this contract/function.
+Scenario scope: `BLLIQTASK-DEPENDENCIES` identifies this contract/function.
 
 Permissionless across every own/Core enabled/activity state. Expected ordered dependencies: ROLES major1.
 
@@ -16,7 +16,7 @@ Fixed for this table: Accounting / events: ROLES getter current; no enable/grant
 
 | ID | Caller | Prior configuration / update | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-DEPENDENCIES-P01 | Fuzz all callers | Installed compatible modules, first/repeated call, module replacement | Ordered keycodes and pointers refreshed | Unmapped |
+| BLLIQTASK-DEPENDENCIES-P01 | Fuzz all callers | Installed compatible modules, first/repeated call, module replacement | Ordered keycodes and pointers refreshed | Unmapped |
 
 ## Dependency failures
 
@@ -24,7 +24,7 @@ Fixed for this table: Accounting / events: Entire call rollback, previous pointe
 
 | ID | Caller | Operation / pre-state | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-DEPENDENCIES-P02 | Fuzz all callers | ROLES keycode has no installed module | Policy_ModuleDoesNotExist(toKeycode("ROLES")); preserve previously cached ROLES and all lifecycle/accounting state | Unmapped |
+| BLLIQTASK-DEPENDENCIES-P02 | Fuzz all callers | ROLES keycode has no installed module | Policy_ModuleDoesNotExist(toKeycode("ROLES")); preserve previously cached ROLES and all lifecycle/accounting state | Unmapped |
 
 ## Shared assertions
 
@@ -42,8 +42,8 @@ Local activity and enablement vary independently; neither is an admission gate. 
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-DEPENDENCIES-I01 | Fuzz all callers | Installed ROLES major in 0..255 except1; seed0,2,255 | Policy_WrongModuleVersion(abi.encode([1])); previous pointer retained | Unmapped |
-| BLSEIZ-DEPENDENCIES-P03 | Fuzz all callers | Major1, minor0..255; seed0,1,255; first and repeated resolution | Accept every minor; return exactly [ROLES]; cache installed module | Unmapped |
-| BLSEIZ-DEPENDENCIES-T01 | Fuzz all callers | Installed module VERSION() reverts with a fixed custom error | Propagate exact dependency error; previous pointer retained | Unmapped |
-| BLSEIZ-DEPENDENCIES-T02 | Fuzz all callers | VERSION returns short data or a noncanonical uint8 | ABI decode revert with empty data; previous pointer retained | Unmapped |
-| BLSEIZ-DEPENDENCIES-T03 | Fuzz all callers | Kernel module lookup reverts with a fixed custom error | Propagate exact Kernel error before any pointer change | Unmapped |
+| BLLIQTASK-DEPENDENCIES-I01 | Fuzz all callers | Installed ROLES major in 0..255 except1; seed0,2,255 | Policy_WrongModuleVersion(abi.encode([1])); previous pointer retained | Unmapped |
+| BLLIQTASK-DEPENDENCIES-P03 | Fuzz all callers | Major1, minor0..255; seed0,1,255; first and repeated resolution | Accept every minor; return exactly [ROLES]; cache installed module | Unmapped |
+| BLLIQTASK-DEPENDENCIES-T01 | Fuzz all callers | Installed module VERSION() reverts with a fixed custom error | Propagate exact dependency error; previous pointer retained | Unmapped |
+| BLLIQTASK-DEPENDENCIES-T02 | Fuzz all callers | VERSION returns short data or a noncanonical uint8 | ABI decode revert with empty data; previous pointer retained | Unmapped |
+| BLLIQTASK-DEPENDENCIES-T03 | Fuzz all callers | Kernel module lookup reverts with a fixed custom error | Propagate exact Kernel error before any pointer change | Unmapped |

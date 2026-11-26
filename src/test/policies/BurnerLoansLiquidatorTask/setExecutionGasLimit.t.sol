@@ -15,7 +15,7 @@ import {BurnerLoansLiquidatorTaskTest} from "./BurnerLoansLiquidatorTaskTest.sol
 // Numeric bounds fit uint8 and uint32 by construction.
 // forge-lint: disable-start(unsafe-typecast,literal-instead-of-constant)
 contract BurnerLoansLiquidatorTaskSetExecutionGasLimitTest is BurnerLoansLiquidatorTaskTest {
-    // Scenarios: BLSEIZ-EXECUTION-GAS-A02, BLSEIZ-EXECUTION-GAS-A03, BLSEIZ-EXECUTION-GAS-A04, BLSEIZ-EXECUTION-GAS-P02.
+    // Scenarios: BLLIQTASK-EXECUTION-GAS-A02, BLLIQTASK-EXECUTION-GAS-A03, BLLIQTASK-EXECUTION-GAS-A04, BLLIQTASK-EXECUTION-GAS-P02.
     function test_givenPermittedCaller_whenGasLimitSet(
         address caller_,
         uint8 roleClass_,
@@ -35,7 +35,7 @@ contract BurnerLoansLiquidatorTaskSetExecutionGasLimitTest is BurnerLoansLiquida
         assertEq(_task.isEnabled(), !disabled_, "Setting gas preserves lifecycle");
     }
 
-    // Scenarios: BLSEIZ-EXECUTION-GAS-A02, BLSEIZ-EXECUTION-GAS-A03, BLSEIZ-EXECUTION-GAS-A04, BLSEIZ-EXECUTION-GAS-P02.
+    // Scenarios: BLLIQTASK-EXECUTION-GAS-A02, BLLIQTASK-EXECUTION-GAS-A03, BLLIQTASK-EXECUTION-GAS-A04, BLLIQTASK-EXECUTION-GAS-P02.
     function test_whenRoleAndNumericBoundariesSeeded() public {
         uint256 checkpoint = vm.snapshotState();
         for (uint8 roleClass; roleClass < 3; ++roleClass) {
@@ -46,7 +46,7 @@ contract BurnerLoansLiquidatorTaskSetExecutionGasLimitTest is BurnerLoansLiquida
         }
     }
 
-    // Scenarios: BLSEIZ-EXECUTION-GAS-A01.
+    // Scenarios: BLLIQTASK-EXECUTION-GAS-A01.
     function test_whenCallerHasNeitherRole_whenGasLimitSet_reverts(
         address caller_,
         uint32 gas_
@@ -61,7 +61,7 @@ contract BurnerLoansLiquidatorTaskSetExecutionGasLimitTest is BurnerLoansLiquida
         assertEq(_task.executionGasLimit(), 10_000_000, "Unauthorized call preserves gas budget");
     }
 
-    // Scenarios: BLSEIZ-EXECUTION-GAS-P01.
+    // Scenarios: BLLIQTASK-EXECUTION-GAS-P01.
     function test_whenGasLimitZero_reverts() public {
         vm.expectRevert(
             IBurnerLoansLiquidatorTask.BurnerLoansLiquidator_InvalidExecutionGasLimit.selector
@@ -70,7 +70,7 @@ contract BurnerLoansLiquidatorTaskSetExecutionGasLimitTest is BurnerLoansLiquida
         _task.setExecutionGasLimit(0);
     }
 
-    // Scenarios: BLSEIZ-EXECUTION-GAS-P04.
+    // Scenarios: BLLIQTASK-EXECUTION-GAS-P04.
     function test_whenGasLimitUnchanged_thenNoEvent() public {
         uint32 gasLimit = _task.executionGasLimit();
         vm.recordLogs();
@@ -79,7 +79,7 @@ contract BurnerLoansLiquidatorTaskSetExecutionGasLimitTest is BurnerLoansLiquida
         assertEq(vm.getRecordedLogs().length, 0, "Unchanged gas budget is an event-free no-op");
     }
 
-    // Scenarios: BLSEIZ-EXECUTION-GAS-P03.
+    // Scenarios: BLLIQTASK-EXECUTION-GAS-P03.
     function test_givenInactiveTask_whenGasLimitSet_reverts(bool disabled_) public {
         _setTaskEnabled(!disabled_);
         _setPolicyActive(address(_task), false);

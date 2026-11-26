@@ -4,7 +4,7 @@ Source: [VERSION](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L1
 
 ## Domains and notation
 
-Scenario scope: `BLSEIZ-VERSION` identifies this contract/function.
+Scenario scope: `BLLIQTASK-VERSION` identifies this contract/function.
 
 Permissionless pure; lifecycle and callers irrelevant.
 
@@ -16,7 +16,7 @@ Fixed for this table: Accounting / events: No effects.
 
 | ID | Caller | Operation / pre-state | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-VERSION-P01 | Fuzz all callers | Any reachable state | Return(1,0) | Unmapped |
+| BLLIQTASK-VERSION-P01 | Fuzz all callers | Any reachable state | Return(1,0) | Unmapped |
 
 ## Shared assertions
 

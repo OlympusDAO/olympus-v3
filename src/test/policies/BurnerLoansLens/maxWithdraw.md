@@ -18,4 +18,4 @@ Withdrawal settlement applies the current custody and vault constraints.
 [test_givenDebtBearingPosition_givenDepositManagerPaused_whenQuotingWithdrawal]: positionLimits.t.sol#L174
 [test_givenVaultRedemptionLimit_whenQuotingShareWithdrawal]: positionLimits.t.sol#L152
 [test_givenNoExcessCollateral_whenQuotingWithdrawal]: positionLimits.t.sol#L190
-[test_givenDebtFreePosition_whenPricesAreUnavailable]: positionLimits.t.sol#L306
+[test_givenDebtFreePosition_whenPricesAreUnavailable]: positionLimits.t.sol#L311

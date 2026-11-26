@@ -15,7 +15,7 @@ import {IPolicyAdmin} from "src/policies/interfaces/utils/IPolicyAdmin.sol";
 import {BurnerLoansPayoutTest} from "./BurnerLoansPayoutTest.sol";
 
 contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
-    // Scenarios: BLCU-CREDIT-SEIZURE-D04.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-D04.
     function test_whenKeeperIsZero_whenRewardPositive_reverts(
         uint256 reward_,
         uint256 liquidated_
@@ -39,21 +39,21 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         );
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-D04.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-D04.
     function test_whenZeroKeeperRewardBoundarySeeds_reverts() public {
         test_whenKeeperIsZero_whenRewardPositive_reverts(1, 0);
         test_whenKeeperIsZero_whenRewardPositive_reverts(type(uint256).max, 0);
         test_whenKeeperIsZero_whenRewardPositive_reverts(1, type(uint256).max - 1);
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-P05.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-P05.
     function test_whenKeeperIsZero_whenRewardZero() public {
         _creditLiquidation(_token, address(0), 0, 7);
         _assertBuckets(address(_token), address(0), 0, 0, 0, 0);
         assertEq(_token.balanceOf(_treasury()), 7, "Unused zero keeper permits Treasury payout");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-P04.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-P04.
     function test_givenOverlappingEntitlements_whenKeeperRewardRead(address caller_) public {
         address recipient = _treasury();
         _seedBuckets(7, 17, 11, recipient);
@@ -95,7 +95,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         _assertBuckets(address(_token), recipient, 7, 17, 11, 51);
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-D02.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-D02.
     function test_whenKeeperEqualsPayout_reverts(uint256 reward_, uint256 liquidated_) public {
         reward_ = bound(reward_, 1, type(uint256).max);
         liquidated_ = bound(liquidated_, 0, type(uint256).max - reward_);
@@ -115,14 +115,14 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         );
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-D02.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-D02.
     function test_whenSelfKeeperBoundarySeeds_reverts() public {
         test_whenKeeperEqualsPayout_reverts(1, 0);
         test_whenKeeperEqualsPayout_reverts(type(uint256).max, 0);
         test_whenKeeperEqualsPayout_reverts(1, type(uint256).max - 1);
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-P03.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-P03.
     function test_whenKeeperEqualsPayout_whenRewardZero() public {
         _creditLiquidation(_token, address(_payout), 0, 7);
         _assertBuckets(address(_token), address(_payout), 0, 0, 0, 0);
@@ -133,7 +133,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         );
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-D03.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-D03.
     function test_givenTreasuryEqualsPayout_whenLiquidationCredited_reverts() public {
         _token.mint(address(_payout), 12);
         _mockTreasuryRecipient(address(_payout));
@@ -153,7 +153,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         );
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-N02.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-N02.
     function test_whenRewardAndRemainderOverflow_reverts() public {
         vm.expectRevert(
             abi.encodeWithSelector(
@@ -168,7 +168,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         assertEq(total, 0, "Allocation overflow adds no reserve");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-N01.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-N01.
     function test_givenPendingFees_whenLiquidationReceiptIsShort_reverts() public {
         _deferFee(_token, 5);
         _token.mint(address(_payout), 6);
@@ -192,7 +192,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         assertEq(_token.balanceOf(address(_payout)), 11, "Neither payout attempted");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-N03.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-N03.
     function test_givenPendingReserve_whenCombinedCreditOverflows_reverts() public {
         _deferFee(_token, 5);
         vm.expectRevert(
@@ -208,7 +208,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         assertEq(total, 5, "Rejected allocation preserves existing reserve");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-P02.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-P02.
     function test_whenCallerIsNotCore_reverts(address caller_) public givenPendingBuckets {
         vm.assume(caller_ != address(_core));
         _expectLiquidationRejected(
@@ -217,7 +217,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         );
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-L01, BLCU-CREDIT-SEIZURE-L03.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-L01, BLCU-CREDIT-LIQUIDATION-L03.
     function test_givenInactivePayout_whenCredited_reverts(
         bool enabled_
     ) public givenPendingBuckets {
@@ -231,7 +231,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         );
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-L02, BLCU-CREDIT-SEIZURE-P01.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-L02, BLCU-CREDIT-LIQUIDATION-P01.
     function test_givenReplacedAndPausedPayout_whenCredited_revertsButClaimsRemain()
         public
         givenPendingBuckets
@@ -254,7 +254,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         _assertBuckets(address(_token), _keeper, 10, 20, 0, 30);
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-L04, BLCU-CREDIT-SEIZURE-I01.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-L04, BLCU-CREDIT-LIQUIDATION-I01.
     function test_givenOldBuckets_whenZeroAllocationsCredited_thenOldBucketsRetried(
         uint256 oldReward_,
         uint256 oldLiquidated_
@@ -275,7 +275,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         _assertBuckets(address(_token), _keeper, 0, 0, 0, 0);
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-D01, BLCU-CREDIT-SEIZURE-L04, BLCU-CREDIT-SEIZURE-I01.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-D01, BLCU-CREDIT-LIQUIDATION-L04, BLCU-CREDIT-LIQUIDATION-I01.
     function test_whenBothRecipientsAccept_thenBothBucketsPaid(
         uint256 reward_,
         uint256 liquidated_
@@ -288,7 +288,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         assertEq(_token.balanceOf(_treasury()), liquidated_, "Exact Treasury allocation");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-D01.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-D01.
     function test_givenKeeperBlocked_whenCredited_thenOnlyRewardDeferred() public {
         _token.setTransferReverts(_keeper, true);
         _token.mint(address(_payout), 50);
@@ -300,7 +300,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         assertEq(_token.balanceOf(_treasury()), 20, "Treasury paid despite keeper failure");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-D01.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-D01.
     function test_givenTreasuryBlocked_whenCredited_thenOnlyLiquidationDeferred() public {
         _token.setTransferReverts(_treasury(), true);
         _token.mint(address(_payout), 50);
@@ -312,7 +312,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         assertEq(_token.balanceOf(_keeper), 30, "Keeper paid despite Treasury failure");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-D01.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-D01.
     function test_givenBothBlocked_whenCredited_thenBothBucketsDeferred(bool overlap_) public {
         address keeper = overlap_ ? _treasury() : _keeper;
         _deferLiquidation(_token, keeper, 30, 20);
@@ -324,7 +324,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         );
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-D01.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-D01.
     function test_givenSharedRecipient_whenBothAccept_thenBothBucketsPaidOnce() public {
         _creditLiquidation(_token, _treasury(), 30, 20);
         _assertBuckets(address(_token), _treasury(), 0, 0, 0, 0);
@@ -335,7 +335,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         );
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-I01, BLCU-CREDIT-SEIZURE-L04.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-I01, BLCU-CREDIT-LIQUIDATION-L04.
     function test_givenAllocationBoundarySeeds_whenCredited_thenExactAmounts() public {
         uint256 checkpoint = vm.snapshotState();
         test_whenBothRecipientsAccept_thenBothBucketsPaid(0, 0);
@@ -359,7 +359,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         assertEq(_ledgerDigest(), state, "Rejected allocation leaves custody and indexes intact");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-I01.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-I01.
     function test_givenExistingBuckets_whenNewRewardZero_thenBothOldBucketsRetried() public {
         _deferLiquidation(_token, _keeper, 3, 4);
         _token.setTransferReverts(_keeper, false);
@@ -370,7 +370,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         assertEq(_token.balanceOf(_treasury()), 15, "Old plus new liquidation paid");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-I01.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-I01.
     function test_givenExistingBuckets_whenNewLiquidationZero_thenBothOldBucketsRetried() public {
         _deferLiquidation(_token, _keeper, 3, 4);
         _token.setTransferReverts(_keeper, false);
@@ -381,7 +381,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         assertEq(_token.balanceOf(_treasury()), 4, "Old liquidation still retried");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-N02.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-N02.
     function test_whenAllocationSumOverflows_thenExactError(
         uint256 reward_,
         uint256 remainder_
@@ -405,7 +405,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         );
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-N03.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-N03.
     function test_givenExistingReserve_whenTotalOverflows_thenExactError(
         uint256 pending_,
         uint256 receipt_,
@@ -432,7 +432,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         );
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-L05.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-L05.
     function test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins(
         address caller_,
         bool enabled_
@@ -445,7 +445,7 @@ contract BurnerLoansPayoutCreditLiquidationTest is BurnerLoansPayoutTest {
         assertEq(_ledgerDigest(), state, "Inactivity rejects before authority or mutation");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-L06.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-L06.
     function test_givenActivePausedPayout_whenNonCoreCredits_thenEnablementWins()
         public
         givenPendingBuckets

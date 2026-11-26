@@ -68,7 +68,7 @@ contract BurnerLoansLiquidateCallbackTest is BurnerLoansLiquidateIntegrationTest
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-C02.
+    // Scenarios: BLLIQ-ACTION-C02.
     function test_givenPropagatedCollateralCallback_whenLiquidated_thenMandatoryTransferRollsBack()
         public
     {

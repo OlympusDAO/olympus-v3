@@ -4,7 +4,7 @@ Source: [setExecutionGasLimit](../../../policies/burnerloans/BurnerLoansLiquidat
 
 ## Domains and notation
 
-Scenario scope: `BLSEIZ-EXECUTION-GAS` identifies this contract/function.
+Scenario scope: `BLLIQTASK-EXECUTION-GAS` identifies this contract/function.
 
 Fuzz permitted role caller: independently fuzz a nonzero caller holding ADMIN_ROLE, BURNER_LOANS_ADMIN_ROLE without ADMIN_ROLE, or both. Guarantee both exclusive classes and overlap seeds, independently of inputs, lifecycle and dependency failures. Unauthorized fuzzing excludes every holder of either role. These roles have equivalent behavior in the rows using this family.
 
@@ -20,17 +20,17 @@ Fixed for this table: Accounting / events: Unchanged.
 
 | ID | Caller | Inputs / competing fault | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-EXECUTION-GAS-A01 | Fuzz caller with neither ADMIN_ROLE nor BURNER_LOANS_ADMIN_ROLE; exclude all holders of either | Any budget | NotAuthorised | Covered: [test][test_whenCallerHasNeitherRole_whenGasLimitSet_reverts] |
-| BLSEIZ-EXECUTION-GAS-A02 | Fuzz ADMIN_ROLE holder without BURNER_LOANS_ADMIN_ROLE | Valid changed inputs; enabled/disabled; type maxima seeded | Success; exact getter/event | Covered: [test][test_givenPermittedCaller_whenGasLimitSet], [test][test_whenRoleAndNumericBoundariesSeeded] |
-| BLSEIZ-EXECUTION-GAS-A03 | Fuzz BURNER_LOANS_ADMIN_ROLE holder without ADMIN_ROLE | Valid changed inputs; enabled/disabled; type maxima seeded | Success; exact getter/event | Covered: [test][test_givenPermittedCaller_whenGasLimitSet], [test][test_whenRoleAndNumericBoundariesSeeded] |
-| BLSEIZ-EXECUTION-GAS-A04 | Fuzz holder of both ADMIN_ROLE and BURNER_LOANS_ADMIN_ROLE | Valid changed inputs; enabled/disabled; type maxima seeded | Success; exact getter/event | Covered: [test][test_givenPermittedCaller_whenGasLimitSet], [test][test_whenRoleAndNumericBoundariesSeeded] |
+| BLLIQTASK-EXECUTION-GAS-A01 | Fuzz caller with neither ADMIN_ROLE nor BURNER_LOANS_ADMIN_ROLE; exclude all holders of either | Any budget | NotAuthorised | Covered: [test][test_whenCallerHasNeitherRole_whenGasLimitSet_reverts] |
+| BLLIQTASK-EXECUTION-GAS-A02 | Fuzz ADMIN_ROLE holder without BURNER_LOANS_ADMIN_ROLE | Valid changed inputs; enabled/disabled; type maxima seeded | Success; exact getter/event | Covered: [test][test_givenPermittedCaller_whenGasLimitSet], [test][test_whenRoleAndNumericBoundariesSeeded] |
+| BLLIQTASK-EXECUTION-GAS-A03 | Fuzz BURNER_LOANS_ADMIN_ROLE holder without ADMIN_ROLE | Valid changed inputs; enabled/disabled; type maxima seeded | Success; exact getter/event | Covered: [test][test_givenPermittedCaller_whenGasLimitSet], [test][test_whenRoleAndNumericBoundariesSeeded] |
+| BLLIQTASK-EXECUTION-GAS-A04 | Fuzz holder of both ADMIN_ROLE and BURNER_LOANS_ADMIN_ROLE | Valid changed inputs; enabled/disabled; type maxima seeded | Success; exact getter/event | Covered: [test][test_givenPermittedCaller_whenGasLimitSet], [test][test_whenRoleAndNumericBoundariesSeeded] |
 
 ## Scanning and progress
 
 | ID | Caller | Cursor / gas / registry condition | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-EXECUTION-GAS-P01 | Fuzz permitted role caller | gas=0 | InvalidExecutionGasLimit | Unchanged | Partial: [test][test_whenGasLimitZero_reverts]; other permitted caller partitions remain planned |
-| BLSEIZ-EXECUTION-GAS-P02 | Fuzz permitted role caller | gas1..MAX32; changed value; seed1,MAX32 | Store exact budget; emit once | No immediate task work; too-small gas tested through execute | Covered: [test][test_givenPermittedCaller_whenGasLimitSet], [test][test_whenRoleAndNumericBoundariesSeeded] |
+| BLLIQTASK-EXECUTION-GAS-P01 | Fuzz permitted role caller | gas=0 | InvalidExecutionGasLimit | Unchanged | Partial: [test][test_whenGasLimitZero_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-EXECUTION-GAS-P02 | Fuzz permitted role caller | gas1..MAX32; changed value; seed1,MAX32 | Store exact budget; emit once | No immediate task work; too-small gas tested through execute | Covered: [test][test_givenPermittedCaller_whenGasLimitSet], [test][test_whenRoleAndNumericBoundariesSeeded] |
 
 Co-located API assertions: `executionGasLimit`. These must be asserted independently of the action return value.
 
@@ -40,7 +40,7 @@ Previously activated then Kernel-deactivated, retaining ROLES and valid caller a
 
 | ID | Caller | Local active | Local enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-EXECUTION-GAS-P03 | Fuzz ADMIN_ROLE or BURNER_LOANS_ADMIN_ROLE holder | false | Fuzz false/true independently | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no body/token/module calls or committed logs | Partial: [test][test_givenInactiveTask_whenGasLimitSet_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-EXECUTION-GAS-P03 | Fuzz ADMIN_ROLE or BURNER_LOANS_ADMIN_ROLE holder | false | Fuzz false/true independently | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no body/token/module calls or committed logs | Partial: [test][test_givenInactiveTask_whenGasLimitSet_reverts]; other permitted caller partitions remain planned |
 
 ## Test organization
 
@@ -50,7 +50,7 @@ Previously activated then Kernel-deactivated, retaining ROLES and valid caller a
 
 | ID | Caller | Proposed value | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-EXECUTION-GAS-P04 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | Exact current budget over1..MAX32; seed1,MAX32; enabled/disabled/re-enabled | No-op after activity/authorization | No event or setter write; other state unchanged | Partial: [test][test_whenGasLimitUnchanged_thenNoEvent]; missing caller, range and lifecycle partitions |
+| BLLIQTASK-EXECUTION-GAS-P04 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | Exact current budget over1..MAX32; seed1,MAX32; enabled/disabled/re-enabled | No-op after activity/authorization | No event or setter write; other state unchanged | Partial: [test][test_whenGasLimitUnchanged_thenNoEvent]; missing caller, range and lifecycle partitions |
 
 ## Recovery and precedence
 
@@ -58,8 +58,8 @@ Gas is uint32; zero rejects and every nonzero value is accepted without promisin
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-EXECUTION-GAS-P05 | Fuzz permitted role family | Task re-enabled; budget1..MAX32; broken operational services | Exact changed getter/event without downstream reads; no work/cursor changes | Unmapped |
-| BLSEIZ-EXECUTION-GAS-L01 | Fuzz unauthorized caller | Task Kernel-inactive; zero/unchanged budget and failed ROLES | PolicyNotActive(Task) before authorization/input/no-op | Unmapped |
+| BLLIQTASK-EXECUTION-GAS-P05 | Fuzz permitted role family | Task re-enabled; budget1..MAX32; broken operational services | Exact changed getter/event without downstream reads; no work/cursor changes | Unmapped |
+| BLLIQTASK-EXECUTION-GAS-L01 | Fuzz unauthorized caller | Task Kernel-inactive; zero/unchanged budget and failed ROLES | PolicyNotActive(Task) before authorization/input/no-op | Unmapped |
 
 [test_givenInactiveTask_whenGasLimitSet_reverts]: ./setExecutionGasLimit.t.sol#L83
 [test_givenPermittedCaller_whenGasLimitSet]: ./setExecutionGasLimit.t.sol#L19

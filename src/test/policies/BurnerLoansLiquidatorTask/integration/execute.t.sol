@@ -32,7 +32,7 @@ contract BurnerLoansLiquidatorTaskExecuteIntegrationTest is BurnerLoansLiquidato
         _task.addAsset(address(_otherAsset));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P05, BLSEIZ-SELF-EXECUTE-P02, BLSEIZ-SELF-EXECUTE-P03, BLSEIZ-SELF-EXECUTE-P17.
+    // Scenarios: BLLIQTASK-EXECUTE-P05, BLLIQTASK-SELF-EXECUTE-P02, BLLIQTASK-SELF-EXECUTE-P03, BLLIQTASK-SELF-EXECUTE-P17.
     function test_givenFiftyBorrowers_whenBatchLimitIsTwentyFive_thenAssetsRotateAndAllDebtSettles()
         public
     {
@@ -73,7 +73,7 @@ contract BurnerLoansLiquidatorTaskExecuteIntegrationTest is BurnerLoansLiquidato
         assertEq(_asset.balanceOf(address(_task)), 0, "Task has no keeper reward or custody");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P09.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P09.
     function test_givenSparseCandidates_whenScanLimitExceedsBatchLimit_thenNoCandidateIsDiscarded()
         public
     {
@@ -104,7 +104,7 @@ contract BurnerLoansLiquidatorTaskExecuteIntegrationTest is BurnerLoansLiquidato
         assertEq(_task.nextAssetIndex(), 1, "Sparse scanning uses only A turn");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P05.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P05.
     function test_givenStaleCursor_whenAssetVisited_thenRecoveryAndSettlementShareOneTurn() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         vm.mockCall(
@@ -157,7 +157,7 @@ contract BurnerLoansLiquidatorTaskExecuteIntegrationTest is BurnerLoansLiquidato
         assertEq(_task.nextAssetIndex(), 1, "Recovery still rotates to B");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P11.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P11.
     function test_givenBorrowersRepaidBetweenVisits_whenCursorIsStale_thenSameVisitLiquidatesRemainingDebt()
         public
     {
@@ -194,7 +194,7 @@ contract BurnerLoansLiquidatorTaskExecuteIntegrationTest is BurnerLoansLiquidato
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P12.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P12.
     function test_givenThirdPartyLiquidatesBetweenVisits_whenCursorIsStale_thenSameVisitLiquidatesRemainingDebt()
         public
     {
@@ -233,7 +233,7 @@ contract BurnerLoansLiquidatorTaskExecuteIntegrationTest is BurnerLoansLiquidato
         assertEq(_task.nextAssetIndex(), 1, "A recovery rotates normally");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P13.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P13.
     function test_givenHealthyPrefix_whenBoundedScansRepeat_thenEligibleSuffixRemainsReachable()
         public
     {
@@ -268,7 +268,7 @@ contract BurnerLoansLiquidatorTaskExecuteIntegrationTest is BurnerLoansLiquidato
         assertEq(_task.nextAssetIndex(), 1, "Suffix discovered on second A visit");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P07, BLSEIZ-EXECUTE-P02, BLSEIZ-SELF-EXECUTE-D02.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P07, BLLIQTASK-EXECUTE-P02, BLLIQTASK-SELF-EXECUTE-D02.
     function test_givenLiquidationReverts_whenExecuted_thenEntireBatchRemainsForRetry() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         _mature();
@@ -302,7 +302,7 @@ contract BurnerLoansLiquidatorTaskExecuteIntegrationTest is BurnerLoansLiquidato
         assertEq(_inventory.activePrincipalOhm(), 0, "Later A visit retries the full batch");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P10.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P10.
     function test_givenUnsupportedEntry_whenExecuted_thenScanFailureIsIsolated() public {
         BurnerLoansLiquidatorTask task = _newTask();
         address unsupported = makeAddr("unsupported");
@@ -338,7 +338,7 @@ contract BurnerLoansLiquidatorTaskExecuteIntegrationTest is BurnerLoansLiquidato
         assertEq(task.nextAssetIndex(), 0, "Registered asset remains reachable");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P07.
+    // Scenarios: BLLIQTASK-EXECUTE-P07.
     function test_givenOuterGasBelowConfiguredLimit_whenExecuted_thenCleanupAndRotationSurvive()
         public
     {
@@ -358,7 +358,7 @@ contract BurnerLoansLiquidatorTaskExecuteIntegrationTest is BurnerLoansLiquidato
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P08.
+    // Scenarios: BLLIQTASK-EXECUTE-P08.
     function test_givenTaskExhaustsGas_whenHeartRunsTasks_thenLaterTaskExecutes() public {
         MockPeriodicTaskManager manager = new MockPeriodicTaskManager(_kernel);
         _executeFixtureKernelAction(Actions.ActivatePolicy, address(manager));
@@ -375,7 +375,7 @@ contract BurnerLoansLiquidatorTaskExecuteIntegrationTest is BurnerLoansLiquidato
         assertEq(_task.nextAssetIndex(), 1, "Heartbeat failure preserves asset fairness");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P06.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P06.
     function test_givenEmptyMarketWithStaleCursor_whenVisited_thenRecoveryCompletesSameTurn()
         public
     {
@@ -410,7 +410,7 @@ contract BurnerLoansLiquidatorTaskExecuteIntegrationTest is BurnerLoansLiquidato
         assertEq(_task.nextAssetIndex(), 1, "Repair still gives B the next turn");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P12.
+    // Scenarios: BLLIQTASK-EXECUTE-P12.
     function test_givenLastAsset_whenSelfCallFails_thenRotationWrapsAndBorrowerCursorsStayUnchanged()
         public
     {

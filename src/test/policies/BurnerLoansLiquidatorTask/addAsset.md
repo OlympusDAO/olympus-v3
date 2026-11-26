@@ -4,7 +4,7 @@ Source: [addAsset](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L
 
 ## Domains and notation
 
-Scenario scope: `BLSEIZ-ADD-ASSET` identifies this contract/function.
+Scenario scope: `BLLIQTASK-ADD-ASSET` identifies this contract/function.
 
 Own-policy admission: require Kernel-active BurnerLoansLiquidatorTask; own inactivity uses `BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask)` before body/input/idempotent work. Preserve earlier local-state and authorization guards. Successful body scenarios assume Local active=true, except explicit admission failures.
 
@@ -18,15 +18,15 @@ Fixed for this table: Accounting / events: Unchanged.
 
 | ID | Caller | Inputs / competing fault | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-ADD-ASSET-A01 | Fuzz callers excluding every ADMIN holder | Any address, including zero/unregistered | ROLES_RequireRole(ADMIN_ROLE) before input checks | Covered: [test][test_whenCallerIsUnauthorized_reverts] |
+| BLLIQTASK-ADD-ASSET-A01 | Fuzz callers excluding every ADMIN holder | Any address, including zero/unregistered | ROLES_RequireRole(ADMIN_ROLE) before input checks | Covered: [test][test_whenCallerIsUnauthorized_reverts] |
 
 ## Invalid inputs
 
 | ID | Caller | Invalid parameter | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-ADD-ASSET-I01 | ADMIN_ROLE holder | Zero address | BurnerLoansCore_AssetNotConfigured(address(0)) | No membership/event | Covered: [test][test_whenAssetIsZero_reverts] |
-| BLSEIZ-ADD-ASSET-I03 | ADMIN_ROLE holder | Fuzz nonzero unregistered address; seed address(1), MAX160 and deployed unregistered contract | BurnerLoansCore_AssetNotConfigured(asset) | No membership, cursor or event | Covered: [test][test_whenAssetIsUnregistered_reverts], [test][test_whenUnregisteredAddressBoundaries_reverts] |
-| BLSEIZ-ADD-ASSET-P01 | ADMIN_ROLE holder | Duplicate asset | AssetAlreadyManaged(asset) before any Core registration read | Registry, borrower cursor and events unchanged | Covered: [test][test_givenDuplicateAsset_whenAdded_reverts] |
+| BLLIQTASK-ADD-ASSET-I01 | ADMIN_ROLE holder | Zero address | BurnerLoansCore_AssetNotConfigured(address(0)) | No membership/event | Covered: [test][test_whenAssetIsZero_reverts] |
+| BLLIQTASK-ADD-ASSET-I03 | ADMIN_ROLE holder | Fuzz nonzero unregistered address; seed address(1), MAX160 and deployed unregistered contract | BurnerLoansCore_AssetNotConfigured(asset) | No membership, cursor or event | Covered: [test][test_whenAssetIsUnregistered_reverts], [test][test_whenUnregisteredAddressBoundaries_reverts] |
+| BLLIQTASK-ADD-ASSET-P01 | ADMIN_ROLE holder | Duplicate asset | AssetAlreadyManaged(asset) before any Core registration read | Registry, borrower cursor and events unchanged | Covered: [test][test_givenDuplicateAsset_whenAdded_reverts] |
 
 ## Successful execution
 
@@ -34,9 +34,9 @@ Fixed for this table: Accounting / events: No cursor change.
 
 | ID | Caller | Operation / pre-state | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-ADD-ASSET-I02 | Fuzz ADMIN_ROLE holder | Registered asset; task enabled, disabled or re-enabled | Add membership once, AssetAdded(asset) | Exact managed list; cursor zero; lifecycle unchanged; no Core mutation | Covered: [enabled][test_givenEnabled_whenAdminAddsRegisteredAsset], [disabled][test_givenDisabled_whenAdminAddsRegisteredAsset], [re-enabled][test_givenReEnabled_whenAdminAddsRegisteredAsset], [test][test_whenLifecycleStatesSeeded_thenRegisteredAssetAdded] |
-| BLSEIZ-ADD-ASSET-P03 | ADMIN_ROLE holder | Registered asset; Core independently active/inactive and enabled/disabled | Admission succeeds without consuming an operational Core service | Membership added; lifecycle and positions unchanged | Covered: [test][test_givenCoreUnavailable_whenRegisteredAssetAdded] |
-| BLSEIZ-ADD-ASSET-P04 | ADMIN_ROLE holder | Registered asset with originations disabled | Admission succeeds; existing loans remain manageable | Membership added; lifecycle and positions unchanged | Covered: [test][test_givenOriginationsDisabled_whenRegisteredAssetAdded] |
+| BLLIQTASK-ADD-ASSET-I02 | Fuzz ADMIN_ROLE holder | Registered asset; task enabled, disabled or re-enabled | Add membership once, AssetAdded(asset) | Exact managed list; cursor zero; lifecycle unchanged; no Core mutation | Covered: [enabled][test_givenEnabled_whenAdminAddsRegisteredAsset], [disabled][test_givenDisabled_whenAdminAddsRegisteredAsset], [re-enabled][test_givenReEnabled_whenAdminAddsRegisteredAsset], [test][test_whenLifecycleStatesSeeded_thenRegisteredAssetAdded] |
+| BLLIQTASK-ADD-ASSET-P03 | ADMIN_ROLE holder | Registered asset; Core independently active/inactive and enabled/disabled | Admission succeeds without consuming an operational Core service | Membership added; lifecycle and positions unchanged | Covered: [test][test_givenCoreUnavailable_whenRegisteredAssetAdded] |
+| BLLIQTASK-ADD-ASSET-P04 | ADMIN_ROLE holder | Registered asset with originations disabled | Admission succeeds; existing loans remain manageable | Membership added; lifecycle and positions unchanged | Covered: [test][test_givenOriginationsDisabled_whenRegisteredAssetAdded] |
 
 Co-located API assertions: `isAssetManaged`, `getAssets`. These must be asserted independently of the action return value.
 
@@ -46,7 +46,7 @@ Previously activated then Kernel-deactivated, retaining ROLES and valid caller a
 
 | ID | Caller | Local active | Local enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-ADD-ASSET-P02 | ADMIN_ROLE holder | false | Fuzz false/true independently | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask); succeeds after reactivation | Registry unchanged on rejection | Covered: [test][test_givenInactiveTask_whenAssetAdded_reverts] |
+| BLLIQTASK-ADD-ASSET-P02 | ADMIN_ROLE holder | false | Fuzz false/true independently | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask); succeeds after reactivation | Registry unchanged on rejection | Covered: [test][test_givenInactiveTask_whenAssetAdded_reverts] |
 
 ## Test organization
 
@@ -59,11 +59,11 @@ Local active=true; caller holds ADMIN; asset is not already managed unless state
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-ADD-ASSET-T01 | ADMIN | Bound Liquidate.core() reverts with a fixed custom error | Propagate exact error; tentative membership insertion rolled back | Unmapped |
-| BLSEIZ-ADD-ASSET-T02 | ADMIN | Core.isAssetRegistered(asset) reverts with a fixed custom error | Propagate exact error; tentative membership insertion rolled back | Unmapped |
-| BLSEIZ-ADD-ASSET-T03 | ADMIN | Registration getter succeeds with malformed bool data | ABI decode revert with empty data; membership rolled back | Unmapped |
-| BLSEIZ-ADD-ASSET-P05 | ADMIN | Remove an asset with saved borrower progress, then register it again | Append once to current set order; its cursor starts0; other cursors/next asset unchanged | Unmapped |
-| BLSEIZ-ADD-ASSET-D01 | ADMIN | Asset duplicate; Liquidate.core()/registration reads configured to fail | AssetAlreadyManaged(asset) before those reads; no effects | Unmapped |
+| BLLIQTASK-ADD-ASSET-T01 | ADMIN | Bound Liquidate.core() reverts with a fixed custom error | Propagate exact error; tentative membership insertion rolled back | Unmapped |
+| BLLIQTASK-ADD-ASSET-T02 | ADMIN | Core.isAssetRegistered(asset) reverts with a fixed custom error | Propagate exact error; tentative membership insertion rolled back | Unmapped |
+| BLLIQTASK-ADD-ASSET-T03 | ADMIN | Registration getter succeeds with malformed bool data | ABI decode revert with empty data; membership rolled back | Unmapped |
+| BLLIQTASK-ADD-ASSET-P05 | ADMIN | Remove an asset with saved borrower progress, then register it again | Append once to current set order; its cursor starts0; other cursors/next asset unchanged | Unmapped |
+| BLLIQTASK-ADD-ASSET-D01 | ADMIN | Asset duplicate; Liquidate.core()/registration reads configured to fail | AssetAlreadyManaged(asset) before those reads; no effects | Unmapped |
 
 [test_givenCoreUnavailable_whenRegisteredAssetAdded]: ./addAsset.t.sol#L126
 [test_givenDuplicateAsset_whenAdded_reverts]: ./addAsset.t.sol#L38

@@ -61,7 +61,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         borrowers[0] = _borrower;
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-A02.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-A02.
     function test_whenCallerLacksSettlementRole_reverts(address caller_) public {
         vm.assume(!_roles.hasRole(caller_, BL_LIQUIDATION_POLICY_ROLE));
         bytes32 before = _state();
@@ -73,7 +73,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_state(), before, "Unauthorized instruction has no effects");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-A03.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-A03.
     function test_givenOnlySiblingRole_whenSettled_reverts() public {
         CoreService sibling = _service();
         _grantFixtureRole(BL_DEBT_POLICY_ROLE, address(sibling));
@@ -84,7 +84,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         _core.settleLiquidation(address(0), new address[](0), address(0));
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-A04.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-A04.
     function test_givenWrongKernelCaller_whenSettled() public {
         vm.prank(_fixtureExecutor);
         Kernel other = new Kernel();
@@ -99,7 +99,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         _settleAsCaller(address(_actor));
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-L01.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-L01.
     function test_givenCoreDisabled_whenSettled_reverts() public {
         vm.prank(_fixtureAdmin);
         _core.disable("");
@@ -110,7 +110,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_state(), before, "Disabled Core rejects before inputs");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-L02, BLCORE-SETTLE-SEIZE-L03.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-L02, BLCORE-SETTLE-LIQUIDATE-L03.
     function test_givenCoreInactive_whenSettled_reverts(bool enabled_) public {
         _setPolicyLifecycle(_core, false, enabled_);
         bytes32 before = _state();
@@ -125,20 +125,20 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_state(), before, "Own inactivity precedes local state and inputs");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-D01.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-D01.
     function test_givenCallerInactive_whenSettled() public {
         _executeFixtureKernelAction(Actions.DeactivatePolicy, address(_actor));
         test_givenAdmittedAction_whenLocalPauseAndCoreBindingDiffer(false, address(_core));
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-D02.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-D02.
     function test_givenRoleHoldingEOA_whenSettled(address caller_) public {
         vm.assume(caller_.code.length == 0 && caller_ != address(0));
         _grantRole(BL_LIQUIDATION_POLICY_ROLE, caller_);
         _settleAsCaller(caller_);
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-A01.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-A01.
     function test_givenAdmittedAction_whenLocalPauseAndCoreBindingDiffer(
         bool disabled_,
         address bound_
@@ -156,7 +156,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_core.totalActiveDebtOhm(), 0, "Role-holding caller settles the liquidation");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-P01.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-P01.
     function test_givenLaterBorrowerMissing_whenLiquidated_reverts() public {
         _deposit(2000e6);
         _borrow(100e9);
@@ -170,7 +170,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_ledger(), before, "Later failure rolls back earlier default and indexes");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-I01.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-I01.
     function test_givenLaterBorrowerWithoutDebt_whenLiquidated_reverts() public {
         _deposit(2000e6);
         _borrow(100e9);
@@ -196,7 +196,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_ledger(), before, "Earlier default rolls back when later position has no debt");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-I02.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-I02.
     function test_givenUnexpectedOutputToken_whenLiquidated_reverts() public {
         _deposit(2000e6);
         _borrow(100e9);
@@ -216,7 +216,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-I04.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-I04.
     function test_givenShortPayoutReceipt_whenLiquidated_reverts() public {
         _deposit(2000e6);
         _borrow(100e9);
@@ -237,7 +237,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-I06.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-I06.
     function test_givenExcessiveReward_whenLiquidated_reverts() public {
         _deposit(2000e6);
         _borrow(100e9);
@@ -257,7 +257,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-I07.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-I07.
     function test_givenPayoutCreditRejected_whenLiquidated_reverts() public {
         _deposit(2000e6);
         _borrow(100e9);
@@ -277,7 +277,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-P02.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-P02.
     // Fuzz bounds and the controlled fixture clock keep these values within their target widths.
     // forge-lint: disable-start(unsafe-typecast)
     function test_givenOrdinaryKeeper_whenLiquidated(uint128 reward_) public {
@@ -350,7 +350,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
 
     // forge-lint: disable-end(unsafe-typecast)
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-P03.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-P03.
     function test_givenProtocolKeeper_whenLiquidated(bool heart_, bool overlap_) public {
         _deposit(2000e6);
         _borrow(100e9);
@@ -387,7 +387,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-D06.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-D06.
     function test_givenProtocolKeeper_givenRiskInactive_whenLiquidated_reverts(
         bool enabled_
     ) public {
@@ -411,7 +411,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-D07.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-D07.
     function test_givenProtocolKeeper_givenRiskDisabled_whenLiquidated_reverts() public {
         _deposit(2000e6);
         _borrow(100e9);
@@ -425,7 +425,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_state(), beforeState, "Risk pause rolls back defaults, redemption and payouts");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-D08.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-D08.
     function test_givenOrdinaryKeeper_givenRewardPriceFailure_whenLiquidated_reverts() public {
         _deposit(2000e6);
         _borrow(100e9);
@@ -445,7 +445,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-D03.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-D03.
     function test_givenKeeperTransferFailure_whenLiquidated() public {
         _deposit(2000e6);
         _borrow(100e9);
@@ -471,7 +471,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_position().debtOhm, 0, "Default committed despite optional transfer failure");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-D03.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-D03.
     function test_givenTreasuryTransferFailure_whenLiquidated() public {
         _deposit(2000e6);
         _borrow(100e9);
@@ -497,7 +497,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_position().debtOhm, 0, "Default committed despite optional transfer failure");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-C01.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-C01.
     function test_givenSettlementCallback_whenCaught() public {
         CoreCallbackToken token = _callbackAsset();
         _deposit(100);
@@ -532,7 +532,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_position().depositedCollateral, 0, "Collateral liquidated once");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-C02.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-C02.
     function test_givenSettlementCallback_whenPropagated() public {
         CoreCallbackToken token = _callbackAsset();
         _deposit(100);
@@ -566,7 +566,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-C01.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-C01.
     function test_givenAdminMutationCallback_whenCaught() public {
         CoreCallbackToken token = _callbackAsset();
         _deposit(100);
@@ -596,7 +596,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_position().depositedCollateral, 0, "Collateral liquidated once");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-C02.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-C02.
     function test_givenAdminMutationCallback_whenPropagated() public {
         CoreCallbackToken token = _callbackAsset();
         _deposit(100);
@@ -625,7 +625,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-C01.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-C01.
     function test_givenPayoutRecoveryCallback_whenCaught() public {
         CoreCallbackToken token = _callbackAsset();
         _deposit(100);
@@ -655,7 +655,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_position().depositedCollateral, 0, "Collateral liquidated once");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-C02.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-C02.
     function test_givenPayoutRecoveryCallback_whenPropagated() public {
         CoreCallbackToken token = _callbackAsset();
         _deposit(100);
@@ -684,7 +684,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-C03.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-C03.
     function test_givenOptionalKeeperCallback_whenCaught() public {
         CoreCallbackToken token = _callbackAsset();
         _deposit(100);
@@ -720,7 +720,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(pending, 0, "Caught optional callback permits delivery");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-C04.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-C04.
     function test_givenOptionalKeeperCallback_whenPropagated() public {
         CoreCallbackToken token = _callbackAsset();
         _deposit(100);
@@ -762,7 +762,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-C03.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-C03.
     function test_givenOptionalTreasuryCallback_whenCaught() public {
         CoreCallbackToken token = _callbackAsset();
         _deposit(100);
@@ -798,7 +798,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(pending, 0, "Caught optional callback permits delivery");
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-C04.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-C04.
     function test_givenOptionalTreasuryCallback_whenPropagated() public {
         CoreCallbackToken token = _callbackAsset();
         _deposit(100);
@@ -840,7 +840,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-I03.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-I03.
     function test_givenDecreasingBalance_whenLiquidated_reverts() public {
         CoreCallbackToken token = _callbackAsset();
         _deposit(100);
@@ -863,7 +863,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-I05.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-I05.
     function test_givenExcessReceipt_whenLiquidated_reverts() public {
         CoreCallbackToken token = _callbackAsset();
         _deposit(100);
@@ -885,7 +885,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         );
     }
 
-    // Scenarios: BLCORE-SETTLE-SEIZE-N01.
+    // Scenarios: BLCORE-SETTLE-LIQUIDATE-N01.
     function test_givenInconsistentAggregate_whenLiquidated_reverts() public {
         _deposit(2);
         vm.prank(address(_collateral));
@@ -926,7 +926,7 @@ contract BurnerLoansCoreSettleLiquidationTest is BurnerLoansCoreTest {
         assertEq(_ledger(), before, "Aggregate narrowing never truncates principal");
     }
 
-    // Scenarios: BLCORE-SETTLE-DEPOSIT-P01, BLCORE-SETTLE-BORROW-I03, BLCORE-SETTLE-REPAY-N02, BLCORE-SETTLE-REPAY-N03, BLCORE-SETTLE-WITHDRAW-P02, BLCORE-SETTLE-SEIZE-P02.
+    // Scenarios: BLCORE-SETTLE-DEPOSIT-P01, BLCORE-SETTLE-BORROW-I03, BLCORE-SETTLE-REPAY-N02, BLCORE-SETTLE-REPAY-N03, BLCORE-SETTLE-WITHDRAW-P02, BLCORE-SETTLE-LIQUIDATE-P02.
     function invariant_canonicalDebtAndCustodyMatchIndependentModel() public view {
         uint32 market = _core.marketId(address(_asset));
         assertEq(

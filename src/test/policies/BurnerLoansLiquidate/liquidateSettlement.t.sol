@@ -20,7 +20,7 @@ import {BurnerLoansLiquidateTestBase} from "src/test/policies/BurnerLoansLiquida
 // forge-lint: disable-start(literal-instead-of-constant, unused-return)
 
 contract BurnerLoansLiquidateSettlementTest is BurnerLoansLiquidateTestBase {
-    // Scenarios: BLLIQ-SEIZE-T03.
+    // Scenarios: BLLIQ-ACTION-T03.
     function test_givenRiskRewardExceedsOutput_whenLiquidated_reverts() public {
         vm.mockCall(
             address(_risk),
@@ -34,7 +34,7 @@ contract BurnerLoansLiquidateSettlementTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-T05.
+    // Scenarios: BLLIQ-ACTION-T05.
     function test_givenLateInventoryFailure_whenLiquidated_thenAllAccountingRollsBack() public {
         vm.mockCallRevert(
             address(_inventory),
@@ -44,7 +44,7 @@ contract BurnerLoansLiquidateSettlementTest is BurnerLoansLiquidateTestBase {
         _expectSettlementRevert(abi.encodeWithSelector(DefaultFailed.selector));
     }
 
-    // Scenarios: BLLIQ-SEIZE-T01.
+    // Scenarios: BLLIQ-ACTION-T01.
     function test_givenUnexpectedRedemptionToken_whenLiquidated_thenDefaultRollsBack() public {
         vm.mockCall(
             address(_depositManager),
@@ -56,7 +56,7 @@ contract BurnerLoansLiquidateSettlementTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-T02.
+    // Scenarios: BLLIQ-ACTION-T02.
     function test_givenOldCustodySurplus_whenNewReceiptShort_thenSurplusCannotMaskIt() public {
         _asset.mint(address(_payout), 2000e6);
         vm.mockCall(
@@ -74,7 +74,7 @@ contract BurnerLoansLiquidateSettlementTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-T06.
+    // Scenarios: BLLIQ-ACTION-T06.
     function test_givenCustodyCreditFailure_whenLiquidated_thenEverythingRollsBack() public {
         vm.mockCallRevert(
             address(_payout),
@@ -86,7 +86,7 @@ contract BurnerLoansLiquidateSettlementTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-T04.
+    // Scenarios: BLLIQ-ACTION-T04.
     function test_givenInjectedAggregateDebtOverflow_whenLiquidated_thenTypedFailureAndRollback()
         public
     {

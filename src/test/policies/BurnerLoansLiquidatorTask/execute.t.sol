@@ -25,7 +25,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
     error ScanReadFailed();
     error SettlementFailed();
 
-    // Scenarios: BLSEIZ-EXECUTE-P08.
+    // Scenarios: BLLIQTASK-EXECUTE-P08.
     function test_givenLensExhaustsGas_whenHeartRunsTasks_thenLaterTaskExecutes() public {
         MockPeriodicTaskManager manager = new MockPeriodicTaskManager(_kernel);
         _executeLiquidatorKernelAction(Actions.ActivatePolicy, address(manager));
@@ -62,7 +62,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         _task.addAsset(address(_otherAsset));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P03.
+    // Scenarios: BLLIQTASK-EXECUTE-P03.
     function test_givenWholeTaskExhaustsGas_whenExecuted_thenOtherAssetGetsNextHeartbeat() public {
         vm.prank(_liquidatorAdmin);
         _task.setExecutionGasLimit(1);
@@ -90,7 +90,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 0, "Next heartbeat visits B before returning to A");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P04, BLSEIZ-EXECUTE-P02.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P04, BLLIQTASK-EXECUTE-P02.
     function test_givenScanReverts_whenExecuted_thenOtherAssetGetsNextTurn() public {
         vm.mockCallRevert(
             address(_lens),
@@ -113,7 +113,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-L01.
+    // Scenarios: BLLIQTASK-EXECUTE-L01.
     function test_givenDisabled_whenExecuted_thenNoRotation() public {
         vm.prank(_liquidatorAdmin);
         _task.disable("");
@@ -137,7 +137,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-A01.
+    // Scenarios: BLLIQTASK-EXECUTE-A01.
     function test_whenCallerLacksHeartRole_reverts(address caller_, bool enabled_) public {
         vm.assume(!_roles.hasRole(caller_, HEART_ROLE));
         _setTaskEnabled(enabled_);
@@ -147,7 +147,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 0, "Unauthorized call preserves progress");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P06, BLSEIZ-SELF-EXECUTE-P01.
+    // Scenarios: BLLIQTASK-EXECUTE-P06, BLLIQTASK-SELF-EXECUTE-P01.
     function test_givenLiquidatorRoleMissing_whenExecuted_thenAssetStillRotates() public {
         _revokeLiquidatorRole(BURNER_LOANS_LIQUIDATOR_ROLE, address(_task));
         vm.mockCallRevert(
@@ -197,7 +197,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 0, "Granting the role restores ordinary scheduling");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P01.
+    // Scenarios: BLLIQTASK-EXECUTE-P01.
     function test_givenNoAssets_whenExecuted_thenNoWork() public {
         vm.prank(_liquidatorAdmin);
         _task.removeAsset(address(_asset));
@@ -217,7 +217,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 0, "Empty registry preserves zero iterator");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-A02, BLSEIZ-EXECUTE-P05.
+    // Scenarios: BLLIQTASK-EXECUTE-A02, BLLIQTASK-EXECUTE-P05.
     function test_givenHeartRole_whenExecuted_thenAssetRotates(address caller_) public {
         vm.assume(caller_ != address(0));
         if (!_roles.hasRole(caller_, HEART_ROLE)) _grantLiquidatorRole(HEART_ROLE, caller_);
@@ -226,7 +226,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Every permitted Heart caller processes only A");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-L02, BLSEIZ-EXECUTE-L03.
+    // Scenarios: BLLIQTASK-EXECUTE-L02, BLLIQTASK-EXECUTE-L03.
     function test_givenTaskInactive_whenExecuted_reverts(bool enabled_) public {
         _setTaskEnabled(enabled_);
         _setPolicyActive(address(_task), false);
@@ -240,7 +240,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 0, "Inactive task cannot advance asset progress");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D07, BLSEIZ-SELF-EXECUTE-D07.
+    // Scenarios: BLLIQTASK-EXECUTE-D07, BLLIQTASK-SELF-EXECUTE-D07.
     function test_givenExpiredScan_givenHelperExhaustsGas_whenExecuted_thenLaterHeartTaskExecutes()
         public
     {
@@ -301,7 +301,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P09.
+    // Scenarios: BLLIQTASK-EXECUTE-P09.
     function test_givenSelfCallCustomError_whenExecuted_thenSelectorIsReported() public {
         vm.mockCallRevert(
             address(_task),
@@ -314,7 +314,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Custom-error failure rotates assets");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P10.
+    // Scenarios: BLLIQTASK-EXECUTE-P10.
     function test_givenSelfCallShortError_whenExecuted_thenPrefixIsZeroPadded() public {
         vm.mockCallRevert(address(_task), abi.encodeCall(_task.selfExecuteTask, ()), hex"ab");
         vm.expectEmit(false, false, false, true, address(_task));
@@ -323,7 +323,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Short-error failure rotates assets");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P11.
+    // Scenarios: BLLIQTASK-EXECUTE-P11.
     function test_givenSelfCallLargeError_whenExecuted_thenOnlySelectorIsCopied() public {
         bytes memory failure = new bytes(100_000);
         failure[0] = 0xab;
@@ -337,7 +337,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Large-error failure rotates assets");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P14.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P14.
     function test_givenBorrowerCountReadReverts_whenExecuted_thenCursorPreservedAndAssetsRotate()
         public
     {
@@ -370,7 +370,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Count failure still gives the next asset its turn");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P15.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P15.
     function test_whenScanReturnsBorrowers_thenForwardsExactBatchAndRewindsCursor() public {
         address[] memory borrowers = _two(_ALICE, _BOB);
         MockLiquidatorTaskDependency(address(_lens)).setScanResult(address(_asset), borrowers, 6);
@@ -397,7 +397,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Only one asset is processed per execution");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P18.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P18.
     function test_whenScanReturnsNoBorrowers_thenStoresCursorWithoutSettlement() public {
         _mockCount(5);
         MockLiquidatorTaskDependency(address(_lens)).setScanResult(
@@ -446,7 +446,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P04.
+    // Scenarios: BLLIQTASK-EXECUTE-P04.
     function test_givenOneAsset_whenExecuted_thenTraversalRemainsZero() public {
         vm.prank(_liquidatorAdmin);
         _task.removeAsset(address(_otherAsset));
@@ -471,7 +471,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-L02, BLSEIZ-EXECUTE-L03.
+    // Scenarios: BLLIQTASK-EXECUTE-L02, BLLIQTASK-EXECUTE-L03.
     function test_givenInactive_whenUnauthorizedAndInvalid_reverts(
         address caller_,
         bool enabled_
@@ -492,7 +492,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         _task.execute();
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D01.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D01.
     function test_givenExpiryCandidates_whenExecuted_thenOnlyExpiryBatchSettles() public {
         address[] memory borrowers = _two(_ALICE, _BOB);
         vm.mockCall(address(_lens), _expiryScan(0), abi.encode(borrowers, uint256(6), uint256(0)));
@@ -525,7 +525,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Expiry batch consumes one asset turn");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P16.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P16.
     function test_givenExpiryNextEqualsBatchLength_whenExecuted_thenCursorIsZero() public {
         vm.mockCall(
             address(_lens),
@@ -554,7 +554,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D02, BLSEIZ-SELF-EXECUTE-D06.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D02, BLLIQTASK-SELF-EXECUTE-D06.
     function test_givenStaleCursor_givenExpirySettlementFails_whenExecuted_thenRepairPersists()
         public
     {
@@ -591,7 +591,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Failed expiry batch rotates exactly once");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D03, BLSEIZ-SELF-EXECUTE-D05.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D03, BLLIQTASK-SELF-EXECUTE-D05.
     function test_givenValidCursor_givenExpiryScanFails_whenExecuted_thenCursorIsRetained() public {
         _mockCount(10);
         _setBothBorrowerCursors(address(_asset), 7);
@@ -623,7 +623,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Expiry failure leaves the next asset reachable");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D04.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D04.
     function test_givenEmptyExpiryPage_givenPricedFailure_whenExecuted_thenProvenCursorIsStored(
         uint8 next_
     ) public {
@@ -650,7 +650,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Priced failure consumes one turn");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D08.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D08.
     function test_givenZeroCursor_givenCountReadBroken_whenExecuted_thenDiscoveryStillRuns()
         public
     {
@@ -670,7 +670,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Zero cursor needs no count read");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-N03.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-N03.
     function test_givenMaximumLimits_whenExecuted_thenBothStagesReceiveFullWidthInputs() public {
         vm.prank(_liquidatorAdmin);
         _task.setScanLimits(type(uint16).max, type(uint8).max);
@@ -690,7 +690,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D20.
+    // Scenarios: BLLIQTASK-EXECUTE-D20.
     function test_givenMalformedExpiryReturn_whenExecuted_thenOuterBoundaryRotates() public {
         vm.mockCall(address(_lens), _expiryScan(0), hex"00");
         _expectNoPricedDiscovery();
@@ -710,7 +710,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Outer boundary rotates after ABI decode failure");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D20.
+    // Scenarios: BLLIQTASK-EXECUTE-D20.
     function test_givenMalformedPricedReturn_whenExecuted_thenOuterBoundaryRotates() public {
         vm.mockCall(
             address(_lens),
@@ -734,7 +734,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Outer recovery consumes only one asset turn");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D23.
+    // Scenarios: BLLIQTASK-EXECUTE-D23.
     function test_givenMissingExpirySelector_whenExecuted_thenNoPricedFallback() public {
         // A compatible bound helper can still lack this newer optional selector.
         vm.mockCallRevert(address(_lens), _expiryScan(0), hex"");
@@ -755,7 +755,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Missing capability does not monopolize scheduling");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P17.
+    // Scenarios: BLLIQTASK-EXECUTE-P17.
     function test_givenGasBelowReserve_whenExecuted_thenNoBodyAndOneRotation() public {
         vm.expectCall(address(_task), abi.encodeCall(_task.selfExecuteTask, ()), uint64(0));
         vm.expectEmit(false, false, false, true, address(_task));
@@ -776,7 +776,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P18.
+    // Scenarios: BLLIQTASK-EXECUTE-P18.
     function test_givenEmptyRegistry_givenGasBelowReserve_whenExecuted_thenNoBody() public {
         vm.prank(_liquidatorAdmin);
         _task.removeAsset(address(_asset));
@@ -790,7 +790,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 0, "Empty registry cleanup avoids modulo by zero");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D21.
+    // Scenarios: BLLIQTASK-EXECUTE-D21.
     function test_givenEmptyRegistry_givenBodyReverts_whenExecuted_thenFailureIsReported() public {
         vm.prank(_liquidatorAdmin);
         _task.removeAsset(address(_asset));
@@ -811,7 +811,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-T01.
+    // Scenarios: BLLIQTASK-EXECUTE-T01.
     function test_givenKernelActivityReadFails_whenExecuted_reverts() public {
         vm.mockCallRevert(
             address(_kernel),
@@ -824,7 +824,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 0, "Admission failure does not consume an asset turn");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P22.
+    // Scenarios: BLLIQTASK-EXECUTE-P22.
     function test_givenTaskHeartOnly_whenExecuted_thenLiquidatorGrantStillRequired() public {
         _grantLiquidatorRole(HEART_ROLE, address(_task));
         _revokeLiquidatorRole(BURNER_LOANS_LIQUIDATOR_ROLE, address(_task));
@@ -846,7 +846,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-T02.
+    // Scenarios: BLLIQTASK-EXECUTE-T02.
     function test_givenHeartRoleReadFails_whenExecuted_reverts(bool enabled_) public {
         _setTaskEnabled(enabled_);
         vm.mockCallRevert(
@@ -860,7 +860,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 0, "Role lookup failure propagates before disabled no-op");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D22.
+    // Scenarios: BLLIQTASK-EXECUTE-D22.
     function test_givenTaskLiquidatorRoleReadFails_whenExecuted_thenOuterBoundaryRotates() public {
         vm.mockCallRevert(
             address(_roles),
@@ -884,7 +884,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P17.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P17.
     function test_givenExpiryBatchAtPopulationEnd_whenExecuted_thenCursorRemainsZero() public {
         vm.mockCall(
             address(_lens),
@@ -913,7 +913,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D09.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D09.
     function test_givenIndependentCursors_whenPagesEmpty_thenEachLaneAdvancesItsOwnPage() public {
         _separateLaneCursors();
         _mockExpiryPage(2, new address[](0), 4);
@@ -937,7 +937,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D10.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D10.
     function test_givenIndependentCursors_whenUnhealthyScanFails_thenItsRetryOffsetIsRetained()
         public
     {
@@ -961,7 +961,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D11.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D11.
     function test_givenExpiredBatch_givenValidUnhealthyCursor_whenExecuted() public {
         _separateLaneCursors();
         _mockExpiryPage(2, _one(_ALICE), 4);
@@ -979,7 +979,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D11.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D11.
     function test_givenExpiredEndBatch_givenValidUnhealthyCursor_whenExecuted() public {
         _separateLaneCursors();
         vm.prank(_liquidatorAdmin);
@@ -1002,7 +1002,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D12.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D12.
     function test_givenUnhealthyBatch_whenExpiryCursorIsEarlier_thenItIsPreserved() public {
         _separateLaneCursors();
         _mockExpiryPage(2, new address[](0), 4);
@@ -1024,7 +1024,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D12.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D12.
     function test_givenUnhealthyBatch_givenValidExpiredCursor_whenExecuted() public {
         _mockCount(10);
         vm.prank(_liquidatorAdmin);
@@ -1058,7 +1058,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D13.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D13.
     function test_givenOnlyUnhealthyCursorStale_whenExecuted_thenExpiryOffsetIsPreserved() public {
         _separateLaneCursors();
         _mockCount(8);
@@ -1083,7 +1083,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-L01.
+    // Scenarios: BLLIQTASK-EXECUTE-L01.
     function test_givenUnequalCursors_givenDisabled_whenExecuted_thenBothArePreserved() public {
         _separateLaneCursors();
         vm.prank(_liquidatorAdmin);
@@ -1111,7 +1111,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D13.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D13.
     function test_givenOnlyExpiryCursorStale_whenExecuted_thenUnhealthyOffsetIsPreserved() public {
         _separateLaneCursors();
         _mockExpiryPage(2, new address[](0), 4);
@@ -1152,7 +1152,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D11.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D11.
     function test_givenEqualCursors_whenExpiryBatchCompacts_thenOtherLaneRevisitsStart() public {
         _mockCount(10);
         vm.prank(_liquidatorAdmin);
@@ -1172,7 +1172,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D14.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D14.
     function test_givenExpiredBatch_whenExecuted_thenEventIdentifiesItsLane() public {
         _mockExpiryPage(0, _one(_ALICE), 2);
         vm.recordLogs();
@@ -1185,7 +1185,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-D14.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-D14.
     function test_givenUnhealthyBatch_whenExecuted_thenEventIdentifiesItsLane() public {
         vm.mockCall(
             address(_lens),
@@ -1228,7 +1228,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(count, count_, "Event reports the actual selected batch length");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F601.
+    // Scenarios: BLLIQTASK-EXECUTE-F601.
     function test_givenPersistentExpiredRejection_whenAssetVisitedAgain() public {
         _mockCount(2);
         _mockExpiryPage(0, _one(_ALICE), 0);
@@ -1249,7 +1249,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Unhealthy work preserves asset rotation");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F602.
+    // Scenarios: BLLIQTASK-EXECUTE-F602.
     function test_givenContinuingExpiredBatches_whenAssetVisitedAgain() public {
         _mockCount(2);
         _mockExpiryPage(0, _one(_ALICE), 0);
@@ -1265,7 +1265,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Expired arrivals cannot monopolize this asset");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F603.
+    // Scenarios: BLLIQTASK-EXECUTE-F603.
     function test_givenRejectedExpiredPosition_whenCursorAdvances(uint256 start_) public {
         vm.prank(_liquidatorAdmin);
         _task.setNextAssetIndex(0);
@@ -1292,14 +1292,14 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F603.
+    // Scenarios: BLLIQTASK-EXECUTE-F603.
     function test_givenRejectedExpiredPosition_whenCursorBoundariesSeeded() public {
         test_givenRejectedExpiredPosition_whenCursorAdvances(0);
         test_givenRejectedExpiredPosition_whenCursorAdvances(1);
         test_givenRejectedExpiredPosition_whenCursorAdvances(type(uint256).max - 1);
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F604.
+    // Scenarios: BLLIQTASK-EXECUTE-F604.
     function test_givenRejectedUnhealthyPosition_whenExecuted() public {
         _mockCount(10);
         vm.prank(_liquidatorAdmin);
@@ -1323,7 +1323,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.expiredAssetCursor(address(_asset)), 0, "Other lane is unchanged");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F605.
+    // Scenarios: BLLIQTASK-EXECUTE-F605.
     function test_givenRejectedExpiredBatch_whenExecuted_thenNoSingletonRetry() public {
         _mockCount(10);
         _setBothBorrowerCursors(address(_asset), 2);
@@ -1347,7 +1347,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.unhealthyAssetCursor(address(_asset)), 2, "Other lane remains unchanged");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F606.
+    // Scenarios: BLLIQTASK-EXECUTE-F606.
     function test_givenRejectedUnhealthyBatch_whenExecuted_thenNoSingletonRetry() public {
         _mockCount(10);
         _setBothBorrowerCursors(address(_asset), 2);
@@ -1376,7 +1376,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.expiredAssetCursor(address(_asset)), 2, "Other lane remains unchanged");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F607.
+    // Scenarios: BLLIQTASK-EXECUTE-F607.
     function test_givenUnhealthyRefreshUnavailable_whenExecuted() public {
         _mockCount(10);
         vm.prank(_liquidatorAdmin);
@@ -1407,7 +1407,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F608.
+    // Scenarios: BLLIQTASK-EXECUTE-F608.
     function test_givenTaskGasExhausted_whenAssetVisitedAgain() public {
         _mockCount(2);
         _mockExpiryPage(0, _one(_ALICE), 0);
@@ -1427,7 +1427,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Failed body does not reset this asset's lane turn");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F608.
+    // Scenarios: BLLIQTASK-EXECUTE-F608.
     function test_givenPausedTask_whenReEnabled() public {
         _mockExpiryPage(0, _one(_ALICE), 0);
         vm.mockCall(address(_lens), _boundedScan(address(_asset), 0), abi.encode(_one(_BOB), 0, 0));
@@ -1447,7 +1447,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         _executeAsHeart(_task);
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F608.
+    // Scenarios: BLLIQTASK-EXECUTE-F608.
     function test_givenPreviouslyVisitedAsset_whenRemovedAndAdded() public {
         _mockExpiryPage(0, _one(_ALICE), 0);
         _executeAsHeart(_task);
@@ -1462,7 +1462,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 0, "Re-added asset starts a fresh expiry-first schedule");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F603.
+    // Scenarios: BLLIQTASK-EXECUTE-F603.
     function test_givenRejectedPosition_givenPopulationReadFails_whenExecuted() public {
         _mockExpiryPage(0, _one(_ALICE), 0);
         vm.mockCallRevert(
@@ -1484,7 +1484,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
         assertEq(_task.nextAssetIndex(), 1, "Count failure after rejection still rotates assets");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F602, BLSEIZ-SELF-EXECUTE-D13.
+    // Scenarios: BLLIQTASK-EXECUTE-F602, BLLIQTASK-SELF-EXECUTE-D13.
     function test_givenExpiredBatch_givenOtherCursorBecomesStale_whenExecuted() public {
         _separateLaneCursors();
         vm.prank(_liquidatorAdmin);
@@ -1529,7 +1529,7 @@ contract BurnerLoansLiquidatorTaskExecuteTest is BurnerLoansLiquidatorTaskTest {
             );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P08.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P08.
     function test_givenLensExhaustsGas_givenCatchGasSufficient_whenHeartRunsTasks() public {
         MockPeriodicTaskManager manager = new MockPeriodicTaskManager(_kernel);
         _executeLiquidatorKernelAction(Actions.ActivatePolicy, address(manager));

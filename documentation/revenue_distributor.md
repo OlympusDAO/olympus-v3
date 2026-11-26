@@ -11,10 +11,10 @@ need separate routes because they are different tokens.
 flowchart LR
     OCG[ADMIN governance] -->|select distributor| PAYOUT[BurnerLoansPayout]
     BPT[BurnerLoansPayoutConfigTimelock] -->|delayed flags and recovery| PAYOUT
-    CORE[BurnerLoansCore] -->|fees and seizure receipts| PAYOUT
+    CORE[BurnerLoansCore] -->|fees and liquidation receipts| PAYOUT
     PAYOUT -->|enabled fee route| RD[RevenueDistributor]
     PAYOUT -->|keeper reward| KEEPER[Original keeper]
-    PAYOUT -->|seizure remainder or Treasury fee route| TRSRY[Treasury]
+    PAYOUT -->|liquidation remainder or Treasury fee route| TRSRY[Treasury]
     YC[BurnerLoansYieldClaimerTask] -->|claim through Core| DM[DepositManager]
     PAYOUT -.->|selects yield recipient| YC
     DM -->|yield output| RD

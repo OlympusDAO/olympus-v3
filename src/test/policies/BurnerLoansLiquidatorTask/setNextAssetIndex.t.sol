@@ -31,7 +31,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         _;
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-P01.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-P01.
     function test_givenEnabled_whenPermittedCallerChangesAssetIndex(
         address caller_,
         uint8 roleClass_,
@@ -40,7 +40,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         _assertAssetIndexChanged(caller_, roleClass_, index_, true);
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-P01.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-P01.
     function test_givenEnabled_whenRoleAndIndexBoundariesSeeded() public {
         uint256 checkpoint = vm.snapshotState();
         for (uint8 roleClass; roleClass < 3; ++roleClass)
@@ -50,7 +50,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
             }
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-P01.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-P01.
     function test_givenDisabled_whenPermittedCallerChangesAssetIndex(
         address caller_,
         uint8 roleClass_,
@@ -59,7 +59,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         _assertAssetIndexChanged(caller_, roleClass_, index_, false);
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-P01.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-P01.
     function test_givenDisabled_whenRoleAndIndexBoundariesSeeded() public {
         uint256 checkpoint = vm.snapshotState();
         for (uint8 roleClass; roleClass < 3; ++roleClass)
@@ -69,7 +69,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
             }
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-P01.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-P01.
     function test_givenReEnabled_whenPermittedCallerChangesAssetIndex(
         address caller_,
         uint8 roleClass_,
@@ -78,7 +78,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         _assertAssetIndexChanged(caller_, roleClass_, index_, true);
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-P01.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-P01.
     function test_givenReEnabled_whenRoleAndIndexBoundariesSeeded() public {
         uint256 checkpoint = vm.snapshotState();
         for (uint8 roleClass; roleClass < 3; ++roleClass)
@@ -88,7 +88,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
             }
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-A01.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-A01.
     function test_whenCallerHasNeitherRole_reverts(address caller_, uint256 index_) public {
         vm.assume(
             !_roles.hasRole(caller_, ADMIN_ROLE) &&
@@ -100,7 +100,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         assertEq(_task.nextAssetIndex(), 0, "Unauthorized call preserves traversal");
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-I01.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-I01.
     function test_whenIndexOutsideManagedSet_reverts(uint256 index_) public {
         index_ = bound(index_, 2, type(uint256).max);
         vm.expectRevert(
@@ -115,7 +115,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         assertEq(_task.nextAssetIndex(), 0, "Rejected index preserves traversal");
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-I02.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-I02.
     function test_givenEmptyRegistry_whenNonzeroIndexSet_reverts(uint256 index_) public {
         vm.prank(_liquidatorAdmin);
         _task.removeAsset(address(_asset));
@@ -134,7 +134,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         assertEq(_task.nextAssetIndex(), 0, "Empty registry preserves zero traversal");
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-I01, BLSEIZ-ASSET-INDEX-I02.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-I01, BLLIQTASK-ASSET-INDEX-I02.
     function test_whenInvalidIndexBoundariesSeeded_reverts() public {
         test_whenIndexOutsideManagedSet_reverts(2);
         test_whenIndexOutsideManagedSet_reverts(type(uint256).max);
@@ -144,7 +144,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         test_givenEmptyRegistry_whenNonzeroIndexSet_reverts(type(uint256).max);
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-I03.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-I03.
     function test_givenSingleAsset_whenIndexEqualsCount_reverts() public {
         vm.prank(_liquidatorAdmin);
         _task.removeAsset(address(_otherAsset));
@@ -159,7 +159,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         _task.setNextAssetIndex(1);
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-P02.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-P02.
     function test_givenEmptyRegistry_whenReset_thenEventFreeNoOp() public {
         vm.prank(_liquidatorAdmin);
         _task.removeAsset(address(_asset));
@@ -172,7 +172,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         assertEq(_task.nextAssetIndex(), 0, "Empty registry remains at zero");
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-P03.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-P03.
     function test_whenIndexUnchanged_thenEventFreeNoOp() public {
         vm.prank(_liquidatorAdmin);
         _task.setNextAssetIndex(1);
@@ -183,7 +183,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         assertEq(_task.nextAssetIndex(), 1, "Unchanged cursor remains exact");
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-P04.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-P04.
     function test_givenDownstreamUnavailable_whenReset_thenNoDownstreamReads() public {
         vm.prank(_liquidatorAdmin);
         _task.setNextAssetIndex(1);
@@ -208,19 +208,19 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         );
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-L01.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-L01.
     function test_givenInactiveEnabledTask_whenAssetIndexSet_reverts(uint256 index_) public {
         _assertInactiveAssetIndexRejected(index_);
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-L01.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-L01.
     function test_givenInactiveDisabledTask_whenAssetIndexSet_reverts(
         uint256 index_
     ) public givenTaskDisabled {
         _assertInactiveAssetIndexRejected(index_);
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-L01.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-L01.
     function test_whenInactiveLifecycleAndIndexBoundariesSeeded_reverts() public {
         uint256 checkpoint = vm.snapshotState();
         for (uint256 index; index < 2; ++index) {
@@ -231,7 +231,7 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         }
     }
 
-    // Scenarios: BLSEIZ-ASSET-INDEX-P05.
+    // Scenarios: BLLIQTASK-ASSET-INDEX-P05.
     function test_whenSecondAssetSelected_thenNextExecutionScansIt() public {
         vm.prank(_liquidatorAdmin);
         _task.setNextAssetIndex(1);

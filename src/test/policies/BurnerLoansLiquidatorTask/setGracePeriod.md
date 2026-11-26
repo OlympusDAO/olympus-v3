@@ -4,7 +4,7 @@ Source: [setGracePeriod](../../../policies/burnerloans/BurnerLoansLiquidatorTask
 
 ## Domains and notation
 
-Scenario scope `BLSEIZGR`: BurnerLoansLiquidatorTask.setGracePeriod.
+Scenario scope `BLLIQTASKGR`: BurnerLoansLiquidatorTask.setGracePeriod.
 
 Inherited behavior is intentional: setting the same valid nonzero grace period succeeds and emits GracePeriodSet once. It is not an ordinary configuration no-op. Preserve the underlying ReEnablerGracePeriod implementation; neither equality rejection nor event suppression is required.
 
@@ -22,25 +22,25 @@ Fixed for this table: Core active: true; Core enabled: true; Local enabled: true
 
 | ID | Caller | Inputs / competing fault | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZGR-A01 | Fuzz caller excluding all ADMIN_ROLE holders | period=1 | `ROLES_RequireRole(ADMIN_ROLE)` | Unchanged | Unmapped |
-| BLSEIZGR-A02 | Fuzz caller excluding all ADMIN_ROLE holders | period=0 | `ROLES_RequireRole(ADMIN_ROLE)` | Unchanged; authorization before numeric input | Unmapped |
+| BLLIQTASKGR-A01 | Fuzz caller excluding all ADMIN_ROLE holders | period=1 | `ROLES_RequireRole(ADMIN_ROLE)` | Unchanged | Unmapped |
+| BLLIQTASKGR-A02 | Fuzz caller excluding all ADMIN_ROLE holders | period=0 | `ROLES_RequireRole(ADMIN_ROLE)` | Unchanged; authorization before numeric input | Unmapped |
 
 ## Lifecycle
 
 | ID | Caller | Local active | Local enabled | Core active | Core enabled | Lifecycle state / history | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZGR-L01 | Fuzz all callers | true | false | true | true | period=1 | `NotEnabled()` | Unchanged; before caller/input | Unmapped |
-| BLSEIZGR-L02 | Fuzz all callers | false | false | true | true | period=1 | `BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask)` | Unchanged; before caller/input | Unmapped |
-| BLSEIZGR-L03 | Fuzz all callers | true | false | true | true | period=0 | `NotEnabled()` | Unchanged; before caller/input | Unmapped |
-| BLSEIZGR-L04 | Fuzz all callers | false | false | true | true | period=0 | `BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask)` | Unchanged; before caller/input | Unmapped |
-| BLSEIZGR-L05 | ADMIN_ROLE holder | true | true | true | true | other dependencies ready; period=1 | `Success` | gracePeriod=input; GracePeriodSet(input); transition timestamp unchanged | Unmapped |
-| BLSEIZGR-L06 | ADMIN_ROLE holder | false | true | true | true | other dependencies ready; period=1 | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no input validation, module/token calls, setter events or committed logs | Unmapped; required own-policy activity error |
-| BLSEIZGR-L07 | ADMIN_ROLE holder | true | true | true | false | other dependencies ready; period=1 | `Success` | gracePeriod=input; GracePeriodSet(input); transition timestamp unchanged | Unmapped |
-| BLSEIZGR-L08 | ADMIN_ROLE holder | false | true | true | false | other dependencies ready; period=1 | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no input validation, module/token calls, setter events or committed logs | Unmapped; required own-policy activity error |
-| BLSEIZGR-L09 | ADMIN_ROLE holder | true | true | false | true | other dependencies ready; period=1 | `Success` | gracePeriod=input; GracePeriodSet(input); transition timestamp unchanged | Unmapped |
-| BLSEIZGR-L10 | ADMIN_ROLE holder | false | true | false | true | other dependencies ready; period=1 | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no input validation, module/token calls, setter events or committed logs | Unmapped; required own-policy activity error |
-| BLSEIZGR-L11 | ADMIN_ROLE holder | true | true | false | false | other dependencies ready; period=1 | `Success` | gracePeriod=input; GracePeriodSet(input); transition timestamp unchanged | Unmapped |
-| BLSEIZGR-L12 | ADMIN_ROLE holder | false | true | false | false | other dependencies ready; period=1 | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no input validation, module/token calls, setter events or committed logs | Unmapped; required own-policy activity error |
+| BLLIQTASKGR-L01 | Fuzz all callers | true | false | true | true | period=1 | `NotEnabled()` | Unchanged; before caller/input | Unmapped |
+| BLLIQTASKGR-L02 | Fuzz all callers | false | false | true | true | period=1 | `BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask)` | Unchanged; before caller/input | Unmapped |
+| BLLIQTASKGR-L03 | Fuzz all callers | true | false | true | true | period=0 | `NotEnabled()` | Unchanged; before caller/input | Unmapped |
+| BLLIQTASKGR-L04 | Fuzz all callers | false | false | true | true | period=0 | `BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask)` | Unchanged; before caller/input | Unmapped |
+| BLLIQTASKGR-L05 | ADMIN_ROLE holder | true | true | true | true | other dependencies ready; period=1 | `Success` | gracePeriod=input; GracePeriodSet(input); transition timestamp unchanged | Unmapped |
+| BLLIQTASKGR-L06 | ADMIN_ROLE holder | false | true | true | true | other dependencies ready; period=1 | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no input validation, module/token calls, setter events or committed logs | Unmapped; required own-policy activity error |
+| BLLIQTASKGR-L07 | ADMIN_ROLE holder | true | true | true | false | other dependencies ready; period=1 | `Success` | gracePeriod=input; GracePeriodSet(input); transition timestamp unchanged | Unmapped |
+| BLLIQTASKGR-L08 | ADMIN_ROLE holder | false | true | true | false | other dependencies ready; period=1 | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no input validation, module/token calls, setter events or committed logs | Unmapped; required own-policy activity error |
+| BLLIQTASKGR-L09 | ADMIN_ROLE holder | true | true | false | true | other dependencies ready; period=1 | `Success` | gracePeriod=input; GracePeriodSet(input); transition timestamp unchanged | Unmapped |
+| BLLIQTASKGR-L10 | ADMIN_ROLE holder | false | true | false | true | other dependencies ready; period=1 | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no input validation, module/token calls, setter events or committed logs | Unmapped; required own-policy activity error |
+| BLLIQTASKGR-L11 | ADMIN_ROLE holder | true | true | false | false | other dependencies ready; period=1 | `Success` | gracePeriod=input; GracePeriodSet(input); transition timestamp unchanged | Unmapped |
+| BLLIQTASKGR-L12 | ADMIN_ROLE holder | false | true | false | false | other dependencies ready; period=1 | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no input validation, module/token calls, setter events or committed logs | Unmapped; required own-policy activity error |
 
 ## Numeric boundaries and arithmetic
 
@@ -50,8 +50,8 @@ Fixed for this table: Core active: true; Core enabled: true; Local enabled: true
 
 | ID | Caller | Numeric input / arithmetic condition | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZGR-N01 | ADMIN_ROLE holder | period fuzz 1..MAX32; seed 1, currentPeriod, MAX32 | `Success` | gracePeriod=input; GracePeriodSet(input); lastTransitionAt unchanged | Unmapped |
-| BLSEIZGR-I01 | ADMIN_ROLE holder | period=0 | `GracePeriod_ZeroPeriod()` | Unchanged | Unmapped |
+| BLLIQTASKGR-N01 | ADMIN_ROLE holder | period fuzz 1..MAX32; seed 1, currentPeriod, MAX32 | `Success` | gracePeriod=input; GracePeriodSet(input); lastTransitionAt unchanged | Unmapped |
+| BLLIQTASKGR-I01 | ADMIN_ROLE holder | period=0 | `GracePeriod_ZeroPeriod()` | Unchanged | Unmapped |
 
 ## Shared assertions
 
@@ -67,7 +67,7 @@ Co-located API assertions: `isEnabled`, `lastTransitionAt`, `gracePeriod`. These
 
 | ID | Caller | Proposed value | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZGR-P01 | Fuzz ADMIN_ROLE holder | period equals stored gracePeriod; fuzz 1..MAX32; seed 1,MAX32 | Success | GracePeriodSet(period) once; stored period unchanged; isEnabled and lastTransitionAt unchanged; positions/obligations/balances unchanged | Unmapped |
+| BLLIQTASKGR-P01 | Fuzz ADMIN_ROLE holder | period equals stored gracePeriod; fuzz 1..MAX32; seed 1,MAX32 | Success | GracePeriodSet(period) once; stored period unchanged; isEnabled and lastTransitionAt unchanged; positions/obligations/balances unchanged | Unmapped |
 
 ## Service independence and local recovery
 
@@ -75,6 +75,6 @@ Own Kernel activity precedes inherited enabled-state, ADMIN authorization and nu
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZGR-P02 | Fuzz ADMIN holder | Task active/enabled; Core/Liquidate/Lens services and metadata getters configured to fail | Set period1..MAX32 and emit once without those reads; preserve lastTransitionAt and accounting | Unmapped |
-| BLSEIZGR-P03 | Fuzz ADMIN holder | Task re-enabled or Kernel-reactivated; enabled=true; valid changed period | Exact getter/event; other settings, cursors and positions unchanged | Unmapped |
-| BLSEIZGR-L13 | Fuzz caller excluding ADMIN | Kernel-inactive and locally disabled; period0; cached ROLES broken | PolicyNotActive(Task), before local state/authorization/input | Unmapped |
+| BLLIQTASKGR-P02 | Fuzz ADMIN holder | Task active/enabled; Core/Liquidate/Lens services and metadata getters configured to fail | Set period1..MAX32 and emit once without those reads; preserve lastTransitionAt and accounting | Unmapped |
+| BLLIQTASKGR-P03 | Fuzz ADMIN holder | Task re-enabled or Kernel-reactivated; enabled=true; valid changed period | Exact getter/event; other settings, cursors and positions unchanged | Unmapped |
+| BLLIQTASKGR-L13 | Fuzz caller excluding ADMIN | Kernel-inactive and locally disabled; period0; cached ROLES broken | PolicyNotActive(Task), before local state/authorization/input | Unmapped |

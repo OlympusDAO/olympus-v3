@@ -33,8 +33,8 @@ src/policies/burnerloans/BurnerLoansPayout.sol
 src/policies/burnerloans/BurnerLoansPayoutConfigTimelock.sol
 src/policies/burnerloans/BurnerLoansRisk.sol
 src/policies/burnerloans/BurnerLoansRiskConfigTimelock.sol
-src/policies/burnerloans/BurnerLoansSeize.sol
-src/policies/burnerloans/BurnerLoansSeizerTask.sol
+src/policies/burnerloans/BurnerLoansLiquidate.sol
+src/policies/burnerloans/BurnerLoansLiquidatorTask.sol
 src/policies/burnerloans/BurnerLoansYieldClaimerTask.sol
 src/policies/burnerloans/abstracts/BaseBurnerLoansAction.sol
 src/policies/burnerloans/libraries/LoanActionRoles.sol
@@ -72,8 +72,8 @@ src/policies/interfaces/burnerloans/IBurnerLoansPayout.sol
 src/policies/interfaces/burnerloans/IBurnerLoansPayoutConfigTimelock.sol
 src/policies/interfaces/burnerloans/IBurnerLoansRisk.sol
 src/policies/interfaces/burnerloans/IBurnerLoansRiskConfigTimelock.sol
-src/policies/interfaces/burnerloans/IBurnerLoansSeize.sol
-src/policies/interfaces/burnerloans/IBurnerLoansSeizerTask.sol
+src/policies/interfaces/burnerloans/IBurnerLoansLiquidate.sol
+src/policies/interfaces/burnerloans/IBurnerLoansLiquidatorTask.sol
 src/policies/interfaces/burnerloans/IBurnerLoansYieldClaim.sol
 src/policies/interfaces/burnerloans/IBurnerLoansYieldClaimerTask.sol
 src/policies/interfaces/deposits/IDepositManagerConfigTimelock.sol

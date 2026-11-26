@@ -51,7 +51,7 @@ bytes32 constant BURNER_LOANS_ADMIN_ROLE = "burner_loans_admin";
 /// @dev Revenue Distributor configuration proposer role. Proposals execute through its selected
 ///      config timelock after the configured delay.
 bytes32 constant REVENUE_DISTRIBUTOR_ADMIN_ROLE = "revenue_distributor_admin";
-/// @dev Burner Loans protocol seizer role, e.g. performing periodic seizure without keeper rewards.
+/// @dev Burner Loans protocol liquidator role, used for periodic liquidation without keeper rewards.
 bytes32 constant BURNER_LOANS_LIQUIDATOR_ROLE = "burner_loans_liquidator";
 /// @dev Supplies and withdraws protocol-owned OHM held by Burner Loans Inventory.
 bytes32 constant BURNER_LOANS_INVENTORY_PROVIDER_ROLE = "burner_loans_inventory_provider";

@@ -253,7 +253,7 @@ For example, `0x03` permits deposits and borrowing in any order, repeatedly whil
 It does not mean two operations. A check accepts one supported bit; zero and composite checks are
 invalid. Empty masks and unsupported grant bits are invalid.
 
-Repayment remains permissionless at the public-action layer. Seizure keeps its independent
+Repayment remains permissionless at the public-action layer. Liquidation keeps its independent
 admission and economic rules. Neither operation needs a borrower grant.
 
 ## Grant data
@@ -693,7 +693,7 @@ bypass Core's own active/enabled checks or the operation-specific settlement rol
 independently check the caller's policy membership; governance must revoke the old action's role
 when retiring it. Approval of A→O and O→X does not authorize X for A.
 
-Clients that call these protected methods must update their Core ABI. Repayment and seizure do not
+Clients that call these protected methods must update their Core ABI. Repayment and liquidation do not
 receive a grant envelope.
 
 ## Validation

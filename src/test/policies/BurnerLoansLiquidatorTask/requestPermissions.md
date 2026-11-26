@@ -4,7 +4,7 @@ Source: [requestPermissions](../../../policies/burnerloans/BurnerLoansLiquidator
 
 ## Domains and notation
 
-Scenario scope: `BLSEIZ-PERMISSIONS` identifies this contract/function.
+Scenario scope: `BLLIQTASK-PERMISSIONS` identifies this contract/function.
 
 Permissionless pure, no lifecycle or dependency admission. Exact ordered result: empty list.
 
@@ -16,7 +16,7 @@ Fixed for this table: Accounting / events: No extras, duplicates or mutation.
 
 | ID | Caller | Operation / pre-state | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-PERMISSIONS-P01 | Fuzz all callers | Before/after activation,disable,migration | Return an empty Permissions array, length zero; no module selectors requested | Unmapped |
+| BLLIQTASK-PERMISSIONS-P01 | Fuzz all callers | Before/after activation,disable,migration | Return an empty Permissions array, length zero; no module selectors requested | Unmapped |
 
 ## Shared assertions
 

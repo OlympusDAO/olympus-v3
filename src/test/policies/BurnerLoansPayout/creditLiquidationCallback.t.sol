@@ -8,7 +8,7 @@ pragma solidity >=0.8.24;
 import {BurnerLoansPayoutCallbackTest} from "./fixtures/BurnerLoansPayoutCallbackTest.sol";
 
 contract BurnerLoansPayoutCreditLiquidationCallbackTest is BurnerLoansPayoutCallbackTest {
-    // Scenarios: BLCU-CREDIT-SEIZURE-C01.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-C01.
     function test_givenCaughtCallback_whenKeeperOrTreasuryPaid_thenBothAllocationsOnce(
         bool keeperPhase_
     ) public givenPendingBuckets {
@@ -34,7 +34,7 @@ contract BurnerLoansPayoutCreditLiquidationCallbackTest is BurnerLoansPayoutCall
         assertEq(_unrelatedDigest(), other, "Other domains isolated");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-C02.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-C02.
     function test_givenKeeperCallbackPropagates_whenCredited_thenOnlyItsBucketDeferred()
         public
         givenPendingBuckets
@@ -68,7 +68,7 @@ contract BurnerLoansPayoutCreditLiquidationCallbackTest is BurnerLoansPayoutCall
         assertEq(_unrelatedDigest(), other, "Other obligations isolated");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-C02.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-C02.
     function test_givenTreasuryCallbackPropagates_whenCredited_thenOnlyItsBucketDeferred()
         public
         givenPendingBuckets
@@ -102,7 +102,7 @@ contract BurnerLoansPayoutCreditLiquidationCallbackTest is BurnerLoansPayoutCall
         assertEq(_unrelatedDigest(), other, "Other obligations isolated");
     }
 
-    // Scenarios: BLCU-CREDIT-SEIZURE-C01.
+    // Scenarios: BLCU-CREDIT-LIQUIDATION-C01.
     function test_givenEachTransferPhase_whenCaughtCallback_thenBothPaidOnce() public {
         uint256 checkpoint = vm.snapshotState();
         test_givenCaughtCallback_whenKeeperOrTreasuryPaid_thenBothAllocationsOnce(true);

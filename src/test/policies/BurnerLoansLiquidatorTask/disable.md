@@ -4,7 +4,7 @@ Source: [disable](../../../bases/EnablerV2.sol#L72). Coverage is recorded in the
 
 ## Domains and notation
 
-Scenario scope: `BLSEIZ-DISABLE` identifies this contract/function.
+Scenario scope: `BLLIQTASK-DISABLE` identifies this contract/function.
 
 Implemented lifecycle payload rule: this contract does not use lifecycle data. Accept only `data.length == 0`; reject every nonempty payload with `BurnerLoans_InvalidEnablerData()`. Check local transition state and caller authorization first, then payload length. This pause hook has no settlement guard or operational-dependency checks. The concrete hook rejects nonempty data. Authorization, lifecycle and dependency rows use `data=0x` unless a payload/competing-fault row explicitly overrides it. Existing nonempty-success tests are regression evidence to revise, not proof of this requirement.
 
@@ -22,25 +22,25 @@ Fixed for this table: Core active: true; Core enabled: true; Local enabled: true
 
 | ID | Caller | Inputs / competing fault | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-DISABLE-A01 | Fuzz ADMIN-only, EMERGENCY-only and overlapping role holders; seed each | data empty | `Success` | isEnabled=false; lastTransitionAt=now; Disabled then Transition(caller,false,data,now) | Unmapped |
-| BLSEIZ-DISABLE-A03 | Fuzz caller excluding all ADMIN_ROLE and EMERGENCY_ROLE holders | data empty | `NotAuthorised()` | Unchanged | Unmapped |
+| BLLIQTASK-DISABLE-A01 | Fuzz ADMIN-only, EMERGENCY-only and overlapping role holders; seed each | data empty | `Success` | isEnabled=false; lastTransitionAt=now; Disabled then Transition(caller,false,data,now) | Unmapped |
+| BLLIQTASK-DISABLE-A03 | Fuzz caller excluding all ADMIN_ROLE and EMERGENCY_ROLE holders | data empty | `NotAuthorised()` | Unchanged | Unmapped |
 
 ## Lifecycle
 
 | ID | Caller | Local active | Local enabled | Core active | Core enabled | Lifecycle state / history | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-DISABLE-L01 | Fuzz all callers | true | false | true | true | data empty | `NotEnabled()` | Unchanged; state error before caller | Unmapped |
-| BLSEIZ-DISABLE-L02 | Fuzz all callers | false | false | true | true | data empty | `NotEnabled()` | Unchanged; state error before caller | Unmapped |
-| BLSEIZ-DISABLE-L03 | ADMIN_ROLE holder | true | true | false | true | Core inactive | `Success` | Only local pause/timestamp/events change; no dependency validation on disable | Unmapped |
-| BLSEIZ-DISABLE-L04 | ADMIN_ROLE holder | false | true | false | true | Kernel-activated and enabled, then Kernel-deactivated; cached ROLES retained; data=0x | `Success` | Only local pause/timestamp/events change; no dependency validation on disable | Unmapped |
-| BLSEIZ-DISABLE-L05 | ADMIN_ROLE holder | true | true | true | true | Liquidate active=false, enabled=true | `Success` | Only local pause/timestamp/events change; no dependency validation on disable | Unmapped |
-| BLSEIZ-DISABLE-L06 | ADMIN_ROLE holder | false | true | true | true | Task previously enabled then deactivated; Liquidate active=false, enabled=true; cached ROLES retained; data=0x | `Success` | Only local pause/timestamp/events change; no dependency validation on disable | Unmapped |
-| BLSEIZ-DISABLE-L07 | ADMIN_ROLE holder | true | true | true | true | other dependencies ready | `Success` | Local transition and exact events; positions and balances preserved | Unmapped |
-| BLSEIZ-DISABLE-L08 | ADMIN_ROLE holder | false | true | true | true | Kernel-activated and enabled, then Kernel-deactivated; cached ROLES retained; data=0x | `Success` | Local transition and exact events; positions and balances preserved | Unmapped |
-| BLSEIZ-DISABLE-L09 | ADMIN_ROLE holder | true | true | true | false | other dependencies ready | `Success` | Local transition and exact events; positions and balances preserved | Unmapped |
-| BLSEIZ-DISABLE-L10 | ADMIN_ROLE holder | false | true | true | false | Kernel-activated and enabled, then Kernel-deactivated; cached ROLES retained; data=0x | `Success` | Local transition and exact events; positions and balances preserved | Unmapped |
-| BLSEIZ-DISABLE-L11 | ADMIN_ROLE holder | true | true | false | false | other dependencies ready | `Success` | Local transition and exact events; positions and balances preserved | Unmapped |
-| BLSEIZ-DISABLE-L12 | ADMIN_ROLE holder | false | true | false | false | Kernel-activated and enabled, then Kernel-deactivated; cached ROLES retained; data=0x | `Success` | Local transition and exact events; positions and balances preserved | Unmapped |
+| BLLIQTASK-DISABLE-L01 | Fuzz all callers | true | false | true | true | data empty | `NotEnabled()` | Unchanged; state error before caller | Unmapped |
+| BLLIQTASK-DISABLE-L02 | Fuzz all callers | false | false | true | true | data empty | `NotEnabled()` | Unchanged; state error before caller | Unmapped |
+| BLLIQTASK-DISABLE-L03 | ADMIN_ROLE holder | true | true | false | true | Core inactive | `Success` | Only local pause/timestamp/events change; no dependency validation on disable | Unmapped |
+| BLLIQTASK-DISABLE-L04 | ADMIN_ROLE holder | false | true | false | true | Kernel-activated and enabled, then Kernel-deactivated; cached ROLES retained; data=0x | `Success` | Only local pause/timestamp/events change; no dependency validation on disable | Unmapped |
+| BLLIQTASK-DISABLE-L05 | ADMIN_ROLE holder | true | true | true | true | Liquidate active=false, enabled=true | `Success` | Only local pause/timestamp/events change; no dependency validation on disable | Unmapped |
+| BLLIQTASK-DISABLE-L06 | ADMIN_ROLE holder | false | true | true | true | Task previously enabled then deactivated; Liquidate active=false, enabled=true; cached ROLES retained; data=0x | `Success` | Only local pause/timestamp/events change; no dependency validation on disable | Unmapped |
+| BLLIQTASK-DISABLE-L07 | ADMIN_ROLE holder | true | true | true | true | other dependencies ready | `Success` | Local transition and exact events; positions and balances preserved | Unmapped |
+| BLLIQTASK-DISABLE-L08 | ADMIN_ROLE holder | false | true | true | true | Kernel-activated and enabled, then Kernel-deactivated; cached ROLES retained; data=0x | `Success` | Local transition and exact events; positions and balances preserved | Unmapped |
+| BLLIQTASK-DISABLE-L09 | ADMIN_ROLE holder | true | true | true | false | other dependencies ready | `Success` | Local transition and exact events; positions and balances preserved | Unmapped |
+| BLLIQTASK-DISABLE-L10 | ADMIN_ROLE holder | false | true | true | false | Kernel-activated and enabled, then Kernel-deactivated; cached ROLES retained; data=0x | `Success` | Local transition and exact events; positions and balances preserved | Unmapped |
+| BLLIQTASK-DISABLE-L11 | ADMIN_ROLE holder | true | true | false | false | other dependencies ready | `Success` | Local transition and exact events; positions and balances preserved | Unmapped |
+| BLLIQTASK-DISABLE-L12 | ADMIN_ROLE holder | false | true | false | false | Kernel-activated and enabled, then Kernel-deactivated; cached ROLES retained; data=0x | `Success` | Local transition and exact events; positions and balances preserved | Unmapped |
 
 ## Inputs
 
@@ -48,7 +48,7 @@ Fixed for this table: Core active: true; Core enabled: true; Local enabled: true
 
 | ID | Caller | Payload | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-DISABLE-I01 | Fuzz ADMIN-only, EMERGENCY-only and overlapping role holders; seed each | data nonempty; fuzz length 1..256; seed 0x00, 0x01, ABI-encoded zero and 256 bytes | `BurnerLoans_InvalidEnablerData()` | Unmapped |
+| BLLIQTASK-DISABLE-I01 | Fuzz ADMIN-only, EMERGENCY-only and overlapping role holders; seed each | data nonempty; fuzz length 1..256; seed 0x00, 0x01, ABI-encoded zero and 256 bytes | `BurnerLoans_InvalidEnablerData()` | Unmapped |
 
 ## Payload rejection and error precedence
 
@@ -56,8 +56,8 @@ Local enabled=true; initialized ROLES; dependencies compatible; outside settleme
 
 | ID | Caller | Payload / competing fault | Execution | Effects / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-DISABLE-I03 | Fuzz all callers | Nonempty bytes; local enabled=false | `NotEnabled()` | Unchanged; local state rejects before caller/data | Unmapped |
-| BLSEIZ-DISABLE-I04 | Fuzz callers excluding every ADMIN_ROLE and EMERGENCY_ROLE holder | Nonempty bytes; local enabled=true | `NotAuthorised()` | Unchanged; authorization rejects before data | Unmapped |
+| BLLIQTASK-DISABLE-I03 | Fuzz all callers | Nonempty bytes; local enabled=false | `NotEnabled()` | Unchanged; local state rejects before caller/data | Unmapped |
+| BLLIQTASK-DISABLE-I04 | Fuzz callers excluding every ADMIN_ROLE and EMERGENCY_ROLE holder | Nonempty bytes; local enabled=true | `NotAuthorised()` | Unchanged; authorization rejects before data | Unmapped |
 
 ## Shared assertions
 
@@ -71,13 +71,13 @@ Use the actual constructor and never call configureDependencies or Kernel Activa
 
 | ID | Caller | Local active | Local enabled | Cached ROLES | lastTransitionAt | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-DISABLE-L13 | Fuzz all callers | false | false | 0 | 0 | `NotEnabled()` before authorization; no ROLES call | No lifecycle/accounting change or committed logs | Unmapped; fresh deployment, no dependency configuration |
+| BLLIQTASK-DISABLE-L13 | Fuzz all callers | false | false | 0 | 0 | `NotEnabled()` before authorization; no ROLES call | No lifecycle/accounting change or committed logs | Unmapped; fresh deployment, no dependency configuration |
 
 ## Existing tests informing this plan
 
 No dedicated same-name legacy suite exists. Use related custody, arithmetic and lifecycle regression families in the suite index; this API needs new direct tests.
 
-Retired duplicate caller IDs: BLSEIZ-DISABLE-A02, BLSEIZ-DISABLE-I02. Retained families include both exclusive classes and overlap seeds; test mappings stay Partial until their full combined domain is proved.
+Retired duplicate caller IDs: BLLIQTASK-DISABLE-A02, BLLIQTASK-DISABLE-I02. Retained families include both exclusive classes and overlap seeds; test mappings stay Partial until their full combined domain is proved.
 
 ## Broken-service and repeated-transition branches
 
@@ -85,7 +85,7 @@ Local enabled=true, initialized ROLES; local active is independently false/true 
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-DISABLE-D01 | ADMIN-only, EMERGENCY-only or both; seed each | Liquidate active=true, enabled=false | Pause succeeds without Liquidate readiness call; positions/cursors unchanged | Unmapped |
-| BLSEIZ-DISABLE-D02 | ADMIN-only, EMERGENCY-only or both; seed each | Liquidate active=false, enabled=false | Pause succeeds without Liquidate readiness call | Unmapped |
-| BLSEIZ-DISABLE-D03 | ADMIN-only, EMERGENCY-only or both; seed each | Every operational-service and metadata getter configured to revert | Pause succeeds; assert zero calls to those getters | Unmapped |
-| BLSEIZ-DISABLE-P01 | Fuzz permitted role family | Disable, re-enable with valid grace, then disable again | Each successful transition updates timestamp/events once and retains registry/accounting | Unmapped |
+| BLLIQTASK-DISABLE-D01 | ADMIN-only, EMERGENCY-only or both; seed each | Liquidate active=true, enabled=false | Pause succeeds without Liquidate readiness call; positions/cursors unchanged | Unmapped |
+| BLLIQTASK-DISABLE-D02 | ADMIN-only, EMERGENCY-only or both; seed each | Liquidate active=false, enabled=false | Pause succeeds without Liquidate readiness call | Unmapped |
+| BLLIQTASK-DISABLE-D03 | ADMIN-only, EMERGENCY-only or both; seed each | Every operational-service and metadata getter configured to revert | Pause succeeds; assert zero calls to those getters | Unmapped |
+| BLLIQTASK-DISABLE-P01 | Fuzz permitted role family | Disable, re-enable with valid grace, then disable again | Each successful transition updates timestamp/events once and retains registry/accounting | Unmapped |

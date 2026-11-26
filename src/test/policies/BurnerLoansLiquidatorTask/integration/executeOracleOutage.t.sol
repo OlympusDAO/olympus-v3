@@ -46,7 +46,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
     error CustodyFailed();
     error ConfigurationFailed();
 
-    // Scenarios: BLSEIZ-EXECUTE-F607.
+    // Scenarios: BLLIQTASK-EXECUTE-F607.
     function test_givenUnhealthyDebt_givenEmptyRefreshRevert_whenTaskExecuted() public {
         _seedThreeUnhealthyBorrowers();
         vm.mockCallRevert(
@@ -68,7 +68,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         assertEq(_inventory.activePrincipalOhm(), 3e9, "Pricing failure settles no debt");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F606.
+    // Scenarios: BLLIQTASK-EXECUTE-F606.
     function test_givenUnhealthyDebt_givenEmptySettlementRevert_whenTaskExecuted() public {
         _seedThreeUnhealthyBorrowers();
         vm.mockCallRevert(
@@ -96,14 +96,14 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _task.setUnhealthyAssetCursor(address(_asset), 1);
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F609.
+    // Scenarios: BLLIQTASK-EXECUTE-F609.
     function test_givenExpiredPoisonedBook_givenNonzeroCursors_whenVisitsRepeat() public {
         _seedPoisonedBook();
         _mature();
         _assertGoodDebtDrainsAroundPoison();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F609.
+    // Scenarios: BLLIQTASK-EXECUTE-F609.
     function test_givenUnhealthyPoisonedBook_givenNonzeroCursors_whenVisitsRepeat() public {
         _seedPoisonedBook();
         _price.setPrice(address(_asset), 1e16);
@@ -176,7 +176,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F601.
+    // Scenarios: BLLIQTASK-EXECUTE-F601.
     function test_givenPersistentExpiredRejection_givenUnhealthyDebt_whenAssetVisitedAgain()
         public
     {
@@ -228,7 +228,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F602.
+    // Scenarios: BLLIQTASK-EXECUTE-F602.
     function test_givenExpiredBacklog_givenUnhealthyDebt_whenAssetVisitedAgain() public {
         address thirdExpired = makeAddr("third expired borrower");
         _seedDebt(_ALICE, 10e6, 1e9);
@@ -261,7 +261,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         assertEq(_inventory.activePrincipalOhm(), 3e9, "Exactly one batch per visit settles");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F602.
+    // Scenarios: BLLIQTASK-EXECUTE-F602.
     function test_givenExpiredPrefixAndTail_givenSingleCheckPages_whenVisitsRepeat() public {
         address fifthExpired = makeAddr("fifth expired");
         address sixthExpired = makeAddr("sixth expired");
@@ -294,7 +294,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F605.
+    // Scenarios: BLLIQTASK-EXECUTE-F605.
     function test_givenExpiredBatchWithUnliquidatableTail_whenAdminRecoversCursor() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         _seedDebt(_BOB, 10e6, 1e9);
@@ -351,7 +351,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F606.
+    // Scenarios: BLLIQTASK-EXECUTE-F606.
     function test_givenExpiredBatchWithUnliquidatablePrefix_whenAssetVisitedAgain() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         _seedDebt(_BOB, 10e6, 1e9);
@@ -397,7 +397,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F604, BLSEIZ-EXECUTE-F606.
+    // Scenarios: BLLIQTASK-EXECUTE-F604, BLLIQTASK-EXECUTE-F606.
     function test_givenUnhealthyBatchWithUnliquidatablePrefix_whenAssetVisitedAgain() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         _seedDebt(_BOB, 10e6, 1e9);
@@ -450,7 +450,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F605.
+    // Scenarios: BLLIQTASK-EXECUTE-F605.
     function test_givenUnhealthyBatchWithUnliquidatableTail_whenAdminRecoversCursor() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         _seedDebt(_BOB, 10e6, 1e9);
@@ -511,7 +511,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F607.
+    // Scenarios: BLLIQTASK-EXECUTE-F607.
     function test_givenUnhealthyDebt_givenRefreshRevertsWithArguments_whenLiquidated_reverts()
         public
     {
@@ -537,7 +537,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _liquidation.liquidate(address(_asset), _one(_ALICE));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F607.
+    // Scenarios: BLLIQTASK-EXECUTE-F607.
     function test_givenUnhealthyDebt_givenRefreshOnlyOutage_whenLiquidated_reverts() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         _price.setPrice(address(_asset), 1e16);
@@ -556,7 +556,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _liquidation.liquidate(address(_asset), _one(_ALICE));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-F607.
+    // Scenarios: BLLIQTASK-EXECUTE-F607.
     function test_givenUnhealthyDebt_givenRefreshOnlyOutage_whenTaskExecuted() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         _seedDebt(_BOB, 10e6, 1e9);
@@ -593,7 +593,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _task.addAsset(address(_otherAsset));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D01, BLSEIZ-EXECUTE-P13.
+    // Scenarios: BLLIQTASK-EXECUTE-D01, BLLIQTASK-EXECUTE-P13.
     function test_givenMixedMaturity_givenOutage_whenHeartBeatsRepeat(uint8 fault_) public {
         _mixedDebt();
         bytes memory reason = _outage(
@@ -641,7 +641,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D01.
+    // Scenarios: BLLIQTASK-EXECUTE-D01.
     function test_givenMixedMaturity_givenOutage_whenSinglePageScanned(uint8 fault_) public {
         _mixedDebt();
         _outage(OracleFault(bound(fault_, 0, uint256(OracleFault.CacheReverts))));
@@ -656,7 +656,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D02.
+    // Scenarios: BLLIQTASK-EXECUTE-D02.
     function test_givenAllExpired_givenOutage_whenExecuted(uint8 fault_) public {
         _seedDebt(_ALICE, 10e6, 1e9);
         vm.warp(_position(_ALICE).maturity); // Equality is eligible.
@@ -679,7 +679,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         assertEq(_asset.balanceOf(address(_task)), 0, "Protocol task receives zero reward");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D10.
+    // Scenarios: BLLIQTASK-EXECUTE-D10.
     function test_givenAllUnexpired_givenOutage_whenExecuted(uint8 fault_) public {
         _seedDebt(_ALICE, 10e6, 1e9);
         _seedDebt(_BOB, 10e6, 1e9);
@@ -721,7 +721,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P13.
+    // Scenarios: BLLIQTASK-EXECUTE-P13.
     function test_givenExpiredPopulation_givenOutage_whenBatchesCompact() public {
         for (uint256 i; i < 5; ++i) _seedDebt(address(uint160(0x1000 + i)), 10e6, 1e9);
         _mature();
@@ -759,7 +759,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P13, BLSEIZ-SELF-EXECUTE-P05.
+    // Scenarios: BLLIQTASK-EXECUTE-P13, BLLIQTASK-SELF-EXECUTE-P05.
     function test_givenStaleCursor_givenOutage_whenExecuted() public {
         _mixedDebt();
         _setBothBorrowerCursors(address(_asset), 2);
@@ -799,7 +799,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D09, BLSEIZ-SELF-EXECUTE-D06.
+    // Scenarios: BLLIQTASK-EXECUTE-D09, BLLIQTASK-SELF-EXECUTE-D06.
     function test_givenStaleCursor_givenSettlementPaused_whenExecuted() public {
         _prepareStaleCursorServiceFailure();
         vm.prank(_fixtureAdmin);
@@ -816,7 +816,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertStaleCursorServiceRecovery();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D09, BLSEIZ-SELF-EXECUTE-D06.
+    // Scenarios: BLLIQTASK-EXECUTE-D09, BLLIQTASK-SELF-EXECUTE-D06.
     function test_givenStaleCursor_givenRiskPaused_whenExecuted() public {
         _prepareStaleCursorServiceFailure();
         vm.prank(_fixtureAdmin);
@@ -867,7 +867,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         assertEq(_inventory.activePrincipalOhm(), 1e9, "Only unexpired debt remains after retry");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P16.
+    // Scenarios: BLLIQTASK-EXECUTE-P16.
     function test_givenExpiryEmptySuffix_givenOutage_whenHeartBeatsRepeat() public {
         _mixedDebt();
         vm.prank(_fixtureAdmin);
@@ -908,7 +908,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertSettledExpired();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D03.
+    // Scenarios: BLLIQTASK-EXECUTE-D03.
     function test_givenExpiryCanonicalFailure_whenExecuted() public {
         _mixedDebt();
         _setBothBorrowerCursors(address(_asset), 1);
@@ -939,7 +939,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D04.
+    // Scenarios: BLLIQTASK-EXECUTE-D04.
     function test_givenCustodyFailure_givenOutage_whenExecuted() public {
         _mixedDebt();
         _setBothBorrowerCursors(address(_asset), 1);
@@ -993,7 +993,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertSettledExpired();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D11.
+    // Scenarios: BLLIQTASK-EXECUTE-D11.
     function test_givenRiskPaused_whenExecuted() public {
         _mixedDebt();
         vm.prank(_fixtureAdmin);
@@ -1006,7 +1006,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertRiskServiceRecovery();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D12.
+    // Scenarios: BLLIQTASK-EXECUTE-D12.
     function test_givenRiskInactive_whenExecuted() public {
         _mixedDebt();
         _executeFixtureKernelAction(Actions.DeactivatePolicy, address(_risk));
@@ -1058,7 +1058,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertSettledExpired();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D13.
+    // Scenarios: BLLIQTASK-EXECUTE-D13.
     function test_givenLiquidatePaused_givenOutage_whenExecuted() public {
         _mixedDebt();
         _outage(OracleFault.PriceReverts);
@@ -1089,7 +1089,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertSettledExpired();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D14.
+    // Scenarios: BLLIQTASK-EXECUTE-D14.
     function test_givenCoreUnavailable_givenOutage_whenExecuted(bool active_) public {
         _mixedDebt();
         _outage(OracleFault.PriceReverts);
@@ -1128,7 +1128,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertSettledExpired();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D05.
+    // Scenarios: BLLIQTASK-EXECUTE-D05.
     function test_givenHealthConfigurationFailure_whenExecuted() public {
         _mixedDebt();
         vm.prank(_fixtureAdmin);
@@ -1155,7 +1155,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertSettledExpired();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D06.
+    // Scenarios: BLLIQTASK-EXECUTE-D06.
     function test_givenWithdrawalQuoteFailure_whenExecuted() public {
         _mixedDebt();
         // Expiry discovery itself requires a valid aggregate custody/reward quote.
@@ -1194,7 +1194,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertSettledExpired();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P14.
+    // Scenarios: BLLIQTASK-EXECUTE-P14.
     function test_givenPricesAvailable_whenMixedUnhealthyPageScanned() public {
         _mixedDebt();
         _price.setPrice(address(_asset), 1e16);
@@ -1223,7 +1223,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P15.
+    // Scenarios: BLLIQTASK-EXECUTE-P15.
     function test_givenExpiredDebt_givenPriceConsumesGas_whenHeartRunsTasks() public {
         _mixedDebt();
         (MockPeriodicTaskManager manager, MockPeriodicTask later) = _managerWithLaterTask();
@@ -1245,7 +1245,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         assertEq(_task.nextAssetIndex(), 1, "Expired settlement rotates the asset");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D08.
+    // Scenarios: BLLIQTASK-EXECUTE-D08.
     function test_givenUnexpiredPrefix_givenPriceConsumesGas_whenHeartRunsTasks() public {
         _mixedDebt();
         vm.prank(_fixtureAdmin);
@@ -1352,84 +1352,84 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         assertEq(_inventory.activePrincipalOhm(), 0, "Quoted expiry batch fully settles principal");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D01.
+    // Scenarios: BLLIQTASK-EXECUTE-D01.
     function test_givenMixedMaturity_givenPriceReverts_whenExecuted() public {
         test_givenMixedMaturity_givenOutage_whenSinglePageScanned(uint8(OracleFault.PriceReverts));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D01.
+    // Scenarios: BLLIQTASK-EXECUTE-D01.
     function test_givenMixedMaturity_givenBackingReverts_whenExecuted() public {
         test_givenMixedMaturity_givenOutage_whenSinglePageScanned(
             uint8(OracleFault.BackingReverts)
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D01.
+    // Scenarios: BLLIQTASK-EXECUTE-D01.
     function test_givenMixedMaturity_givenBackingPaused_whenExecuted() public {
         test_givenMixedMaturity_givenOutage_whenSinglePageScanned(uint8(OracleFault.BackingPaused));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D01.
+    // Scenarios: BLLIQTASK-EXECUTE-D01.
     function test_givenMixedMaturity_givenPriceStale_whenExecuted() public {
         test_givenMixedMaturity_givenOutage_whenSinglePageScanned(uint8(OracleFault.PriceStale));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D01.
+    // Scenarios: BLLIQTASK-EXECUTE-D01.
     function test_givenMixedMaturity_givenCacheReverts_whenExecuted() public {
         test_givenMixedMaturity_givenOutage_whenSinglePageScanned(uint8(OracleFault.CacheReverts));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D02.
+    // Scenarios: BLLIQTASK-EXECUTE-D02.
     function test_givenAllExpired_givenPriceReverts_whenExecuted() public {
         test_givenAllExpired_givenOutage_whenExecuted(uint8(OracleFault.PriceReverts));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D02.
+    // Scenarios: BLLIQTASK-EXECUTE-D02.
     function test_givenAllExpired_givenBackingReverts_whenExecuted() public {
         test_givenAllExpired_givenOutage_whenExecuted(uint8(OracleFault.BackingReverts));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D02.
+    // Scenarios: BLLIQTASK-EXECUTE-D02.
     function test_givenAllExpired_givenBackingPaused_whenExecuted() public {
         test_givenAllExpired_givenOutage_whenExecuted(uint8(OracleFault.BackingPaused));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D02.
+    // Scenarios: BLLIQTASK-EXECUTE-D02.
     function test_givenAllExpired_givenPriceStale_whenExecuted() public {
         test_givenAllExpired_givenOutage_whenExecuted(uint8(OracleFault.PriceStale));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D02.
+    // Scenarios: BLLIQTASK-EXECUTE-D02.
     function test_givenAllExpired_givenCacheReverts_whenExecuted() public {
         test_givenAllExpired_givenOutage_whenExecuted(uint8(OracleFault.CacheReverts));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D10.
+    // Scenarios: BLLIQTASK-EXECUTE-D10.
     function test_givenAllUnexpired_givenPriceReverts_whenExecuted() public {
         test_givenAllUnexpired_givenOutage_whenExecuted(uint8(OracleFault.PriceReverts));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D10.
+    // Scenarios: BLLIQTASK-EXECUTE-D10.
     function test_givenAllUnexpired_givenBackingReverts_whenExecuted() public {
         test_givenAllUnexpired_givenOutage_whenExecuted(uint8(OracleFault.BackingReverts));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D10.
+    // Scenarios: BLLIQTASK-EXECUTE-D10.
     function test_givenAllUnexpired_givenBackingPaused_whenExecuted() public {
         test_givenAllUnexpired_givenOutage_whenExecuted(uint8(OracleFault.BackingPaused));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D10.
+    // Scenarios: BLLIQTASK-EXECUTE-D10.
     function test_givenAllUnexpired_givenPriceStale_whenExecuted() public {
         test_givenAllUnexpired_givenOutage_whenExecuted(uint8(OracleFault.PriceStale));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D10.
+    // Scenarios: BLLIQTASK-EXECUTE-D10.
     function test_givenAllUnexpired_givenCacheReverts_whenExecuted() public {
         test_givenAllUnexpired_givenOutage_whenExecuted(uint8(OracleFault.CacheReverts));
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D15.
+    // Scenarios: BLLIQTASK-EXECUTE-D15.
     function test_givenLiquidateInactive_givenOutage_whenExecuted(bool enabled_) public {
         _mixedDebt();
         _outage(OracleFault.PriceReverts);
@@ -1463,7 +1463,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertSettledExpired();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D16.
+    // Scenarios: BLLIQTASK-EXECUTE-D16.
     function test_givenExpiryEmptyPage_givenRiskPaused_whenExecuted() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         _seedDebt(_BOB, 10e6, 1e9);
@@ -1487,7 +1487,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         assertEq(_inventory.activePrincipalOhm(), 2e9, "No classification while Risk is paused");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D17.
+    // Scenarios: BLLIQTASK-EXECUTE-D17.
     function test_givenExpiryEmptyPage_givenRiskInactive_whenExecuted(bool enabled_) public {
         _seedDebt(_ALICE, 10e6, 1e9);
         _seedDebt(_BOB, 10e6, 1e9);
@@ -1519,7 +1519,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D18.
+    // Scenarios: BLLIQTASK-EXECUTE-D18.
     function test_givenUnexpiredUnhealthyDebt_givenPricedCustodyQuoteFails_whenExecuted() public {
         _unexpiredUnhealthyDebt();
         vm.mockCallRevert(
@@ -1547,7 +1547,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D19.
+    // Scenarios: BLLIQTASK-EXECUTE-D19.
     function test_givenUnexpiredUnhealthyDebt_givenPricedRewardQuoteFails_whenExecuted() public {
         _unexpiredUnhealthyDebt();
         vm.mockCallRevert(
@@ -1575,7 +1575,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-N03.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-N03.
     function test_givenMaximumLimits_givenOneUnexpiredBorrower_whenExecuted() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         vm.prank(_fixtureAdmin);
@@ -1615,7 +1615,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         assertEq(_inventory.activePrincipalOhm(), 1e9, "Healthy borrower is not settled");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P21.
+    // Scenarios: BLLIQTASK-EXECUTE-P21.
     function test_givenHeartOnlyCaller_givenTaskLiquidatorOnly_givenOutage_whenExecuted(
         address caller_
     ) public {
@@ -1638,7 +1638,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertSettledExpired();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P30.
+    // Scenarios: BLLIQTASK-EXECUTE-P30.
     function test_givenUnderwaterPrefix_givenOutage_whenPricesRecover_thenFirstPricedBatchResumesPrefix()
         public
     {
@@ -1666,7 +1666,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P23.
+    // Scenarios: BLLIQTASK-EXECUTE-P23.
     function test_givenMixedUnderwaterDebt_givenOutage_whenPricesRecover(
         uint16 checks_,
         uint8 results_,
@@ -1698,7 +1698,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _drainRecoveredUnderwater(3e9);
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P23.
+    // Scenarios: BLLIQTASK-EXECUTE-P23.
     function test_givenMixedUnderwaterDebt_whenOutageCursorAndLimitBoundariesSeeded() public {
         for (uint8 fault; fault <= uint8(OracleFault.CacheReverts); ++fault) {
             for (uint8 start; start < 3; ++start) {
@@ -1717,7 +1717,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         }
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P24.
+    // Scenarios: BLLIQTASK-EXECUTE-P24.
     function test_givenExpiredPrefix_givenUnderwaterSuffix_givenBackingOutage_whenPricesRecover()
         public
     {
@@ -1760,7 +1760,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _drainRecoveredUnderwater(4e9);
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P25.
+    // Scenarios: BLLIQTASK-EXECUTE-P25.
     function test_givenExternalCompaction_givenCursorStillValid_whenPricesRecover() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         _seedDebt(_BOB, 10e6, 1e9);
@@ -1793,7 +1793,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _drainRecoveredUnderwater(3e9);
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P26.
+    // Scenarios: BLLIQTASK-EXECUTE-P26.
     function test_givenStaleCursor_givenUnderwaterDebt_givenBackingOutage_whenPricesRecover()
         public
     {
@@ -1870,7 +1870,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P27.
+    // Scenarios: BLLIQTASK-EXECUTE-P27.
     function test_givenFailedExpiredBatch_givenUnderwaterDebt_whenServicesRecover() public {
         _mixedDebt();
         _markMixedDebtUnderwater();
@@ -1925,7 +1925,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P28.
+    // Scenarios: BLLIQTASK-EXECUTE-P28.
     function test_givenOnlyUnderwaterDebt_givenPriceOutage_whenPricesRecover() public {
         _seedDebt(_CAROL, 10e6, 1e9);
         _seedDebt(_DAVE, 10e6, 1e9);
@@ -1966,7 +1966,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _drainRecoveredUnderwater(2e9);
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P29.
+    // Scenarios: BLLIQTASK-EXECUTE-P29.
     function test_givenHealthyAndUnderwaterDebt_givenOutage_whenPricesRecover() public {
         address healthy = makeAddr("healthy borrower");
         _mixedDebt();
@@ -2045,7 +2045,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertUnexpiredUnderwater(_DAVE);
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-I02, BLSEIZ-UNHEALTHY-CURSOR-I02.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-I02, BLLIQTASK-UNHEALTHY-CURSOR-I02.
     function test_givenRealLoans_givenOutage_whenInvalidBorrowerCursorSelected_reverts() public {
         _mixedDebt();
         _setBothBorrowerCursors(address(_asset), 1);
@@ -2194,7 +2194,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _price.setPrice(address(_asset), 1e16);
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D12.
+    // Scenarios: BLLIQTASK-EXECUTE-D12.
     function test_givenRiskInactivePaused_whenExecuted() public {
         _mixedDebt();
         vm.prank(_fixtureAdmin);
@@ -2227,17 +2227,17 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertSettledExpired();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D14.
+    // Scenarios: BLLIQTASK-EXECUTE-D14.
     function test_givenCorePaused_whenLifecycleBoundarySeeded() public {
         test_givenCoreUnavailable_givenOutage_whenExecuted(true);
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D14.
+    // Scenarios: BLLIQTASK-EXECUTE-D14.
     function test_givenCoreInactiveEnabled_whenLifecycleBoundarySeeded() public {
         test_givenCoreUnavailable_givenOutage_whenExecuted(false);
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-D14.
+    // Scenarios: BLLIQTASK-EXECUTE-D14.
     function test_givenCoreInactivePaused_givenOutage_whenExecuted() public {
         _mixedDebt();
         _outage(OracleFault.PriceReverts);
@@ -2270,7 +2270,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertSettledExpired();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P19.
+    // Scenarios: BLLIQTASK-EXECUTE-P19.
     function test_givenHealthyDebtAtMaturityMinusOne_whenExecuted() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         vm.warp(_position(_ALICE).maturity - 1);
@@ -2297,7 +2297,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         assertEq(_task.nextAssetIndex(), 1, "Pre-maturity page rotates once");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P20.
+    // Scenarios: BLLIQTASK-EXECUTE-P20.
     function test_givenExpiredDebtAtMaturityPlusOne_givenOutage_whenExecuted() public {
         _seedDebt(_ALICE, 10e6, 1e9);
         vm.warp(_position(_ALICE).maturity + 1);
@@ -2325,7 +2325,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         assertEq(_task.nextAssetIndex(), 1, "Post-maturity settlement rotates once");
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-C01.
+    // Scenarios: BLLIQTASK-EXECUTE-C01.
     function test_givenCollateralCallback_whenNestedExecuteCaught_thenOuterBatchSettlesOnce()
         public
     {
@@ -2345,7 +2345,7 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
         _assertCallbackSettlement(token, treasuryBefore);
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-C02.
+    // Scenarios: BLLIQTASK-EXECUTE-C02.
     function test_givenCollateralCallback_whenNestedSelfCallCaught_thenOuterBatchSettlesOnce()
         public
     {

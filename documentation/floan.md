@@ -150,7 +150,7 @@ stateDiagram-v2
 | Default        | Borrower and market          | `PositionDefaulted` snapshot + totals | Yes      |
 
 FLOAN stores no persistent lifecycle status and no product-specific `Healthy`, `Matured`, or
-`Seizable` status. Current activity is derived from outstanding principal or interest; facilities
+`Liquidatable` status. Current activity is derived from outstanding principal or interest; facilities
 derive product conditions from the ledger, prices, and their own rules. A borrower remains in a
 market's active-borrower set while any position in that market has debt.
 
@@ -215,7 +215,7 @@ or reconciled against rebuilt membership instead of copied by index.
 
 | Product                           | How it can use FLOAN                                                                                       |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [Burner Loans](./burner_loans.md) | One product-selected position per borrower/market, with external custody, pricing, fees, and seizure rules |
+| [Burner Loans](./burner_loans.md) | One product-selected position per borrower/market, with external custody, pricing, fees, and liquidation rules |
 | Cooler V1-style loans             | Several fixed-term positions per borrower with deferred interest payable at repayment                      |
 | Future Deposit Redemption Vault   | Fixed-term redemption advances while claim settlement and custody remain product-specific                  |
 

@@ -19,7 +19,7 @@ import {Actions} from "src/Kernel.sol";
 contract BurnerLoansLiquidatorTaskEnableTest is BurnerLoansLiquidatorTaskTest {
     error CoreLifecycleReadFailed();
 
-    // Scenarios: BLSEIZ-ENABLE-D08.
+    // Scenarios: BLLIQTASK-ENABLE-D08.
     function test_givenKernelDrift_whenEnabled_reverts(address otherKernel_) public {
         vm.assume(otherKernel_ != address(_kernel));
         vm.prank(_liquidatorAdmin);
@@ -46,7 +46,7 @@ contract BurnerLoansLiquidatorTaskEnableTest is BurnerLoansLiquidatorTaskTest {
         assertTrue(_task.isEnabled(), "Restoring Kernel identity permits retry");
     }
 
-    // Scenarios: BLSEIZ-ENABLE-D09.
+    // Scenarios: BLLIQTASK-ENABLE-D09.
     function test_givenLensCoreDrift_whenEnabled_reverts(address otherCore_) public {
         vm.assume(otherCore_ != address(_core));
         vm.prank(_liquidatorAdmin);
@@ -71,7 +71,7 @@ contract BurnerLoansLiquidatorTaskEnableTest is BurnerLoansLiquidatorTaskTest {
         assertTrue(_task.isEnabled(), "Restoring Lens binding permits retry");
     }
 
-    // Scenarios: BLSEIZ-ENABLE-D02, BLSEIZ-ENABLE-D05, BLSEIZ-ENABLE-D06.
+    // Scenarios: BLLIQTASK-ENABLE-D02, BLLIQTASK-ENABLE-D05, BLLIQTASK-ENABLE-D06.
     function test_givenLiquidateInactiveOrDisabled_whenEnabled_reverts(
         bool active_,
         bool enabled_
@@ -134,7 +134,7 @@ contract BurnerLoansLiquidatorTaskEnableTest is BurnerLoansLiquidatorTaskTest {
         assertTrue(_task.isEnabled(), "Activation checks Core compatibility without its lifecycle");
     }
 
-    // Scenarios: BLSEIZ-ENABLE-D12.
+    // Scenarios: BLLIQTASK-ENABLE-D12.
     function test_givenMissingCoreInterface_whenActivated_reverts() public {
         vm.prank(_liquidatorAdmin);
         _task.disable("");
@@ -160,7 +160,7 @@ contract BurnerLoansLiquidatorTaskEnableTest is BurnerLoansLiquidatorTaskTest {
         assertTrue(_task.isEnabled(), "Restored interface permits retry");
     }
 
-    // Scenarios: BLSEIZ-ENABLE-D13.
+    // Scenarios: BLLIQTASK-ENABLE-D13.
     function test_givenRevertingCoreInterface_whenActivated_reverts() public {
         vm.prank(_liquidatorAdmin);
         _task.disable("");
@@ -186,7 +186,7 @@ contract BurnerLoansLiquidatorTaskEnableTest is BurnerLoansLiquidatorTaskTest {
         assertTrue(_task.isEnabled(), "Restored interface permits retry");
     }
 
-    // Scenarios: BLSEIZ-ENABLE-D14.
+    // Scenarios: BLLIQTASK-ENABLE-D14.
     function test_givenMalformedCoreInterface_whenActivated_reverts() public {
         vm.prank(_liquidatorAdmin);
         _task.disable("");
@@ -212,7 +212,7 @@ contract BurnerLoansLiquidatorTaskEnableTest is BurnerLoansLiquidatorTaskTest {
         assertTrue(_task.isEnabled(), "Restored interface permits retry");
     }
 
-    // Scenarios: BLSEIZ-ENABLE-P10.
+    // Scenarios: BLLIQTASK-ENABLE-P10.
     function test_givenCoreLifecycle_whenActivated(bool active_, bool enabled_) public {
         vm.prank(_liquidatorAdmin);
         _task.disable("");
@@ -225,7 +225,7 @@ contract BurnerLoansLiquidatorTaskEnableTest is BurnerLoansLiquidatorTaskTest {
         );
     }
 
-    // Scenarios: BLSEIZ-ENABLE-P10.
+    // Scenarios: BLLIQTASK-ENABLE-P10.
     function test_whenCoreLifecycleStatesSeeded_thenActivated() public {
         uint256 snapshot = vm.snapshotState();
         test_givenCoreLifecycle_whenActivated(false, false);
@@ -238,7 +238,7 @@ contract BurnerLoansLiquidatorTaskEnableTest is BurnerLoansLiquidatorTaskTest {
         assertTrue(vm.revertToStateAndDelete(snapshot), "Restore enabled active Core");
     }
 
-    // Scenarios: BLSEIZ-ENABLE-D17.
+    // Scenarios: BLLIQTASK-ENABLE-D17.
     function test_givenLensInterfaceUnavailable_whenActivated_reverts() public {
         vm.prank(_liquidatorAdmin);
         _task.addAsset(address(_asset));

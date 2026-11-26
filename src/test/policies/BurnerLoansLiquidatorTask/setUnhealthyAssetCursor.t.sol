@@ -11,7 +11,7 @@ import {BurnerLoansLiquidatorTaskCursorCases} from "./fixtures/BurnerLoansLiquid
 contract BurnerLoansLiquidatorTaskSetUnhealthyAssetCursorTest is
     BurnerLoansLiquidatorTaskCursorCases
 {
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P08, BLSEIZ-UNHEALTHY-CURSOR-P08.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P08, BLLIQTASK-UNHEALTHY-CURSOR-P08.
     function test_givenUnequalCursors_whenBothSettersRun_thenBothCursorsAreUpdated() public {
         _mockCount(10);
         vm.prank(_liquidatorAdmin);
@@ -50,7 +50,7 @@ contract BurnerLoansLiquidatorTaskSetUnhealthyAssetCursorTest is
         );
     }
 
-    // Scenarios: BLSEIZ-UNHEALTHY-CURSOR-P09.
+    // Scenarios: BLLIQTASK-UNHEALTHY-CURSOR-P09.
     function test_givenUnequalCursors_whenOnlyUnhealthySelected_thenExpiryIsPreserved() public {
         _mockCount(10);
         vm.prank(_liquidatorAdmin);

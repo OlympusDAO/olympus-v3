@@ -17,19 +17,19 @@ import {BurnerLoansLiquidateTestBase} from "src/test/policies/BurnerLoansLiquida
 contract BurnerLoansLiquidatePayoutTest is BurnerLoansLiquidateTestBase {
     // The mock Risk reward is 7 raw units; redemption yields 2,000,000,000 raw units.
     // The independent remainder is 1,999,999,993 raw units. No fee is created by default.
-    // Scenarios: BLLIQ-SEIZE-P15.
+    // Scenarios: BLLIQ-ACTION-P15.
     function test_givenKeeperPayoutFails_whenLiquidated_thenOnlyKeeperRemainsPending() public {
         _failPayout(_recipient, 7);
         _assertLiquidationPendingAndRetry(7, 0, 7);
     }
 
-    // Scenarios: BLLIQ-SEIZE-P16.
+    // Scenarios: BLLIQ-ACTION-P16.
     function test_givenTreasuryPayoutFails_whenLiquidated_thenOnlyTreasuryRemainsPending() public {
         _failPayout(_payout.treasury(), 1_999_999_993);
         _assertLiquidationPendingAndRetry(0, 1_999_999_993, 1_999_999_993);
     }
 
-    // Scenarios: BLLIQ-SEIZE-P17.
+    // Scenarios: BLLIQ-ACTION-P17.
     function test_givenBothPayoutsFail_whenLiquidated_thenBothRemainPending() public {
         _failPayout(_recipient, 7);
         _failPayout(_payout.treasury(), 1_999_999_993);
@@ -121,7 +121,7 @@ contract BurnerLoansLiquidatePayoutTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-I05.
+    // Scenarios: BLLIQ-ACTION-I05.
     function test_whenZeroAddressKeeperLiquidates_reverts() public {
         vm.expectCall(
             address(_payout),
@@ -137,7 +137,7 @@ contract BurnerLoansLiquidatePayoutTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-I06.
+    // Scenarios: BLLIQ-ACTION-I06.
     function test_whenPayoutKeeperLiquidates_reverts() public {
         vm.expectCall(
             address(_payout),
@@ -153,7 +153,7 @@ contract BurnerLoansLiquidatePayoutTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-P20.
+    // Scenarios: BLLIQ-ACTION-P20.
     function test_givenZeroReward_whenKeeperDestinationUnused(bool self_) public {
         address actor = self_ ? address(_payout) : address(0);
         vm.mockCall(

@@ -6,7 +6,7 @@ Source: [reEnable](../../../bases/ReEnabler.sol#L46). Coverage is recorded in th
 
 ## Domains and notation
 
-Normalized scenario scope: `BLSEIZ-REENABLE` identifies this contract/function. State and caller variations belong in table columns; case numbers identify distinct rows.
+Normalized scenario scope: `BLLIQTASK-REENABLE` identifies this contract/function. State and caller variations belong in table columns; case numbers identify distinct rows.
 
 Required policy lifecycle: reEnable requires the subject policy to be Kernel-active, with disabled local state and valid caller/history. Operational dependencies must be ready and correctly bound; identity references do not inherit operational enablement requirements. Disable remains permitted while Kernel-inactive.
 
@@ -38,8 +38,8 @@ Fixed for this table: Core active: true; Core enabled: true; Local enabled: fals
 
 | ID | Caller | Inputs / competing fault | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-REENABLE-A01 | Fuzz caller excluding all ADMIN_ROLE and BURNER_LOANS_ADMIN_ROLE holders | lastTransitionAt nonzero; within grace | `NotAuthorised()` | Unchanged | Unmapped |
-| BLSEIZ-REENABLE-A02 | Fuzz caller excluding all ADMIN_ROLE and BURNER_LOANS_ADMIN_ROLE holders | lastTransitionAt nonzero; expired grace; one failed dependency | `NotAuthorised()` | Unchanged; authorization before grace/dependency | Unmapped |
+| BLLIQTASK-REENABLE-A01 | Fuzz caller excluding all ADMIN_ROLE and BURNER_LOANS_ADMIN_ROLE holders | lastTransitionAt nonzero; within grace | `NotAuthorised()` | Unchanged | Unmapped |
+| BLLIQTASK-REENABLE-A02 | Fuzz caller excluding all ADMIN_ROLE and BURNER_LOANS_ADMIN_ROLE holders | lastTransitionAt nonzero; expired grace; one failed dependency | `NotAuthorised()` | Unchanged; authorization before grace/dependency | Unmapped |
 
 ## Grace deadline overflow
 
@@ -47,7 +47,7 @@ Initialized, locally disabled; otherwise compatible dependencies. Configure G wh
 
 | ID | Caller | Prior transition L | Grace G | Now | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-REENABLE-N01 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Fuzz MAX48-G+1..MAX48 | Configured G in 1..MAX32; seed1,MAX32 | L | `SafeCastOverflowedUintDowncast(48, uint256(L)+uint256(G))` | Unchanged; no committed transition logs | Unmapped |
+| BLLIQTASK-REENABLE-N01 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Fuzz MAX48-G+1..MAX48 | Configured G in 1..MAX32; seed1,MAX32 | L | `SafeCastOverflowedUintDowncast(48, uint256(L)+uint256(G))` | Unchanged; no committed transition logs | Unmapped |
 
 Implemented lifecycle payload rule: calculate D=uint256(L)+uint256(G), then use checked SafeCast narrowing to uint48. If D exceeds MAX48, revert with SafeCastOverflowedUintDowncast(48,D). The product-local \_requireGrace override uses widened addition and checked uint48 narrowing; it leaves shared ReEnabler behavior unchanged. Preserve local enabled state, transition timestamp, configuration and balances; commit no lifecycle events. The duration setter cannot validate an unknown future disable timestamp.
 
@@ -61,8 +61,8 @@ Co-located API assertions: `isEnabled`, `lastTransitionAt`, `gracePeriod`. These
 
 | ID | Caller | Local active | Local enabled | lastTransitionAt | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-REENABLE-L01 | Fuzz all callers | Fuzz false/true | true | Fuzz zero/nonzero | NotDisabled() | Unchanged; before authorization and hook reads | Unmapped |
-| BLSEIZ-REENABLE-L02 | Fuzz all callers | Fuzz false/true | false | 0 | NeverEnabled() | Unchanged; before authorization and hook reads | Unmapped |
+| BLLIQTASK-REENABLE-L01 | Fuzz all callers | Fuzz false/true | true | Fuzz zero/nonzero | NotDisabled() | Unchanged; before authorization and hook reads | Unmapped |
+| BLLIQTASK-REENABLE-L02 | Fuzz all callers | Fuzz false/true | false | 0 | NeverEnabled() | Unchanged; before authorization and hook reads | Unmapped |
 
 ## Timing and transition history
 
@@ -70,9 +70,9 @@ Local enabled=false; L=lastTransitionAt>0; G=gracePeriod>0; D=L+G<=MAX48. Liquid
 
 | ID | Caller | Time domain / boundary seeds | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-REENABLE-P01 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Independently fuzz L,G with 0<L<=MAX48-G; fuzz now in L..D-1; seed L,D-1 and D=MAX48 | Success | Enabled then Transition(caller,true,0x,now); lastTransitionAt=now | Unmapped |
-| BLSEIZ-REENABLE-P02 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Fuzz compatible L,G; now=D; seed D=MAX48 | Success | Inclusive deadline; exact local transition/events | Unmapped |
-| BLSEIZ-REENABLE-P03 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Fuzz compatible L,G with D<MAX48; fuzz now in D+1..MAX48; seed D+1,MAX48 | GracePeriod_Expired(D) | Unchanged; no committed logs | Unmapped |
+| BLLIQTASK-REENABLE-P01 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Independently fuzz L,G with 0<L<=MAX48-G; fuzz now in L..D-1; seed L,D-1 and D=MAX48 | Success | Enabled then Transition(caller,true,0x,now); lastTransitionAt=now | Unmapped |
+| BLLIQTASK-REENABLE-P02 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Fuzz compatible L,G; now=D; seed D=MAX48 | Success | Inclusive deadline; exact local transition/events | Unmapped |
+| BLLIQTASK-REENABLE-P03 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Fuzz compatible L,G with D<MAX48; fuzz now in D+1..MAX48; seed D+1,MAX48 | GracePeriod_Expired(D) | Unchanged; no committed logs | Unmapped |
 
 ## Dependency lifecycle
 
@@ -82,13 +82,13 @@ Local enabled=false; prior L>0; independently fuzz a representable valid grace i
 
 | ID | Caller | Dependency | Dependency active | Dependency enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-REENABLE-D02 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Liquidate | false | true | PolicyDependency_NotActive(Liquidate) | Exact local transition/events on Success; otherwise Unchanged | Partial: [test][test_givenLiquidateInactiveOrDisabled_whenReEnabled_reverts]; other permitted caller partitions remain planned |
-| BLSEIZ-REENABLE-D05 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Liquidate | false | false | PolicyDependency_NotActive(Liquidate) | Exact local transition/events on Success; otherwise Unchanged | Partial: [test][test_givenLiquidateInactiveOrDisabled_whenReEnabled_reverts]; other permitted caller partitions remain planned |
-| BLSEIZ-REENABLE-D06 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Liquidate | true | false | PolicyDependency_NotActive(Liquidate) | Unchanged; no logs | Partial: [test][test_givenLiquidateInactiveOrDisabled_whenReEnabled_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-REENABLE-D02 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Liquidate | false | true | PolicyDependency_NotActive(Liquidate) | Exact local transition/events on Success; otherwise Unchanged | Partial: [test][test_givenLiquidateInactiveOrDisabled_whenReEnabled_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-REENABLE-D05 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Liquidate | false | false | PolicyDependency_NotActive(Liquidate) | Exact local transition/events on Success; otherwise Unchanged | Partial: [test][test_givenLiquidateInactiveOrDisabled_whenReEnabled_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-REENABLE-D06 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Liquidate | true | false | PolicyDependency_NotActive(Liquidate) | Unchanged; no logs | Partial: [test][test_givenLiquidateInactiveOrDisabled_whenReEnabled_reverts]; other permitted caller partitions remain planned |
 
-Retired IDs: BLSEIZ-REENABLE-D01, BLSEIZ-REENABLE-D03, BLSEIZ-REENABLE-D04. Core lifecycle does not gate Task activation; P10 proves that independence. Task validates Core interface compatibility alongside Liquidate readiness/Kernel and the Lens/Core binding.
+Retired IDs: BLLIQTASK-REENABLE-D01, BLLIQTASK-REENABLE-D03, BLLIQTASK-REENABLE-D04. Core lifecycle does not gate Task activation; P10 proves that independence. Task validates Core interface compatibility alongside Liquidate readiness/Kernel and the Lens/Core binding.
 
-Retired ID: BLSEIZ-REENABLE-D07. Core interface compatibility is covered by D12-D14. Core Kernel validation remains owned by Liquidate.
+Retired ID: BLLIQTASK-REENABLE-D07. Core interface compatibility is covered by D12-D14. Core Kernel validation remains owned by Liquidate.
 
 ## Dependency compatibility
 
@@ -96,8 +96,8 @@ Local active=true; local enabled=false; initialized ROLES; all operational depen
 
 | ID | Caller | Binding fault | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-REENABLE-D08 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Liquidate Kernel differs | PolicyDependency_KernelMismatch(Liquidate,expectedKernel,reportedKernel) | Unchanged; no committed transition/logs | Partial: [test][test_givenKernelDrift_whenReEnabled_reverts]; other permitted caller partitions remain planned |
-| BLSEIZ-REENABLE-D09 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Lens reports a Core different from Liquidate.core() | BurnerLoansLiquidator_InvalidLens(Lens) | Unchanged; no committed transition/logs | Partial: [test][test_givenLensCoreDrift_whenReEnabled_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-REENABLE-D08 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Liquidate Kernel differs | PolicyDependency_KernelMismatch(Liquidate,expectedKernel,reportedKernel) | Unchanged; no committed transition/logs | Partial: [test][test_givenKernelDrift_whenReEnabled_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-REENABLE-D09 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | Lens reports a Core different from Liquidate.core() | BurnerLoansLiquidator_InvalidLens(Lens) | Unchanged; no committed transition/logs | Partial: [test][test_givenLensCoreDrift_whenReEnabled_reverts]; other permitted caller partitions remain planned |
 
 ## Local activity
 
@@ -105,7 +105,7 @@ Local enabled=false; prior L>0; independently fuzz a representable valid grace i
 
 | ID | Caller | Local active | Local enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-REENABLE-L03 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | false | false | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no activation, timestamp change or committed logs | Unmapped |
+| BLLIQTASK-REENABLE-L03 | Fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlap holders; seed each | false | false | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no activation, timestamp change or committed logs | Unmapped |
 
 ## Never-activated policy
 
@@ -113,7 +113,7 @@ Use the actual constructor and never call configureDependencies or Kernel Activa
 
 | ID | Caller | Local active | Local enabled | Cached ROLES | lastTransitionAt | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-REENABLE-L04 | Fuzz all callers | false | false | 0 | 0 | `NeverEnabled()` before authorization; no ROLES call | No lifecycle/accounting change or committed logs | Unmapped; fresh deployment, no dependency configuration |
+| BLLIQTASK-REENABLE-L04 | Fuzz all callers | false | false | 0 | 0 | `NeverEnabled()` before authorization; no ROLES call | No lifecycle/accounting change or committed logs | Unmapped; fresh deployment, no dependency configuration |
 
 ## Test organization
 
@@ -125,10 +125,10 @@ The same compatibility predicate runs at construction, enable and reEnable. The 
 
 | ID | Fault or state | Result | Effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-REENABLE-D12 | Core lacks IBurnerLoansCore | BurnerLoansLiquidatorTask_InvalidCore(Core) | Remain paused; timestamp unchanged; restoring the interface permits retry | Covered: [test][test_givenMissingCoreInterface_whenActivated_reverts] |
-| BLSEIZ-REENABLE-D13 | Core interface probe reverts | BurnerLoansLiquidatorTask_InvalidCore(Core) | Remain paused; timestamp unchanged; restoring the interface permits retry | Covered: [test][test_givenRevertingCoreInterface_whenActivated_reverts] |
-| BLSEIZ-REENABLE-D14 | Core interface probe returns short data | BurnerLoansLiquidatorTask_InvalidCore(Core) | Remain paused; timestamp unchanged; restoring the interface permits retry | Covered: [test][test_givenMalformedCoreInterface_whenActivated_reverts] |
-| BLSEIZ-REENABLE-P10 | Compatible Core; active/enabled flags independently false/true; all four seeded | Success | Consumer becomes enabled | Covered: [test][test_givenCoreLifecycle_whenActivated]; [seeds][test_whenCoreLifecycleStatesSeeded_thenActivated] |
+| BLLIQTASK-REENABLE-D12 | Core lacks IBurnerLoansCore | BurnerLoansLiquidatorTask_InvalidCore(Core) | Remain paused; timestamp unchanged; restoring the interface permits retry | Covered: [test][test_givenMissingCoreInterface_whenActivated_reverts] |
+| BLLIQTASK-REENABLE-D13 | Core interface probe reverts | BurnerLoansLiquidatorTask_InvalidCore(Core) | Remain paused; timestamp unchanged; restoring the interface permits retry | Covered: [test][test_givenRevertingCoreInterface_whenActivated_reverts] |
+| BLLIQTASK-REENABLE-D14 | Core interface probe returns short data | BurnerLoansLiquidatorTask_InvalidCore(Core) | Remain paused; timestamp unchanged; restoring the interface permits retry | Covered: [test][test_givenMalformedCoreInterface_whenActivated_reverts] |
+| BLLIQTASK-REENABLE-P10 | Compatible Core; active/enabled flags independently false/true; all four seeded | Success | Consumer becomes enabled | Covered: [test][test_givenCoreLifecycle_whenActivated]; [seeds][test_whenCoreLifecycleStatesSeeded_thenActivated] |
 
 ## Read failures and guard precedence
 
@@ -136,13 +136,13 @@ Local active=true, initialized nonzero transition history and disabled state; va
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-REENABLE-D15 | Authorized caller defined above | Liquidate kernel() reverts or returns malformed address data | PolicyDependency_InvalidDependency(Liquidate); no local transition | Unmapped |
-| BLSEIZ-REENABLE-T01 | Authorized caller defined above | Liquidate.core() getter reverts with a fixed custom error | Exact dependency error; disabled state/timestamp/accounting unchanged | Unmapped |
-| BLSEIZ-REENABLE-T02 | Authorized caller defined above | Lens.core() getter reverts with a fixed custom error | Exact dependency error; no transition | Unmapped |
-| BLSEIZ-REENABLE-T03 | Authorized caller defined above | Liquidate active in intended Kernel; isEnabled() getter reverts | Exact dependency error; no transition | Unmapped |
-| BLSEIZ-REENABLE-T04 | Authorized caller defined above | Liquidate inactive; isEnabled() configured to fail | PolicyDependency_NotActive(Liquidate); short-circuit avoids enabled getter | Unmapped |
-| BLSEIZ-REENABLE-T05 | Authorized caller defined above | Direct core()/isEnabled() read returns short or noncanonical ABI data; vary one reached getter | ABI decode revert with empty data; no transition | Unmapped |
-| BLSEIZ-REENABLE-D16 | Authorized caller defined above | Readable foreign Liquidate Kernel plus Liquidate inactive/disabled | KernelMismatch before readiness, with exact expected/reported addresses | Unmapped |
+| BLLIQTASK-REENABLE-D15 | Authorized caller defined above | Liquidate kernel() reverts or returns malformed address data | PolicyDependency_InvalidDependency(Liquidate); no local transition | Unmapped |
+| BLLIQTASK-REENABLE-T01 | Authorized caller defined above | Liquidate.core() getter reverts with a fixed custom error | Exact dependency error; disabled state/timestamp/accounting unchanged | Unmapped |
+| BLLIQTASK-REENABLE-T02 | Authorized caller defined above | Lens.core() getter reverts with a fixed custom error | Exact dependency error; no transition | Unmapped |
+| BLLIQTASK-REENABLE-T03 | Authorized caller defined above | Liquidate active in intended Kernel; isEnabled() getter reverts | Exact dependency error; no transition | Unmapped |
+| BLLIQTASK-REENABLE-T04 | Authorized caller defined above | Liquidate inactive; isEnabled() configured to fail | PolicyDependency_NotActive(Liquidate); short-circuit avoids enabled getter | Unmapped |
+| BLLIQTASK-REENABLE-T05 | Authorized caller defined above | Direct core()/isEnabled() read returns short or noncanonical ABI data; vary one reached getter | ABI decode revert with empty data; no transition | Unmapped |
+| BLLIQTASK-REENABLE-D16 | Authorized caller defined above | Readable foreign Liquidate Kernel plus Liquidate inactive/disabled | KernelMismatch before readiness, with exact expected/reported addresses | Unmapped |
 
 ## Grace precedence and ADMIN recovery
 
@@ -150,10 +150,10 @@ The grace check precedes own activity and dependency readiness. enable remains A
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-REENABLE-L05 | Fuzz permitted role family | Task inactive; initialized disabled history; now>D; Liquidate also unavailable | GracePeriod_Expired(D) before own-activity/readiness | Unmapped |
-| BLSEIZ-REENABLE-N02 | Fuzz permitted role family | Deadline addition exceedsMAX48; task inactive and dependency unavailable | SafeCastOverflowedUintDowncast(48,L+G) before own-activity/readiness | Unmapped |
-| BLSEIZ-REENABLE-P11 | ADMIN | Grace expired after disable; restore dependencies and call enable(0x) | Enable succeeds with exact local transition; delegated BL-admin-only still cannot enable | Unmapped |
-| BLSEIZ-REENABLE-P12 | Fuzz permitted role family | Representable grace, Liquidate ready; Core lifecycle getters fail | reEnable succeeds without Core lifecycle reads; Core interface compatibility still required | Unmapped |
+| BLLIQTASK-REENABLE-L05 | Fuzz permitted role family | Task inactive; initialized disabled history; now>D; Liquidate also unavailable | GracePeriod_Expired(D) before own-activity/readiness | Unmapped |
+| BLLIQTASK-REENABLE-N02 | Fuzz permitted role family | Deadline addition exceedsMAX48; task inactive and dependency unavailable | SafeCastOverflowedUintDowncast(48,L+G) before own-activity/readiness | Unmapped |
+| BLLIQTASK-REENABLE-P11 | ADMIN | Grace expired after disable; restore dependencies and call enable(0x) | Enable succeeds with exact local transition; delegated BL-admin-only still cannot enable | Unmapped |
+| BLLIQTASK-REENABLE-P12 | Fuzz permitted role family | Representable grace, Liquidate ready; Core lifecycle getters fail | reEnable succeeds without Core lifecycle reads; Core interface compatibility still required | Unmapped |
 
 ## Required discovery capability
 
@@ -161,7 +161,7 @@ Caller: fuzz ADMIN-only, BURNER_LOANS_ADMIN-only and overlapping-role holders, w
 
 | ID | Lens admission | Expected failure and recovery | Test |
 | --- | --- | --- | --- |
-| BLSEIZ-REENABLE-D17 | Current IBurnerLoansLens support becomes unavailable after construction | InvalidLens; remain paused with transition time and both cursors unchanged; restored support permits retry | Covered: [test][test_givenLensInterfaceUnavailable_whenReEnabled_reverts], [test][test_givenLensInterfaceUnavailable_whenPermittedCallerClassesSeeded_reverts] |
+| BLLIQTASK-REENABLE-D17 | Current IBurnerLoansLens support becomes unavailable after construction | InvalidLens; remain paused with transition time and both cursors unchanged; restored support permits retry | Covered: [test][test_givenLensInterfaceUnavailable_whenReEnabled_reverts], [test][test_givenLensInterfaceUnavailable_whenPermittedCallerClassesSeeded_reverts] |
 
 [test_givenKernelDrift_whenReEnabled_reverts]: ./reEnable.t.sol#L120
 [test_givenLensCoreDrift_whenReEnabled_reverts]: ./reEnable.t.sol#L147

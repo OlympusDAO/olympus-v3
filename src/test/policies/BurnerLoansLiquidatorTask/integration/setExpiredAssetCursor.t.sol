@@ -25,7 +25,7 @@ contract BurnerLoansLiquidatorTaskSetExpiredAssetCursorIntegrationTest is
         _seedDebt(_CAROL, 10e6, 1e9);
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P04.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P04.
     function test_whenBorrowerCursorSelected_thenExecutionResumesThere() public {
         vm.prank(_fixtureAdmin);
         _task.setExpiredAssetCursor(address(_asset), 2);
@@ -57,7 +57,7 @@ contract BurnerLoansLiquidatorTaskSetExpiredAssetCursorIntegrationTest is
         assertEq(_inventory.activePrincipalOhm(), 3e9, "Resumed healthy scan preserves principal");
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P06.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P06.
     function test_givenOtherAssetHasProgress_whenBorrowerCursorSet_thenOtherProgressIsPreserved()
         public
     {
@@ -98,7 +98,7 @@ contract BurnerLoansLiquidatorTaskSetExpiredAssetCursorIntegrationTest is
         assertEq(_inventory.activePrincipalOhm(), 3e9, "Recovery preserves real A principal");
     }
 
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-I04.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-I04.
     function test_givenLoans_whenCursorValidationFails_thenAccountingIsPreserved() public {
         _expectNoRiskReads();
         vm.mockCallRevert(

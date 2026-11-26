@@ -7,7 +7,7 @@ import {BurnerLoansLiquidatorTaskProgressTest} from "../fixtures/BurnerLoansLiqu
 contract BurnerLoansLiquidatorTaskAddAssetRegistrationTest is
     BurnerLoansLiquidatorTaskProgressTest
 {
-    // Scenarios: BLSEIZ-ADD-ASSET-P04.
+    // Scenarios: BLLIQTASK-ADD-ASSET-P04.
     function test_givenOriginationsDisabled_whenRegisteredAssetAdded() public {
         vm.prank(_fixtureAdmin);
         _config.setAssetOriginationsEnabled(address(_asset), false);

@@ -7,7 +7,7 @@ import {BurnerLoansLiquidatorTaskCursorCases} from "./fixtures/BurnerLoansLiquid
 contract BurnerLoansLiquidatorTaskSetExpiredAssetCursorTest is
     BurnerLoansLiquidatorTaskCursorCases
 {
-    // Scenarios: BLSEIZ-EXPIRED-CURSOR-P09.
+    // Scenarios: BLLIQTASK-EXPIRED-CURSOR-P09.
     function test_givenUnequalCursors_whenOnlyExpirySelected_thenUnhealthyIsPreserved() public {
         _mockCount(10);
         vm.prank(_liquidatorAdmin);

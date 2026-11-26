@@ -4,7 +4,7 @@ Source: [setScanLimits](../../../policies/burnerloans/BurnerLoansLiquidatorTask.
 
 ## Domains and notation
 
-Scenario scope: `BLSEIZ-SCAN-LIMITS` identifies this contract/function.
+Scenario scope: `BLLIQTASK-SCAN-LIMITS` identifies this contract/function.
 
 Implemented same-value rule: unchanged parameters return without setter writes/events after the concrete checks before equality. Changing-value rows exclude the current value; downstream checks reached only after equality are tested separately.
 
@@ -22,10 +22,10 @@ Fixed for this table: Accounting / events: Unchanged.
 
 | ID | Caller | Inputs / competing fault | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-SCAN-LIMITS-A01 | Fuzz caller with neither ADMIN_ROLE nor BURNER_LOANS_ADMIN_ROLE; exclude all holders of either | Valid/invalid limits | NotAuthorised | Covered: [test][test_whenCallerHasNeitherRole_whenScanLimitsSet_reverts] |
-| BLSEIZ-SCAN-LIMITS-A02 | Fuzz ADMIN_ROLE holder without BURNER_LOANS_ADMIN_ROLE | Valid changed inputs; enabled/disabled; type maxima seeded | Success; exact getter/event | Covered: [test][test_givenPermittedCaller_whenLimitsSet], [test][test_whenRolesAndFullWidthBoundariesSeeded] |
-| BLSEIZ-SCAN-LIMITS-A03 | Fuzz BURNER_LOANS_ADMIN_ROLE holder without ADMIN_ROLE | Valid changed inputs; enabled/disabled; type maxima seeded | Success; exact getter/event | Covered: [test][test_givenPermittedCaller_whenLimitsSet], [test][test_whenRolesAndFullWidthBoundariesSeeded] |
-| BLSEIZ-SCAN-LIMITS-A04 | Fuzz holder of both ADMIN_ROLE and BURNER_LOANS_ADMIN_ROLE | Valid changed inputs; enabled/disabled; type maxima seeded | Success; exact getter/event | Covered: [test][test_givenPermittedCaller_whenLimitsSet], [test][test_whenRolesAndFullWidthBoundariesSeeded] |
+| BLLIQTASK-SCAN-LIMITS-A01 | Fuzz caller with neither ADMIN_ROLE nor BURNER_LOANS_ADMIN_ROLE; exclude all holders of either | Valid/invalid limits | NotAuthorised | Covered: [test][test_whenCallerHasNeitherRole_whenScanLimitsSet_reverts] |
+| BLLIQTASK-SCAN-LIMITS-A02 | Fuzz ADMIN_ROLE holder without BURNER_LOANS_ADMIN_ROLE | Valid changed inputs; enabled/disabled; type maxima seeded | Success; exact getter/event | Covered: [test][test_givenPermittedCaller_whenLimitsSet], [test][test_whenRolesAndFullWidthBoundariesSeeded] |
+| BLLIQTASK-SCAN-LIMITS-A03 | Fuzz BURNER_LOANS_ADMIN_ROLE holder without ADMIN_ROLE | Valid changed inputs; enabled/disabled; type maxima seeded | Success; exact getter/event | Covered: [test][test_givenPermittedCaller_whenLimitsSet], [test][test_whenRolesAndFullWidthBoundariesSeeded] |
+| BLLIQTASK-SCAN-LIMITS-A04 | Fuzz holder of both ADMIN_ROLE and BURNER_LOANS_ADMIN_ROLE | Valid changed inputs; enabled/disabled; type maxima seeded | Success; exact getter/event | Covered: [test][test_givenPermittedCaller_whenLimitsSet], [test][test_whenRolesAndFullWidthBoundariesSeeded] |
 
 ## Successful execution
 
@@ -33,7 +33,7 @@ Fixed for this table: Accounting / events: ScanLimitsSet; seed1/1,501/51,MAX16/M
 
 | ID | Caller | Operation / pre-state | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-SCAN-LIMITS-P01 | Fuzz permitted role caller | check1..MAX16,liquidate1..min(MAX8,check); changed tuple | Store exact changed limits; emit once | Covered: [test][test_givenPermittedCaller_whenLimitsSet] |
+| BLLIQTASK-SCAN-LIMITS-P01 | Fuzz permitted role caller | check1..MAX16,liquidate1..min(MAX8,check); changed tuple | Store exact changed limits; emit once | Covered: [test][test_givenPermittedCaller_whenLimitsSet] |
 
 Co-located API assertions: `maxBorrowersToCheck`, `maxBorrowersToLiquidate`. These must be asserted independently of the action return value.
 
@@ -43,7 +43,7 @@ Previously activated then Kernel-deactivated, retaining ROLES and valid caller a
 
 | ID | Caller | Local active | Local enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-SCAN-LIMITS-P02 | Fuzz ADMIN_ROLE or BURNER_LOANS_ADMIN_ROLE holder | false | Fuzz false/true independently | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no body/token/module calls or committed logs | Partial: [test][test_givenInactiveTask_whenLimitsSet_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-SCAN-LIMITS-P02 | Fuzz ADMIN_ROLE or BURNER_LOANS_ADMIN_ROLE holder | false | Fuzz false/true independently | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no body/token/module calls or committed logs | Partial: [test][test_givenInactiveTask_whenLimitsSet_reverts]; other permitted caller partitions remain planned |
 
 ## Test organization
 
@@ -53,7 +53,7 @@ Previously activated then Kernel-deactivated, retaining ROLES and valid caller a
 
 | ID | Caller | Proposed value | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-SCAN-LIMITS-P03 | Fuzz ADMIN_ROLE or BURNER_LOANS_ADMIN_ROLE holder; guarantee exclusive and overlap seeds | Exactly current complete value; fuzz the valid domain defined above, including its explicit boundary seeds | No-op after required validation | No setter writes/events; positions, obligations, authority and balances unchanged | Partial: [test][test_whenLimitsUnchanged_thenNoEvent]; other permitted caller partitions remain planned |
+| BLLIQTASK-SCAN-LIMITS-P03 | Fuzz ADMIN_ROLE or BURNER_LOANS_ADMIN_ROLE holder; guarantee exclusive and overlap seeds | Exactly current complete value; fuzz the valid domain defined above, including its explicit boundary seeds | No-op after required validation | No setter writes/events; positions, obligations, authority and balances unchanged | Partial: [test][test_whenLimitsUnchanged_thenNoEvent]; other permitted caller partitions remain planned |
 
 ## Invalid scan bounds
 
@@ -61,13 +61,13 @@ Local active=true; local enablement independent. Isolate each field failure; MAX
 
 | ID | Caller | maxBorrowersToCheck | maxBorrowersToLiquidate | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-SCAN-LIMITS-N02 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | check=0 | Fuzz liquidate1..MAX8 | BurnerLoansLiquidator_InvalidScanLimits(0,liquidate) | Unchanged; no logs | Partial: [test][test_whenCheckLimitZero_reverts], [test][test_whenInvalidBoundariesSeeded_reverts]; other permitted caller partitions remain planned |
-| BLSEIZ-SCAN-LIMITS-N03 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | Fuzz check501..MAX16; seed501,MAX16 | Valid liquidate1..MAX8 | Success | Store exact limits; emit once | Covered: [test][test_givenPermittedCaller_whenLimitsSet], [test][test_whenRolesAndFullWidthBoundariesSeeded] |
-| BLSEIZ-SCAN-LIMITS-N04 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | Fuzz check1..MAX16; seed1,MAX16 | liquidate=0 | BurnerLoansLiquidator_InvalidScanLimits(check,0) | Unchanged; no logs | Partial: [test][test_whenLiquidationLimitZero_reverts], [test][test_whenInvalidBoundariesSeeded_reverts]; other permitted caller partitions remain planned |
-| BLSEIZ-SCAN-LIMITS-N05 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | check>=liquidate, up to MAX16 | Fuzz liquidate51..MAX8; seed51,MAX8 | Success | Store exact limits; emit once | Covered: [test][test_givenPermittedCaller_whenLimitsSet], [test][test_whenRolesAndFullWidthBoundariesSeeded] |
-| BLSEIZ-SCAN-LIMITS-N06 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | Fuzz check1..254; seed1,254 | Fuzz liquidate check+1..MAX8; seed check+1,MAX8 | BurnerLoansLiquidator_InvalidScanLimits(check,liquidate) | Unchanged; no logs | Partial: [test][test_whenLiquidationLimitExceedsCheckLimit_reverts], [test][test_whenInvalidBoundariesSeeded_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-SCAN-LIMITS-N02 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | check=0 | Fuzz liquidate1..MAX8 | BurnerLoansLiquidator_InvalidScanLimits(0,liquidate) | Unchanged; no logs | Partial: [test][test_whenCheckLimitZero_reverts], [test][test_whenInvalidBoundariesSeeded_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-SCAN-LIMITS-N03 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | Fuzz check501..MAX16; seed501,MAX16 | Valid liquidate1..MAX8 | Success | Store exact limits; emit once | Covered: [test][test_givenPermittedCaller_whenLimitsSet], [test][test_whenRolesAndFullWidthBoundariesSeeded] |
+| BLLIQTASK-SCAN-LIMITS-N04 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | Fuzz check1..MAX16; seed1,MAX16 | liquidate=0 | BurnerLoansLiquidator_InvalidScanLimits(check,0) | Unchanged; no logs | Partial: [test][test_whenLiquidationLimitZero_reverts], [test][test_whenInvalidBoundariesSeeded_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-SCAN-LIMITS-N05 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | check>=liquidate, up to MAX16 | Fuzz liquidate51..MAX8; seed51,MAX8 | Success | Store exact limits; emit once | Covered: [test][test_givenPermittedCaller_whenLimitsSet], [test][test_whenRolesAndFullWidthBoundariesSeeded] |
+| BLLIQTASK-SCAN-LIMITS-N06 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | Fuzz check1..254; seed1,254 | Fuzz liquidate check+1..MAX8; seed check+1,MAX8 | BurnerLoansLiquidator_InvalidScanLimits(check,liquidate) | Unchanged; no logs | Partial: [test][test_whenLiquidationLimitExceedsCheckLimit_reverts], [test][test_whenInvalidBoundariesSeeded_reverts]; other permitted caller partitions remain planned |
 
-Retired IDs: BLSEIZ-SCAN-LIMITS-N01. Replacement cases isolate supported outcomes; removed duplicates add no proof.
+Retired IDs: BLLIQTASK-SCAN-LIMITS-N01. Replacement cases isolate supported outcomes; removed duplicates add no proof.
 
 The check limit applies independently to expiry and unhealthy discovery. Their offsets can differ,
 so one visit may inspect two distinct bounded pages; settlement remains limited to one batch.
@@ -109,11 +109,11 @@ These are workload examples, not universal safe limits. Duplicate detection in L
 
 | ID | Caller | Workload | Expected result | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-SCAN-LIMITS-G01 | HEART_ROLE holder | Healthy scans of 1,25,50,100,500,1000 positions | Exact successful scan event and cursor; principal unchanged; gas measured separately from setup | Covered: [test][test_whenHealthyScanIsOne_thenMeasureGas], [test][test_whenHealthyScanIsTwentyFive_thenMeasureGas], [test][test_whenHealthyScanIsFifty_thenMeasureGas], [test][test_whenHealthyScanIsOneHundred_thenMeasureGas], [test][test_whenHealthyScanIsFiveHundred_thenMeasureGas], [test][test_whenHealthyScanIsOneThousand_thenMeasureGas] |
-| BLSEIZ-SCAN-LIMITS-G02 | HEART_ROLE holder | Expired batches of 1,25,50,51,100,255 | All selected principal and collateral settled; no Task custody; gas measured separately from setup | Covered: [test][test_whenEligibleBatchIsOne_thenMeasureGas], [test][test_whenEligibleBatchIsTwentyFive_thenMeasureGas], [test][test_whenEligibleBatchIsFifty_thenMeasureGas], [test][test_whenEligibleBatchIsFiftyOne_thenMeasureGas], [test][test_whenEligibleBatchIsOneHundred_thenMeasureGas], [test][test_whenEligibleBatchIsMaxUint8_thenMeasureGas] |
-| BLSEIZ-SCAN-LIMITS-G03 | HEART_ROLE holder | 500 healthy borrowers, 10-million body gas; change check500 to check100 | Oversized scan fails without progress; reduced page succeeds and saves cursor100 | Covered: [test][test_givenTenMillionGas_whenScanReduced_thenProgressResumes] |
-| BLSEIZ-SCAN-LIMITS-G04 | HEART_ROLE holder | Two hundred healthy borrowers; check100/liquidate1; expiry starts0, unhealthy starts100 | Measure two disjoint bounded pages plus stale-offset count check; exact expiry100/unhealthy0 and unchanged200e9 principal | Covered: [test][test_givenSeparateCursors_whenHealthyPagesDiffer_thenMeasureGas] |
-| BLSEIZ-SCAN-LIMITS-G05 | HEART task manager | One hundred expired or unhealthy loans; both lane orders; cursors25/25; check100/liquidate25; body budget10 million | Reject aggregate withdrawal after all25 real defaults; roll back the entire batch, advance only the rejected lane by one, make no retry and execute later Heart task | Covered: [test][test_givenExpiredBatch_givenLateRejection_whenExpiryFirst_thenMeasureGas], [test][test_givenExpiredBatch_givenLateRejection_whenUnhealthyFirst_thenMeasureGas], [test][test_givenUnhealthyBatch_givenLateRejection_whenExpiryFirst_thenMeasureGas], [test][test_givenUnhealthyBatch_givenLateRejection_whenUnhealthyFirst_thenMeasureGas] |
+| BLLIQTASK-SCAN-LIMITS-G01 | HEART_ROLE holder | Healthy scans of 1,25,50,100,500,1000 positions | Exact successful scan event and cursor; principal unchanged; gas measured separately from setup | Covered: [test][test_whenHealthyScanIsOne_thenMeasureGas], [test][test_whenHealthyScanIsTwentyFive_thenMeasureGas], [test][test_whenHealthyScanIsFifty_thenMeasureGas], [test][test_whenHealthyScanIsOneHundred_thenMeasureGas], [test][test_whenHealthyScanIsFiveHundred_thenMeasureGas], [test][test_whenHealthyScanIsOneThousand_thenMeasureGas] |
+| BLLIQTASK-SCAN-LIMITS-G02 | HEART_ROLE holder | Expired batches of 1,25,50,51,100,255 | All selected principal and collateral settled; no Task custody; gas measured separately from setup | Covered: [test][test_whenEligibleBatchIsOne_thenMeasureGas], [test][test_whenEligibleBatchIsTwentyFive_thenMeasureGas], [test][test_whenEligibleBatchIsFifty_thenMeasureGas], [test][test_whenEligibleBatchIsFiftyOne_thenMeasureGas], [test][test_whenEligibleBatchIsOneHundred_thenMeasureGas], [test][test_whenEligibleBatchIsMaxUint8_thenMeasureGas] |
+| BLLIQTASK-SCAN-LIMITS-G03 | HEART_ROLE holder | 500 healthy borrowers, 10-million body gas; change check500 to check100 | Oversized scan fails without progress; reduced page succeeds and saves cursor100 | Covered: [test][test_givenTenMillionGas_whenScanReduced_thenProgressResumes] |
+| BLLIQTASK-SCAN-LIMITS-G04 | HEART_ROLE holder | Two hundred healthy borrowers; check100/liquidate1; expiry starts0, unhealthy starts100 | Measure two disjoint bounded pages plus stale-offset count check; exact expiry100/unhealthy0 and unchanged200e9 principal | Covered: [test][test_givenSeparateCursors_whenHealthyPagesDiffer_thenMeasureGas] |
+| BLLIQTASK-SCAN-LIMITS-G05 | HEART task manager | One hundred expired or unhealthy loans; both lane orders; cursors25/25; check100/liquidate25; body budget10 million | Reject aggregate withdrawal after all25 real defaults; roll back the entire batch, advance only the rejected lane by one, make no retry and execute later Heart task | Covered: [test][test_givenExpiredBatch_givenLateRejection_whenExpiryFirst_thenMeasureGas], [test][test_givenExpiredBatch_givenLateRejection_whenUnhealthyFirst_thenMeasureGas], [test][test_givenUnhealthyBatch_givenLateRejection_whenExpiryFirst_thenMeasureGas], [test][test_givenUnhealthyBatch_givenLateRejection_whenUnhealthyFirst_thenMeasureGas] |
 
 The late-rejection benchmarks use the launch limits of 100 checks, 25 results and a 10-million
 task-body budget. Both saved offsets start at 25 in a 100-loan book. DepositManager rejects only the
@@ -138,11 +138,11 @@ Own policy active; callers cover ADMIN-only, BL-admin-only and overlap with dete
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-SCAN-LIMITS-P04 | Fuzz permitted role family | Change check only; preserve a valid current liquidation limit; seed check=liquidate and MAX16 | Store new check and emit ScanLimitsSet once; no cursor/lifecycle/accounting changes | Unmapped |
-| BLSEIZ-SCAN-LIMITS-P05 | Fuzz permitted role family | Change liquidate only; preserve check; seed liquidate1,min(check,MAX8) | Store new liquidate and emit once; no immediate scan/settlement | Unmapped |
-| BLSEIZ-SCAN-LIMITS-I01 | Fuzz permitted role family | check0 and liquidate0 | InvalidScanLimits(0,0); no writes/events | Unmapped |
-| BLSEIZ-SCAN-LIMITS-P06 | Fuzz permitted role family | Task disabled then re-enabled; dependency services broken; valid changed tuple | Setter succeeds in each local state without service reads; exact getter/event | Unmapped |
-| BLSEIZ-SCAN-LIMITS-L01 | Fuzz unauthorized caller | Task Kernel-inactive with invalid/unchanged tuple and failed cached ROLES | PolicyNotActive(Task) before caller/input/no-op | Unmapped |
+| BLLIQTASK-SCAN-LIMITS-P04 | Fuzz permitted role family | Change check only; preserve a valid current liquidation limit; seed check=liquidate and MAX16 | Store new check and emit ScanLimitsSet once; no cursor/lifecycle/accounting changes | Unmapped |
+| BLLIQTASK-SCAN-LIMITS-P05 | Fuzz permitted role family | Change liquidate only; preserve check; seed liquidate1,min(check,MAX8) | Store new liquidate and emit once; no immediate scan/settlement | Unmapped |
+| BLLIQTASK-SCAN-LIMITS-I01 | Fuzz permitted role family | check0 and liquidate0 | InvalidScanLimits(0,0); no writes/events | Unmapped |
+| BLLIQTASK-SCAN-LIMITS-P06 | Fuzz permitted role family | Task disabled then re-enabled; dependency services broken; valid changed tuple | Setter succeeds in each local state without service reads; exact getter/event | Unmapped |
+| BLLIQTASK-SCAN-LIMITS-L01 | Fuzz unauthorized caller | Task Kernel-inactive with invalid/unchanged tuple and failed cached ROLES | PolicyNotActive(Task) before caller/input/no-op | Unmapped |
 
 [test_givenInactiveTask_whenLimitsSet_reverts]: ./setScanLimits.t.sol#L124
 [test_givenPermittedCaller_whenLimitsSet]: ./setScanLimits.t.sol#L19

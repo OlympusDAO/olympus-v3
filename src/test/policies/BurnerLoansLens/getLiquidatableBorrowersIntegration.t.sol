@@ -19,7 +19,7 @@ import {MockERC20} from "src/test/mocks/MockERC20.sol";
 // forge-lint: disable-start(literal-instead-of-constant,unsafe-typecast,calls-loop,unused-return)
 
 contract BurnerLoansLensGetLiquidatableBorrowersIntegrationTest is BurnerLoansLensScanTest {
-    // Scenarios: BLLENS-SEIZABLE-P08.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P08.
     function test_givenBorrowerRepaid_whenFinalPageScanned(address caller_) public {
         _realScanFixture();
         _assumeOrdinary(caller_);
@@ -28,7 +28,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersIntegrationTest is BurnerLoansLe
         _assertScan(caller_, 2, 2, _one(_CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P17.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P17.
     function test_givenBorrowerRepaid_whenSavedCursorIsInvalid_reverts(address caller_) public {
         _realScanFixture();
         _assumeOrdinary(caller_);
@@ -48,7 +48,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersIntegrationTest is BurnerLoansLe
         );
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P18.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P18.
     function test_givenRejectedSavedCursor_whenCallerResets(address caller_) public {
         _realScanFixture();
         _assumeOrdinary(caller_);
@@ -67,7 +67,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersIntegrationTest is BurnerLoansLe
         _assertScan(caller_, 0, 3, _one(_CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P09.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P09.
     function test_givenBorrowerInOtherMarket_whenScanned(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);

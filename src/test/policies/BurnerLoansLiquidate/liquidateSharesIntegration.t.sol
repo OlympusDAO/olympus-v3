@@ -36,7 +36,7 @@ contract BurnerLoansLiquidateSharesIntegrationTest is BurnerLoansLiquidateIntegr
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-N02, BLLIQ-SEIZE-P18.
+    // Scenarios: BLLIQ-ACTION-N02, BLLIQ-ACTION-P18.
     function test_givenSubShareReward_whenSharesLiquidated_thenWholeShareToTreasury() public {
         (MockERC20 token, MockERC4626 vault) = _shareAsset();
         _open(address(token), _borrower, 100, 1);
@@ -45,7 +45,7 @@ contract BurnerLoansLiquidateSharesIntegrationTest is BurnerLoansLiquidateIntegr
         _assertLiquidation(address(token), address(vault), 0, 1);
     }
 
-    // Scenarios: BLLIQ-SEIZE-N04, BLLIQ-SEIZE-P18.
+    // Scenarios: BLLIQ-ACTION-N04, BLLIQ-ACTION-P18.
     function test_givenPositiveCreditAndZeroShareOutput_whenLiquidated_thenNoPayout() public {
         (MockERC20 token, MockERC4626 vault) = _shareAsset();
         _open(address(token), _borrower, 100, 1);
@@ -74,7 +74,7 @@ contract BurnerLoansLiquidateSharesIntegrationTest is BurnerLoansLiquidateIntegr
         assertEq(vault.balanceOf(address(_depositManager)), 0, "Custody dust fully claimed");
     }
 
-    // Scenarios: BLLIQ-SEIZE-R03, BLLIQ-SEIZE-P18.
+    // Scenarios: BLLIQ-ACTION-R03, BLLIQ-ACTION-P18.
     function test_givenExternalSharesWithDifferentDecimals_whenLiquidated_thenActualShareTokenPaid()
         public
     {

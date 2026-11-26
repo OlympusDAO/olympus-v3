@@ -4,7 +4,7 @@ Source: [changeKernel](../../../Kernel.sol#L91). Coverage is recorded in the Tes
 
 ## Domains and notation
 
-Scenario scope: `BLSEIZ-KERNEL` identifies this contract/function.
+Scenario scope: `BLLIQTASK-KERNEL` identifies this contract/function.
 
 Inherited KernelAdapter onlyKernel. New pointer is trusted Kernel migration input; no same-Core/zero validation in changeKernel itself.
 
@@ -14,8 +14,8 @@ Use the [shared scenario guidance](../../../../.agents/skills/solidity-test-scen
 
 | ID | Caller | Operation / pre-state | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-KERNEL-P01 | Current Kernel | New pointer equals current Kernel; enabled/disabled independently | Success, including same-pointer assignment | Only kernel pointer may be written; no task event or reconfiguration | Unmapped |
-| BLSEIZ-KERNEL-P02 | Fuzz except current Kernel | Any new pointer including same/zero | KernelAdapter_OnlyKernel(caller) | Unchanged | Unmapped |
+| BLLIQTASK-KERNEL-P01 | Current Kernel | New pointer equals current Kernel; enabled/disabled independently | Success, including same-pointer assignment | Only kernel pointer may be written; no task event or reconfiguration | Unmapped |
+| BLLIQTASK-KERNEL-P02 | Fuzz except current Kernel | Any new pointer including same/zero | KernelAdapter_OnlyKernel(caller) | Unchanged | Unmapped |
 
 ## Shared assertions
 
@@ -33,8 +33,8 @@ The framework trusts the destination supplied by the current Kernel; this functi
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-KERNEL-P03 | Current Kernel | Distinct nonzero destination, including EOA and MAX160; local state true/false | Store destination exactly; retain ROLES, assets, cursors, limits and transition fields | Unmapped |
-| BLSEIZ-KERNEL-P04 | Current Kernel | Destination zero | Store zero without validation; retain every other field; subsequent Kernel-dependent reads fail | Unmapped |
-| BLSEIZ-KERNEL-A01 | Old Kernel after migration | Distinct new Kernel is now stored | KernelAdapter_OnlyKernel(oldKernel); new Kernel alone can migrate again | Unmapped |
-| BLSEIZ-KERNEL-V01 | Fuzz all callers | isActive(): current Kernel reports membership false/true independently of local enabled | Return authoritative current-Kernel membership; cached old membership does not determine result | Unmapped |
-| BLSEIZ-KERNEL-T01 | Fuzz all callers | isActive(): current Kernel lookup reverts | Propagate exact dependency error; no state changes | Unmapped |
+| BLLIQTASK-KERNEL-P03 | Current Kernel | Distinct nonzero destination, including EOA and MAX160; local state true/false | Store destination exactly; retain ROLES, assets, cursors, limits and transition fields | Unmapped |
+| BLLIQTASK-KERNEL-P04 | Current Kernel | Destination zero | Store zero without validation; retain every other field; subsequent Kernel-dependent reads fail | Unmapped |
+| BLLIQTASK-KERNEL-A01 | Old Kernel after migration | Distinct new Kernel is now stored | KernelAdapter_OnlyKernel(oldKernel); new Kernel alone can migrate again | Unmapped |
+| BLLIQTASK-KERNEL-V01 | Fuzz all callers | isActive(): current Kernel reports membership false/true independently of local enabled | Return authoritative current-Kernel membership; cached old membership does not determine result | Unmapped |
+| BLLIQTASK-KERNEL-T01 | Fuzz all callers | isActive(): current Kernel lookup reverts | Propagate exact dependency error; no state changes | Unmapped |

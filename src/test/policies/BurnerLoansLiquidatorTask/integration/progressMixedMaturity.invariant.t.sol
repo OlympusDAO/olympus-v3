@@ -42,12 +42,12 @@ contract BurnerLoansLiquidatorTaskProgressMixedMaturityInvariantTest is
         _treasuryBefore = _asset.balanceOf(_payout.treasury());
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P31, BLSEIZ-SELF-EXECUTE-P19.
+    // Scenarios: BLLIQTASK-EXECUTE-P31, BLLIQTASK-SELF-EXECUTE-P19.
     function afterInvariant() public {
         _assertDrain();
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P31, BLSEIZ-SELF-EXECUTE-P19.
+    // Scenarios: BLLIQTASK-EXECUTE-P31, BLLIQTASK-SELF-EXECUTE-P19.
     function invariant_mixedBacklogRemainsReachable() public {
         // Prove liveness from the generated state without changing the campaign's history.
         uint256 checkpoint = vm.snapshotState();

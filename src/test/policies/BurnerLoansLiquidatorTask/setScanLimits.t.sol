@@ -15,7 +15,7 @@ import {BurnerLoansLiquidatorTaskTest} from "./BurnerLoansLiquidatorTaskTest.sol
 // Bounds prove all narrowing fits the public uint16/uint8 input types.
 // forge-lint: disable-start(unsafe-typecast,literal-instead-of-constant)
 contract BurnerLoansLiquidatorTaskSetScanLimitsTest is BurnerLoansLiquidatorTaskTest {
-    // Scenarios: BLSEIZ-SCAN-LIMITS-A02, BLSEIZ-SCAN-LIMITS-A03, BLSEIZ-SCAN-LIMITS-A04, BLSEIZ-SCAN-LIMITS-P01, BLSEIZ-SCAN-LIMITS-N03, BLSEIZ-SCAN-LIMITS-N05.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-A02, BLLIQTASK-SCAN-LIMITS-A03, BLLIQTASK-SCAN-LIMITS-A04, BLLIQTASK-SCAN-LIMITS-P01, BLLIQTASK-SCAN-LIMITS-N03, BLLIQTASK-SCAN-LIMITS-N05.
     function test_givenPermittedCaller_whenLimitsSet(
         address caller_,
         uint8 roleClass_,
@@ -42,7 +42,7 @@ contract BurnerLoansLiquidatorTaskSetScanLimitsTest is BurnerLoansLiquidatorTask
         assertEq(_task.isEnabled(), !disabled_, "Configuration preserves local lifecycle");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-A02, BLSEIZ-SCAN-LIMITS-A03, BLSEIZ-SCAN-LIMITS-A04, BLSEIZ-SCAN-LIMITS-N03, BLSEIZ-SCAN-LIMITS-N05.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-A02, BLLIQTASK-SCAN-LIMITS-A03, BLLIQTASK-SCAN-LIMITS-A04, BLLIQTASK-SCAN-LIMITS-N03, BLLIQTASK-SCAN-LIMITS-N05.
     function test_whenRolesAndFullWidthBoundariesSeeded() public {
         uint256 checkpoint = vm.snapshotState();
         for (uint8 roleClass; roleClass < 3; ++roleClass) {
@@ -61,7 +61,7 @@ contract BurnerLoansLiquidatorTaskSetScanLimitsTest is BurnerLoansLiquidatorTask
         }
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-A01.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-A01.
     function test_whenCallerHasNeitherRole_whenScanLimitsSet_reverts(
         address caller_,
         uint16 checks_,
@@ -78,19 +78,19 @@ contract BurnerLoansLiquidatorTaskSetScanLimitsTest is BurnerLoansLiquidatorTask
         assertEq(_task.maxBorrowersToLiquidate(), 25, "Unauthorized call preserves batch limit");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-N02.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-N02.
     function test_whenCheckLimitZero_reverts(uint8 liquidate_) public {
         liquidate_ = uint8(bound(liquidate_, 1, type(uint8).max));
         _expectInvalid(0, liquidate_);
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-N04.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-N04.
     function test_whenLiquidationLimitZero_reverts(uint16 checks_) public {
         checks_ = uint16(bound(checks_, 1, type(uint16).max));
         _expectInvalid(checks_, 0);
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-N06.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-N06.
     function test_whenLiquidationLimitExceedsCheckLimit_reverts(
         uint16 checks_,
         uint8 liquidate_
@@ -100,7 +100,7 @@ contract BurnerLoansLiquidatorTaskSetScanLimitsTest is BurnerLoansLiquidatorTask
         _expectInvalid(checks_, liquidate_);
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-N02, BLSEIZ-SCAN-LIMITS-N04, BLSEIZ-SCAN-LIMITS-N06.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-N02, BLLIQTASK-SCAN-LIMITS-N04, BLLIQTASK-SCAN-LIMITS-N06.
     function test_whenInvalidBoundariesSeeded_reverts() public {
         _expectInvalid(0, 0);
         _expectInvalid(0, type(uint8).max);
@@ -110,7 +110,7 @@ contract BurnerLoansLiquidatorTaskSetScanLimitsTest is BurnerLoansLiquidatorTask
         _expectInvalid(type(uint8).max - 1, type(uint8).max);
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-P03.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-P03.
     function test_whenLimitsUnchanged_thenNoEvent() public {
         vm.recordLogs();
         uint16 checks = _task.maxBorrowersToCheck();
@@ -120,7 +120,7 @@ contract BurnerLoansLiquidatorTaskSetScanLimitsTest is BurnerLoansLiquidatorTask
         assertEq(vm.getRecordedLogs().length, 0, "Unchanged limits are an event-free no-op");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-P02.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-P02.
     function test_givenInactiveTask_whenLimitsSet_reverts(bool disabled_) public {
         _setTaskEnabled(!disabled_);
         _setPolicyActive(address(_task), false);

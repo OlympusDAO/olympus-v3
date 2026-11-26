@@ -6,7 +6,7 @@ Ordinary mutations apply existing reentrancy guards, own Kernel activity, requir
 
 `PriceCacherTask` is a generic Heart task that refreshes an independently configured set of
 `PriceCache` asset pairs. It is not part of Burner Loans, and its pair configuration does not derive
-from any consumer or seizure policy.
+from any consumer or liquidation policy.
 
 See [Price Cache](./price_cache.md) for snapshot, freshness, and pair-support behavior.
 

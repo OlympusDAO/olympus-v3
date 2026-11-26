@@ -6,7 +6,7 @@ Source: [enable](../../../bases/EnablerV2.sol#L52). Coverage is recorded in the 
 
 ## Domains and notation
 
-Scenario scope: `BLSEIZ-ENABLE` identifies this contract/function.
+Scenario scope: `BLLIQTASK-ENABLE` identifies this contract/function.
 
 Required policy lifecycle: enable requires the subject policy to be Kernel-active, with disabled local state and valid caller/history. Operational dependencies must be ready and correctly bound; identity references do not inherit operational enablement requirements. Disable remains permitted while Kernel-inactive.
 
@@ -34,8 +34,8 @@ Fixed for this table: Core active: true; Core enabled: true; Local enabled: fals
 
 | ID | Caller | Inputs / competing fault | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-ENABLE-A01 | ADMIN_ROLE holder | data empty; ROLES initialized; every dependency not varied by the selected table satisfies its concrete hook checks. | `Success` | isEnabled=true; lastTransitionAt=now; Enabled then Transition(caller,true,data,now) | Unmapped |
-| BLSEIZ-ENABLE-A02 | Fuzz caller excluding every ADMIN_ROLE holder | data empty; hook dependencies ready | `ROLES_RequireRole(ADMIN_ROLE)` | Unchanged; no hook executed | Unmapped |
+| BLLIQTASK-ENABLE-A01 | ADMIN_ROLE holder | data empty; ROLES initialized; every dependency not varied by the selected table satisfies its concrete hook checks. | `Success` | isEnabled=true; lastTransitionAt=now; Enabled then Transition(caller,true,data,now) | Unmapped |
+| BLLIQTASK-ENABLE-A02 | Fuzz caller excluding every ADMIN_ROLE holder | data empty; hook dependencies ready | `ROLES_RequireRole(ADMIN_ROLE)` | Unchanged; no hook executed | Unmapped |
 
 ## Inputs
 
@@ -43,7 +43,7 @@ Fixed for this table: Core active: true; Core enabled: true; Local enabled: fals
 
 | ID | Caller | Payload | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-ENABLE-I01 | ADMIN_ROLE holder | data nonempty; fuzz length 1..256; seed 0x00, 0x01, ABI-encoded zero and 256 bytes; ROLES initialized; every dependency not varied by the selected table satisfies its concrete hook checks. | `BurnerLoans_InvalidEnablerData()` | Unmapped; new hook enforces this restriction |
+| BLLIQTASK-ENABLE-I01 | ADMIN_ROLE holder | data nonempty; fuzz length 1..256; seed 0x00, 0x01, ABI-encoded zero and 256 bytes; ROLES initialized; every dependency not varied by the selected table satisfies its concrete hook checks. | `BurnerLoans_InvalidEnablerData()` | Unmapped; new hook enforces this restriction |
 
 ## Payload rejection and error precedence
 
@@ -51,8 +51,8 @@ Local enabled=false; initialized ROLES; dependencies compatible; outside settlem
 
 | ID | Caller | Payload / competing fault | Execution | Effects / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-ENABLE-I02 | Fuzz all callers | Nonempty bytes; local enabled=true | `NotDisabled()` | Unchanged; local state rejects before caller/data | Unmapped |
-| BLSEIZ-ENABLE-I03 | Fuzz callers excluding every ADMIN_ROLE holder | Nonempty bytes; local enabled=false | `ROLES_RequireRole(ADMIN_ROLE)` | Unchanged; authorization rejects before data | Unmapped |
+| BLLIQTASK-ENABLE-I02 | Fuzz all callers | Nonempty bytes; local enabled=true | `NotDisabled()` | Unchanged; local state rejects before caller/data | Unmapped |
+| BLLIQTASK-ENABLE-I03 | Fuzz callers excluding every ADMIN_ROLE holder | Nonempty bytes; local enabled=false | `ROLES_RequireRole(ADMIN_ROLE)` | Unchanged; authorization rejects before data | Unmapped |
 
 ## Shared assertions
 
@@ -64,7 +64,7 @@ Co-located API assertions: `isEnabled`, `lastTransitionAt`, `gracePeriod`. These
 
 | ID | Caller | Local active | Local enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-ENABLE-L01 | Fuzz all callers | Fuzz false/true | true | NotDisabled() | Unchanged; local transition state rejects before caller, payload and hooks | Unmapped |
+| BLLIQTASK-ENABLE-L01 | Fuzz all callers | Fuzz false/true | true | NotDisabled() | Unchanged; local transition state rejects before caller, payload and hooks | Unmapped |
 
 ## Dependency lifecycle
 
@@ -74,13 +74,13 @@ Local enabled=false; data=0x; ROLES initialized. Liquidate must be active/enable
 
 | ID | Caller | Dependency | Dependency active | Dependency enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-ENABLE-D02 | ADMIN_ROLE holder | Liquidate | false | true | PolicyDependency_NotActive(Liquidate) | Exact local transition/events on success; revert leaves state unchanged and commits no logs | Covered: [test][test_givenLiquidateInactiveOrDisabled_whenEnabled_reverts] |
-| BLSEIZ-ENABLE-D05 | ADMIN_ROLE holder | Liquidate | false | false | PolicyDependency_NotActive(Liquidate) | Exact local transition/events on success; revert leaves state unchanged and commits no logs | Covered: [test][test_givenLiquidateInactiveOrDisabled_whenEnabled_reverts] |
-| BLSEIZ-ENABLE-D06 | ADMIN_ROLE holder | Liquidate | true | false | PolicyDependency_NotActive(Liquidate) | Unchanged; no logs | Covered: [test][test_givenLiquidateInactiveOrDisabled_whenEnabled_reverts] |
+| BLLIQTASK-ENABLE-D02 | ADMIN_ROLE holder | Liquidate | false | true | PolicyDependency_NotActive(Liquidate) | Exact local transition/events on success; revert leaves state unchanged and commits no logs | Covered: [test][test_givenLiquidateInactiveOrDisabled_whenEnabled_reverts] |
+| BLLIQTASK-ENABLE-D05 | ADMIN_ROLE holder | Liquidate | false | false | PolicyDependency_NotActive(Liquidate) | Exact local transition/events on success; revert leaves state unchanged and commits no logs | Covered: [test][test_givenLiquidateInactiveOrDisabled_whenEnabled_reverts] |
+| BLLIQTASK-ENABLE-D06 | ADMIN_ROLE holder | Liquidate | true | false | PolicyDependency_NotActive(Liquidate) | Unchanged; no logs | Covered: [test][test_givenLiquidateInactiveOrDisabled_whenEnabled_reverts] |
 
-Retired IDs: BLSEIZ-ENABLE-D01, BLSEIZ-ENABLE-D03, BLSEIZ-ENABLE-D04. Core lifecycle does not gate Task activation; P10 proves that independence. Task validates Core interface compatibility alongside Liquidate readiness/Kernel and the Lens/Core binding.
+Retired IDs: BLLIQTASK-ENABLE-D01, BLLIQTASK-ENABLE-D03, BLLIQTASK-ENABLE-D04. Core lifecycle does not gate Task activation; P10 proves that independence. Task validates Core interface compatibility alongside Liquidate readiness/Kernel and the Lens/Core binding.
 
-Retired ID: BLSEIZ-ENABLE-D07. Core interface compatibility is covered by D12-D14. Core Kernel validation remains owned by Liquidate.
+Retired ID: BLLIQTASK-ENABLE-D07. Core interface compatibility is covered by D12-D14. Core Kernel validation remains owned by Liquidate.
 
 ## Dependency compatibility
 
@@ -88,8 +88,8 @@ Local active=true; local enabled=false; initialized ROLES; all operational depen
 
 | ID | Caller | Binding fault | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-ENABLE-D08 | ADMIN_ROLE holder | Liquidate Kernel differs | PolicyDependency_KernelMismatch(Liquidate,expectedKernel,reportedKernel) | Unchanged; no committed transition/logs | Covered: [test][test_givenKernelDrift_whenEnabled_reverts] |
-| BLSEIZ-ENABLE-D09 | ADMIN_ROLE holder | Lens reports a Core different from Liquidate.core() | BurnerLoansLiquidator_InvalidLens(Lens) | Unchanged; no committed transition/logs | Covered: [test][test_givenLensCoreDrift_whenEnabled_reverts] |
+| BLLIQTASK-ENABLE-D08 | ADMIN_ROLE holder | Liquidate Kernel differs | PolicyDependency_KernelMismatch(Liquidate,expectedKernel,reportedKernel) | Unchanged; no committed transition/logs | Covered: [test][test_givenKernelDrift_whenEnabled_reverts] |
+| BLLIQTASK-ENABLE-D09 | ADMIN_ROLE holder | Lens reports a Core different from Liquidate.core() | BurnerLoansLiquidator_InvalidLens(Lens) | Unchanged; no committed transition/logs | Covered: [test][test_givenLensCoreDrift_whenEnabled_reverts] |
 
 ## Local activity
 
@@ -97,7 +97,7 @@ Local enabled=false; data=0x; ROLES initialized. Liquidate must be active/enable
 
 | ID | Caller | Local active | Local enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-ENABLE-L02 | ADMIN_ROLE holder | false | false | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no activation, timestamp change or committed logs | Unmapped |
+| BLLIQTASK-ENABLE-L02 | ADMIN_ROLE holder | false | false | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no activation, timestamp change or committed logs | Unmapped |
 
 ## Never-activated policy
 
@@ -105,7 +105,7 @@ Use the actual constructor and never call configureDependencies or Kernel Activa
 
 | ID | Caller | Local active | Local enabled | Cached ROLES | lastTransitionAt | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BLSEIZ-ENABLE-L03 | Fuzz all callers | false | false | 0 | 0 | Empty revert data from the unset ROLES dependency call; no decoded role result | No lifecycle/accounting change or committed logs | Unmapped; fresh deployment, no dependency configuration |
+| BLLIQTASK-ENABLE-L03 | Fuzz all callers | false | false | 0 | 0 | Empty revert data from the unset ROLES dependency call; no decoded role result | No lifecycle/accounting change or committed logs | Unmapped; fresh deployment, no dependency configuration |
 
 ## Test organization
 
@@ -117,10 +117,10 @@ The same compatibility predicate runs at construction, enable and reEnable. The 
 
 | ID | Fault or state | Result | Effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-ENABLE-D12 | Core lacks IBurnerLoansCore | BurnerLoansLiquidatorTask_InvalidCore(Core) | Remain paused; timestamp unchanged; restoring the interface permits retry | Covered: [test][test_givenMissingCoreInterface_whenActivated_reverts] |
-| BLSEIZ-ENABLE-D13 | Core interface probe reverts | BurnerLoansLiquidatorTask_InvalidCore(Core) | Remain paused; timestamp unchanged; restoring the interface permits retry | Covered: [test][test_givenRevertingCoreInterface_whenActivated_reverts] |
-| BLSEIZ-ENABLE-D14 | Core interface probe returns short data | BurnerLoansLiquidatorTask_InvalidCore(Core) | Remain paused; timestamp unchanged; restoring the interface permits retry | Covered: [test][test_givenMalformedCoreInterface_whenActivated_reverts] |
-| BLSEIZ-ENABLE-P10 | Compatible Core; active/enabled flags independently false/true; all four seeded | Success | Consumer becomes enabled | Covered: [test][test_givenCoreLifecycle_whenActivated]; [seeds][test_whenCoreLifecycleStatesSeeded_thenActivated] |
+| BLLIQTASK-ENABLE-D12 | Core lacks IBurnerLoansCore | BurnerLoansLiquidatorTask_InvalidCore(Core) | Remain paused; timestamp unchanged; restoring the interface permits retry | Covered: [test][test_givenMissingCoreInterface_whenActivated_reverts] |
+| BLLIQTASK-ENABLE-D13 | Core interface probe reverts | BurnerLoansLiquidatorTask_InvalidCore(Core) | Remain paused; timestamp unchanged; restoring the interface permits retry | Covered: [test][test_givenRevertingCoreInterface_whenActivated_reverts] |
+| BLLIQTASK-ENABLE-D14 | Core interface probe returns short data | BurnerLoansLiquidatorTask_InvalidCore(Core) | Remain paused; timestamp unchanged; restoring the interface permits retry | Covered: [test][test_givenMalformedCoreInterface_whenActivated_reverts] |
+| BLLIQTASK-ENABLE-P10 | Compatible Core; active/enabled flags independently false/true; all four seeded | Success | Consumer becomes enabled | Covered: [test][test_givenCoreLifecycle_whenActivated]; [seeds][test_whenCoreLifecycleStatesSeeded_thenActivated] |
 
 ## Read failures and guard precedence
 
@@ -128,13 +128,13 @@ Local active=true, initialized ROLES and disabled state; authorized ADMIN, empty
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-ENABLE-D15 | Authorized caller defined above | Liquidate kernel() reverts or returns malformed address data | PolicyDependency_InvalidDependency(Liquidate); no local transition | Unmapped |
-| BLSEIZ-ENABLE-T01 | Authorized caller defined above | Liquidate.core() getter reverts with a fixed custom error | Exact dependency error; disabled state/timestamp/accounting unchanged | Unmapped |
-| BLSEIZ-ENABLE-T02 | Authorized caller defined above | Lens.core() getter reverts with a fixed custom error | Exact dependency error; no transition | Unmapped |
-| BLSEIZ-ENABLE-T03 | Authorized caller defined above | Liquidate active in intended Kernel; isEnabled() getter reverts | Exact dependency error; no transition | Unmapped |
-| BLSEIZ-ENABLE-T04 | Authorized caller defined above | Liquidate inactive; isEnabled() configured to fail | PolicyDependency_NotActive(Liquidate); short-circuit avoids enabled getter | Unmapped |
-| BLSEIZ-ENABLE-T05 | Authorized caller defined above | Direct core()/isEnabled() read returns short or noncanonical ABI data; vary one reached getter | ABI decode revert with empty data; no transition | Unmapped |
-| BLSEIZ-ENABLE-D16 | Authorized caller defined above | Readable foreign Liquidate Kernel plus Liquidate inactive/disabled | KernelMismatch before readiness, with exact expected/reported addresses | Unmapped |
+| BLLIQTASK-ENABLE-D15 | Authorized caller defined above | Liquidate kernel() reverts or returns malformed address data | PolicyDependency_InvalidDependency(Liquidate); no local transition | Unmapped |
+| BLLIQTASK-ENABLE-T01 | Authorized caller defined above | Liquidate.core() getter reverts with a fixed custom error | Exact dependency error; disabled state/timestamp/accounting unchanged | Unmapped |
+| BLLIQTASK-ENABLE-T02 | Authorized caller defined above | Lens.core() getter reverts with a fixed custom error | Exact dependency error; no transition | Unmapped |
+| BLLIQTASK-ENABLE-T03 | Authorized caller defined above | Liquidate active in intended Kernel; isEnabled() getter reverts | Exact dependency error; no transition | Unmapped |
+| BLLIQTASK-ENABLE-T04 | Authorized caller defined above | Liquidate inactive; isEnabled() configured to fail | PolicyDependency_NotActive(Liquidate); short-circuit avoids enabled getter | Unmapped |
+| BLLIQTASK-ENABLE-T05 | Authorized caller defined above | Direct core()/isEnabled() read returns short or noncanonical ABI data; vary one reached getter | ABI decode revert with empty data; no transition | Unmapped |
+| BLLIQTASK-ENABLE-D16 | Authorized caller defined above | Readable foreign Liquidate Kernel plus Liquidate inactive/disabled | KernelMismatch before readiness, with exact expected/reported addresses | Unmapped |
 
 ## Payload precedence and unneeded Core reads
 
@@ -142,14 +142,14 @@ Own inactivity is checked inside the enable hook after payload validation. Earli
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSEIZ-ENABLE-I04 | ADMIN | Task inactive and disabled; nonempty payload; initialized ROLES | InvalidEnablerData before own-activity/readiness checks | Unmapped |
-| BLSEIZ-ENABLE-P11 | ADMIN | Task active and disabled; Liquidate ready; Core kernel()/isEnabled() getters fail | Enable succeeds without Core lifecycle reads; Core ERC165 still required | Unmapped |
+| BLLIQTASK-ENABLE-I04 | ADMIN | Task inactive and disabled; nonempty payload; initialized ROLES | InvalidEnablerData before own-activity/readiness checks | Unmapped |
+| BLLIQTASK-ENABLE-P11 | ADMIN | Task active and disabled; Liquidate ready; Core kernel()/isEnabled() getters fail | Enable succeeds without Core lifecycle reads; Core ERC165 still required | Unmapped |
 
 ## Required discovery capability
 
 | ID | Lens admission | Expected failure and recovery | Test |
 | --- | --- | --- | --- |
-| BLSEIZ-ENABLE-D17 | Current IBurnerLoansLens support becomes unavailable after construction | InvalidLens; remain paused with transition time and both cursors unchanged; restored support permits retry | Covered: [test][test_givenLensInterfaceUnavailable_whenActivated_reverts] |
+| BLLIQTASK-ENABLE-D17 | Current IBurnerLoansLens support becomes unavailable after construction | InvalidLens; remain paused with transition time and both cursors unchanged; restored support permits retry | Covered: [test][test_givenLensInterfaceUnavailable_whenActivated_reverts] |
 
 [test_givenKernelDrift_whenEnabled_reverts]: ./enable.t.sol#L23
 [test_givenLensCoreDrift_whenEnabled_reverts]: ./enable.t.sol#L50

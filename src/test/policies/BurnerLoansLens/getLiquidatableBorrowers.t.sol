@@ -21,7 +21,7 @@ import {BurnerLoansLensScanTest} from "./fixtures/BurnerLoansLensScanTest.sol";
 // forge-lint: disable-start(literal-instead-of-constant,unsafe-typecast,calls-loop,unused-return,boolean-cst)
 
 contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest {
-    // Scenarios: BLLENS-SEIZABLE-L01.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-L01.
     function test_givenActiveEnabledCore_whenQueried(address caller_) public {
         _setPolicyLifecycle(_core, true, true);
         _canonicalScan();
@@ -30,7 +30,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-L02.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-L02.
     function test_givenActiveDisabledCore_whenQueried(address caller_) public {
         _setPolicyLifecycle(_core, true, false);
         _canonicalScan();
@@ -39,7 +39,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-L03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-L03.
     function test_givenInactiveEnabledCore_whenQueried(address caller_) public {
         _setPolicyLifecycle(_core, false, true);
         _canonicalScan();
@@ -48,7 +48,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-L04.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-L04.
     function test_givenInactiveDisabledCore_whenQueried(address caller_) public {
         _setPolicyLifecycle(_core, false, false);
         _canonicalScan();
@@ -57,7 +57,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-I01.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-I01.
     function test_whenUnknownAsset_revertsBeforeBounds(
         address caller_,
         uint256 start_,
@@ -82,7 +82,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         );
     }
 
-    // Scenarios: BLLENS-SEIZABLE-I02.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-I02.
     function test_whenZeroAsset_reverts(address caller_) public {
         _assertScanRevert(
             caller_,
@@ -96,7 +96,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         );
     }
 
-    // Scenarios: BLLENS-SEIZABLE-I03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-I03.
     function test_givenNonemptyPopulation_whenStartIsOutOfRange_reverts(
         address caller_,
         uint256 population_,
@@ -122,42 +122,42 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
             _assertInvalidStartCounts(caller_, population_ + 1, population_);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-I03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-I03.
     function test_givenEqualCount_whenInvalidStartSeeded_reverts(address caller_) public {
         _mockCount(4);
         _expectNoScanWork();
         _assertInvalidStartCounts(caller_, 4, 4);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-I03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-I03.
     function test_givenAboveCount_whenInvalidStartSeeded_reverts(address caller_) public {
         _mockCount(4);
         _expectNoScanWork();
         _assertInvalidStartCounts(caller_, 5, 4);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-I03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-I03.
     function test_givenMaximumStart_whenInvalidStartSeeded_reverts(address caller_) public {
         _mockCount(4);
         _expectNoScanWork();
         _assertInvalidStartCounts(caller_, type(uint256).max, 4);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-I03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-I03.
     function test_givenMaximumPopulation_whenInvalidStartSeeded_reverts(address caller_) public {
         _mockCount(type(uint256).max);
         _expectNoScanWork();
         _assertInvalidStartCounts(caller_, type(uint256).max, type(uint256).max);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-I03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-I03.
     function test_givenOneBorrower_whenInvalidStartSeeded_reverts(address caller_) public {
         _mockCount(1);
         _expectNoScanWork();
         _assertInvalidStartCounts(caller_, 1, 1);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-I04.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-I04.
     function test_givenEmptyPopulation_whenStartIsNonzero_reverts(
         address caller_,
         uint256 start_,
@@ -176,43 +176,43 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScanRevert(caller_, address(_asset), start_, type(uint256).max, failure);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-I04.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-I04.
     function test_givenEmptyPopulation_whenOneStartSeeded_reverts(address caller_) public {
         _expectNoScanWork();
         _assertInvalidStartCounts(caller_, 1, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-I04.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-I04.
     function test_givenEmptyPopulation_whenMaximumStartSeeded_reverts(address caller_) public {
         _expectNoScanWork();
         _assertInvalidStartCounts(caller_, type(uint256).max, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P03.
     function test_givenEmptyMarket_whenQueried(address caller_, uint256 count_) public {
         _expectNoScanWork();
         _assertScan(caller_, 0, count_, new address[](0), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P03.
     function test_givenEmptyMarket_whenCount0Seeded(address caller_) public {
         _expectNoScanWork();
         _assertScan(caller_, 0, 0, new address[](0), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P03.
     function test_givenEmptyMarket_whenCount1Seeded(address caller_) public {
         _expectNoScanWork();
         _assertScan(caller_, 0, 1, new address[](0), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P03.
     function test_givenEmptyMarket_whenCountMaximumSeeded(address caller_) public {
         _expectNoScanWork();
         _assertScan(caller_, 0, type(uint256).max, new address[](0), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N02.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N02.
     function test_givenZeroCount_whenStartIsValid(
         address caller_,
         uint256 population_,
@@ -227,28 +227,28 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, population_ - 1, 0, new address[](0), population_ - 1, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N02.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N02.
     function test_givenZeroCount_whenFirstOfOneSeeded(address caller_) public {
         _mockCount(1);
         _expectNoScanWork();
         _assertScan(caller_, 0, 0, new address[](0), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N02.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N02.
     function test_givenZeroCount_whenLastOfFourSeeded(address caller_) public {
         _mockCount(4);
         _expectNoScanWork();
         _assertScan(caller_, 3, 0, new address[](0), 3, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N02.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N02.
     function test_givenZeroCount_whenLastOfMaximumSeeded(address caller_) public {
         _mockCount(type(uint256).max);
         _expectNoScanWork();
         _assertScan(caller_, type(uint256).max - 1, 0, new address[](0), type(uint256).max - 1, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N04.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N04.
     function test_givenCanonicalList_whenFirstBorrowerScanned(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -257,7 +257,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 1, _one(_ALICE), 1, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N05.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N05.
     function test_givenCanonicalList_whenHealthyConsumesBudgetScanned(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -266,7 +266,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 2, _one(_ALICE), 2, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N06.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N06.
     function test_givenCanonicalList_whenFirstThreeScanned(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -275,7 +275,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 3, _two(_ALICE, _CAROL), 3, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N07.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N07.
     function test_givenCanonicalList_whenFinalTwoScanned(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -284,7 +284,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 2, 2, _one(_CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N08.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N08.
     function test_givenCanonicalList_whenHealthyFinalBorrowerScanned(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -302,7 +302,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 3, 3, new address[](0), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N12.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N12.
     function test_givenCanonicalList_whenStartExceedsCountScanned(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -320,7 +320,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 3, 1, new address[](0), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N11.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N11.
     function test_givenCanonicalList_whenMaximumSuffixCountScanned(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -329,7 +329,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 1, type(uint256).max, _one(_CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N03.
     function test_givenCanonicalList_whenExactPopulationCountScanned(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -338,7 +338,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N03.
     function test_givenCanonicalList_whenAbovePopulationCountScanned(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -347,7 +347,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 5, _two(_ALICE, _CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N03.
     function test_givenCanonicalList_whenMaximumPopulationCountScanned(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -356,7 +356,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, type(uint256).max, _two(_ALICE, _CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-N03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-N03.
     function test_givenCanonicalList_whenLargeCountFuzzed(address caller_, uint256 count_) public {
         count_ = bound(count_, 4, type(uint256).max);
         _canonicalScan();
@@ -366,7 +366,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, count_, _two(_ALICE, _CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P04.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P04.
     function test_givenFiftyOneExpiredBorrowers_whenScanned(address caller_) public {
         address[] memory borrowers = new address[](51);
         for (uint256 i; i < borrowers.length; ++i) {
@@ -380,7 +380,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 51, borrowers, 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P05.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P05.
     function test_givenOneHealthyBorrower_whenScanned(address caller_) public {
         _mockBorrowers(_one(_BOB));
         _mockPosition(_BOB, 100e6, 1e9, uint48(block.timestamp + 1), 1);
@@ -398,7 +398,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 1, new address[](0), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P07.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P07.
     function test_givenStaleZeroDebtCandidate_whenScanned(address caller_) public {
         _canonicalScan();
         _mockPosition(_CAROL, 300e6, 0, uint48(block.timestamp + 1), 1);
@@ -407,7 +407,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _one(_ALICE), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P01.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P01.
     function test_givenOrdinary_whenRewardQuoted(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -415,7 +415,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P13.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P13.
     function test_givenUnderlying_whenRewardQuoted(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -432,7 +432,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 13);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P14.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P14.
     function test_givenShares_whenRewardQuoted(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -475,7 +475,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 2);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P15.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P15.
     function test_givenOneUnitReward_whenRewardQuoted(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -483,7 +483,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 1);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P16.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P16.
     function test_givenZeroReward_whenRewardQuoted(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -491,7 +491,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P06.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P06.
     function test_givenOneExpiredBorrower_whenRewardIsZero(address caller_) public {
         _mockBorrowers(_one(_ALICE));
         _mockPosition(_ALICE, 100e6, 10e9, uint48(block.timestamp), 1);
@@ -501,7 +501,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 1, _one(_ALICE), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P10.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P10.
     function test_givenHeart_whenRewardQuoted(address caller_) public {
         _canonicalScan();
         _grantFixtureRole(HEART_ROLE, caller_);
@@ -517,7 +517,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P11.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P11.
     function test_givenLiquidator_whenRewardQuoted(address caller_) public {
         _canonicalScan();
         _grantFixtureRole(BURNER_LOANS_LIQUIDATOR_ROLE, caller_);
@@ -533,7 +533,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P12.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P12.
     function test_givenBothRoles_whenRewardQuoted(address caller_) public {
         _canonicalScan();
         _grantFixtureRole(HEART_ROLE, caller_);
@@ -550,7 +550,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, 0, 4, _two(_ALICE, _CAROL), 0, 0);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-A02.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-A02.
     function test_givenHeartCaller_whenOrdinaryActorQuoted(address caller_) public {
         _canonicalScan();
         address heart = makeAddr("lens Heart");
@@ -560,14 +560,14 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         _assertScan(caller_, heart, 0, 4, _two(_ALICE, _CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-A03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-A03.
     function test_whenZeroActorQuoted() public {
         _canonicalScan();
         _prepareReward(40e9, 400e6, 77, false, 17);
         _assertScan(address(0), 0, 4, _two(_ALICE, _CAROL), 0, 17);
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P02.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P02.
     function test_givenSnapshotFailure_whenScanned_reverts(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -585,7 +585,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         );
     }
 
-    // Scenarios: BLLENS-SEIZABLE-T01.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-T01.
     function test_givenWithdrawalFailure_whenScanned_reverts(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -608,7 +608,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         );
     }
 
-    // Scenarios: BLLENS-SEIZABLE-T02.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-T02.
     function test_givenRewardFailure_whenScanned_reverts(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -626,7 +626,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         );
     }
 
-    // Scenarios: BLLENS-SEIZABLE-T03.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-T03.
     function test_givenHealthFailure_whenScanned_reverts(address caller_) public {
         _canonicalScan();
         _assumeOrdinary(caller_);
@@ -647,7 +647,7 @@ contract BurnerLoansLensGetLiquidatableBorrowersTest is BurnerLoansLensScanTest 
         );
     }
 
-    // Scenarios: BLLENS-SEIZABLE-P02.
+    // Scenarios: BLLENS-SCAN-LIQUIDATABLE-P02.
     function test_givenExpiredOnlyList_whenSnapshotFails_reverts(address caller_) public {
         _mockBorrowers(_one(_ALICE));
         _mockPosition(_ALICE, 100e6, 10e9, uint48(block.timestamp), 1);

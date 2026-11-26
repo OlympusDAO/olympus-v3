@@ -26,7 +26,7 @@ import {LiquidateRedemptionFeeVault} from "src/test/policies/BurnerLoansLiquidat
 // forge-lint: disable-start(literal-instead-of-constant, missing-zero-check, reentrancy-no-eth, unsafe-typecast, unused-return)
 
 contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationTestBase {
-    // Scenarios: BLLIQ-SEIZE-N01, BLLIQ-SEIZE-P18.
+    // Scenarios: BLLIQ-ACTION-N01, BLLIQ-ACTION-P18.
     function test_givenSubUnitReward_whenUnderlyingLiquidated_thenZeroReward() public {
         _configure(address(_asset), 100);
         _open(address(_asset), _borrower, 99, 1);
@@ -35,7 +35,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertLiquidation(address(_asset), address(_asset), 0, 99);
     }
 
-    // Scenarios: BLLIQ-SEIZE-N03, BLLIQ-SEIZE-P18.
+    // Scenarios: BLLIQ-ACTION-N03, BLLIQ-ACTION-P18.
     function test_givenSubUnitPercentageRemainder_whenLiquidated_thenIntegerConservation() public {
         _configure(address(_asset), 9999);
         _open(address(_asset), _borrower, 2, 1);
@@ -44,7 +44,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertLiquidation(address(_asset), address(_asset), 1, 1);
     }
 
-    // Scenarios: BLLIQ-SEIZE-P13, BLLIQ-SEIZE-P14.
+    // Scenarios: BLLIQ-ACTION-P13, BLLIQ-ACTION-P14.
     function test_givenProtocolKeeper_whenLiquidated_thenNoReward(
         bool heart_,
         bool overlap_,
@@ -73,7 +73,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertLiquidation(address(_asset), address(_asset), 0, 2);
     }
 
-    // Scenarios: BLLIQ-SEIZE-I04, BLLIQ-SEIZE-P19.
+    // Scenarios: BLLIQ-ACTION-I04, BLLIQ-ACTION-P19.
     function test_givenMaturedDebt_givenOrdinaryKeeper_givenRealPriceStale_whenLiquidated_reverts()
         public
     {
@@ -109,7 +109,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-P13, BLLIQ-SEIZE-P14.
+    // Scenarios: BLLIQ-ACTION-P13, BLLIQ-ACTION-P14.
     function test_givenEachProtocolRole_whenLiquidated_thenNoReward() public {
         uint256 checkpoint = vm.snapshotState();
         test_givenProtocolKeeper_whenLiquidated_thenNoReward(
@@ -141,7 +141,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-R02, BLLIQ-SEIZE-P18.
+    // Scenarios: BLLIQ-ACTION-R02, BLLIQ-ACTION-P18.
     function test_givenRedemptionFeeConsumesSurplus_whenLiquidated_thenKeeperCannotTakeBacking()
         public
     {
@@ -168,7 +168,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertLiquidation(address(token), address(token), 0, 1800e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-R01.
+    // Scenarios: BLLIQ-ACTION-R01.
     function test_givenZeroCollateralDebt_whenLiquidated_thenDebtDefaultsWithoutRedemption()
         public
     {
@@ -188,7 +188,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-R04.
+    // Scenarios: BLLIQ-ACTION-R04.
     function test_givenDefaultedPosition_whenBorrowerReopens_thenPositionIdReused() public {
         _open(address(_asset), _borrower, 2000e6, 100e9);
         (, uint64 beforeId, ) = LoanPositions.forCore(_core, address(_asset), _borrower);
@@ -216,7 +216,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-R05.
+    // Scenarios: BLLIQ-ACTION-R05.
     function test_givenOriginationsDisabled_whenLiquidated_thenDefaultStillSucceeds() public {
         _open(address(_asset), _borrower, 2000e6, 100e9);
         vm.prank(_fixtureAdmin);
@@ -225,7 +225,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertLiquidation(address(_asset), address(_asset), 20e6, 1980e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-P18.
+    // Scenarios: BLLIQ-ACTION-P18.
     function test_givenRealUnhealthyUnexpiredDebt_whenLiquidated_thenHealthAndBalancesMatch()
         public
     {
@@ -258,7 +258,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertLiquidation(address(_asset), address(_asset), 20e6, 1980e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-P03.
+    // Scenarios: BLLIQ-ACTION-P03.
     function test_givenDebtFreeBorrower_givenOracleOutage_whenLiquidatedOrPreviewed_reverts(
         uint8 faultSeed_,
         uint8 keeperSeed_,
@@ -280,7 +280,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-P03.
+    // Scenarios: BLLIQ-ACTION-P03.
     function test_givenDebtFreeBorrower_givenReadyOracles_whenLiquidatedOrPreviewed_reverts(
         uint8 keeperSeed_,
         bool existing_,
@@ -299,7 +299,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-D13.
+    // Scenarios: BLLIQ-ACTION-D13.
     function test_givenExpiredHealthyOrdinaryDebt_givenOracleOutage_reverts(
         uint8 faultSeed_,
         bool afterMaturity_
@@ -309,7 +309,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFailure(borrowers, _injectOracleFault(fault_));
     }
 
-    // Scenarios: BLLIQ-SEIZE-D13.
+    // Scenarios: BLLIQ-ACTION-D13.
     function test_givenExpiredOrdinaryDebt_givenZeroRewardConfig_givenOracleOutage_reverts(
         uint8 faultSeed_,
         uint8 configSeed_
@@ -333,7 +333,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFailure(borrowers, _injectOracleFault(fault_));
     }
 
-    // Scenarios: BLLIQ-SEIZE-D14.
+    // Scenarios: BLLIQ-ACTION-D14.
     function test_givenExpiredHealthyProtocolDebt_givenPriceReverts_whenLiquidated(
         bool heart_,
         bool overlap_,
@@ -347,7 +347,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreeLiquidation(borrowers, 100e9, 2000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D14.
+    // Scenarios: BLLIQ-ACTION-D14.
     function test_givenExpiredHealthyProtocolDebt_givenCacheReverts_whenLiquidated(
         bool heart_,
         bool overlap_,
@@ -361,7 +361,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreeLiquidation(borrowers, 100e9, 2000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D14.
+    // Scenarios: BLLIQ-ACTION-D14.
     function test_givenExpiredHealthyProtocolDebt_givenBackingReverts_whenLiquidated(
         bool heart_,
         bool overlap_,
@@ -375,7 +375,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreeLiquidation(borrowers, 100e9, 2000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D14.
+    // Scenarios: BLLIQ-ACTION-D14.
     function test_givenExpiredHealthyProtocolDebt_givenBackingPaused_whenLiquidated(
         bool heart_,
         bool overlap_,
@@ -389,7 +389,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreeLiquidation(borrowers, 100e9, 2000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D14.
+    // Scenarios: BLLIQ-ACTION-D14.
     function test_givenExpiredHealthyProtocolDebt_givenPriceStale_whenLiquidated(
         bool heart_,
         bool overlap_,
@@ -403,7 +403,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreeLiquidation(borrowers, 100e9, 2000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D14.
+    // Scenarios: BLLIQ-ACTION-D14.
     function test_givenExpiredHealthyProtocolDebt_givenPriceReverts_whenPreviewed(
         bool heart_,
         bool overlap_,
@@ -417,7 +417,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreePreview(borrowers, 100e9, 2000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D14.
+    // Scenarios: BLLIQ-ACTION-D14.
     function test_givenExpiredHealthyProtocolDebt_givenCacheReverts_whenPreviewed(
         bool heart_,
         bool overlap_,
@@ -431,7 +431,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreePreview(borrowers, 100e9, 2000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D14.
+    // Scenarios: BLLIQ-ACTION-D14.
     function test_givenExpiredHealthyProtocolDebt_givenBackingReverts_whenPreviewed(
         bool heart_,
         bool overlap_,
@@ -445,7 +445,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreePreview(borrowers, 100e9, 2000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D14.
+    // Scenarios: BLLIQ-ACTION-D14.
     function test_givenExpiredHealthyProtocolDebt_givenBackingPaused_whenPreviewed(
         bool heart_,
         bool overlap_,
@@ -459,7 +459,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreePreview(borrowers, 100e9, 2000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D14.
+    // Scenarios: BLLIQ-ACTION-D14.
     function test_givenExpiredHealthyProtocolDebt_givenPriceStale_whenPreviewed(
         bool heart_,
         bool overlap_,
@@ -473,7 +473,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreePreview(borrowers, 100e9, 2000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D24.
+    // Scenarios: BLLIQ-ACTION-D24.
     function test_givenUnexpiredUnhealthyDebt_givenOracleOutage_reverts(
         uint8 faultSeed_,
         uint8 keeperSeed_
@@ -494,7 +494,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFailure(_single(_borrower), _injectOracleFault(fault_));
     }
 
-    // Scenarios: BLLIQ-SEIZE-D25.
+    // Scenarios: BLLIQ-ACTION-D25.
     function test_givenMixedMaturityDebt_givenOracleOutage_reverts(
         uint8 faultSeed_,
         uint8 keeperSeed_,
@@ -512,7 +512,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFailure(borrowers, _injectOracleFault(fault_));
     }
 
-    // Scenarios: BLLIQ-SEIZE-D27.
+    // Scenarios: BLLIQ-ACTION-D27.
     function test_givenExpiredMixedHealthOrdinaryDebt_givenOracleOutage_reverts(
         uint8 faultSeed_,
         bool afterMaturity_,
@@ -528,7 +528,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFailure(borrowers, _injectOracleFault(fault_));
     }
 
-    // Scenarios: BLLIQ-SEIZE-D26.
+    // Scenarios: BLLIQ-ACTION-D26.
     function test_givenExpiredMixedHealthProtocolDebt_givenPriceReverts_whenLiquidated(
         bool heart_,
         bool overlap_,
@@ -545,7 +545,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreeLiquidation(borrowers, 200e9, 7000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D26.
+    // Scenarios: BLLIQ-ACTION-D26.
     function test_givenExpiredMixedHealthProtocolDebt_givenCacheReverts_whenLiquidated(
         bool heart_,
         bool overlap_,
@@ -562,7 +562,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreeLiquidation(borrowers, 200e9, 7000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D26.
+    // Scenarios: BLLIQ-ACTION-D26.
     function test_givenExpiredMixedHealthProtocolDebt_givenBackingReverts_whenLiquidated(
         bool heart_,
         bool overlap_,
@@ -579,7 +579,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreeLiquidation(borrowers, 200e9, 7000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D26.
+    // Scenarios: BLLIQ-ACTION-D26.
     function test_givenExpiredMixedHealthProtocolDebt_givenBackingPaused_whenLiquidated(
         bool heart_,
         bool overlap_,
@@ -596,7 +596,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreeLiquidation(borrowers, 200e9, 7000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D26.
+    // Scenarios: BLLIQ-ACTION-D26.
     function test_givenExpiredMixedHealthProtocolDebt_givenPriceStale_whenLiquidated(
         bool heart_,
         bool overlap_,
@@ -613,7 +613,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreeLiquidation(borrowers, 200e9, 7000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D26.
+    // Scenarios: BLLIQ-ACTION-D26.
     function test_givenExpiredMixedHealthProtocolDebt_givenPriceReverts_whenPreviewed(
         bool heart_,
         bool overlap_,
@@ -630,7 +630,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreePreview(borrowers, 200e9, 7000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D26.
+    // Scenarios: BLLIQ-ACTION-D26.
     function test_givenExpiredMixedHealthProtocolDebt_givenCacheReverts_whenPreviewed(
         bool heart_,
         bool overlap_,
@@ -647,7 +647,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreePreview(borrowers, 200e9, 7000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D26.
+    // Scenarios: BLLIQ-ACTION-D26.
     function test_givenExpiredMixedHealthProtocolDebt_givenBackingReverts_whenPreviewed(
         bool heart_,
         bool overlap_,
@@ -664,7 +664,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreePreview(borrowers, 200e9, 7000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D26.
+    // Scenarios: BLLIQ-ACTION-D26.
     function test_givenExpiredMixedHealthProtocolDebt_givenBackingPaused_whenPreviewed(
         bool heart_,
         bool overlap_,
@@ -681,7 +681,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreePreview(borrowers, 200e9, 7000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D26.
+    // Scenarios: BLLIQ-ACTION-D26.
     function test_givenExpiredMixedHealthProtocolDebt_givenPriceStale_whenPreviewed(
         bool heart_,
         bool overlap_,
@@ -698,7 +698,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertOracleFreePreview(borrowers, 200e9, 7000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D25.
+    // Scenarios: BLLIQ-ACTION-D25.
     function test_givenMixedMaturityProtocolDebt_givenOracleOutage_whenOnlyExpiredSelected(
         uint8 faultSeed_,
         bool heart_,
@@ -780,7 +780,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-D25.
+    // Scenarios: BLLIQ-ACTION-D25.
     function test_givenMixedMaturityProtocolDebt_givenOracleOutage_whenOnlyExpiredPreviewed(
         uint8 faultSeed_,
         bool heart_,
@@ -821,7 +821,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-P21.
+    // Scenarios: BLLIQ-ACTION-P21.
     function test_givenMaturedDebt_givenOrdinaryKeeper_givenCollateralBelowBacking_whenLiquidated(
         bool cached_
     ) public {
@@ -836,7 +836,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertLiquidation(address(_asset), address(_asset), 0, 2000e6);
     }
 
-    // Scenarios: BLLIQ-SEIZE-P22.
+    // Scenarios: BLLIQ-ACTION-P22.
     function test_givenMixedMaturityProtocolDebt_givenOperationalOracles(
         bool heart_,
         bool overlap_,
@@ -853,7 +853,7 @@ contract BurnerLoansLiquidateIntegrationTest is BurnerLoansLiquidateIntegrationT
         _assertPricedBatch(borrowers, 0);
     }
 
-    // Scenarios: BLLIQ-SEIZE-P23.
+    // Scenarios: BLLIQ-ACTION-P23.
     function test_givenMixedMaturityOrdinaryDebt_givenOperationalOracles(
         bool cached_,
         bool reverse_

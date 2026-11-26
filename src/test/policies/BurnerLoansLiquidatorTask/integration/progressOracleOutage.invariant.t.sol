@@ -28,7 +28,7 @@ contract BurnerLoansLiquidatorTaskProgressOracleOutageInvariantTest is
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P13, BLSEIZ-EXECUTE-D01.
+    // Scenarios: BLLIQTASK-EXECUTE-P13, BLLIQTASK-EXECUTE-D01.
     function invariant_unexpiredDebtRemainsUnclassified() public view {
         assertEq(
             _lens.getPosition(address(_asset), _CAROL).debtOhm,
@@ -42,7 +42,7 @@ contract BurnerLoansLiquidatorTaskProgressOracleOutageInvariantTest is
         );
     }
 
-    // Scenarios: BLSEIZ-EXECUTE-P13, BLSEIZ-EXECUTE-D01.
+    // Scenarios: BLLIQTASK-EXECUTE-P13, BLLIQTASK-EXECUTE-D01.
     function afterInvariant() public {
         uint256 expired = _task.expiredAssetCursor(address(_asset));
         uint256 unhealthy = _task.unhealthyAssetCursor(address(_asset));

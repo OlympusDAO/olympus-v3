@@ -203,7 +203,7 @@ contract BurnerLoansLiquidateSharesInvariantTest is BurnerLoansModularTest {
 
     // forge-lint: disable-end(calls-loop)
 
-    // Scenarios: BLLIQ-SEIZE-S01.
+    // Scenarios: BLLIQ-ACTION-S01.
     // These calls enumerate bounded test actors/assets, including fixture helpers called by the loops.
     // forge-lint: disable-start(calls-loop)
     function invariant_shareCustodyAndPositionAccountingConserve() public view {

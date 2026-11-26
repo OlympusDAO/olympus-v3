@@ -18,7 +18,7 @@ import {BurnerLoansLiquidateTestBase} from "src/test/policies/BurnerLoansLiquida
 // forge-lint: disable-start(calls-loop, literal-instead-of-constant, unsafe-typecast, unused-return)
 
 contract BurnerLoansLiquidateBatchTest is BurnerLoansLiquidateTestBase {
-    // Scenarios: BLLIQ-SEIZE-P11.
+    // Scenarios: BLLIQ-ACTION-P11.
     function test_whenValidBatchLiquidated_thenEveryPositionSettledOnce(uint8 length_) public {
         length_ = uint8(bound(length_, 1, type(uint8).max));
         address[] memory borrowers = new address[](length_);
@@ -118,17 +118,17 @@ contract BurnerLoansLiquidateBatchTest is BurnerLoansLiquidateTestBase {
         }
     }
 
-    // Scenarios: BLLIQ-SEIZE-P11.
+    // Scenarios: BLLIQ-ACTION-P11.
     function test_whenFiftyOneBorrowersLiquidated_thenEveryPositionSettledOnce() public {
         test_whenValidBatchLiquidated_thenEveryPositionSettledOnce(51);
     }
 
-    // Scenarios: BLLIQ-SEIZE-P11.
+    // Scenarios: BLLIQ-ACTION-P11.
     function test_whenMaxUint8BorrowersLiquidated_thenEveryPositionSettledOnce() public {
         test_whenValidBatchLiquidated_thenEveryPositionSettledOnce(type(uint8).max);
     }
 
-    // Scenarios: BLLIQ-SEIZE-P11.
+    // Scenarios: BLLIQ-ACTION-P11.
     function test_whenFiftyBorrowersLiquidated_thenEveryPositionSettledOnce() public {
         test_whenValidBatchLiquidated_thenEveryPositionSettledOnce(50);
     }

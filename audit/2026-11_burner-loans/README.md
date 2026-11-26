@@ -4,7 +4,7 @@
 
 Review the new Burner Loans system and its supporting custody, funding, pricing, revenue distribution, and configuration contracts. PriceCache, the oracle factories, DepositManager V1.0, and several shared abstractions have previous audit history.
 
-Burner Loans accepts collateral (custodied in the DepositManager) and lends OHM against that collateral for a fixed term. Borrowers pay upfront fees rather than ongoing interest. Positions become seizable at maturity or when collateral no longer satisfies the health requirement. Vault yield belongs to the protocol and does not increase borrower collateral credit.
+Burner Loans accepts collateral (custodied in the DepositManager) and lends OHM against that collateral for a fixed term. Borrowers pay upfront fees rather than ongoing interest. Positions become liquidatable at maturity or when collateral no longer satisfies the health requirement. Vault yield belongs to the protocol and does not increase borrower collateral credit.
 
 ## Source And Comparison Baseline
 
@@ -50,12 +50,12 @@ The source defines behavior if a document differs from implementation. Tests and
 | --- | --- |
 | [FLOAN](../../src/modules/FLOAN/) | Generic fixed-term loan ledger. Records markets, positions, debt, collateral, default totals, and indexes. It does not custody tokens or calculate product health. |
 | [Core](../../src/policies/burnerloans/BurnerLoansCore.sol) | Permanent facility and DepositManager operator. Owns Auth selection/global epoch, the asset registry, service pointers, custody settlement, and canonical resulting-position checks. |
-| [Collateral](../../src/policies/burnerloans/BurnerLoansCollateral.sol), [Debt](../../src/policies/burnerloans/BurnerLoansDebt.sol), and [Seize](../../src/policies/burnerloans/BurnerLoansSeize.sol) | Public action validation, previews, and execution. Debt handles borrowing, repayment, and extension. Actions call Core through operation-specific settlement roles. |
+| [Collateral](../../src/policies/burnerloans/BurnerLoansCollateral.sol), [Debt](../../src/policies/burnerloans/BurnerLoansDebt.sol), and [Liquidate](../../src/policies/burnerloans/BurnerLoansLiquidate.sol) | Public action validation, previews, and execution. Debt handles borrowing, repayment, and extension. Actions call Core through operation-specific settlement roles. |
 | [Risk](../../src/policies/burnerloans/BurnerLoansRisk.sol) | Prices, backing-floor health, market health, utilization fees, referral configuration, and keeper rewards. |
 | [Inventory](../../src/policies/burnerloans/BurnerLoansInventory.sol) | Supplies OHM from idle provider funding and MINTR. Reconciles repayments, defaults, provider claims, and global debt capacity. |
-| [Payout](../../src/policies/burnerloans/BurnerLoansPayout.sol) | Receives fees and seizure proceeds. Reserves liabilities before optional transfers, tracks deferred obligations, and selects fee/yield recipients. |
+| [Payout](../../src/policies/burnerloans/BurnerLoansPayout.sol) | Receives fees and liquidation proceeds. Reserves liabilities before optional transfers, tracks deferred obligations, and selects fee/yield recipients. |
 | [Config](../../src/policies/burnerloans/BurnerLoansConfig.sol) and the four Burner Loans configuration timelocks | Configure markets and separate Risk, Payout, and Inventory authorities. Concrete queues validate typed proposals and live execution state. |
-| [Lens](../../src/policies/burnerloans/BurnerLoansLens.sol), [SeizerTask](../../src/policies/burnerloans/BurnerLoansSeizerTask.sol), and [YieldClaimerTask](../../src/policies/burnerloans/BurnerLoansYieldClaimerTask.sol) | Position views, bounded liquidation scans, periodic seizure, and yield claims. |
+| [Lens](../../src/policies/burnerloans/BurnerLoansLens.sol), [LiquidatorTask](../../src/policies/burnerloans/BurnerLoansLiquidatorTask.sol), and [YieldClaimerTask](../../src/policies/burnerloans/BurnerLoansYieldClaimerTask.sol) | Position views, bounded liquidation scans, periodic liquidation, and yield claims. |
 | [Auth](../../src/policies/burnerloans/BurnerLoansAuth.sol), [OperatorAuth](../../src/policies/utils/OperatorAuth.sol), and [LoanActions](../../src/policies/burnerloans/libraries/LoanActions.sol) | Core-bound grant storage and validation, signatures, action masks, account/operator epochs, and delegated position limits. Auth has no independent Policy lifecycle or custody. |
 | [DepositManager](../../src/policies/deposits/DepositManager.sol) and [its timelock](../../src/policies/deposits/DepositManagerConfigTimelock.sol) | Shared custody, receipt liabilities, vault shares, borrowing accounting, and delayed configuration. |
 | [BackingOracle](../../src/policies/BackingOracle.sol), [its timelock](../../src/policies/BackingOracleConfigTimelock.sol), [PriceCache](../../src/policies/price/PriceCache.sol), and [PriceCacherTask](../../src/policies/PriceCacherTask.sol) | Backing storage and bounded updates, reusable price snapshots, and periodic warming. |
@@ -74,7 +74,7 @@ Grants select deposit, borrow, withdraw, and extend actions with independent ass
 
 The proposal grants permanent custody, action, automation, and DAO operational roles. It then grants the constructor-bound activator temporary ADMIN, calls its one-use launch, and revokes ADMIN in the same governance execution. The activator checks the immutable deployment graph, Kernel membership, fresh disabled state, backing, and required roles. It admits USDe to PRICE if absent and configures custody, Auth/services, markets, independent queues, revenue routes, and Heart tasks.
 
-The launch inserts SeizerTask, YieldClaimerTask, and RevenueDistributorTask in that order immediately before Operator, preserving the relative order of the existing tasks.
+The launch inserts LiquidatorTask, YieldClaimerTask, and RevenueDistributorTask in that order immediately before Operator, preserving the relative order of the existing tasks.
 
 The launch deployment sequence, OCG proposal, and Heart schedule omit `PriceCacherTask`. The task remains in audit scope as an optional cache warmer. Burner Loans already refreshes stale pairs on demand. Its five-minute cache window covers roughly 1% of the configured eight-hour Heart interval. In the [mainnet fork test](../../src/test/proposals/BurnerLoansProposal/lifecycleFork.md), the initial OHM/USDS and OHM/USDe refreshes consumed about 1.53 million gas combined. Scheduling would make that work recur even when no operation needs a fresh price. Before adding the task, compare a full Heart beat with and without it using the intended pair list and expected lending activity.
 
@@ -184,7 +184,7 @@ The Convertible Deposits tags provide additional historical comparison points: `
 6. **Dependency identity and pricing.** Check same-Kernel/Core/OHM binding, supported interfaces and versions, canonical ABI decoding, cache admission/fallback, and backing availability. Review PRICE upgrade behavior, cached source age, metadata invalidation, and the prior report's acknowledged cache/freshness assumptions.
 7. **Configuration timelocks.** Review typed selector/payload admission, authority, immutable destinations, conflict keys, committed pre-state, operator rotation, atomic batches, cancellation, and exact execution/expiry boundaries. Direct ADMIN changes can invalidate pending actions.
 8. **Inventory funding and loss.** Review provider claims, idle-funding priority, global cap and mint approval, defaults, repayment burns, and failure recovery. Donations must not create provider claims or lending capacity.
-9. **Fees, seizure proceeds, and revenue.** Review reserve solvency, failed optional transfers, recipient overlap, fixed versus current destinations, retries, route retirement, and authorized liability rescue. Old Payout instances retain their obligations after replacement.
+9. **Fees, liquidation proceeds, and revenue.** Review reserve solvency, failed optional transfers, recipient overlap, fixed versus current destinations, retries, route retirement, and authorized liability rescue. Old Payout instances retain their obligations after replacement.
 10. **Backing updates.** Review initial values, bounded updates, tiny-value rounding, upper-bound overflow, repeated changes, the fixed notice period, and emergency cancellation. Risk interprets backing as 18-decimal USD per OHM.
 11. **Automation and replacement.** Review Heart ordering, gas reserves, bounded scans, borrower-list compaction, cursor progress, and isolation of failures. Check action replacement and Config's atomic market-manager handoff. Nonzero Inventory replacement requires a separately reviewed migration procedure.
 12. **OCG proposal and activator.** Review deployment identities, one-use activation, fresh-state prerequisites, authority, initial custody/market settings, and independent controller bindings. Check atomic temporary ADMIN grant/revocation, USDe PRICE admission, Governor action limits, and exact Heart insertion order. Include Auth selection before Core enablement, deployed PRICE compatibility, and continued isolation of existing DepositManager V1.0 facilities.
@@ -195,9 +195,9 @@ The Convertible Deposits tags provide additional historical comparison points: `
 
 | Review category | Files | Whole-file nSLOC |
 | --- | --- | --- |
-| New files, full review | 77 | 10,370 |
-| Existing files, changes and affected integrations | 15 | 2,299 |
-| Total | 92 | 12,669 |
+| New files, full review | 77 | 11,050 |
+| Existing files, changes and affected integrations | 15 | 2,330 |
+| Total | 92 | 13,380 |
 
 The adapter normalizes each function declaration to one line, including interface declarations. SCC excludes blank and comment-only lines. Constructors and modifiers retain their formatting. The report's `Code`/`SLOC` values represent nSLOC under this method. See [METRICS.md](../../documentation/METRICS.md) for the counting rules.
 

@@ -12,7 +12,7 @@ import {BurnerLoansLiquidatorTaskTest} from "./BurnerLoansLiquidatorTaskTest.sol
 import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 
 contract BurnerLoansLiquidatorTaskRemoveAssetTest is BurnerLoansLiquidatorTaskTest {
-    // Scenarios: BLSEIZ-REMOVE-ASSET-P07.
+    // Scenarios: BLLIQTASK-REMOVE-ASSET-P07.
     function test_givenUnequalCursors_whenAssetRemoved_thenBothCursorsAreCleared() public {
         vm.prank(_liquidatorAdmin);
         _task.addAsset(address(_asset));

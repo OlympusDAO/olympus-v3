@@ -321,7 +321,7 @@ V1.1 preserves every V1 function selector and adds:
 - Configuration-time and runtime-preview rejection of underlying output while a standards-compliant
     asynchronous capability or explicit share-withdrawal requirement is active.
 - Token-aware share-withdrawal, yield-claim, and borrowing-withdrawal events.
-- Explicit zero-output behavior for voluntary withdrawals, borrowing, yield claims, and seizure
+- Explicit zero-output behavior for voluntary withdrawals, borrowing, yield claims, and liquidation
     integrations.
 - Recipient validation and transaction-scoped reentrancy protection on the affected entrypoints.
 - `PolicyEnablerV2` bounded `reEnable` support and configurable grace period.

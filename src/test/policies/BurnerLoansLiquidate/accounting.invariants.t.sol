@@ -35,7 +35,7 @@ contract BurnerLoansLiquidateAccountingInvariantTest is BurnerLoansModularTest {
         targetContract(address(_handler));
     }
 
-    // Scenarios: BLCOL-DEPOSIT-N01, BLCOL-WITHDRAW-N01, BLDEBT-BORROW-N06, BLDEBT-REPAY-N01, BLLIQ-SEIZE-P10.
+    // Scenarios: BLCOL-DEPOSIT-N01, BLCOL-WITHDRAW-N01, BLDEBT-BORROW-N06, BLDEBT-REPAY-N01, BLLIQ-ACTION-P10.
     function invariant_modelMatchesEveryAuthoritativeLedger() public view {
         IBurnerLoansCore.Position memory position = _lens.getPosition(
             address(_asset),

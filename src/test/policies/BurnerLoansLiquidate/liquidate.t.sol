@@ -24,7 +24,7 @@ import {BurnerLoansLiquidateTestBase} from "src/test/policies/BurnerLoansLiquida
 // forge-lint: disable-start(boolean-cst, calls-loop, literal-instead-of-constant, unsafe-typecast)
 
 contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
-    // Scenarios: BLLIQ-SEIZE-D12.
+    // Scenarios: BLLIQ-ACTION-D12.
     function test_givenDepositManagerInactive_whenLiquidatedOrPreviewed_reverts(
         address keeper_
     ) public {
@@ -39,14 +39,14 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-D11.
+    // Scenarios: BLLIQ-ACTION-D11.
     function test_givenDepositPeriodDisabled_whenLiquidated_thenExitRemainsAvailable() public {
         vm.prank(_fixtureAdmin);
         _depositManager.disableAssetPeriod(IERC20(address(_asset)), 1, address(_core));
         _assertSingleLiquidation();
     }
 
-    // Scenarios: BLLIQ-SEIZE-D10.
+    // Scenarios: BLLIQ-ACTION-D10.
     function test_givenDepositManagerPaused_whenLiquidatedOrPreviewed_reverts(
         address keeper_
     ) public {
@@ -62,7 +62,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-A01, BLLIQ-SEIZE-L01.
+    // Scenarios: BLLIQ-ACTION-A01, BLLIQ-ACTION-L01.
     function test_whenPermissionlessKeeperLiquidates_thenForwardsKeeperAndCoreResult(
         address keeper_,
         uint256 reward_,
@@ -110,7 +110,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         assertEq(_position().principalDue, 100e9, "Mocked settlement owns mutations, not action");
     }
 
-    // Scenarios: BLLIQ-SEIZE-P07, BLLIQ-SEIZE-P10, BLLIQ-SEIZE-P12.
+    // Scenarios: BLLIQ-ACTION-P07, BLLIQ-ACTION-P10, BLLIQ-ACTION-P12.
     function test_givenUnhealthyDebt_whenLiquidated_thenDefaultAndPayoutConserveOutput() public {
         vm.expectCall(
             address(_risk),
@@ -129,7 +129,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         _assertSingleLiquidation();
     }
 
-    // Scenarios: BLLIQ-SEIZE-I01.
+    // Scenarios: BLLIQ-ACTION-I01.
     function test_whenBatchEmpty_reverts(address caller_) public {
         _expectRejected(
             abi.encodeWithSelector(IBurnerLoansLiquidate.BurnerLoans_InvalidBatch.selector),
@@ -138,7 +138,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-I02.
+    // Scenarios: BLLIQ-ACTION-I02.
     function test_whenLargeBatchContainsZeroBorrower_reverts(
         uint256 length_,
         address caller_
@@ -151,7 +151,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-I03.
+    // Scenarios: BLLIQ-ACTION-I03.
     function test_whenBorrowerZero_reverts(address caller_) public {
         _expectRejected(
             abi.encodeWithSelector(IBurnerLoansErrors.BurnerLoans_ZeroAddress.selector),
@@ -160,7 +160,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-P01.
+    // Scenarios: BLLIQ-ACTION-P01.
     function test_whenAdjacentDuplicate_reverts(address caller_) public {
         address[] memory borrowers = new address[](2);
         borrowers[0] = _borrower;
@@ -175,7 +175,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-P02.
+    // Scenarios: BLLIQ-ACTION-P02.
     function test_whenNonAdjacentDuplicate_reverts(address caller_) public {
         address[] memory borrowers = new address[](3);
         borrowers[0] = _borrower;
@@ -191,7 +191,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-P03.
+    // Scenarios: BLLIQ-ACTION-P03.
     function test_whenBorrowerHasNoDebt_reverts(address caller_) public {
         address[] memory borrowers = new address[](2);
         borrowers[0] = _borrower;
@@ -203,7 +203,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-P04, BLLIQ-SEIZE-P05.
+    // Scenarios: BLLIQ-ACTION-P04, BLLIQ-ACTION-P05.
     function test_givenHealthyUnexpiredDebt_whenLiquidated_reverts(
         uint256 health_,
         address caller_
@@ -224,7 +224,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-P08.
+    // Scenarios: BLLIQ-ACTION-P08.
     function test_givenExactlyExpiredHealthyDebt_whenLiquidated_thenAllowed() public {
         vm.warp(_position().maturity);
         vm.mockCallRevert(
@@ -235,7 +235,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         _assertSingleLiquidation();
     }
 
-    // Scenarios: BLLIQ-SEIZE-P09.
+    // Scenarios: BLLIQ-ACTION-P09.
     function test_givenExpiredHealthyDebt_whenLiquidated_thenAllowed(uint48 elapsed_) public {
         elapsed_ = uint48(bound(elapsed_, 1, type(uint48).max - _position().maturity));
         vm.warp(uint256(_position().maturity) + elapsed_);
@@ -247,7 +247,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         _assertSingleLiquidation();
     }
 
-    // Scenarios: BLLIQ-SEIZE-P06.
+    // Scenarios: BLLIQ-ACTION-P06.
     function test_givenInsolventCustody_whenLiquidated_reverts() public {
         vm.mockCall(
             address(_depositManager),
@@ -271,7 +271,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-I03.
+    // Scenarios: BLLIQ-ACTION-I03.
     function test_givenZeroBorrowerAtAnyIndex_whenLiquidated_reverts(
         uint8 length_,
         uint8 index_,
@@ -289,14 +289,14 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-P04, BLLIQ-SEIZE-P05.
+    // Scenarios: BLLIQ-ACTION-P04, BLLIQ-ACTION-P05.
     function test_whenHealthAtAndAboveThreshold_reverts() public {
         test_givenHealthyUnexpiredDebt_whenLiquidated_reverts(1e18, address(0));
         test_givenHealthyUnexpiredDebt_whenLiquidated_reverts(1e18 + 1, _borrower);
         test_givenHealthyUnexpiredDebt_whenLiquidated_reverts(type(uint256).max, address(this));
     }
 
-    // Scenarios: BLLIQ-SEIZE-P07.
+    // Scenarios: BLLIQ-ACTION-P07.
     function test_givenUnexpiredDebt_whenHealthBelowThreshold_thenLiquidates(
         uint256 health_
     ) public {
@@ -309,47 +309,47 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         _assertSingleLiquidation();
     }
 
-    // Scenarios: BLLIQ-SEIZE-P07.
+    // Scenarios: BLLIQ-ACTION-P07.
     function test_whenHealthOneUnitBelowThreshold_thenLiquidates() public {
         test_givenUnexpiredDebt_whenHealthBelowThreshold_thenLiquidates(1e18 - 1);
     }
 
-    // Scenarios: BLLIQ-SEIZE-P07.
+    // Scenarios: BLLIQ-ACTION-P07.
     function test_whenHealthZero_thenLiquidates() public {
         test_givenUnexpiredDebt_whenHealthBelowThreshold_thenLiquidates(0);
     }
 
-    // Scenarios: BLLIQ-SEIZE-P09.
+    // Scenarios: BLLIQ-ACTION-P09.
     function test_givenExpiredDebt_whenTimeIsMaximum_thenLiquidates() public {
         test_givenExpiredHealthyDebt_whenLiquidated_thenAllowed(
             type(uint48).max - _position().maturity
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-P09.
+    // Scenarios: BLLIQ-ACTION-P09.
     function test_givenExpiredDebt_whenTimeJustAfterMaturity_thenLiquidates() public {
         test_givenExpiredHealthyDebt_whenLiquidated_thenAllowed(1);
     }
 
-    // Scenarios: BLLIQ-SEIZE-P04.
+    // Scenarios: BLLIQ-ACTION-P04.
     function test_givenHealthyDebt_whenOneSecondBeforeMaturity_reverts() public {
         vm.warp(_position().maturity - 1);
         test_givenHealthyUnexpiredDebt_whenLiquidated_reverts(1e18, _recipient);
     }
 
-    // Scenarios: BLLIQ-SEIZE-I02.
+    // Scenarios: BLLIQ-ACTION-I02.
     function test_whenBatchFiftyOneContainsZeroBorrower_reverts() public {
         test_whenLargeBatchContainsZeroBorrower_reverts(51, _borrower);
     }
 
-    // Scenarios: BLLIQ-SEIZE-I03.
+    // Scenarios: BLLIQ-ACTION-I03.
     function test_whenZeroBorrowerAtFirstMiddleAndLast_reverts() public {
         test_givenZeroBorrowerAtAnyIndex_whenLiquidated_reverts(50, 0, address(0));
         test_givenZeroBorrowerAtAnyIndex_whenLiquidated_reverts(50, 25, _borrower);
         test_givenZeroBorrowerAtAnyIndex_whenLiquidated_reverts(50, 49, address(this));
     }
 
-    // Scenarios: BLLIQ-SEIZE-A01, BLLIQ-SEIZE-L01.
+    // Scenarios: BLLIQ-ACTION-A01, BLLIQ-ACTION-L01.
     function test_whenCallerAndResultBoundarySeeds_thenForwardsUnchanged() public {
         test_whenPermissionlessKeeperLiquidates_thenForwardsKeeperAndCoreResult(
             address(0),
@@ -368,7 +368,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-D04.
+    // Scenarios: BLLIQ-ACTION-D04.
     function test_givenInventoryUnavailable_whenLiquidated_reverts(
         bool active_,
         bool enabled_,
@@ -386,7 +386,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-A02.
+    // Scenarios: BLLIQ-ACTION-A02.
     function test_givenSettlementRoleRevoked_whenLiquidated_reverts(address caller_) public {
         _revokeFixtureRole(BL_LIQUIDATION_POLICY_ROLE, address(_liquidation));
         _expectRejected(
@@ -396,7 +396,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-A03.
+    // Scenarios: BLLIQ-ACTION-A03.
     function test_givenReportedKernelMismatch_whenLiquidated_thenGetterIsNotRead() public {
         vm.mockCall(
             address(_liquidation),
@@ -407,7 +407,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         _assertSingleLiquidation();
     }
 
-    // Scenarios: BLLIQ-SEIZE-A03.
+    // Scenarios: BLLIQ-ACTION-A03.
     function test_givenActionKernelGetterReverts_whenLiquidated_thenGetterIsNotRead() public {
         vm.mockCallRevert(
             address(_liquidation),
@@ -418,7 +418,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         _assertSingleLiquidation();
     }
 
-    // Scenarios: BLLIQ-SEIZE-A03.
+    // Scenarios: BLLIQ-ACTION-A03.
     function test_givenReportedKernelMismatch_whenAnyKeeperLiquidates(address caller_) public {
         vm.mockCall(
             address(_liquidation),
@@ -433,7 +433,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-A03.
+    // Scenarios: BLLIQ-ACTION-A03.
     function test_givenActionKernelGetterReverts_whenAnyKeeperLiquidates(address caller_) public {
         vm.mockCallRevert(
             address(_liquidation),
@@ -448,7 +448,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-L06, BLLIQ-SEIZE-L07, BLLIQ-SEIZE-L08, BLLIQ-SEIZE-L09, BLLIQ-SEIZE-L10, BLLIQ-SEIZE-L11, BLLIQ-SEIZE-L12, BLLIQ-SEIZE-L13.
+    // Scenarios: BLLIQ-ACTION-L06, BLLIQ-ACTION-L07, BLLIQ-ACTION-L08, BLLIQ-ACTION-L09, BLLIQ-ACTION-L10, BLLIQ-ACTION-L11, BLLIQ-ACTION-L12, BLLIQ-ACTION-L13.
     function test_givenInactiveAction_whenLiquidated_thenOwnPolicyIdentified(
         bool enabled_,
         bool coreActive_,
@@ -467,7 +467,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-L02, BLLIQ-SEIZE-L03, BLLIQ-SEIZE-L04, BLLIQ-SEIZE-L05.
+    // Scenarios: BLLIQ-ACTION-L02, BLLIQ-ACTION-L03, BLLIQ-ACTION-L04, BLLIQ-ACTION-L05.
     function test_givenDisabledAction_whenLiquidated_thenLocalPauseWins(
         bool coreActive_,
         bool coreEnabled_,
@@ -479,7 +479,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         _expectAdmissionRejected(abi.encodeWithSelector(IEnabler.NotEnabled.selector), caller_);
     }
 
-    // Scenarios: BLLIQ-SEIZE-D01, BLLIQ-SEIZE-D02, BLLIQ-SEIZE-D03.
+    // Scenarios: BLLIQ-ACTION-D01, BLLIQ-ACTION-D02, BLLIQ-ACTION-D03.
     function test_givenCoreUnavailable_whenLiquidated_thenDependencyIdentified(
         bool active_,
         bool enabled_,
@@ -496,7 +496,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-D08.
+    // Scenarios: BLLIQ-ACTION-D08.
     function test_givenPayoutReportsAnotherKernel_whenLiquidatedOrPreviewed_reverts(
         address caller_
     ) public {
@@ -514,7 +514,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-D05, BLLIQ-SEIZE-D06, BLLIQ-SEIZE-D07.
+    // Scenarios: BLLIQ-ACTION-D05, BLLIQ-ACTION-D06, BLLIQ-ACTION-D07.
     function test_givenPayoutUnavailable_whenLiquidatedOrPreviewed_reverts(
         bool active_,
         bool enabled_,
@@ -532,7 +532,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-D05, BLLIQ-SEIZE-D06, BLLIQ-SEIZE-D07.
+    // Scenarios: BLLIQ-ACTION-D05, BLLIQ-ACTION-D06, BLLIQ-ACTION-D07.
     function test_givenEachUnavailablePayoutState_whenLiquidated_thenDependencyIdentified() public {
         uint256 checkpoint = vm.snapshotState();
         test_givenPayoutUnavailable_whenLiquidatedOrPreviewed_reverts(true, false, address(0));
@@ -542,7 +542,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         test_givenPayoutUnavailable_whenLiquidatedOrPreviewed_reverts(false, false, address(this));
     }
 
-    // Scenarios: BLLIQ-SEIZE-L01.
+    // Scenarios: BLLIQ-ACTION-L01.
     function test_givenActionReEnabled_whenLiquidated_thenDefaultSucceeds() public {
         vm.prank(_fixtureAdmin);
         _liquidation.disable("");
@@ -551,14 +551,14 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         _assertSingleLiquidation();
     }
 
-    // Scenarios: BLLIQ-SEIZE-L01.
+    // Scenarios: BLLIQ-ACTION-L01.
     function test_givenActionReactivated_whenLiquidated_thenDefaultSucceeds() public {
         _executeFixtureKernelAction(Actions.DeactivatePolicy, address(_liquidation));
         _executeFixtureKernelAction(Actions.ActivatePolicy, address(_liquidation));
         _assertSingleLiquidation();
     }
 
-    // Scenarios: BLLIQ-SEIZE-L02, BLLIQ-SEIZE-L03, BLLIQ-SEIZE-L04, BLLIQ-SEIZE-L05.
+    // Scenarios: BLLIQ-ACTION-L02, BLLIQ-ACTION-L03, BLLIQ-ACTION-L04, BLLIQ-ACTION-L05.
     function test_givenDisabledActionAndEveryCoreState_whenLiquidated_thenLocalPauseWins() public {
         for (uint256 active; active < 2; ++active) {
             for (uint256 enabled; enabled < 2; ++enabled) {
@@ -573,7 +573,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         }
     }
 
-    // Scenarios: BLLIQ-SEIZE-L06, BLLIQ-SEIZE-L07, BLLIQ-SEIZE-L08, BLLIQ-SEIZE-L09, BLLIQ-SEIZE-L10, BLLIQ-SEIZE-L11, BLLIQ-SEIZE-L12, BLLIQ-SEIZE-L13.
+    // Scenarios: BLLIQ-ACTION-L06, BLLIQ-ACTION-L07, BLLIQ-ACTION-L08, BLLIQ-ACTION-L09, BLLIQ-ACTION-L10, BLLIQ-ACTION-L11, BLLIQ-ACTION-L12, BLLIQ-ACTION-L13.
     function test_givenInactiveActionAndEveryOtherState_whenLiquidated_thenOwnPolicyIdentified()
         public
     {
@@ -596,7 +596,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         }
     }
 
-    // Scenarios: BLLIQ-SEIZE-D01, BLLIQ-SEIZE-D02, BLLIQ-SEIZE-D03.
+    // Scenarios: BLLIQ-ACTION-D01, BLLIQ-ACTION-D02, BLLIQ-ACTION-D03.
     function test_givenEveryUnavailableCoreState_whenLiquidated_thenDependencyIdentified() public {
         uint256 checkpoint = vm.snapshotState();
         test_givenCoreUnavailable_whenLiquidated_thenDependencyIdentified(true, false, address(0));
@@ -610,7 +610,7 @@ contract BurnerLoansLiquidateTest is BurnerLoansLiquidateTestBase {
         );
     }
 
-    // Scenarios: BLLIQ-SEIZE-D04.
+    // Scenarios: BLLIQ-ACTION-D04.
     function test_givenEachUnavailableInventoryState_whenLiquidated_thenDependencyIdentified()
         public
     {

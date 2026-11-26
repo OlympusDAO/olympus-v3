@@ -11,7 +11,7 @@ import {BurnerLoansLiquidatorTaskTest} from "./BurnerLoansLiquidatorTaskTest.sol
 import {MockLiquidatorTaskDependency} from "./fixtures/MockLiquidatorTaskDependency.sol";
 
 contract BurnerLoansLiquidatorTaskSelfExecuteTaskTest is BurnerLoansLiquidatorTaskTest {
-    // Scenarios: BLSEIZ-SELF-EXECUTE-A01.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-A01.
     function test_whenCallerIsNotSelf_reverts(address caller_) public {
         vm.assume(caller_ != address(_task));
         vm.expectRevert(IBurnerLoansLiquidatorTask.BurnerLoansLiquidator_OnlySelf.selector);
@@ -20,7 +20,7 @@ contract BurnerLoansLiquidatorTaskSelfExecuteTaskTest is BurnerLoansLiquidatorTa
         assertEq(_task.nextAssetIndex(), 0, "Rejected self-call preserves progress");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-L01.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-L01.
     function test_givenTaskInactive_whenSelfCalls_reverts(bool disabled_) public {
         _setTaskEnabled(!disabled_);
         _setPolicyActive(address(_task), false);
@@ -35,7 +35,7 @@ contract BurnerLoansLiquidatorTaskSelfExecuteTaskTest is BurnerLoansLiquidatorTa
         assertEq(_task.nextAssetIndex(), 0, "Inactive self-call cannot mutate progress");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-L02.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-L02.
     function test_givenDisabled_whenSelfCalls_thenBodyStillRuns() public {
         vm.prank(_liquidatorAdmin);
         _task.addAsset(address(_asset));
@@ -57,7 +57,7 @@ contract BurnerLoansLiquidatorTaskSelfExecuteTaskTest is BurnerLoansLiquidatorTa
         assertFalse(_task.isEnabled(), "Body does not enable the task");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-A02.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-A02.
     function test_givenInactive_givenRolesBroken_whenCallerIsNotSelf_reverts(
         address caller_
     ) public {
@@ -70,14 +70,14 @@ contract BurnerLoansLiquidatorTaskSelfExecuteTaskTest is BurnerLoansLiquidatorTa
         assertEq(_task.nextAssetIndex(), 0, "Self-only check precedes lifecycle and role reads");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-N01.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-N01.
     function test_givenEmptyRegistry_whenSelfCalls_thenNoWork() public {
         vm.prank(address(_task));
         _task.selfExecuteTask();
         assertEq(_task.nextAssetIndex(), 0, "Empty registry remains at zero");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-N01.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-N01.
     function test_givenSingleAsset_whenSelfCalls_thenCursorWraps() public {
         vm.prank(_liquidatorAdmin);
         _task.addAsset(address(_asset));
@@ -86,7 +86,7 @@ contract BurnerLoansLiquidatorTaskSelfExecuteTaskTest is BurnerLoansLiquidatorTa
         assertEq(_task.nextAssetIndex(), 0, "One managed asset wraps to itself");
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-N01.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-N01.
     function test_givenTwoAssets_whenPendingIndexSelected(uint256 pending_) public {
         uint256 pending = bound(pending_, 0, 1);
         vm.prank(_liquidatorAdmin);
@@ -113,7 +113,7 @@ contract BurnerLoansLiquidatorTaskSelfExecuteTaskTest is BurnerLoansLiquidatorTa
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-N01.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-N01.
     function test_givenAssetRemoved_whenSelfCalls_thenSurvivorIsVisited(bool removeFirst_) public {
         vm.prank(_liquidatorAdmin);
         _task.addAsset(address(_asset));
@@ -153,7 +153,7 @@ contract BurnerLoansLiquidatorTaskSelfExecuteTaskTest is BurnerLoansLiquidatorTa
         );
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-N02.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-N02.
     function test_givenMaximumDefensiveAssetIndex_whenSelfCalls_thenIndexNormalizes() public {
         vm.prank(_liquidatorAdmin);
         _task.addAsset(address(_asset));

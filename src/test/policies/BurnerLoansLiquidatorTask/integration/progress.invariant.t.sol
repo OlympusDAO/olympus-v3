@@ -45,7 +45,7 @@ contract BurnerLoansLiquidatorTaskProgressInvariantTest is BurnerLoansLiquidator
         targetContract(address(_handler));
     }
 
-    // Scenarios: BLSEIZ-SELF-EXECUTE-P02, BLSEIZ-EXECUTE-P03, BLSEIZ-EXECUTE-L01, BLSEIZ-ASSET-INDEX-P06, BLSEIZ-EXPIRED-CURSOR-P05, BLSEIZ-UNHEALTHY-CURSOR-P05.
+    // Scenarios: BLLIQTASK-SELF-EXECUTE-P02, BLLIQTASK-EXECUTE-P03, BLLIQTASK-EXECUTE-L01, BLLIQTASK-ASSET-INDEX-P06, BLLIQTASK-EXPIRED-CURSOR-P05, BLLIQTASK-UNHEALTHY-CURSOR-P05.
     function invariant_schedulerAndAccountingRemainConsistent() public view {
         assertTrue(_handler.progressValid(), "Every enabled beat fairly rotates assets");
         assertLt(_task.nextAssetIndex(), 2, "Asset iterator remains within the fixed registry");

@@ -116,7 +116,7 @@ contract BurnerLoansLiquidatorTaskReEnableTest is BurnerLoansLiquidatorTaskTest 
         assertTrue(_task.isEnabled(), "Liquidator should be enabled at the deadline");
     }
 
-    // Scenarios: BLSEIZ-REENABLE-D08.
+    // Scenarios: BLLIQTASK-REENABLE-D08.
     function test_givenKernelDrift_whenReEnabled_reverts(address otherKernel_) public {
         vm.assume(otherKernel_ != address(_kernel));
         vm.prank(_liquidatorAdmin);
@@ -143,7 +143,7 @@ contract BurnerLoansLiquidatorTaskReEnableTest is BurnerLoansLiquidatorTaskTest 
         assertTrue(_task.isEnabled(), "Restoring Kernel identity permits retry");
     }
 
-    // Scenarios: BLSEIZ-REENABLE-D09.
+    // Scenarios: BLLIQTASK-REENABLE-D09.
     function test_givenLensCoreDrift_whenReEnabled_reverts(address otherCore_) public {
         vm.assume(otherCore_ != address(_core));
         vm.prank(_liquidatorAdmin);
@@ -168,7 +168,7 @@ contract BurnerLoansLiquidatorTaskReEnableTest is BurnerLoansLiquidatorTaskTest 
         assertTrue(_task.isEnabled(), "Restoring Lens binding permits retry");
     }
 
-    // Scenarios: BLSEIZ-REENABLE-D02, BLSEIZ-REENABLE-D05, BLSEIZ-REENABLE-D06.
+    // Scenarios: BLLIQTASK-REENABLE-D02, BLLIQTASK-REENABLE-D05, BLLIQTASK-REENABLE-D06.
     function test_givenLiquidateInactiveOrDisabled_whenReEnabled_reverts(
         bool active_,
         bool enabled_
@@ -223,7 +223,7 @@ contract BurnerLoansLiquidatorTaskReEnableTest is BurnerLoansLiquidatorTaskTest 
         assertTrue(_task.isEnabled(), "Activation checks Core compatibility without its lifecycle");
     }
 
-    // Scenarios: BLSEIZ-REENABLE-D12.
+    // Scenarios: BLLIQTASK-REENABLE-D12.
     function test_givenMissingCoreInterface_whenActivated_reverts() public {
         vm.prank(_liquidatorAdmin);
         _task.disable("");
@@ -249,7 +249,7 @@ contract BurnerLoansLiquidatorTaskReEnableTest is BurnerLoansLiquidatorTaskTest 
         assertTrue(_task.isEnabled(), "Restored interface permits retry");
     }
 
-    // Scenarios: BLSEIZ-REENABLE-D13.
+    // Scenarios: BLLIQTASK-REENABLE-D13.
     function test_givenRevertingCoreInterface_whenActivated_reverts() public {
         vm.prank(_liquidatorAdmin);
         _task.disable("");
@@ -275,7 +275,7 @@ contract BurnerLoansLiquidatorTaskReEnableTest is BurnerLoansLiquidatorTaskTest 
         assertTrue(_task.isEnabled(), "Restored interface permits retry");
     }
 
-    // Scenarios: BLSEIZ-REENABLE-D14.
+    // Scenarios: BLLIQTASK-REENABLE-D14.
     function test_givenMalformedCoreInterface_whenActivated_reverts() public {
         vm.prank(_liquidatorAdmin);
         _task.disable("");
@@ -301,7 +301,7 @@ contract BurnerLoansLiquidatorTaskReEnableTest is BurnerLoansLiquidatorTaskTest 
         assertTrue(_task.isEnabled(), "Restored interface permits retry");
     }
 
-    // Scenarios: BLSEIZ-REENABLE-P10.
+    // Scenarios: BLLIQTASK-REENABLE-P10.
     function test_givenCoreLifecycle_whenActivated(bool active_, bool enabled_) public {
         vm.prank(_liquidatorAdmin);
         _task.disable("");
@@ -314,7 +314,7 @@ contract BurnerLoansLiquidatorTaskReEnableTest is BurnerLoansLiquidatorTaskTest 
         );
     }
 
-    // Scenarios: BLSEIZ-REENABLE-P10.
+    // Scenarios: BLLIQTASK-REENABLE-P10.
     function test_whenCoreLifecycleStatesSeeded_thenActivated() public {
         uint256 snapshot = vm.snapshotState();
         test_givenCoreLifecycle_whenActivated(false, false);
@@ -327,7 +327,7 @@ contract BurnerLoansLiquidatorTaskReEnableTest is BurnerLoansLiquidatorTaskTest 
         assertTrue(vm.revertToStateAndDelete(snapshot), "Restore enabled active Core");
     }
 
-    // Scenarios: BLSEIZ-REENABLE-D17.
+    // Scenarios: BLLIQTASK-REENABLE-D17.
     function test_givenLensInterfaceUnavailable_whenReEnabled_reverts(
         address caller_,
         uint8 roleClass_
@@ -386,7 +386,7 @@ contract BurnerLoansLiquidatorTaskReEnableTest is BurnerLoansLiquidatorTaskTest 
         );
     }
 
-    // Scenarios: BLSEIZ-REENABLE-D17.
+    // Scenarios: BLLIQTASK-REENABLE-D17.
     function test_givenLensInterfaceUnavailable_whenPermittedCallerClassesSeeded_reverts() public {
         uint256 checkpoint = vm.snapshotState();
         for (uint8 roleClass; roleClass < 3; ++roleClass) {

@@ -15,26 +15,26 @@ import {BurnerLoansLiquidatorTaskTest} from "./BurnerLoansLiquidatorTaskTest.sol
 import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 
 contract BurnerLoansLiquidatorTaskAddAssetTest is BurnerLoansLiquidatorTaskTest {
-    // Scenarios: BLSEIZ-ADD-ASSET-I02.
+    // Scenarios: BLLIQTASK-ADD-ASSET-I02.
     function test_givenEnabled_whenAdminAddsRegisteredAsset(address caller_) public {
         _assertRegisteredAssetAdded(caller_, true);
     }
 
-    // Scenarios: BLSEIZ-ADD-ASSET-I02.
+    // Scenarios: BLLIQTASK-ADD-ASSET-I02.
     function test_givenDisabled_whenAdminAddsRegisteredAsset(
         address caller_
     ) public givenTaskDisabled {
         _assertRegisteredAssetAdded(caller_, false);
     }
 
-    // Scenarios: BLSEIZ-ADD-ASSET-I02.
+    // Scenarios: BLLIQTASK-ADD-ASSET-I02.
     function test_givenReEnabled_whenAdminAddsRegisteredAsset(
         address caller_
     ) public givenTaskReEnabled {
         _assertRegisteredAssetAdded(caller_, true);
     }
 
-    // Scenarios: BLSEIZ-ADD-ASSET-P01.
+    // Scenarios: BLLIQTASK-ADD-ASSET-P01.
     function test_givenDuplicateAsset_whenAdded_reverts() public {
         vm.prank(_liquidatorAdmin);
         _task.addAsset(address(_asset));
@@ -58,7 +58,7 @@ contract BurnerLoansLiquidatorTaskAddAssetTest is BurnerLoansLiquidatorTaskTest 
         );
     }
 
-    // Scenarios: BLSEIZ-ADD-ASSET-A01.
+    // Scenarios: BLLIQTASK-ADD-ASSET-A01.
     function test_whenCallerIsUnauthorized_reverts(address caller_, address asset_) public {
         vm.assume(!_roles.hasRole(caller_, ADMIN_ROLE));
         vm.prank(caller_);
@@ -67,7 +67,7 @@ contract BurnerLoansLiquidatorTaskAddAssetTest is BurnerLoansLiquidatorTaskTest 
         assertEq(_task.getAssets().length, 0, "Unauthorized caller cannot change registry");
     }
 
-    // Scenarios: BLSEIZ-ADD-ASSET-I01.
+    // Scenarios: BLLIQTASK-ADD-ASSET-I01.
     function test_whenAssetIsZero_reverts() public {
         vm.expectRevert(
             abi.encodeWithSelector(
@@ -80,7 +80,7 @@ contract BurnerLoansLiquidatorTaskAddAssetTest is BurnerLoansLiquidatorTaskTest 
         assertEq(_task.getAssets().length, 0, "Zero rejection preserves registry");
     }
 
-    // Scenarios: BLSEIZ-ADD-ASSET-I03.
+    // Scenarios: BLLIQTASK-ADD-ASSET-I03.
     function test_whenAssetIsUnregistered_reverts(address asset_) public {
         vm.assume(asset_ != address(0) && !_core.isAssetRegistered(asset_));
         vm.expectRevert(
@@ -105,14 +105,14 @@ contract BurnerLoansLiquidatorTaskAddAssetTest is BurnerLoansLiquidatorTaskTest 
         );
     }
 
-    // Scenarios: BLSEIZ-ADD-ASSET-I03.
+    // Scenarios: BLLIQTASK-ADD-ASSET-I03.
     function test_whenUnregisteredAddressBoundaries_reverts() public {
         test_whenAssetIsUnregistered_reverts(address(1));
         test_whenAssetIsUnregistered_reverts(address(type(uint160).max));
         test_whenAssetIsUnregistered_reverts(address(_task));
     }
 
-    // Scenarios: BLSEIZ-ADD-ASSET-I02.
+    // Scenarios: BLLIQTASK-ADD-ASSET-I02.
     function test_whenLifecycleStatesSeeded_thenRegisteredAssetAdded() public {
         uint256 checkpoint = vm.snapshotState();
         test_givenEnabled_whenAdminAddsRegisteredAsset(_ALICE);
@@ -122,7 +122,7 @@ contract BurnerLoansLiquidatorTaskAddAssetTest is BurnerLoansLiquidatorTaskTest 
         test_givenReEnabled_whenAdminAddsRegisteredAsset(_ALICE);
     }
 
-    // Scenarios: BLSEIZ-ADD-ASSET-P03.
+    // Scenarios: BLLIQTASK-ADD-ASSET-P03.
     function test_givenCoreUnavailable_whenRegisteredAssetAdded(
         bool active_,
         bool enabled_
@@ -136,7 +136,7 @@ contract BurnerLoansLiquidatorTaskAddAssetTest is BurnerLoansLiquidatorTaskTest 
         );
     }
 
-    // Scenarios: BLSEIZ-ADD-ASSET-P02.
+    // Scenarios: BLLIQTASK-ADD-ASSET-P02.
     function test_givenInactiveTask_whenAssetAdded_reverts(bool enabled_) public {
         _setTaskEnabled(enabled_);
         _setPolicyActive(address(_task), false);

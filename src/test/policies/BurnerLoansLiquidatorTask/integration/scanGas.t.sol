@@ -22,67 +22,67 @@ import {BurnerLoansLiquidatorTaskProgressTest} from "../fixtures/BurnerLoansLiqu
 contract BurnerLoansLiquidatorTaskScanGasTest is BurnerLoansLiquidatorTaskProgressTest {
     error LateRedemptionFailed();
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G01.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G01.
     function test_whenHealthyScanIsOne_thenMeasureGas() public {
         _measureHealthy(1, "healthy-1");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G01.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G01.
     function test_whenHealthyScanIsTwentyFive_thenMeasureGas() public {
         _measureHealthy(25, "healthy-25");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G01.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G01.
     function test_whenHealthyScanIsFifty_thenMeasureGas() public {
         _measureHealthy(50, "healthy-50");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G01.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G01.
     function test_whenHealthyScanIsOneHundred_thenMeasureGas() public {
         _measureHealthy(100, "healthy-100");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G01.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G01.
     function test_whenHealthyScanIsFiveHundred_thenMeasureGas() public {
         _measureHealthy(500, "healthy-500");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G01.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G01.
     function test_whenHealthyScanIsOneThousand_thenMeasureGas() public {
         _measureHealthy(1000, "healthy-1000");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G02.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G02.
     function test_whenEligibleBatchIsOne_thenMeasureGas() public {
         _measureEligible(1, "eligible-1");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G02.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G02.
     function test_whenEligibleBatchIsTwentyFive_thenMeasureGas() public {
         _measureEligible(25, "eligible-25");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G02.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G02.
     function test_whenEligibleBatchIsFifty_thenMeasureGas() public {
         _measureEligible(50, "eligible-50");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G02.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G02.
     function test_whenEligibleBatchIsFiftyOne_thenMeasureGas() public {
         _measureEligible(51, "eligible-51");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G02.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G02.
     function test_whenEligibleBatchIsOneHundred_thenMeasureGas() public {
         _measureEligible(100, "eligible-100");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G02.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G02.
     function test_whenEligibleBatchIsMaxUint8_thenMeasureGas() public {
         _measureEligible(type(uint8).max, "eligible-255");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G03.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G03.
     function test_givenTenMillionGas_whenScanReduced_thenProgressResumes() public {
         _seedBorrowers(500);
         vm.prank(_fixtureAdmin);
@@ -125,7 +125,7 @@ contract BurnerLoansLiquidatorTaskScanGasTest is BurnerLoansLiquidatorTaskProgre
         );
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G04.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G04.
     function test_givenSeparateCursors_whenHealthyPagesDiffer_thenMeasureGas() public {
         _seedBorrowers(200);
         vm.prank(_fixtureAdmin);
@@ -159,14 +159,14 @@ contract BurnerLoansLiquidatorTaskScanGasTest is BurnerLoansLiquidatorTaskProgre
         assertEq(_inventory.activePrincipalOhm(), 200e9, "Both healthy pages preserve principal");
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G05.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G05.
     function test_givenExpiredBatch_givenLateRejection_whenExpiryFirst_thenMeasureGas() public {
         _seedBorrowers(100);
         _mature();
         _measureLateRejection("late-expired-expiry-first-heart", 26, 25);
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G05.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G05.
     function test_givenExpiredBatch_givenLateRejection_whenUnhealthyFirst_thenMeasureGas() public {
         _seedBorrowers(100);
         _executeAsHeart(_task); // Healthy book consumes the first expiry-first visit without settlement.
@@ -174,14 +174,14 @@ contract BurnerLoansLiquidatorTaskScanGasTest is BurnerLoansLiquidatorTaskProgre
         _measureLateRejection("late-expired-unhealthy-first-heart", 26, 0);
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G05.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G05.
     function test_givenUnhealthyBatch_givenLateRejection_whenExpiryFirst_thenMeasureGas() public {
         _seedBorrowers(100);
         _price.setPrice(address(_asset), 1e16);
         _measureLateRejection("late-unhealthy-expiry-first-heart", 0, 26);
     }
 
-    // Scenarios: BLSEIZ-SCAN-LIMITS-G05.
+    // Scenarios: BLLIQTASK-SCAN-LIMITS-G05.
     function test_givenUnhealthyBatch_givenLateRejection_whenUnhealthyFirst_thenMeasureGas()
         public
     {
