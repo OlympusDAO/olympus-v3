@@ -147,18 +147,18 @@ contract BurnerLoansRiskFeeIntegrationTest is BurnerLoansModularTest {
     // Scenarios: BLRISK-FEE-N11.
     function test_givenDustFee_whenThreeTermsAreQuoted() public {
         uint32 market = _feeMarket(0, 1e18, 6, IBurnerLoansRisk.AssetFeeConfig(1, 0, 0, 0));
-        // R=1; ceil(R/10000)=1 each term. Three individually rounded terms cost 3, not 1.
-        assertEq(_fee(_oneDollarSnapshot(), market, 1, 3), 3, "round each term before multiplying");
+        // R=1; three terms at one basis point cost ceil(3/10000) = one raw unit.
+        assertEq(_fee(_oneDollarSnapshot(), market, 1, 3), 1, "round once across all terms");
     }
 
     // Scenarios: BLRISK-FEE-N12.
     function test_givenDustFee_whenMaximumTermsAreQuoted() public {
         uint32 market = _feeMarket(0, 1e18, 6, IBurnerLoansRisk.AssetFeeConfig(1, 0, 0, 0));
-        // Fee/term=1 raw collateral unit; uint16 maximum terms=65535.
+        // R=1 and 65535 terms at one basis point gives ceil(65535/10000) = 7 raw units.
         assertEq(
             _fee(_oneDollarSnapshot(), market, 1, type(uint16).max),
-            65535,
-            "maximum term count is not narrowed"
+            7,
+            "the maximum extension term count is priced without intermediate rounding"
         );
     }
 
@@ -333,7 +333,13 @@ contract BurnerLoansRiskFeeIntegrationTest is BurnerLoansModularTest {
         uint16 terms_
     ) private view returns (uint256 protocolFee) {
         uint256 referralFee;
-        (protocolFee, referralFee) = _risk.fee(snapshot_, market_, principal_, terms_, address(0));
+        (protocolFee, referralFee) = _risk.fee(
+            snapshot_,
+            market_,
+            principal_,
+            uint48(terms_) * 1 days,
+            address(0)
+        );
         assertEq(referralFee, 0, "no referral when recipient omitted");
     }
 
@@ -347,14 +353,20 @@ contract BurnerLoansRiskFeeIntegrationTest is BurnerLoansModularTest {
         _risk.setReferralFeeBps(2500);
         // One OHM at $1 and 100% collateralization requires 1e6 or 1e18 raw collateral.
         // 100bps gross fee = 10000 or 1e16. A 25% referral receives 2500 or 25e14.
-        (uint256 p6, uint256 r6) = _risk.fee(_oneDollarSnapshot(), six, 1e9, 1, _recipient);
-        (uint256 p18, uint256 r18) = _risk.fee(_oneDollarSnapshot(), eighteen, 1e9, 1, _recipient);
+        (uint256 p6, uint256 r6) = _risk.fee(_oneDollarSnapshot(), six, 1e9, 1 days, _recipient);
+        (uint256 p18, uint256 r18) = _risk.fee(
+            _oneDollarSnapshot(),
+            eighteen,
+            1e9,
+            1 days,
+            _recipient
+        );
         assertEq(p6, 7500, "six-decimal protocol fee");
         assertEq(r6, 2500, "six-decimal referral fee");
         assertEq(p18, 7500000000000000, "eighteen-decimal protocol fee");
         assertEq(r18, 2500000000000000, "eighteen-decimal referral fee");
-        (p6, r6) = _risk.fee(_oneDollarSnapshot(), six, 1e9, 3, _recipient);
-        (p18, r18) = _risk.fee(_oneDollarSnapshot(), eighteen, 1e9, 3, _recipient);
+        (p6, r6) = _risk.fee(_oneDollarSnapshot(), six, 1e9, 3 days, _recipient);
+        (p18, r18) = _risk.fee(_oneDollarSnapshot(), eighteen, 1e9, 3 days, _recipient);
         assertEq(p6, 22500, "three-term protocol fee");
         assertEq(r6, 7500, "three-term referral fee");
         assertEq(p18, 22500000000000000, "three-term eighteen-decimal protocol fee");

@@ -278,9 +278,11 @@ contract BurnerLoansDebtBorrowReferralIntegrationTest is BurnerLoansDebtIntegrat
         vm.warp(vm.getBlockTimestamp() + 1 hours);
         _price.setTimestamp(uint48(vm.getBlockTimestamp()));
         _authorizeOperator(_recipient, type(uint48).max);
-        _fundFeePayer(_recipient, 314063);
+        // A full term is 720 hours. Round 314_062.5 raw units * 719 / 720 up once.
+        uint256 secondFee = 313_627;
+        _fundFeePayer(_recipient, secondFee);
         vm.prank(_recipient);
-        _debt.borrow(address(_asset), 100e9, _borrower, _borrower, 314063, _secondReferrer);
+        _debt.borrow(address(_asset), 100e9, _borrower, _borrower, secondFee, _secondReferrer);
         assertEq(
             _position().maturity,
             originalMaturity,
@@ -289,13 +291,15 @@ contract BurnerLoansDebtBorrowReferralIntegrationTest is BurnerLoansDebtIntegrat
         vm.warp(vm.getBlockTimestamp() + 1 hours);
         _price.setTimestamp(uint48(vm.getBlockTimestamp()));
         uint256 treasuryBefore = _asset.balanceOf(_payout.treasury());
+        // Round the 315_625 raw-unit term fee * 718 / 720 up once.
+        uint256 thirdFee = 314_749;
         vm.prank(_borrower);
         IBurnerLoansDebt.BorrowPreview memory third = _debt.borrow(
             address(_asset),
             100e9,
             _borrower,
             _borrower,
-            315625,
+            thirdFee,
             address(0)
         );
         assertEq(
@@ -305,13 +309,13 @@ contract BurnerLoansDebtBorrowReferralIntegrationTest is BurnerLoansDebtIntegrat
         );
         assertEq(
             _asset.balanceOf(_secondReferrer),
-            78515,
+            secondFee / 4,
             "Second referrer only gets second transaction reward"
         );
-        assertEq(third.fee, 315625, "Third return exposes total fee");
+        assertEq(third.fee, thirdFee, "Third return exposes total fee");
         assertEq(
             _asset.balanceOf(_payout.treasury()),
-            treasuryBefore + 315625,
+            treasuryBefore + thirdFee,
             "Third fee all belongs to protocol"
         );
         assertEq(_position().principalDue, 300e9, "All three principal increments settle");

@@ -24,6 +24,8 @@ import {BL_DEBT_POLICY_ROLE} from "src/policies/burnerloans/libraries/LoanAction
 import {MINTRv1} from "src/modules/MINTR/MINTR.v1.sol";
 import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 import {BurnerLoansDebtTest} from "src/test/policies/BurnerLoansDebt/BurnerLoansDebtTest.sol";
+import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
+import {BurnerLoansModularTest} from "src/test/policies/BurnerLoansCore/fixtures/BurnerLoansModularTest.sol";
 
 // Test vectors use fixed expected values and bounds-checked casts. Seed loops exercise real dependencies.
 // Setup and expected-revert calls are checked through authoritative state assertions.
@@ -157,7 +159,13 @@ contract BurnerLoansDebtBorrowTest is BurnerLoansDebtTest {
             address(_risk),
             abi.encodeCall(
                 IBurnerLoansRisk.fee,
-                (snapshot, _core.marketId(address(_asset)), uint256(100e9), uint16(1), address(0))
+                (
+                    snapshot,
+                    _core.marketId(address(_asset)),
+                    uint256(100e9),
+                    uint48(30 days),
+                    address(0)
+                )
             )
         );
         vm.prank(viewer);
@@ -1550,6 +1558,183 @@ contract BurnerLoansDebtBorrowTest is BurnerLoansDebtTest {
         vm.expectRevert(IBurnerLoansDebt.BurnerLoans_NoCollateral.selector);
         vm.prank(viewer);
         _debt.previewBorrow(address(_asset), 7, viewer, _recipient, 0, address(0));
+    }
+}
+
+contract BurnerLoansTopUpFeeTest is BurnerLoansModularTest {
+    // Scenarios: BLDEBT-BORROW-N90, BLRISK-FEE-DURATION-N01.
+    function test_givenExistingDebt_whenTwoDaysRemain() public givenDebtBearingPosition {
+        _setFixedFee(100);
+        uint48 maturity = _lens.getPosition(address(_asset), _borrower).maturity;
+        vm.warp(maturity - 2 days);
+        _refreshPrices();
+
+        // 100 OHM at $1 backing and a 125% multiplier requires 125e6 collateral.
+        // The 100 bps term fee is 1_250_000 raw units. Ceiling of 2/30 is 83_334.
+        uint256 fee = 83_334;
+        IBurnerLoansDebt.BorrowPreview memory quote = _debt.previewBorrow(
+            address(_asset),
+            100e9,
+            _borrower,
+            _borrower,
+            type(uint256).max,
+            address(0)
+        );
+        assertEq(quote.fee, fee, "preview fee for two days");
+
+        vm.prank(_borrower);
+        IBurnerLoansDebt.BorrowPreview memory result = _debt.borrow(
+            address(_asset),
+            100e9,
+            _borrower,
+            _borrower,
+            fee,
+            address(0)
+        );
+        assertEq(result.fee, fee, "settled fee for two days");
+        assertEq(result.maturity, maturity, "stored maturity");
+    }
+
+    // Scenarios: BLDEBT-BORROW-N94.
+    function test_givenTwoDaysRemain_whenFeeLimitIsOneBelowQuote_reverts()
+        public
+        givenDebtBearingPosition
+    {
+        _setFixedFee(100);
+        uint48 maturity = _lens.getPosition(address(_asset), _borrower).maturity;
+        vm.warp(maturity - 2 days);
+        _refreshPrices();
+
+        // Ceiling of 1_250_000 raw collateral units * 2/30 is 83_334.
+        uint256 fee = 83_334;
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IBurnerLoansDebt.BurnerLoans_FeeExceedsMax.selector,
+                fee,
+                fee - 1
+            )
+        );
+        vm.prank(_borrower);
+        _debt.borrow(address(_asset), 100e9, _borrower, _borrower, fee - 1, address(0));
+    }
+
+    // Scenarios: BLDEBT-BORROW-N91, BLRISK-FEE-DURATION-N02.
+    function test_givenExtendedDebt_whenFortyFiveDaysRemain() public givenDebtBearingPosition {
+        _setFixedFee(100);
+        vm.prank(_borrower);
+        _debt.extend(address(_asset), _borrower, 1, 10e6, address(0));
+        uint48 maturity = _lens.getPosition(address(_asset), _borrower).maturity;
+        vm.warp(maturity - 45 days);
+        _refreshPrices();
+
+        // 125e6 required collateral * 1% * 45/30 = 1_875_000 raw units.
+        IBurnerLoansDebt.BorrowPreview memory quote = _debt.previewBorrow(
+            address(_asset),
+            100e9,
+            _borrower,
+            _borrower,
+            type(uint256).max,
+            address(0)
+        );
+        assertEq(quote.fee, 1_875_000, "preview fee beyond one term");
+        assertEq(quote.maturity, maturity, "extended maturity");
+    }
+
+    // Scenarios: BLDEBT-BORROW-N92.
+    function test_givenExistingDebt_whenOneSecondRemains() public givenDebtBearingPosition {
+        _setFixedFee(100);
+        uint48 maturity = _lens.getPosition(address(_asset), _borrower).maturity;
+        vm.warp(maturity - 1);
+        _refreshPrices();
+
+        // The 1_250_000 raw-unit term fee / 2_592_000 seconds rounds up to one.
+        IBurnerLoansDebt.BorrowPreview memory quote = _debt.previewBorrow(
+            address(_asset),
+            100e9,
+            _borrower,
+            _borrower,
+            1,
+            address(0)
+        );
+        assertEq(quote.fee, 1, "smallest positive fee");
+    }
+
+    // Scenarios: BLDEBT-BORROW-N95.
+    function test_givenExistingDebt_whenTopUpAtMaturity_reverts() public givenDebtBearingPosition {
+        uint48 maturity = _lens.getPosition(address(_asset), _borrower).maturity;
+        vm.warp(maturity);
+        _refreshPrices();
+        vm.expectRevert(
+            abi.encodeWithSelector(IBurnerLoansDebt.BurnerLoans_PositionExpired.selector, maturity)
+        );
+        _debt.previewBorrow(address(_asset), 100e9, _borrower, _borrower, 1, address(0));
+    }
+
+    // Scenarios: BLDEBT-BORROW-N93.
+    function test_givenExistingDebt_whenCurrentTermIsShortened() public givenDebtBearingPosition {
+        address asset = address(_asset);
+        _setFixedFee(100);
+        vm.prank(_fixtureAdmin);
+        _config.setAssetRiskConfig(
+            asset,
+            IBurnerLoansRisk.AssetRiskConfigInput({
+                maxLtvBps: 8500,
+                backingMultiplierBps: 12500,
+                keeperRewardBps: 100,
+                termLength: 15 days,
+                maxMaturityHorizon: 90 days,
+                maxKeeperReward: 1000e6
+            })
+        );
+        uint48 maturity = _lens.getPosition(asset, _borrower).maturity;
+        // The 1_250_000 raw-unit fee for 15 days is charged twice for the 30 days remaining.
+        IBurnerLoansDebt.BorrowPreview memory quote = _debt.previewBorrow(
+            asset,
+            100e9,
+            _borrower,
+            _borrower,
+            type(uint256).max,
+            address(0)
+        );
+        assertEq(quote.fee, 2_500_000, "configured term prices the remaining duration");
+        assertEq(quote.maturity, maturity, "configuration change preserves maturity");
+    }
+
+    // Scenarios: BLDEBT-BORROW-P90.
+    function test_givenExistingDebt_givenZeroFee_whenToppingUp() public givenDebtBearingPosition {
+        address asset = address(_asset);
+        _setFixedFee(0);
+        uint48 maturity = _lens.getPosition(asset, _borrower).maturity;
+        vm.warp(maturity - 2 days);
+        _refreshPrices();
+        vm.prank(_borrower);
+        IBurnerLoansDebt.BorrowPreview memory result = _debt.borrow(
+            asset,
+            100e9,
+            _borrower,
+            _borrower,
+            0,
+            address(0)
+        );
+        assertEq(result.fee, 0, "zero rate produces no fee");
+        assertEq(result.maturity, maturity, "zero fee preserves maturity");
+    }
+
+    function _refreshPrices() private {
+        _price.setTimestamp(SafeCast.toUint48(vm.getBlockTimestamp()));
+    }
+
+    function _setFixedFee(uint16 feeBps_) private {
+        vm.prank(_fixtureAdmin);
+        _config.setAssetFeeConfig(
+            address(_asset),
+            IBurnerLoansRisk.AssetFeeConfig({
+                baseFeeBps: feeBps_,
+                kinkBps: 0,
+                preKinkSlopeBps: 0,
+                postKinkSlopeBps: 0
+            })
+        );
     }
 }
 

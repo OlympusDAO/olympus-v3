@@ -416,16 +416,19 @@ contract BurnerLoansRisk is
 
     /// @inheritdoc IBurnerLoansRisk
     /// @dev Reverts if:
-    ///      - Risk is inactive or locally disabled.
-    ///      - A debt cap is invalid for the requested operation.
-    /// @dev Reads without state changes; errors from dependency views propagate.
+    ///      - Risk is Kernel-inactive or locally disabled.
+    ///      - FLOAN cannot read the market, stored debt, or fee and risk configuration.
+    ///      - Stored market debt exceeds its configured cap.
+    ///      - The collateral price is zero or the selected backing oracle is unavailable.
+    ///      - Valuation or duration-scaled fee arithmetic is invalid.
+    ///      - A nonzero referrer is unlisted.
     function fee(
         IBurnerLoansRisk.PriceSnapshot calldata snapshot_,
         uint32 marketId_,
         uint256 principal_,
-        uint16 terms_,
+        uint48 duration_,
         address referrer_
-    ) external view onlyOperational returns (uint256 protocolFee, uint256 referralFee) {
+    ) external view onlyOperational returns (uint256, uint256) {
         (
             IBurnerLoansCore.AssetConfig memory cfg,
             IBurnerLoansRisk.AssetFeeConfig memory curve
@@ -448,15 +451,32 @@ contract BurnerLoansRisk is
             snapshot_.collateralUsdPrice,
             cfg.collateralDecimals
         );
-        // Required collateral units times WAD fee; round each term up before multiplying.
-        uint256 totalFee = LoanMath.borrowFee(requiredAssets, feeRate) * terms_;
+        return
+            _allocateFee(
+                LoanMath.upfrontFee(requiredAssets, feeRate, duration_, cfg.termLength),
+                referrer_
+            );
+    }
+
+    /// @notice Rounds the referral share down and credits the protocol with the balance.
+    /// @dev Reverts if:
+    ///      - A nonzero referrer is unlisted.
+    ///
+    /// @param totalFee_ Gross fee in raw collateral units.
+    /// @param referrer_ Referral recipient, or zero for protocol-only allocation.
+    /// @return protocolFee Protocol remainder in raw collateral units.
+    /// @return referralFee Referrer share in raw collateral units.
+    function _allocateFee(
+        uint256 totalFee_,
+        address referrer_
+    ) private view returns (uint256 protocolFee, uint256 referralFee) {
         if (referrer_ != address(0)) {
             if (!_referrersAllowed[referrer_]) revert BurnerLoansRisk_ReferrerNotAllowed(referrer_);
             // Raw collateral units * BPS / BPS = raw collateral units. Full precision avoids
             // phantom overflow; flooring leaves the residual with the protocol.
-            referralFee = Math.mulDiv(totalFee, referralFeeBps, _BPS);
+            referralFee = Math.mulDiv(totalFee_, referralFeeBps, _BPS);
         }
-        protocolFee = totalFee - referralFee;
+        protocolFee = totalFee_ - referralFee;
     }
 
     /// @inheritdoc IBurnerLoansRisk

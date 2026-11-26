@@ -191,7 +191,7 @@ contract BurnerLoansDebtExtendTest is BurnerLoansDebtTest {
                     snapshot,
                     _core.marketId(address(_asset)),
                     beforePosition.principalDue,
-                    terms_,
+                    _TERM_LENGTH * terms_,
                     address(0)
                 )
             );

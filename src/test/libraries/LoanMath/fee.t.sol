@@ -166,7 +166,7 @@ contract LoanMathFeeTest is Test {
     function test_whenBorrowFeeIsCalculated() public pure {
         // required collateral = 1000e6, fee rate = 1 bps = 0.0001e18
         // Expected: ceil(1000e6 * 0.0001e18 / 1e18) = 100_000
-        assertEq(LoanMath.borrowFee(1000e6, 0.0001e18), 100_000, "borrow fee");
+        assertEq(LoanMath.upfrontFee(1000e6, 0.0001e18, 30 days, 30 days), 100_000, "borrow fee");
     }
 
     // Scenarios: BLRISK-FEE-N24.
@@ -184,7 +184,11 @@ contract LoanMathFeeTest is Test {
         // fee rate = 999_999_999_000_000_000 / 1e18
         // Expected: ceil(1000e18 * 999_999_999_000_000_000 / 1e18)
         //         = 999_999_999_000_000_000_000
-        assertEq(LoanMath.borrowFee(1000e18, feeRateWad), 999_999_999e12, "borrow fee");
+        assertEq(
+            LoanMath.upfrontFee(1000e18, feeRateWad, 30 days, 30 days),
+            999_999_999e12,
+            "borrow fee"
+        );
     }
 
     // Scenarios: BLRISK-FEE-P01.

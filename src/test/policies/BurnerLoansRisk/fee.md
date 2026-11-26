@@ -8,7 +8,7 @@ Source: [fee](../../../policies/burnerloans/BurnerLoansRisk.sol#L409). Coverage 
 
 Scenario scope: `BLRISK-FEE` identifies this contract/function.
 
-Permissionless view; canonical FLOAN market ID supplied, market debt token must match Risk OHM. principal:uint256 OHM, terms:uint16, snapshot prices:uint256. Utilization uses canonical market principal BEFORE the requested borrow; debt above cfg.debtCap rejects rather than clamps. Fee is returned in raw underlying collateral units, even when exits return vault shares. The API returns protocolFee and referralFee whose sum is the gross fee, not utilization or a fee rate; intermediate values below are independent working, not additional return fields.
+Permissionless view; canonical FLOAN market ID supplied, market debt token must match Risk OHM. principal:uint256 OHM, duration:uint48 seconds, snapshot prices:uint256. Utilization uses canonical market principal BEFORE the requested borrow; debt above cfg.debtCap rejects rather than clamps. Fee is returned in raw underlying collateral units, even when exits return vault shares. The API returns protocolFee and referralFee whose sum is the gross fee, not utilization or a fee rate; intermediate values below are independent working, not additional return fields.
 
 Use the [shared scenario guidance](../../../../.agents/skills/solidity-test-scenarios/SKILL.md) for numeric maxima, identity partitions, exact revert data, rollback and independent expected results.
 
@@ -29,8 +29,8 @@ All inputs and required services are otherwise valid. Earlier local transition/a
 | --- | --- | --- | --- | --- | --- |
 | BLRISK-FEE-I02 | Fuzz all callers | Market debt>0; cap=0 | BurnerLoans_InvalidCap() | Unchanged; no committed logs | Covered: [test][test_givenZeroCap_whenFeeQuoted_reverts] |
 | BLRISK-FEE-I03 | Fuzz all callers | Market debt>cap>0 | BurnerLoans_InvalidCap() | Unchanged; no committed logs | Covered: [test][test_givenDebtAboveCap_whenFeeQuoted_reverts] |
-| BLRISK-FEE-I07 | Fuzz all callers | terms=0; debt>0 and cap=0 | BurnerLoans_InvalidCap() | Unchanged; no committed logs | Covered: [test][test_givenZeroTermsAndZeroCap_whenFeeQuoted_reverts] |
-| BLRISK-FEE-I08 | Fuzz all callers | terms=0; collateral price=0 | BurnerLoans_InvalidPrice() | Unchanged; no committed logs | Covered: [test][test_whenCollateralPriceIsZero_whenTermsAreZero_reverts] |
+| BLRISK-FEE-I07 | Fuzz all callers | duration=0; debt>0 and cap=0 | BurnerLoans_InvalidCap() | Unchanged; no committed logs | Covered: [test][test_givenZeroDurationAndZeroCap_whenFeeQuoted_reverts] |
+| BLRISK-FEE-I08 | Fuzz all callers | duration=0; collateral price=0 | BurnerLoans_InvalidPrice() | Unchanged; no committed logs | Covered: [test][test_whenCollateralPriceIsZero_whenDurationIsZero_reverts] |
 | BLRISK-FEE-I09 | Fuzz all callers | Market ID does not exist | FLOAN_InvalidMarket(marketId) | Unchanged; no committed logs | Covered: [test][test_whenMarketMissing_reverts] |
 
 ## Zero values and flat curves
@@ -42,14 +42,14 @@ These are successful read-only calculations; they are not invalid inputs. All ot
 | BLRISK-FEE-I01 | Fuzz all callers | Market debt=0; cap=0; valid prices | Utilization=0; calculate base fee | Independent value calculation; no state, token or event changes | Covered: [test][test_givenEmptyMarketZeroCap_whenFeeQuoted] |
 | BLRISK-FEE-I04 | Fuzz all callers | kink=0; both slopes=0 | Flat base fee | Independent value calculation; no state, token or event changes | Covered: [test][test_givenZeroKinkFlatCurve_whenFeeQuoted] |
 | BLRISK-FEE-I05 | Fuzz all callers | Valid calculations; principal=0 | Fee=0 | Independent value calculation; no state, token or event changes | Covered: [test][test_givenZeroPrincipal_whenFeeQuoted] |
-| BLRISK-FEE-I06 | Fuzz all callers | Valid calculations; terms=0 | Fee=0; configuration/utilization calculations still run | Independent value calculation; no state, token or event changes | Covered: [test][test_givenZeroTerms_whenFeeQuoted] |
+| BLRISK-FEE-I06 | Fuzz all callers | Valid calculations; duration=0 | Fee=0; configuration/utilization calculations still run | Independent value calculation; no state, token or event changes | Covered: [test][test_givenZeroDuration_whenFeeQuoted] |
 
 ## Numeric boundaries and arithmetic
 
 | ID | Caller | Numeric input / arithmetic condition | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLRISK-FEE-N01 | Fuzz all callers | Positive representable fee and terms; seed terms=1 and MAX16 | ceil(requiredAssets*feeRate/1e18)*terms | Round each term up before multiplying; no state changes | Covered: [test][test_whenTermsAndPrincipalAreRepresentable], [test][test_whenPrincipalAndTermEndpoints], [test][test_whenSnapshotFieldsAreMaximum] |
-| BLRISK-FEE-N02 | Fuzz all callers | Final fee-per-term times terms exceeds MAX256 | `Panic(0x11)` | Unchanged; no committed logs | Covered: [test][test_whenFeePerTermTimesTermsOverflows_reverts] |
+| BLRISK-FEE-N01 | Fuzz all callers | Positive representable fee and duration; seed 1 and MAX48 seconds | ceil(requiredAssets*feeRate*duration/(1e18*termLength)) | Round the gross fee up once; no state changes | Covered: [test][test_whenDurationAndPrincipalAreRepresentable], [test][test_whenPrincipalAndDurationEndpoints], [test][test_whenSnapshotFieldsAreMaximum] |
+| BLRISK-FEE-N02 | Fuzz all callers | Final duration-scaled fee exceeds MAX256 | `Panic(0x11)` | Unchanged; no committed logs | Covered: [test][test_whenDurationScaledFeeOverflows_reverts] |
 | BLRISK-FEE-N03 | Fuzz all callers | A called Math.mulDiv quotient exceeds MAX256; preceding operations representable | `Panic(0x11)` | Unchanged; no committed logs | Covered: [test][test_whenRequiredDebtValueOverflows_reverts] |
 | BLRISK-FEE-N04 | Fuzz all callers | A called Math.mulDiv with ceil rounding floor quotient equals MAX256 with nonzero remainder; preceding operations representable | `Panic(0x11)` | Unchanged; no committed logs | Covered: [test][test_whenBackingRoundUpOverflows_thenFeeAndHealthRevert] |
 
@@ -79,9 +79,9 @@ Fixed caller; no caller or arithmetic fuzzing in these rows. Defaults: OHM decim
 | BLRISK-FEE-P09 | Fixed caller | 900000000000000000 | Half post increase: 25+100+450=575 bps | 57500000000000000 | Covered: [test][test_givenDefaultCurve_whenUtilizationIsPostKinkMidpoint], [test][test_givenDefaultCurve_whenUtilizationIsPostKinkMidpoint_whenRiskIsCalled] |
 | BLRISK-FEE-P10 | Fixed caller | 1000000000000000000 | Full curve: 25+100+900=1025 bps | 102500000000000000 | Covered: [test][test_givenDefaultCurve_whenUtilizationIsFull], [test][test_givenDefaultCurve_whenUtilizationIsFull_whenRiskIsCalled] |
 
-## Precision, dust and per-term rounding
+## Precision, dust and duration rounding
 
-Use fixed inputs and literal outputs. Each case supplies its complete deviations from the defaults above. Intermediate conversions round up; curve slope contributions round down; fee per term rounds up before multiplication by terms. Do not derive expected values by calling LoanMath, Risk or a preview.
+Use fixed inputs and literal outputs. Each case supplies its complete deviations from the defaults above. Intermediate conversions round up; curve slope contributions round down; gross fee rounds up once after scaling by duration. Do not derive expected values by calling LoanMath, Risk or a preview.
 
 | ID | Caller | Fixed deviations / required collateral | Independent working | Expected fee, raw collateral | Test |
 | --- | --- | --- | --- | --- | --- |
@@ -89,12 +89,12 @@ Use fixed inputs and literal outputs. Each case supplies its complete deviations
 | BLRISK-FEE-N08 | Fixed caller | Same valid linear curve; market debt=1,cap=1e36; principal=1e9 gives R=1e18 | ceil(1e18/1e36)=1 utilization WAD unit; pre-kink contribution=1; ceil(1e18*1/1e18)=1 | 1 | Covered: [test][test_whenNonzeroDebtIsTiny], [test][test_givenLinearCurve_whenDebtIsTiny] |
 | BLRISK-FEE-N09 | Fixed caller | Flat curve base=1,kink=0,pre=post=0; principal=1 raw OHM; collateral decimals=6 | Required USD=1e9; R=ceil(1e9*1e6/1e18)=1; fee=ceil(1/10000)=1 | 1 | Covered: [test][test_givenFlatCurve_whenPrincipalIsOneRawOhmUnit] |
 | BLRISK-FEE-N10 | Fixed caller | Flat 1-bps curve; principal=1000e9; collateral decimals=6; terms=3 | R=1000e6; fee/term=100000; three terms=300000 | 300000 | Covered: [test][test_givenFlatCurve_whenThreeTermsAreQuoted] |
-| BLRISK-FEE-N11 | Fixed caller | Flat 1-bps curve; principal=1 raw OHM; collateral decimals=6; terms=3 | R=1; each term costs ceil(1/10000)=1; multiply 1*3, rather than ceil(3/10000) | 3 | Covered: [test][test_givenDustFee_whenThreeTermsAreQuoted] |
-| BLRISK-FEE-N12 | Fixed caller | Flat 1-bps curve; principal=1 raw OHM; collateral decimals=6; terms=MAX16=65535 | R=1; fee/term=1; 65535 identical terms | 65535 | Covered: [test][test_givenDustFee_whenMaximumTermsAreQuoted] |
+| BLRISK-FEE-N11 | Fixed caller | Flat 1-bps curve; principal=1 raw OHM; collateral decimals=6; terms=3 | R=1; ceil(3/10000) across the entire duration | 1 | Covered: [test][test_givenDustFee_whenThreeTermsAreQuoted] |
+| BLRISK-FEE-N12 | Fixed caller | Flat 1-bps curve; principal=1 raw OHM; collateral decimals=6; terms=MAX16=65535 | R=1; ceil(65535/10000) across the entire duration | 7 | Covered: [test][test_givenDustFee_whenMaximumTermsAreQuoted] |
 | BLRISK-FEE-N13 | Fixed caller | Flat 1-bps curve; collateral decimals=0; principal=9999e9 gives R=9999 | ceil(9999/10000)=1 | 1 | Covered: [test][test_givenFlatCurve_whenFeeIsImmediatelyBelowAnInteger] |
 | BLRISK-FEE-N14 | Fixed caller | Same; principal=10000e9 gives R=10000 | Exact 10000/10000=1 | 1 | Covered: [test][test_givenFlatCurve_whenFeeIsExactlyAnInteger] |
 | BLRISK-FEE-N15 | Fixed caller | Same; principal=10001e9 gives R=10001 | ceil(10001/10000)=2 | 2 | Covered: [test][test_givenFlatCurve_whenFeeIsImmediatelyAboveAnInteger] |
-| BLRISK-FEE-N16 | Fixed caller | Flat 100%-fee curve; maxLtv=multiplier=10000; snapshot OHM/backing=1e9, collateral=1e6; collateral decimals=6; principal=MAX256; terms=1 | Debt USD=MAX256; collateral conversion is identity; rate=1e18 | MAX256; valid full-precision intermediates | Covered: [test][test_whenPrincipalAndTermEndpoints] |
+| BLRISK-FEE-N16 | Fixed caller | Flat 100%-fee curve; maxLtv=multiplier=10000; snapshot OHM/backing=1e9, collateral=1e6; collateral decimals=6; principal=MAX256; terms=1 | Debt USD=MAX256; collateral conversion is identity; rate=1e18 | MAX256; valid full-precision intermediates | Covered: [test][test_whenPrincipalAndDurationEndpoints] |
 | BLRISK-FEE-P11 | Fixed caller | Flat curve base=25,kink=0,pre=post=0; R=1e18 | Legal zero-kink curve is flat; 25/10000 of one collateral token | 2500000000000000 | Covered: [test][test_whenFlatBase] |
 | BLRISK-FEE-P12 | Fixed caller | All fee components zero; valid R>0 | Rate=0, so rounding creates no fee | 0 | Covered: [test][test_whenZeroCurve] |
 
@@ -129,7 +129,7 @@ Risk active/enabled. Use the default fixed curve and stable prices unless specif
 
 ## Shared assertions
 
-Guarantee kink-adjacent debts where ceil(debt\*WAD/cap) crosses it; do not rely on random generation. Seed type maximum of every snapshot field/principal and UINT16_MAX terms. Independent fee examples prove units and rounding.
+Guarantee kink-adjacent debts where ceil(debt\*WAD/cap) crosses it; do not rely on random generation. Seed type maximum of every snapshot field/principal and UINT48_MAX duration in seconds. Independent fee examples prove units and rounding.
 
 - [x] Review these expectations.
 - [x] Implement named Foundry tests and boundary seed drivers.
@@ -137,7 +137,7 @@ Guarantee kink-adjacent debts where ceil(debt\*WAD/cap) crosses it; do not rely 
 
 ## Legacy regression cases to retain
 
-Port high-precision kink±one WAD utilization unit, near-cap utilization avoiding basis-point quantization, fractional raw OHM principal, sum curve boundaries and per-term ceil before multiplication. Legacy zero-kink helper allowed a slope in isolated math harness, but production validated configuration allows only flat zero-kink curves: separate reachable from synthetic calculator cases.
+Port high-precision kink±one WAD utilization unit, near-cap utilization avoiding basis-point quantization, fractional raw OHM principal, sum curve boundaries and one final ceiling after duration scaling. Legacy zero-kink helper allowed a slope in isolated math harness, but production validated configuration allows only flat zero-kink curves: separate reachable from synthetic calculator cases.
 
 ## Original zero-kink helper regressions
 
@@ -158,11 +158,11 @@ Preserve the original helper-level inputs exactly. The legacy math helper suppor
 
 ## Referral fee sharing: review draft
 
-Risk.fee returns the two fee components directly. Signature: fee(snapshot,marketId,principal,terms,referrer) returns (uint256 protocolFee,uint256 referralFee). The unchanged existing curve computes total F internally; the same call validates nonzero referrer eligibility and returns P=F-R and R=floor(F*S/10000). S is the shared uint16 BPS setting in0..10000. Debt receives P,R, computes its combined maxFee charge F=P+R, and forwards the two components to Core. Core/Payout do not call Risk or calculate referral percentages.
+Risk.fee returns the two fee components directly. Signature: fee(snapshot,marketId,principal,duration,referrer) returns (uint256 protocolFee,uint256 referralFee). Risk applies the curve over the supplied duration to compute total F; the same call validates nonzero referrer eligibility and returns P=F-R and R=floor(F*S/10000). S is the shared uint16 BPS setting in0..10000. Debt receives P,R, computes its combined maxFee charge F=P+R, and forwards the two components to Core. Core/Payout do not call Risk or calculate referral percentages.
 
 Existing BLRISK-FEE scenarios remain the owners of curve, market, pricing, lifecycle and arithmetic failure behavior. Port them with referrer=0: their independently expected fee F becomes protocolFee=F and referralFee=0. No duplicate lifecycle/curve matrix is added. The ported baseline tests assert the extended return shape alongside the retained gross-fee expectations. Referral cases below are mapped to implemented tests.
 
-The BLRISK-SPLIT IDs are retained from the merged draft; they now identify fee scenarios, not an independently callable function. Use the existing BLRISK-FEE-N16 full-width flat-100% identity-conversion fixture to produce independently specified total F from principal. That permits raw F=0..MAX256 without exposing F as a new public fee argument or reproducing production math as the expected result. Market, snapshot, terms and own Risk admission are otherwise valid. No mutation, token call, payer approval read, or caller-authorization lookup is allowed in this permissionless view. Old Kernel/local lifecycle cases remain applicable, including re-enable/reactivation. Upstream queue/controller lifecycle is not consulted.
+The BLRISK-SPLIT IDs are retained from the merged draft; they now identify fee scenarios, not an independently callable function. Use the existing BLRISK-FEE-N16 full-width flat-100% identity-conversion fixture to produce independently specified total F from principal. That permits raw F=0..MAX256 without exposing F as a new public fee argument or reproducing production math as the expected result. Market, snapshot, duration and own Risk admission are otherwise valid. No mutation, token call, payer approval read, or caller-authorization lookup is allowed in this permissionless view. Old Kernel/local lifecycle cases remain applicable, including re-enable/reactivation. Upstream queue/controller lifecycle is not consulted.
 
 Referrer r is an address; R is a uint256 raw collateral amount. Zero r requires R=0. A nonzero approved r may also produce R=0 (zero fee, zero percentage or floor rounding). A nonzero unapproved r always rejects, even if total F=0 or S=0. Risk performs gross-fee economic validation before the new eligibility/split step; its own existing guards still run first.
 
@@ -206,15 +206,24 @@ They retain the captured numeric value rather than rereading the backing getter.
 | BLRISK-FEE-D03 | Test caller (permissionless API) | Oracle active/enabled vary independently; exclude true/true | PolicyDependency_NotActive(oracle); no committed changes | Covered: [test][test_givenBackingUnavailable_whenConsumed_reverts] |
 | BLRISK-FEE-D04 | Test caller (permissionless API) | Deterministic oracle states: active/disabled, inactive/enabled, inactive/disabled | PolicyDependency_NotActive(oracle) for each seed | Covered: [test][test_givenBackingLifecycleBoundaries_whenConsumed_reverts] |
 
-[test_givenAfterKink_whenFeeQuoted]: fee.t.sol#L280
+## Borrow duration and stored maturity
+
+Debt passes the full term on the first draw and the actual remaining duration on a top-up.
+
+| ID | Caller | Fixture | Quote and execution | Test |
+| --- | --- | --- | --- | --- |
+| BLRISK-FEE-DURATION-N01 | Permissionless preview and borrower execution | 2 days of a 30-day term, whole-term fee 1,250,000 raw units | Preview and execution both charge 83,334 raw collateral units. | Covered: [test][test_givenExistingDebt_whenTwoDaysRemain] |
+| BLRISK-FEE-DURATION-N02 | Permissionless preview | 45 days left after extension and 30-day term | Quote 1,875,000 raw collateral units. | Covered: [test][test_givenExtendedDebt_whenFortyFiveDaysRemain] |
+
+[test_givenAfterKink_whenFeeQuoted]: fee.t.sol#L289
 [test_givenAnotherMarketHasDebt_whenSelectedMarketFeeIsQuoted]: feeIntegration.t.sol#L211
-[test_givenAtCap_whenFeeQuoted]: fee.t.sol#L296
-[test_givenAtKink_whenFeeQuoted]: fee.t.sol#L268
-[test_givenBeforeKink_whenFeeQuoted]: fee.t.sol#L252
+[test_givenAtCap_whenFeeQuoted]: fee.t.sol#L305
+[test_givenAtKink_whenFeeQuoted]: fee.t.sol#L277
+[test_givenBeforeKink_whenFeeQuoted]: fee.t.sol#L261
 [test_givenDebtAboveCap_whenFeeQuoted_reverts]: fee.t.sol#L149
 [test_givenDefaultCurve_whenCrossingKink]: ../../libraries/LoanMath/fee.t.sol#L153
-[test_givenDefaultCurve_whenUtilizationEndpointsAreCompared]: ../../libraries/LoanMath/fee.t.sol#L226
-[test_givenDefaultCurve_whenUtilizationIncreases]: ../../libraries/LoanMath/fee.t.sol#L204
+[test_givenDefaultCurve_whenUtilizationEndpointsAreCompared]: ../../libraries/LoanMath/fee.t.sol#L230
+[test_givenDefaultCurve_whenUtilizationIncreases]: ../../libraries/LoanMath/fee.t.sol#L208
 [test_givenDefaultCurve_whenUtilizationIsAtKink]: ../../libraries/LoanMath/fee.t.sol#L65
 [test_givenDefaultCurve_whenUtilizationIsAtKink_whenRiskIsCalled]: feeIntegration.t.sol#L56
 [test_givenDefaultCurve_whenUtilizationIsFull]: ../../libraries/LoanMath/fee.t.sol#L95
@@ -246,7 +255,7 @@ They retain the captured numeric value rather than rereading the backing getter.
 [test_givenLinearCurve_whenUtilizationIsNearCap]: feeIntegration.t.sol#L100
 [test_givenOperational_whenCalled]: fee.t.sol#L96
 [test_givenReEnabled_whenCalled]: fee.t.sol#L125
-[test_givenReplacementSelected_whenOldRiskQuoted]: feeIntegration.t.sol#L302
+[test_givenReplacementSelected_whenOldRiskQuoted]: feeIntegration.t.sol#L303
 [test_givenZeroCap_whenFeeQuoted_reverts]: fee.t.sol#L139
 [test_givenZeroKinkFlatCurve_whenFeeQuoted]: fee.t.sol#L184
 [test_givenZeroKink_whenNearCapBorrowFeeIsCalculated]: ../../libraries/LoanMath/fee.t.sol#L173
@@ -254,52 +263,52 @@ They retain the captured numeric value rather than rereading the backing getter.
 [test_givenZeroKink_whenSlopeIsNonzero]: ../../libraries/LoanMath/fee.t.sol#L103
 [test_givenZeroKink_whenUtilizationIsNearCap]: ../../libraries/LoanMath/fee.t.sol#L136
 [test_givenZeroPrincipal_whenFeeQuoted]: fee.t.sol#L191
-[test_givenZeroTermsAndZeroCap_whenFeeQuoted_reverts]: fee.t.sol#L157
-[test_givenZeroTerms_whenFeeQuoted]: fee.t.sol#L197
-[test_whenBackingMultiplier]: fee.t.sol#L408
-[test_whenBackingRequirement]: fee.t.sol#L333
+[test_givenZeroDurationAndZeroCap_whenFeeQuoted_reverts]: fee.t.sol#L157
+[test_givenZeroDuration_whenFeeQuoted]: fee.t.sol#L197
+[test_whenBackingMultiplier]: fee.t.sol#L417
+[test_whenBackingRequirement]: fee.t.sol#L342
 [test_whenBackingRoundUpOverflows_thenFeeAndHealthRevert]: fee.t.sol#L74
 [test_whenBorrowFeeIsCalculated]: ../../libraries/LoanMath/fee.t.sol#L166
-[test_whenCollateralConversionRoundsUp]: fee.t.sol#L433
-[test_whenCollateralPriceIsZero_whenTermsAreZero_reverts]: fee.t.sol#L25
-[test_whenDebtTokenDiffers_reverts]: fee.t.sol#L533
-[test_whenDiscountedLtv]: fee.t.sol#L383
-[test_whenEighteenOhmDecimals]: fee.t.sol#L490
-[test_whenEqualRequirements]: fee.t.sol#L358
-[test_whenFeePerTermTimesTermsOverflows_reverts]: fee.t.sol#L51
-[test_whenFlatBase]: fee.t.sol#L519
-[test_whenMarketExitsAsShares]: fee.t.sol#L559
+[test_whenCollateralConversionRoundsUp]: fee.t.sol#L442
+[test_whenCollateralPriceIsZero_whenDurationIsZero_reverts]: fee.t.sol#L25
+[test_whenDebtTokenDiffers_reverts]: fee.t.sol#L543
+[test_whenDiscountedLtv]: fee.t.sol#L392
+[test_whenEighteenOhmDecimals]: fee.t.sol#L499
+[test_whenEqualRequirements]: fee.t.sol#L367
+[test_whenDurationScaledFeeOverflows_reverts]: fee.t.sol#L51
+[test_whenFlatBase]: fee.t.sol#L529
+[test_whenMarketExitsAsShares]: fee.t.sol#L569
 [test_whenMarketMissing_reverts]: fee.t.sol#L167
-[test_whenMarketRequirement]: fee.t.sol#L308
-[test_whenMarketSchemaDiffers_reverts]: fee.t.sol#L544
-[test_whenNonzeroDebtIsTiny]: ../../libraries/LoanMath/fee.t.sol#L220
-[test_whenPrincipalAndTermEndpoints]: fee.t.sol#L221
+[test_whenMarketRequirement]: fee.t.sol#L317
+[test_whenMarketSchemaDiffers_reverts]: fee.t.sol#L554
+[test_whenNonzeroDebtIsTiny]: ../../libraries/LoanMath/fee.t.sol#L224
+[test_whenPrincipalAndDurationEndpoints]: fee.t.sol#L225
 [test_whenRequiredDebtValueOverflows_reverts]: fee.t.sol#L38
-[test_whenSixPriceDecimals]: fee.t.sol#L458
-[test_whenSixPriceEighteenCollateralDecimals]: fee.t.sol#L474
-[test_whenSnapshotFieldsAreMaximum]: fee.t.sol#L573
-[test_whenTermsAndPrincipalAreRepresentable]: fee.t.sol#L203
+[test_whenSixPriceDecimals]: fee.t.sol#L467
+[test_whenSixPriceEighteenCollateralDecimals]: fee.t.sol#L483
+[test_whenSnapshotFieldsAreMaximum]: fee.t.sol#L583
+[test_whenDurationAndPrincipalAreRepresentable]: fee.t.sol#L203
 [test_whenUtilizationIsNearCap]: ../../libraries/LoanMath/fee.t.sol#L20
-[test_whenUtilizationIsRoundedUp]: ../../libraries/LoanMath/fee.t.sol#L191
-[test_whenUtilizationRoundsUp]: fee.t.sol#L237
-[test_whenZeroCurve]: fee.t.sol#L526
-[test_givenApprovedReferrer_whenFeeQuoted]: fee.t.sol#L664
-[test_givenRejectedReferrer_whenFeeQuoted_reverts]: fee.t.sol#L689
-[test_givenRejectedReferrer_whenZeroFeeOrShare_reverts]: fee.t.sol#L712
-[test_givenRiskQueueInactivePaused_whenBorrowed]: ../BurnerLoansDebt/borrowReferralIntegration.t.sol#L548
-[test_givenRiskQueueInactivePaused_whenExtended]: ../BurnerLoansDebt/extendReferralIntegration.t.sol#L480
-[test_givenRiskQueueInactive_whenBorrowed]: ../BurnerLoansDebt/borrowReferralIntegration.t.sol#L543
-[test_givenRiskQueueInactive_whenExtended]: ../BurnerLoansDebt/extendReferralIntegration.t.sol#L475
-[test_givenRiskQueueLifecycle_whenBorrowed]: ../BurnerLoansDebt/borrowReferralIntegration.t.sol#L468
-[test_givenRiskQueueLifecycle_whenExtended]: ../BurnerLoansDebt/extendReferralIntegration.t.sol#L402
-[test_givenRiskQueueOperational_whenBorrowed]: ../BurnerLoansDebt/borrowReferralIntegration.t.sol#L533
-[test_givenRiskQueueOperational_whenExtended]: ../BurnerLoansDebt/extendReferralIntegration.t.sol#L465
-[test_givenRiskQueuePaused_whenBorrowed]: ../BurnerLoansDebt/borrowReferralIntegration.t.sol#L538
-[test_givenRiskQueuePaused_whenExtended]: ../BurnerLoansDebt/extendReferralIntegration.t.sol#L470
-[test_givenSharedReferralPercentage_whenDifferentMarketsAndTermsQuoted]: feeIntegration.t.sol#L337
-[test_whenReferralRoundingBoundaries]: fee.t.sol#L630
-[test_whenZeroReferrer]: fee.t.sol#L648
-
-[test_givenBackingUnavailable_whenConsumed_reverts]: ./fee.t.sol#L719
-
-[test_givenBackingLifecycleBoundaries_whenConsumed_reverts]: ./fee.t.sol#L733
+[test_whenUtilizationIsRoundedUp]: ../../libraries/LoanMath/fee.t.sol#L195
+[test_whenUtilizationRoundsUp]: fee.t.sol#L246
+[test_whenZeroCurve]: fee.t.sol#L536
+[test_givenApprovedReferrer_whenFeeQuoted]: fee.t.sol#L683
+[test_givenRejectedReferrer_whenFeeQuoted_reverts]: fee.t.sol#L710
+[test_givenRejectedReferrer_whenZeroFeeOrShare_reverts]: fee.t.sol#L742
+[test_givenRiskQueueInactivePaused_whenBorrowed]: ../BurnerLoansDebt/borrowReferralIntegration.t.sol#L565
+[test_givenRiskQueueInactivePaused_whenExtended]: ../BurnerLoansDebt/extendReferralIntegration.t.sol#L493
+[test_givenRiskQueueInactive_whenBorrowed]: ../BurnerLoansDebt/borrowReferralIntegration.t.sol#L560
+[test_givenRiskQueueInactive_whenExtended]: ../BurnerLoansDebt/extendReferralIntegration.t.sol#L488
+[test_givenRiskQueueLifecycle_whenBorrowed]: ../BurnerLoansDebt/borrowReferralIntegration.t.sol#L484
+[test_givenRiskQueueLifecycle_whenExtended]: ../BurnerLoansDebt/extendReferralIntegration.t.sol#L414
+[test_givenRiskQueueOperational_whenBorrowed]: ../BurnerLoansDebt/borrowReferralIntegration.t.sol#L550
+[test_givenRiskQueueOperational_whenExtended]: ../BurnerLoansDebt/extendReferralIntegration.t.sol#L478
+[test_givenRiskQueuePaused_whenBorrowed]: ../BurnerLoansDebt/borrowReferralIntegration.t.sol#L555
+[test_givenRiskQueuePaused_whenExtended]: ../BurnerLoansDebt/extendReferralIntegration.t.sol#L483
+[test_givenSharedReferralPercentage_whenDifferentMarketsAndTermsQuoted]: feeIntegration.t.sol#L347
+[test_whenReferralRoundingBoundaries]: fee.t.sol#L647
+[test_whenZeroReferrer]: fee.t.sol#L666
+[test_givenBackingUnavailable_whenConsumed_reverts]: ./fee.t.sol#L749
+[test_givenBackingLifecycleBoundaries_whenConsumed_reverts]: ./fee.t.sol#L763
+[test_givenExistingDebt_whenTwoDaysRemain]: ../BurnerLoansDebt/borrow.t.sol#L1566
+[test_givenExtendedDebt_whenFortyFiveDaysRemain]: ../BurnerLoansDebt/borrow.t.sol#L1622

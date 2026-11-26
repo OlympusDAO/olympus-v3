@@ -22,7 +22,7 @@ import {BurnerLoansRiskTest} from "src/test/policies/BurnerLoansRisk/fixtures/Bu
 
 contract BurnerLoansRiskFeeTest is BurnerLoansRiskTest {
     // Scenarios: BLRISK-FEE-I08.
-    function test_whenCollateralPriceIsZero_whenTermsAreZero_reverts(address caller_) public {
+    function test_whenCollateralPriceIsZero_whenDurationIsZero_reverts(address caller_) public {
         IBurnerLoansRisk.PriceSnapshot memory snapshot = IBurnerLoansRisk.PriceSnapshot(
             1e18,
             0,
@@ -48,7 +48,7 @@ contract BurnerLoansRiskFeeTest is BurnerLoansRiskTest {
     }
 
     // Scenarios: BLRISK-FEE-N02.
-    function test_whenFeePerTermTimesTermsOverflows_reverts(address caller_) public {
+    function test_whenDurationScaledFeeOverflows_reverts(address caller_) public {
         _market.maxLtvBps = 10000;
         _market.baseFeeBps = 10000;
         _data.backingMultiplierBps = 10000;
@@ -154,7 +154,7 @@ contract BurnerLoansRiskFeeTest is BurnerLoansRiskTest {
     }
 
     // Scenarios: BLRISK-FEE-I07.
-    function test_givenZeroTermsAndZeroCap_whenFeeQuoted_reverts(address caller_) public {
+    function test_givenZeroDurationAndZeroCap_whenFeeQuoted_reverts(address caller_) public {
         _market.principalCap = 0;
         _mockMarket();
         _mockDebt(1);
@@ -194,31 +194,35 @@ contract BurnerLoansRiskFeeTest is BurnerLoansRiskTest {
     }
 
     // Scenarios: BLRISK-FEE-I06.
-    function test_givenZeroTerms_whenFeeQuoted(address caller_) public {
+    function test_givenZeroDuration_whenFeeQuoted(address caller_) public {
         vm.prank(caller_);
         assertEq(_fee(_prices(), _MARKET, 1e9, 0), 0, "independent flat fee");
     }
 
     // Scenarios: BLRISK-FEE-N01.
-    function test_whenTermsAndPrincipalAreRepresentable(
+    function test_whenDurationAndPrincipalAreRepresentable(
         address caller_,
         uint256 principal_,
-        uint16 terms_
+        uint48 duration_
     ) public {
+        _market.termLength = 1;
         _curve(10000, 0, 0, 0);
-        uint16 terms = uint16(bound(terms_, 1, type(uint16).max));
-        uint256 principal = bound(principal_, 1, type(uint256).max / terms);
-        // Identical debt/collateral unit values, full fee, so each term costs exactly principal.
+        uint48 duration = uint48(bound(duration_, 1, type(uint48).max));
+        uint256 principal = bound(principal_, 1, type(uint256).max / duration);
+        // With a one-second term, unit-price identity and a 100% rate, each second costs principal.
         vm.prank(caller_);
-        assertEq(
-            _fee(IBurnerLoansRisk.PriceSnapshot(1e9, 1e6, 1e9), _MARKET, principal, terms),
-            principal * terms,
-            "per-term scaling"
+        (uint256 fee, ) = _risk.fee(
+            IBurnerLoansRisk.PriceSnapshot(1e9, 1e6, 1e9),
+            _MARKET,
+            principal,
+            duration,
+            address(0)
         );
+        assertEq(fee, principal * duration, "actual seconds scale the full-width fee");
     }
 
     // Scenarios: BLRISK-FEE-N01, BLRISK-FEE-N16.
-    function test_whenPrincipalAndTermEndpoints() public {
+    function test_whenPrincipalAndDurationEndpoints() public {
         _curve(10000, 0, 0, 0);
         IBurnerLoansRisk.PriceSnapshot memory prices = IBurnerLoansRisk.PriceSnapshot(
             1e9,
@@ -230,7 +234,12 @@ contract BurnerLoansRiskFeeTest is BurnerLoansRiskTest {
             type(uint256).max,
             "MAX principal is representable"
         );
-        assertEq(_fee(prices, _MARKET, 1, type(uint16).max), 65535, "MAX terms");
+        _market.termLength = 1;
+        _mockMarket();
+        (uint256 oneSecondFee, ) = _risk.fee(prices, _MARKET, 1, 1, address(0));
+        assertEq(oneSecondFee, 1, "one second is representable");
+        (uint256 fee, ) = _risk.fee(prices, _MARKET, 1, type(uint48).max, address(0));
+        assertEq(fee, type(uint48).max, "MAX duration is representable");
     }
 
     // Scenarios: BLRISK-FEE-P01.
@@ -509,7 +518,7 @@ contract BurnerLoansRiskFeeTest is BurnerLoansRiskTest {
             _prices(),
             _MARKET,
             1e18,
-            1,
+            _market.termLength,
             address(0)
         );
         assertEq(protocolFee, 1e16, "OHM and collateral units");
@@ -596,7 +605,13 @@ contract BurnerLoansRiskFeeTest is BurnerLoansRiskTest {
         uint16 terms_
     ) private view returns (uint256 protocolFee) {
         uint256 referralFee;
-        (protocolFee, referralFee) = _risk.fee(snapshot_, market_, principal_, terms_, address(0));
+        (protocolFee, referralFee) = _risk.fee(
+            snapshot_,
+            market_,
+            principal_,
+            uint48(terms_) * _market.termLength,
+            address(0)
+        );
         assertEq(referralFee, 0, "zero referrer never receives a reward");
     }
 
@@ -620,7 +635,7 @@ contract BurnerLoansRiskFeeTest is BurnerLoansRiskTest {
             IBurnerLoansRisk.PriceSnapshot(1e9, 1e6, 1e9),
             _MARKET,
             total_,
-            1,
+            _market.termLength,
             _operator
         );
         assertEq(p, protocol_, "protocol remainder");
@@ -657,7 +672,7 @@ contract BurnerLoansRiskFeeTest is BurnerLoansRiskTest {
             IBurnerLoansRisk.PriceSnapshot(1e9, 1e6, 1e9),
             _MARKET,
             total_,
-            1,
+            _market.termLength,
             address(0)
         );
         assertEq(p, total_, "all fee belongs to protocol");
@@ -683,7 +698,7 @@ contract BurnerLoansRiskFeeTest is BurnerLoansRiskTest {
             IBurnerLoansRisk.PriceSnapshot(1e9, 1e6, 1e9),
             _MARKET,
             total_,
-            1,
+            _market.termLength,
             _operator
         );
         assertEq(r, expected, "independent full-width reward");
@@ -714,7 +729,13 @@ contract BurnerLoansRiskFeeTest is BurnerLoansRiskTest {
             )
         );
         vm.prank(caller_);
-        _risk.fee(IBurnerLoansRisk.PriceSnapshot(1e9, 1e6, 1e9), _MARKET, total_, 1, _operator);
+        _risk.fee(
+            IBurnerLoansRisk.PriceSnapshot(1e9, 1e6, 1e9),
+            _MARKET,
+            total_,
+            _market.termLength,
+            _operator
+        );
     }
 
     // Scenarios: BLRISK-SPLIT-I02, BLRISK-SPLIT-I03.
@@ -735,7 +756,7 @@ contract BurnerLoansRiskFeeTest is BurnerLoansRiskTest {
                 address(_oracle)
             )
         );
-        _risk.fee(_prices(), _MARKET, 1e9, 1, address(0));
+        _risk.fee(_prices(), _MARKET, 1e9, _market.termLength, address(0));
     }
 
     // Scenarios: BLRISK-FEE-D04.

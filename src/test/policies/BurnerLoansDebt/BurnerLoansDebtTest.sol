@@ -58,12 +58,12 @@ abstract contract BurnerLoansDebtTest is BurnerLoansModularTest {
     }
 
     function _payoutDigest(address asset_) internal view returns (bytes32) {
-        (uint256 fees, , uint256 seized, , uint256 total) = _payout.pendingAmounts(asset_);
+        (uint256 fees, , uint256 liquidated, , uint256 total) = _payout.pendingAmounts(asset_);
         return
             keccak256(
                 abi.encode(
                     fees,
-                    seized,
+                    liquidated,
                     total,
                     _payout.getPendingPayoutTokens(),
                     _payout.getPendingPayoutRecipients(asset_),

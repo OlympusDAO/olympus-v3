@@ -199,14 +199,29 @@ library LoanMath {
             );
     }
 
-    /// @notice Calculates the borrow fee on incremental required collateral.
-    /// @param incrementalRequiredCollateral_ Incremental collateral requirement in asset units.
-    /// @param feeRateWad_ Fee rate scaled by 1e18.
-    /// @return uint256 Borrow fee in collateral units, rounded up.
-    function borrowFee(
-        uint256 incrementalRequiredCollateral_,
-        uint256 feeRateWad_
+    /// @notice Calculates an upfront fee over the supplied duration.
+    /// @dev Reverts if:
+    ///      - The term length is zero.
+    ///      - The scaled fee rate or rounded gross fee exceeds uint256.
+    ///
+    /// @param requiredCollateral_ Collateral requirement for the charged principal in raw asset units.
+    /// @param feeRateWad_ Fee rate for one configured term, scaled by 1e18.
+    /// @param duration_ Time being charged in seconds.
+    /// @param termLength_ Length of one configured term in seconds.
+    /// @return uint256 Gross fee in raw collateral units, rounded up once.
+    function upfrontFee(
+        uint256 requiredCollateral_,
+        uint256 feeRateWad_,
+        uint48 duration_,
+        uint48 termLength_
     ) internal pure returns (uint256) {
-        return Math.mulDiv(incrementalRequiredCollateral_, feeRateWad_, _WAD, Math.Rounding.Ceil);
+        // Raw collateral units * (WAD rate * seconds) / (WAD * seconds).
+        return
+            Math.mulDiv(
+                requiredCollateral_,
+                feeRateWad_ * duration_,
+                _WAD * termLength_,
+                Math.Rounding.Ceil
+            );
     }
 }

@@ -16,11 +16,11 @@ import {BurnerLoansDebtIntegrationTest} from "src/test/policies/BurnerLoansDebt/
 
 contract BurnerLoansDebtExtendIntegrationTest is BurnerLoansDebtIntegrationTest {
     // Scenarios: BLEXT-EXTEND-P05.
-    function test_givenRealRisk_whenExtended_thenPerTermRoundingIsIndependent() public {
+    function test_givenRealRisk_whenExtended_thenGrossFeeRoundsUpOnce() public {
         _openRealDebt(2000e6, 100e9);
         // Utilization=0.1%; rate=25.125 bps.
-        // ceil(125e6*25.125/10000)*2=314063*2=628126, not 628125.
-        _assertRealExtension(2, 628126, 60 days, 16e18);
+        // ceil(125e6 * 25.125 / 10000 * 2) = 628125 raw units.
+        _assertRealExtension(2, 628125, 60 days, 16e18);
     }
 
     // Scenarios: BLEXT-EXTEND-P05.
@@ -39,7 +39,7 @@ contract BurnerLoansDebtExtendIntegrationTest is BurnerLoansDebtIntegrationTest 
         _openToppedUpDebt();
         // Utilization=150/100000=0.15%; rate=25+100*0.0015/0.8=25.1875 bps.
         // Required backing=150*1.25=187.5 collateral tokens (6 decimals).
-        // ceil(187.5e6*25.1875/10000)*2=472266*2=944532.
+        // ceil(187.5e6 * 25.1875 / 10000 * 2) = 944532 raw units.
         // floor(2000/187.5*1e18)=10666666666666666666 health.
         _assertRealExtension(2, 944532, 60 days, 10666666666666666666);
     }
@@ -54,7 +54,7 @@ contract BurnerLoansDebtExtendIntegrationTest is BurnerLoansDebtIntegrationTest 
             IBurnerLoansRisk.AssetRiskConfigInput(8500, 12500, 100, 15 days, 90 days, 1000e6)
         );
         assertEq(_position().maturity, oldMaturity, "Governance term update preserves old expiry");
-        // Same two per-term fees as P07; current term length gives 2*15 days.
+        // Same fee for two terms as P07. The current term length gives 2*15 days.
         _assertRealExtension(2, 944532, 30 days, 10666666666666666666);
     }
 
@@ -64,19 +64,20 @@ contract BurnerLoansDebtExtendIntegrationTest is BurnerLoansDebtIntegrationTest 
         vm.warp(vm.getBlockTimestamp() + 1 hours);
         _price.setTimestamp(uint48(block.timestamp));
         uint256 balance = _asset.balanceOf(_borrower);
+        // A 50 OHM draw requires 62.5 collateral tokens of backing. One hour has elapsed,
+        // so ceil(62.5e6 * 25.125 / 10000 * 719 / 720) is 156814 raw collateral units.
+        uint256 expectedFee = 156814;
         vm.prank(_borrower);
         IBurnerLoansDebt.BorrowPreview memory topUp = _debt.borrow(
             address(_asset),
             50e9,
             _borrower,
             _borrower,
-            157032,
+            expectedFee,
             address(0)
         );
-        // Top-up charges only added backing=50*1.25=62.5 assets.
-        // ceil(62.5e6*25.125/10000)=157032 raw collateral units.
-        assertEq(topUp.fee, 157032, "Top-up fee uses only added principal");
-        assertEq(_asset.balanceOf(_borrower), balance - 157032, "Exact top-up fee debit");
+        assertEq(topUp.fee, expectedFee, "Top-up fee uses added principal and remaining time");
+        assertEq(_asset.balanceOf(_borrower), balance - expectedFee, "Exact top-up fee debit");
         assertEq(topUp.maturity, maturity, "Top-up preserves original expiry");
         assertEq(_position().maturity, maturity, "Stored expiry remains unchanged");
         assertEq(_position().principalDue, 150e9, "Top-up increases aggregate position debt");

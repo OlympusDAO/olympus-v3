@@ -146,7 +146,7 @@ Fixed for this table: Accounting / events: Unchanged; no committed logs.
 
 ## Risk fee and Payout handoff
 
-Mock Risk.fee to return (F,0) in native collateral-token units with referrer=address(0). Hold the borrow amount, snapshot and market configuration fixed while varying F; use values unrelated to the real formula, including one raw collateral unit. Assert that Debt calls Risk.fee with the captured snapshot, canonical market ID, requested OHM amount, one term and zero referrer. Its Core BorrowRequest carries protocolFee=F, referrer=0 and referralFee=0; the result returns total F and Borrowed reports the same split. Debt must not recalculate, rescale, round or replace F with maxFee.
+Mock Risk.fee to return (F,0) in native collateral-token units with referrer=address(0). Hold the borrow amount, snapshot and market configuration fixed while varying F; use values unrelated to the real formula, including one raw collateral unit. Assert that Debt calls Risk.fee with the captured snapshot, canonical market ID, requested OHM amount, the full configured term in seconds and zero referrer. Its Core BorrowRequest carries protocolFee=F, referrer=0 and referralFee=0; the result returns total F and Borrowed reports the same split. Debt must not recalculate, rescale, round or replace F with maxFee.
 
 For collection assertions, use real Core settlement and mock only Payout.creditFee to accept the handoff without an outgoing payout. Assert the actual caller's balance decreases by F, selected Payout's balance increases by F, and Core calls Payout.creditFee(asset,F,address(0),0) exactly once after receipt. This proves delivery to Custody and delegation of distribution without testing its destination selection or payout implementation. Fuzz payer between borrower and a distinct unexpired operator; guarantee both. An operator-funded borrow preserves the borrower's wallet. Keep principal recipient independent. Fuzz positive F over the fixture's full fundable range with representable token supply; seed 1 and the maximum fundable F. Fee=MAX256 with insufficient funds belongs to T06; maxFee=MAX256 is independently covered by N09.
 
@@ -255,13 +255,13 @@ Other admission checks pass. Payout is selected on Core; direct IEnabler state c
 
 ## Referral fee sharing
 
-R1-R6,R9-R16,R18,R20; AE1-AE21,AE34. The API appends an explicit referrer to borrow and its corresponding preview; BorrowPreview/ExtendPreview retain only the total fee F=P+R and existing position fields; neither exposes the protocol or referral component. Debt emits Borrowed/Extended with referrer, protocolFee P and referralFee R for the current operation; total F is their sum. Payout emits only delivery/defer events. Fresh debt charges only requested OHM with terms=1; top-ups charge only added principal and preserve existing maturity.
+R1-R6,R9-R16,R18,R20; AE1-AE21,AE34. The API appends an explicit referrer to borrow and its corresponding preview; BorrowPreview/ExtendPreview retain only the total fee F=P+R and existing position fields; neither exposes the protocol or referral component. Debt emits Borrowed/Extended with referrer, protocolFee P and referralFee R for the current operation; total F is their sum. Payout emits only delivery/defer events. A first draw charges for one configured term. A top-up charges on the additional principal for the time remaining to the stored maturity.
 
 Defaults: borrower B has eligible collateral/debt, healthy pricing and usable services; O is B's current authorized operator; X differs from B,O with no grant. Actual execution caller pays F; borrowed OHM recipient is independently chosen for borrow. Referrer is never inferred from caller, borrower, principal recipient or an earlier operation. Unchanged includes Core/FLOAN/Inventory/DepositManager/cache, all token balances/allowances and every Payout category/index; rejected transactions commit no logs.
 
-Debt is the Risk caller. borrow and its preview call Risk.fee(snapshot,market,principal,terms,referrer) once for the two named outputs protocolFee P and referralFee R. Risk owns gross-curve math, whitelist validation and percentage allocation. Debt computes checked total F=P+R for maxFee and its existing total-fee result field, then passes P,r,R separately to Core. For borrow, the Risk inputs use requested principal increment and terms=1.
+Debt is the Risk caller. borrow and its preview call Risk.fee(snapshot,market,principal,duration,referrer) once for the two named outputs protocolFee P and referralFee R. Risk owns gross-curve math, whitelist validation and percentage allocation. Debt computes checked total F=P+R for maxFee and its existing total-fee result field, then passes P,r,R separately to Core. For borrow, Risk receives the requested principal increment and the number of seconds from the current timestamp to the resulting maturity.
 
-Unit forwarding tests mock the two Risk outputs independently of loan economics (including splits that differ from any stored BPS setting) and mock only Core's settlement call. Assert exact snapshot, market, principal, terms, referrer and component arguments. The unit mock performs no fee transfer; real Core/Payout integration owns the cash-flow assertions. If Risk.fee reverts, Debt propagates its exact bytes and never calls Core settlement or Payout. Direct Core settlement does not call Risk. F,P,R are raw uint256 collateral units; referrer r is an address. No percentage or whitelist getter is read by Debt.
+Unit forwarding tests mock the two Risk outputs independently of loan economics (including splits that differ from any stored BPS setting) and mock only Core's settlement call. Assert exact snapshot, market, principal, duration, referrer and component arguments. The unit mock performs no fee transfer; real Core/Payout integration owns the cash-flow assertions. If Risk.fee reverts, Debt propagates its exact bytes and never calls Core settlement or Payout. Direct Core settlement does not call Risk. F,P,R are raw uint256 collateral units; referrer r is an address. No percentage or whitelist getter is read by Debt.
 
 Retained baseline rows own grant expiry/revocation, mandatory fee-transfer failures, exact receipt and existing settlement guards. Risk.fee owns rounding/full-share examples; Payout.creditFee and transferPendingPayout own optional-delivery/callback accounting. New action cases below prove forwarding and loan-specific effects rather than repeating those suites.
 
@@ -335,7 +335,7 @@ Earlier borrower/action/health admission passes. Configure the reached Risk.fee 
 
 | ID | Caller | Risk call | Preview | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLDEBT-BORROW-T13 | B or O | fee(snapshot,market,principal,terms,r) reverts with E | Bubble exact E | Bubble exact E | No Core settlement, token collection or Payout call; rollback earlier refresh and all state/logs | Covered: [test_whenRiskFeeReverts_reverts][test_whenRiskFeeReverts_reverts], [test_whenEmptyRiskError_reverts][test_whenEmptyRiskError_reverts], [test_whenTypedRiskError_reverts][test_whenTypedRiskError_reverts], [test_whenPanicRiskError_reverts][test_whenPanicRiskError_reverts], [test_givenStaleCache_whenRiskFeeFails_reverts][test_givenStaleCache_whenRiskFeeFails_reverts] |
+| BLDEBT-BORROW-T13 | B or O | fee(snapshot,market,principal,duration,r) reverts with E | Bubble exact E | Bubble exact E | No Core settlement, token collection or Payout call; rollback earlier refresh and all state/logs | Covered: [test_whenRiskFeeReverts_reverts][test_whenRiskFeeReverts_reverts], [test_whenEmptyRiskError_reverts][test_whenEmptyRiskError_reverts], [test_whenTypedRiskError_reverts][test_whenTypedRiskError_reverts], [test_whenPanicRiskError_reverts][test_whenPanicRiskError_reverts], [test_givenStaleCache_whenRiskFeeFails_reverts][test_givenStaleCache_whenRiskFeeFails_reverts] |
 
 - [x] Review the referral cases before writing tests.
 
@@ -348,153 +348,172 @@ Earlier borrower/action/health admission passes. Configure the reached Risk.fee 
 | BLDEBT-BORROW-AUTH-C22 | Actual token transfer callback | Cancel or accept identical permissions at a newer epoch; original captured authority fails completion and restores all accounting/token/epoch changes | [test_givenPrincipalDeliveryCallback_whenOriginalGrantCancelled_reverts][test_givenPrincipalDeliveryCallback_whenOriginalGrantCancelled_reverts] |
 | BLDEBT-BORROW-AUTH-C23 | Actual token transfer callback | Cancel or accept identical permissions at a newer epoch; original captured authority fails completion and restores all accounting/token/epoch changes | [test_givenPrincipalDeliveryCallback_whenIdenticalGrantReaccepted_reverts][test_givenPrincipalDeliveryCallback_whenIdenticalGrantReaccepted_reverts] |
 
-[test_givenActionKernelGetterReverts_whenBorrowed_thenGetterIsNotRead]: borrow.t.sol#L864
-[test_givenActionReportedKernelMismatch_whenBorrowed_thenGetterIsNotRead]: borrow.t.sol#L852
-[test_givenActionRoleRevoked_whenBorrowed_reverts]: borrow.t.sol#L840
-[test_givenAnotherBorrowerDebt_whenBorrowed]: borrowIntegration.t.sol#L20
-[test_givenAnotherBorrowerDebt_whenSharedMarketCapExceeded_reverts]: borrowIntegration.t.sol#L71
-[test_givenAnotherMarketDebt_whenBorrowed]: borrowIntegration.t.sol#L121
-[test_givenAnotherMarketDebt_whenSharedGlobalCapExceeded_reverts]: borrowIntegration.t.sol#L96
-[test_givenAnotherValidOperator_whenUnrelatedCallerActs_reverts]: borrow.t.sol#L999
-[test_givenArbitraryRiskFee_whenBorrowed_thenExactFeeHandedToCustody]: borrow.t.sol#L109
-[test_givenArbitraryRiskFee_whenOperatorBorrows_thenExactFeeHandedToCustody]: borrow.t.sol#L117
-[test_givenAssetCap_whenRequestExceedsRoom_reverts]: borrow.t.sol#L417
-[test_givenAtDeadline_whenOperatorBorrowed_thenSuccessfulSettlement]: borrow.t.sol#L1285
-[test_givenBeforeDeadline_whenOperatorBorrowed_thenSuccessfulSettlement]: borrow.t.sol#L1280
-[test_givenBorrower_whenActionKernelGetterReverts]: borrow.t.sol#L889
-[test_givenBorrower_whenActionReportedKernelMismatches]: borrow.t.sol#L879
-[test_givenBothCapsInsufficient_whenBorrowed_reverts]: borrow.t.sol#L376
-[test_givenCacheBorrows_whenAssetRoomConsumed_thenOuterRechecksAndRollsBack]: borrowPriceCallbacks.t.sol#L65
+### Top-up fee proration
+
+| ID | Caller | Conditions | Expected result | Test |
+| --- | --- | --- | --- | --- |
+| BLDEBT-BORROW-N90 | Borrower | Two days remaining on a 30-day term | Quote and execution charge 83,334 raw collateral units at the exact fee limit. | Covered: [test][test_givenExistingDebt_whenTwoDaysRemain] |
+| BLDEBT-BORROW-N91 | Borrower | Forty-five days remaining after extension | The fee equals 1.5 terms and the quote keeps stored maturity. | Covered: [test][test_givenExtendedDebt_whenFortyFiveDaysRemain] |
+| BLDEBT-BORROW-N92 | Borrower | One second remaining | Final second costs one raw collateral unit. | Covered: [test][test_givenExistingDebt_whenOneSecondRemains] |
+| BLDEBT-BORROW-N93 | Borrower | Current term is reduced to 15 days | The 30 days remaining cost two configured terms. | Covered: [test][test_givenExistingDebt_whenCurrentTermIsShortened] |
+| BLDEBT-BORROW-N94 | Borrower | Two days remaining and fee limit one raw unit below the charge | Execution reverts with the quoted fee and the lower limit. | Covered: [test][test_givenTwoDaysRemain_whenFeeLimitIsOneBelowQuote_reverts] |
+| BLDEBT-BORROW-N95 | Borrower | Timestamp equals stored maturity | Preview rejects the expired position with its stored maturity. | Covered: [test][test_givenExistingDebt_whenTopUpAtMaturity_reverts] |
+| BLDEBT-BORROW-P90 | Borrower | Fee rate is zero | The draw succeeds at a zero fee limit and preserves maturity. | Covered: [test][test_givenExistingDebt_givenZeroFee_whenToppingUp] |
+
+[test_givenActionKernelGetterReverts_whenBorrowed_thenGetterIsNotRead]: borrow.t.sol#L878
+[test_givenActionReportedKernelMismatch_whenBorrowed_thenGetterIsNotRead]: borrow.t.sol#L866
+[test_givenActionRoleRevoked_whenBorrowed_reverts]: borrow.t.sol#L854
+[test_givenAnotherBorrowerDebt_whenBorrowed]: borrowIntegration.t.sol#L21
+[test_givenAnotherBorrowerDebt_whenSharedMarketCapExceeded_reverts]: borrowIntegration.t.sol#L72
+[test_givenAnotherMarketDebt_whenBorrowed]: borrowIntegration.t.sol#L124
+[test_givenAnotherMarketDebt_whenSharedGlobalCapExceeded_reverts]: borrowIntegration.t.sol#L98
+[test_givenAnotherValidOperator_whenUnrelatedCallerActs_reverts]: borrow.t.sol#L1013
+[test_givenArbitraryRiskFee_whenBorrowed_thenExactFeeHandedToCustody]: borrow.t.sol#L113
+[test_givenArbitraryRiskFee_whenOperatorBorrows_thenExactFeeHandedToCustody]: borrow.t.sol#L121
+[test_givenAssetCap_whenRequestExceedsRoom_reverts]: borrow.t.sol#L430
+[test_givenAtDeadline_whenOperatorBorrowed_thenSuccessfulSettlement]: borrow.t.sol#L1301
+[test_givenBeforeDeadline_whenOperatorBorrowed_thenSuccessfulSettlement]: borrow.t.sol#L1296
+[test_givenBorrower_whenActionKernelGetterReverts]: borrow.t.sol#L903
+[test_givenBorrower_whenActionReportedKernelMismatches]: borrow.t.sol#L893
+[test_givenBothCapsInsufficient_whenBorrowed_reverts]: borrow.t.sol#L387
+[test_givenCacheBorrows_whenAssetRoomConsumed_thenOuterRechecksAndRollsBack]: borrowPriceCallbacks.t.sol#L66
 [test_givenCacheBorrows_whenGlobalRoomConsumed_thenOuterRechecksAndRollsBack]: borrowPriceCallbacks.t.sol#L18
-[test_givenCacheBorrows_whenRoomRemains_thenBothSettlementsUseLiveDebt]: borrowPriceCallbacks.t.sol#L103
-[test_givenCancelledGrant_whenOperatorActs_reverts]: borrow.t.sol#L972
-[test_givenCoreUnavailable_whenCalled_thenDependencyIdentified]: borrow.t.sol#L1073
-[test_givenDebtBearingPosition_whenBorrowIsPreviewed_thenActionResultMatches]: borrowIntegration.t.sol#L347
-[test_givenDisabledDebtAction_whenCalled_thenPauseWins]: borrow.t.sol#L1055
-[test_givenEightDecimalCollateralAndPrice_whenBorrowed_thenNativeFeeUnits]: borrowIntegration.t.sol#L243
-[test_givenExistingDebt_whenToppedUp_thenExpiryPreserved]: borrow.t.sol#L484
-[test_givenExpiredCacheAndChangedPrice_whenBorrowed]: borrowIntegration.t.sol#L140
-[test_givenExpiredCacheAndChangedPrice_whenOldFeeLimitUsed_reverts]: borrowIntegration.t.sol#L166
-[test_givenExpiredDebt_whenBorrowed_reverts]: borrow.t.sol#L468
-[test_givenExpiredGrant_whenOperatorActs_reverts]: borrow.t.sol#L935
-[test_givenExpiredGrant_whenUnrelatedViewerQuotes]: borrow.t.sol#L1506
+[test_givenCacheBorrows_whenRoomRemains_thenBothSettlementsUseLiveDebt]: borrowPriceCallbacks.t.sol#L105
+[test_givenCancelledGrant_whenOperatorActs_reverts]: borrow.t.sol#L986
+[test_givenCoreUnavailable_whenCalled_thenDependencyIdentified]: borrow.t.sol#L1088
+[test_givenDebtBearingPosition_whenBorrowIsPreviewed_thenActionResultMatches]: borrowIntegration.t.sol#L351
+[test_givenDisabledDebtAction_whenCalled_thenPauseWins]: borrow.t.sol#L1069
+[test_givenEightDecimalCollateralAndPrice_whenBorrowed_thenNativeFeeUnits]: borrowIntegration.t.sol#L247
+[test_givenExistingDebt_whenToppedUp_thenExpiryPreserved]: borrow.t.sol#L498
+[test_givenExpiredCacheAndChangedPrice_whenBorrowed]: borrowIntegration.t.sol#L143
+[test_givenExpiredCacheAndChangedPrice_whenOldFeeLimitUsed_reverts]: borrowIntegration.t.sol#L169
+[test_givenExpiredDebt_whenBorrowed_reverts]: borrow.t.sol#L482
+[test_givenExpiredGrant_whenOperatorActs_reverts]: borrow.t.sol#L949
+[test_givenExpiredGrant_whenUnrelatedViewerQuotes]: borrow.t.sol#L1524
 [test_givenFeeCollectionCallback_whenIdenticalGrantReaccepted_reverts]: borrowAuthorizationCallbacks.t.sol#L21
 [test_givenFeeCollectionCallback_whenOriginalGrantCancelled_reverts]: borrowAuthorizationCallbacks.t.sol#L16
-[test_givenFeeDelivered_whenFundingFails_thenEverythingRollsBack]: borrow.t.sol#L533
+[test_givenFeeDelivered_whenFundingFails_thenEverythingRollsBack]: borrow.t.sol#L547
 [test_givenFeeTokenCallback_whenBorrowed_thenMandatoryReceiptFailureRollsBack]: borrowCallbacks.t.sol#L82
-[test_givenFee_whenMaxFeeTooLow_reverts]: borrow.t.sol#L337
-[test_givenFullyRepaidEpisode_whenBorrowed_thenNewTermStartsNow]: borrow.t.sol#L739
-[test_givenGlobalCap_whenRequestExceedsRoom_reverts]: borrow.t.sol#L355
-[test_givenGlobalUtilizationAtKink_whenMarketBelowKink_thenMarketRate]: borrowIntegration.t.sol#L234
-[test_givenGrantDeadline_whenUnrelatedViewerQuotes]: borrow.t.sol#L1496
-[test_givenInactiveDebtAction_whenCalled_thenSubjectIdentified]: borrow.t.sol#L1033
-[test_givenInactiveSubject_whenAdmissionAxesSeeded_thenExactError]: borrow.t.sol#L1295
-[test_givenInsolventOperatorCustody_whenBorrowed_reverts]: borrow.t.sol#L631
-[test_givenInsufficientAllowance_whenEitherPayerBorrows_thenFullFeeDomainRollsBack]: borrow.t.sol#L1354
-[test_givenInsufficientFeeAllowance_whenBorrowed_reverts]: borrow.t.sol#L562
-[test_givenInsufficientFeeBalance_whenBorrowed_thenAllowanceAndLedgersRollBack]: borrow.t.sol#L1187
-[test_givenInventoryUnavailable_whenBorrowed_reverts]: borrow.t.sol#L439
-[test_givenLaterBlockTopUp_whenRepaidInThatBlock_reverts]: borrow.t.sol#L1416
-[test_givenMaximumDeadline_whenAtEquality_thenOperatorAdmitted]: borrow.t.sol#L927
-[test_givenMaximumDeadline_whenOperatorBorrowed_thenSuccessfulSettlement]: borrow.t.sol#L1290
-[test_givenMaximumFeeAndZeroBalance_whenOperatorBorrows_reverts]: borrow.t.sol#L1402
-[test_givenMaximumFee_whenPayerUnfunded_reverts]: borrow.t.sol#L592
-[test_givenMaximumFundableUint256Fee_whenBorrowed_thenExactReceipt]: borrow.t.sol#L899
-[test_givenMaximumTimestamp_whenGrantExpired_reverts]: borrow.t.sol#L967
-[test_givenMaximumTopUp_whenBorrowed_thenNoPrincipalTruncation]: borrow.t.sol#L1411
-[test_givenMaximumUint128Fee_whenMaximumLimit_thenExactReceipt]: borrow.t.sol#L228
-[test_givenMintApprovalLimitsCapacity_whenBorrowed_reverts]: borrow.t.sol#L395
-[test_givenNoCollateral_whenBorrowed_reverts]: borrow.t.sol#L726
-[test_givenNoGrant_whenUnrelatedCallerActs_reverts]: borrow.t.sol#L987
-[test_givenNoGrant_whenUnrelatedViewerQuotes]: borrow.t.sol#L1474
+[test_givenFee_whenMaxFeeTooLow_reverts]: borrow.t.sol#L347
+[test_givenFullyRepaidEpisode_whenBorrowed_thenNewTermStartsNow]: borrow.t.sol#L753
+[test_givenGlobalCap_whenRequestExceedsRoom_reverts]: borrow.t.sol#L365
+[test_givenGlobalUtilizationAtKink_whenMarketBelowKink_thenMarketRate]: borrowIntegration.t.sol#L237
+[test_givenGrantDeadline_whenUnrelatedViewerQuotes]: borrow.t.sol#L1514
+[test_givenInactiveDebtAction_whenCalled_thenSubjectIdentified]: borrow.t.sol#L1047
+[test_givenInactiveSubject_whenAdmissionAxesSeeded_thenExactError]: borrow.t.sol#L1311
+[test_givenInsolventOperatorCustody_whenBorrowed_reverts]: borrow.t.sol#L645
+[test_givenInsufficientAllowance_whenEitherPayerBorrows_thenFullFeeDomainRollsBack]: borrow.t.sol#L1372
+[test_givenInsufficientFeeAllowance_whenBorrowed_reverts]: borrow.t.sol#L576
+[test_givenInsufficientFeeBalance_whenBorrowed_thenAllowanceAndLedgersRollBack]: borrow.t.sol#L1203
+[test_givenInventoryUnavailable_whenBorrowed_reverts]: borrow.t.sol#L453
+[test_givenLaterBlockTopUp_whenRepaidInThatBlock_reverts]: borrow.t.sol#L1434
+[test_givenMaximumDeadline_whenAtEquality_thenOperatorAdmitted]: borrow.t.sol#L941
+[test_givenMaximumDeadline_whenOperatorBorrowed_thenSuccessfulSettlement]: borrow.t.sol#L1306
+[test_givenMaximumFeeAndZeroBalance_whenOperatorBorrows_reverts]: borrow.t.sol#L1420
+[test_givenMaximumFee_whenPayerUnfunded_reverts]: borrow.t.sol#L606
+[test_givenMaximumFundableUint256Fee_whenBorrowed_thenExactReceipt]: borrow.t.sol#L913
+[test_givenMaximumTimestamp_whenGrantExpired_reverts]: borrow.t.sol#L981
+[test_givenMaximumTopUp_whenBorrowed_thenNoPrincipalTruncation]: borrow.t.sol#L1429
+[test_givenMaximumUint128Fee_whenMaximumLimit_thenExactReceipt]: borrow.t.sol#L238
+[test_givenMintApprovalLimitsCapacity_whenBorrowed_reverts]: borrow.t.sol#L408
+[test_givenNoCollateral_whenBorrowed_reverts]: borrow.t.sol#L740
+[test_givenNoGrant_whenUnrelatedCallerActs_reverts]: borrow.t.sol#L1001
+[test_givenNoGrant_whenUnrelatedViewerQuotes]: borrow.t.sol#L1492
 [test_givenOhmDeliveryCallback_whenBorrowed_thenFeeAndFundingRollBack]: borrowCallbacks.t.sol#L18
-[test_givenOneRawOhmUnit_whenBorrowed_thenFeeRoundsUpToOneCollateralUnit]: borrowIntegration.t.sol#L258
-[test_givenOneUnitFee_whenLimitEqualsFee_thenExactReceipt]: borrow.t.sol#L223
+[test_givenOneRawOhmUnit_whenBorrowed_thenFeeRoundsUpToOneCollateralUnit]: borrowIntegration.t.sol#L262
+[test_givenOneUnitFee_whenLimitEqualsFee_thenExactReceipt]: borrow.t.sol#L233
 [test_givenOnlyOtherOperatorAuthorized_whenReferrerBorrows_reverts]: borrowReferral.t.sol#L291
-[test_givenOperatorAllowanceOneBelowFee_whenBorrowed_reverts]: borrow.t.sol#L1393
-[test_givenOperator_whenActionKernelGetterReverts]: borrow.t.sol#L894
-[test_givenOperator_whenActionReportedKernelMismatches]: borrow.t.sol#L884
-[test_givenOriginationsDisabled_whenBorrowed_reverts]: borrow.t.sol#L1094
-[test_givenOtherOperatorGrant_whenUnrelatedCallerBorrows_reverts]: borrow.t.sol#L459
-[test_givenPausedSubject_whenAdmissionAxesSeeded_thenExactError]: borrow.t.sol#L1319
-[test_givenPayoutReportsAnotherKernel_whenFeeBearingOperation_reverts]: borrow.t.sol#L1261
-[test_givenPayoutUnavailable_whenFeeBearingOperation_reverts]: borrow.t.sol#L1246
-[test_givenPendingReferralFee_whenShareChangesAfterQuote]: borrowReferralIntegration.t.sol#L194
-[test_givenPolicyReactivated_whenBorrowExecuted_thenSucceeds]: borrow.t.sol#L1340
-[test_givenPreBorrowUtilizationAboveKink_whenBorrowed_then575Bps]: borrowIntegration.t.sol#L226
-[test_givenPreBorrowUtilizationAtKink_whenBorrowed_then125Bps]: borrowIntegration.t.sol#L218
+[test_givenOperatorAllowanceOneBelowFee_whenBorrowed_reverts]: borrow.t.sol#L1411
+[test_givenOperator_whenActionKernelGetterReverts]: borrow.t.sol#L908
+[test_givenOperator_whenActionReportedKernelMismatches]: borrow.t.sol#L898
+[test_givenOriginationsDisabled_whenBorrowed_reverts]: borrow.t.sol#L1109
+[test_givenOtherOperatorGrant_whenUnrelatedCallerBorrows_reverts]: borrow.t.sol#L473
+[test_givenPausedSubject_whenAdmissionAxesSeeded_thenExactError]: borrow.t.sol#L1335
+[test_givenPayoutReportsAnotherKernel_whenFeeBearingOperation_reverts]: borrow.t.sol#L1277
+[test_givenPayoutUnavailable_whenFeeBearingOperation_reverts]: borrow.t.sol#L1262
+[test_givenPendingReferralFee_whenShareChangesAfterQuote]: borrowReferralIntegration.t.sol#L202
+[test_givenPolicyReactivated_whenBorrowExecuted_thenSucceeds]: borrow.t.sol#L1356
+[test_givenPreBorrowUtilizationAboveKink_whenBorrowed_then575Bps]: borrowIntegration.t.sol#L229
+[test_givenPreBorrowUtilizationAtKink_whenBorrowed_then125Bps]: borrowIntegration.t.sol#L221
 [test_givenPrincipalDeliveryCallback_whenIdenticalGrantReaccepted_reverts]: borrowAuthorizationCallbacks.t.sol#L31
 [test_givenPrincipalDeliveryCallback_whenOriginalGrantCancelled_reverts]: borrowAuthorizationCallbacks.t.sol#L26
-[test_givenReEnabled_whenBorrowExecuted_thenSucceeds]: borrow.t.sol#L1347
-[test_givenRealRisk_whenBorrowed_thenIndependentFeesAndHealth]: borrowIntegration.t.sol#L204
-[test_givenRealRisk_whenOperatorBorrows]: borrowReferralIntegration.t.sol#L94
-[test_givenRealStalePrice_whenBorrowQuotedOrExecuted_reverts]: borrowIntegration.t.sol#L321
-[test_givenReferralDeliveredOrDeferred_whenPrincipalFundingFails_reverts]: borrowReferralIntegration.t.sol#L317
-[test_givenReferrerRemovedAfterQuote_whenBorrowed_reverts]: borrowReferralIntegration.t.sol#L153
-[test_givenRevokedGrant_whenUnrelatedViewerQuotes]: borrow.t.sol#L1521
-[test_givenRiskFeeFailure_whenBorrowed_reverts]: borrow.t.sol#L615
-[test_givenRiskOperatorChanged_whenBorrowed]: borrowReferralIntegration.t.sol#L398
-[test_givenRiskQueueInactivePaused_whenBorrowed]: borrowReferralIntegration.t.sol#L548
-[test_givenRiskQueueInactive_whenBorrowed]: borrowReferralIntegration.t.sol#L543
-[test_givenRiskQueueLifecycle_whenBorrowed]: borrowReferralIntegration.t.sol#L468
-[test_givenRiskQueueOperational_whenBorrowed]: borrowReferralIntegration.t.sol#L533
-[test_givenRiskQueuePaused_whenBorrowed]: borrowReferralIntegration.t.sol#L538
-[test_givenStaleCache_whenRiskFeeFails_reverts]: borrowReferralIntegration.t.sol#L360
-[test_givenUnauthorizedCacheAction_whenCaught_thenOuterSucceeds]: borrowPriceCallbacks.t.sol#L152
-[test_givenUnauthorizedCacheAction_whenPropagated_thenOuterRollsBack]: borrowPriceCallbacks.t.sol#L174
-[test_givenUnhealthyCurrentPosition_whenBorrowed_reverts]: borrow.t.sol#L657
-[test_givenUnhealthyFinalPosition_whenBorrowed_reverts]: borrow.t.sol#L691
-[test_givenValidGrant_whenOperatorAdmitted_thenInputValidationReached]: borrow.t.sol#L908
-[test_givenValidGrant_whenUnrelatedViewerQuotes]: borrow.t.sol#L1487
-[test_givenValidOperatorGrant_whenBorrowed_thenActualOperatorPays]: borrow.t.sol#L1144
-[test_givenWhitelistedPayout_whenPositiveReferral_reverts]: borrowReferralIntegration.t.sol#L31
-[test_givenWhitelistedPayout_whenReferralShareZero]: borrowReferralIntegration.t.sol#L55
-[test_givenZeroFee_whenBorrowed_thenNoApprovalOrFeeHandoff]: borrow.t.sol#L236
-[test_givenZeroFee_whenOperatorBorrows_thenNoApprovalOrFeeHandoff]: borrow.t.sol#L241
-[test_givenZeroGrossFee_whenAllowedReferrerBorrowed]: borrowReferralIntegration.t.sol#L418
-[test_whenAmountZero_reverts]: borrow.t.sol#L284
-[test_whenAnyViewerQuotesWithoutAuthorizationRead]: borrow.t.sol#L1439
-[test_whenAssetCapacityEndpointsRejected_thenExactError]: borrow.t.sol#L1120
-[test_whenAuthorizationEndpoints_thenAdmissionIsInclusive]: borrow.t.sol#L1165
-[test_whenBorrowed_thenPrincipalAndMaturityAreCanonical]: borrow.t.sol#L45
-[test_whenBorrowerZero_thenExplicitError]: borrow.t.sol#L1020
+[test_givenReEnabled_whenBorrowExecuted_thenSucceeds]: borrow.t.sol#L1363
+[test_givenRealRisk_whenBorrowed_thenIndependentFeesAndHealth]: borrowIntegration.t.sol#L207
+[test_givenRealRisk_whenOperatorBorrows]: borrowReferralIntegration.t.sol#L101
+[test_givenRealStalePrice_whenBorrowQuotedOrExecuted_reverts]: borrowIntegration.t.sol#L325
+[test_givenReferralDeliveredOrDeferred_whenPrincipalFundingFails_reverts]: borrowReferralIntegration.t.sol#L330
+[test_givenReferrerRemovedAfterQuote_whenBorrowed_reverts]: borrowReferralIntegration.t.sol#L160
+[test_givenRevokedGrant_whenUnrelatedViewerQuotes]: borrow.t.sol#L1539
+[test_givenRiskFeeFailure_whenBorrowed_reverts]: borrow.t.sol#L629
+[test_givenRiskOperatorChanged_whenBorrowed]: borrowReferralIntegration.t.sol#L411
+[test_givenRiskQueueInactivePaused_whenBorrowed]: borrowReferralIntegration.t.sol#L565
+[test_givenRiskQueueInactive_whenBorrowed]: borrowReferralIntegration.t.sol#L560
+[test_givenRiskQueueLifecycle_whenBorrowed]: borrowReferralIntegration.t.sol#L484
+[test_givenRiskQueueOperational_whenBorrowed]: borrowReferralIntegration.t.sol#L550
+[test_givenRiskQueuePaused_whenBorrowed]: borrowReferralIntegration.t.sol#L555
+[test_givenStaleCache_whenRiskFeeFails_reverts]: borrowReferralIntegration.t.sol#L373
+[test_givenUnauthorizedCacheAction_whenCaught_thenOuterSucceeds]: borrowPriceCallbacks.t.sol#L154
+[test_givenUnauthorizedCacheAction_whenPropagated_thenOuterRollsBack]: borrowPriceCallbacks.t.sol#L176
+[test_givenUnhealthyCurrentPosition_whenBorrowed_reverts]: borrow.t.sol#L671
+[test_givenUnhealthyFinalPosition_whenBorrowed_reverts]: borrow.t.sol#L705
+[test_givenValidGrant_whenOperatorAdmitted_thenInputValidationReached]: borrow.t.sol#L922
+[test_givenValidGrant_whenUnrelatedViewerQuotes]: borrow.t.sol#L1505
+[test_givenValidOperatorGrant_whenBorrowed_thenActualOperatorPays]: borrow.t.sol#L1160
+[test_givenWhitelistedPayout_whenPositiveReferral_reverts]: borrowReferralIntegration.t.sol#L34
+[test_givenWhitelistedPayout_whenReferralShareZero]: borrowReferralIntegration.t.sol#L60
+[test_givenZeroFee_whenBorrowed_thenNoApprovalOrFeeHandoff]: borrow.t.sol#L246
+[test_givenZeroFee_whenOperatorBorrows_thenNoApprovalOrFeeHandoff]: borrow.t.sol#L251
+[test_givenZeroGrossFee_whenAllowedReferrerBorrowed]: borrowReferralIntegration.t.sol#L432
+[test_whenAmountZero_reverts]: borrow.t.sol#L294
+[test_whenAnyViewerQuotesWithoutAuthorizationRead]: borrow.t.sol#L1457
+[test_whenAssetCapacityEndpointsRejected_thenExactError]: borrow.t.sol#L1136
+[test_whenAuthorizationEndpoints_thenAdmissionIsInclusive]: borrow.t.sol#L1181
+[test_whenBorrowed_thenPrincipalAndMaturityAreCanonical]: borrow.t.sol#L49
+[test_whenBorrowerZero_thenExplicitError]: borrow.t.sol#L1034
 [test_whenComponentSumOverflows_reverts]: borrowReferral.t.sol#L232
-[test_whenEmptyRiskError_reverts]: borrowReferral.t.sol#L355
-[test_whenExpiryEndpointsRejected_thenExactError]: borrow.t.sol#L1136
-[test_whenFeeCollectionEndpoints_thenCompleteRollback]: borrow.t.sol#L1227
-[test_whenFeeLimitEndpointsRejected_thenExactError]: borrow.t.sol#L1128
-[test_whenFeeLimitEqualsProtocol_reverts]: borrowReferral.t.sol#L398
-[test_whenFeeLimitImmediatelyBelowTotal_reverts]: borrowReferral.t.sol#L403
-[test_whenFeeReceiptInexact_thenDebtRollsBack]: borrow.t.sol#L807
-[test_whenFeeTransferReturnsFalse_thenDebtRollsBack]: borrow.t.sol#L780
-[test_whenGlobalCapacityEndpointsRejected_thenExactError]: borrow.t.sol#L1109
-[test_whenLiteralSplit]: borrowReferral.t.sol#L334
+[test_whenEmptyRiskError_reverts]: borrowReferral.t.sol#L356
+[test_whenExpiryEndpointsRejected_thenExactError]: borrow.t.sol#L1152
+[test_whenFeeCollectionEndpoints_thenCompleteRollback]: borrow.t.sol#L1243
+[test_whenFeeLimitEndpointsRejected_thenExactError]: borrow.t.sol#L1144
+[test_whenFeeLimitEqualsProtocol_reverts]: borrowReferral.t.sol#L399
+[test_whenFeeLimitImmediatelyBelowTotal_reverts]: borrowReferral.t.sol#L404
+[test_whenFeeReceiptInexact_thenDebtRollsBack]: borrow.t.sol#L821
+[test_whenFeeTransferReturnsFalse_thenDebtRollsBack]: borrow.t.sol#L794
+[test_whenGlobalCapacityEndpointsRejected_thenExactError]: borrow.t.sol#L1125
+[test_whenLiteralSplit]: borrowReferral.t.sol#L335
 [test_whenMaxFeeExcludesReferral_reverts]: borrowReferral.t.sol#L204
-[test_whenMaximumPrincipalBorrowed_thenNoTruncation]: borrow.t.sol#L104
-[test_whenMaximumProtocolComponent]: borrowReferral.t.sol#L339
-[test_whenMaximumProtocolOverflows_reverts]: borrowReferral.t.sol#L418
-[test_whenMaximumReferralComponent]: borrowReferral.t.sol#L344
+[test_whenMaximumPrincipalBorrowed_thenNoTruncation]: borrow.t.sol#L108
+[test_whenMaximumProtocolComponent]: borrowReferral.t.sol#L340
+[test_whenMaximumProtocolOverflows_reverts]: borrowReferral.t.sol#L419
+[test_whenMaximumReferralComponent]: borrowReferral.t.sol#L345
 [test_whenMaximumSelfReferral_reverts]: borrowReferral.t.sol#L74
-[test_whenMaximumTotalExceedsFeeLimit_reverts]: borrowReferral.t.sol#L408
-[test_whenMinimumProtocolOverflows_reverts]: borrowReferral.t.sol#L413
-[test_whenOneProtocolUnit]: borrowReferral.t.sol#L324
-[test_whenOneRawOhmBorrowed_thenNoTruncation]: borrow.t.sol#L99
-[test_whenOneReferralUnit]: borrowReferral.t.sol#L329
+[test_whenMaximumTotalExceedsFeeLimit_reverts]: borrowReferral.t.sol#L409
+[test_whenMinimumProtocolOverflows_reverts]: borrowReferral.t.sol#L414
+[test_whenOneProtocolUnit]: borrowReferral.t.sol#L325
+[test_whenOneRawOhmBorrowed_thenNoTruncation]: borrow.t.sol#L103
+[test_whenOneReferralUnit]: borrowReferral.t.sol#L330
 [test_whenOneUnitSelfReferral_reverts]: borrowReferral.t.sol#L69
-[test_whenPanicRiskError_reverts]: borrowReferral.t.sol#L370
-[test_whenRecipientIsAction_reverts]: borrow.t.sol#L306
-[test_whenRecipientZero_reverts]: borrow.t.sol#L295
-[test_whenReferrerIsBorrower]: borrowReferral.t.sol#L375
-[test_whenReferrerIsOperator]: borrowReferral.t.sol#L381
+[test_whenPanicRiskError_reverts]: borrowReferral.t.sol#L371
+[test_whenRecipientIsAction_reverts]: borrow.t.sol#L316
+[test_whenRecipientZero_reverts]: borrow.t.sol#L305
+[test_whenReferrerIsBorrower]: borrowReferral.t.sol#L376
+[test_whenReferrerIsOperator]: borrowReferral.t.sol#L382
 [test_whenReferrerIsPayout_whenAllocationPositive_reverts]: borrowReferral.t.sol#L25
 [test_whenReferrerIsPayout_whenAllocationZero]: borrowReferral.t.sol#L79
-[test_whenReferrerVaries]: borrowReferral.t.sol#L389
+[test_whenReferrerVaries]: borrowReferral.t.sol#L390
 [test_whenRiskFeeReverts_reverts]: borrowReferral.t.sol#L251
 [test_whenRiskReturnsComponents]: borrowReferral.t.sol#L100
 [test_whenSelfReferrerMaximumProtocolFee]: borrowReferral.t.sol#L93
 [test_whenSelfReferrerZeroFee]: borrowReferral.t.sol#L88
-[test_whenSuccessiveBorrowsChooseDifferentReferrers]: borrowReferralIntegration.t.sol#L265
-[test_whenTypedRiskError_reverts]: borrowReferral.t.sol#L360
-[test_whenViewerHasNoPosition_thenSpecifiedBorrowerQuoted]: borrow.t.sol#L1537
-[test_whenZeroComponents]: borrowReferral.t.sol#L319
-[test_whenZeroReferrer]: borrowReferral.t.sol#L349
+[test_whenSuccessiveBorrowsChooseDifferentReferrers]: borrowReferralIntegration.t.sol#L274
+[test_whenTypedRiskError_reverts]: borrowReferral.t.sol#L361
+[test_whenViewerHasNoPosition_thenSpecifiedBorrowerQuoted]: borrow.t.sol#L1555
+[test_whenZeroComponents]: borrowReferral.t.sol#L320
+[test_whenZeroReferrer]: borrowReferral.t.sol#L350
+[test_givenExistingDebt_whenTwoDaysRemain]: ./borrow.t.sol#L1566
+[test_givenExtendedDebt_whenFortyFiveDaysRemain]: ./borrow.t.sol#L1622
+[test_givenExistingDebt_whenOneSecondRemains]: ./borrow.t.sol#L1644
+[test_givenExistingDebt_whenCurrentTermIsShortened]: ./borrow.t.sol#L1674
+[test_givenExistingDebt_givenZeroFee_whenToppingUp]: ./borrow.t.sol#L1704
+[test_givenTwoDaysRemain_whenFeeLimitIsOneBelowQuote_reverts]: ./borrow.t.sol#L1599
+[test_givenExistingDebt_whenTopUpAtMaturity_reverts]: ./borrow.t.sol#L1663

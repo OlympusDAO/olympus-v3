@@ -143,7 +143,7 @@ Fixed for this table: Accounting / events: Unchanged; no committed logs.
 
 ## Shared assertions
 
-Action unit tests use mock Risk for snapshot, fee and health. Assert Risk.fee receives the captured snapshot, canonical market ID, current principal, requested terms and zero referrer. Its independently configured outputs (F,0) determine maxFee validation and the total result F. Core receives protocolFee=F, referrer=0 and referralFee=0, collects F directly from the payer into Payout, then calls creditFee(asset,F,address(0),0); Extended reports that split. Vary F independently of term/position inputs and include one raw collateral unit; use the full fundable range with representable token supply. Real Core settlement plus mocked Payout.creditFee proves receipt and delegation without testing Treasury/distributor routing. Risk's arithmetic suite and real Risk integration separately prove calculation and rounding.
+Action unit tests use mock Risk for snapshot, fee and health. Assert Risk.fee receives the captured snapshot, canonical market ID, current principal, seconds added to maturity and zero referrer. Its independently configured outputs (F,0) determine maxFee validation and the total result F. Core receives protocolFee=F, referrer=0 and referralFee=0, collects F directly from the payer into Payout, then calls creditFee(asset,F,address(0),0); Extended reports that split. Vary F independently of term/position inputs and include one raw collateral unit; use the full fundable range with representable token supply. Real Core settlement plus mocked Payout.creditFee proves receipt and delegation without testing Treasury/distributor routing. Risk's arithmetic suite and real Risk integration separately prove calculation and rounding.
 
 Existing maturity is not rewritten by Config; new term affects this call. The preview reverts with BurnerLoans_UnhealthyPosition(H) for an unhealthy position. Custody insolvency reverts with BurnerLoansCore_Insolvent and its accounting arguments. Keep BurnerLoansCore_NoDebt() for zero principal: extension has no requested repayment amount to exceed the debt. Cover price-refresh changes to maturity/debt separately from the single mandatory collateral-transfer reentrancy case below. Payout's own scenarios cover outgoing distribution, deferral, pending-fee sweeps and retries.
 
@@ -157,11 +157,11 @@ Carry forward exact use of Risk-returned fees, no fee handoff at zero, term chan
 
 ## Real Risk integration
 
-Use extendIntegration.t.sol with real Risk, pricing/cache/backing, Core, FLOAN and relevant Inventory/custody dependencies. Use a fixed borrower caller because authorization is covered in unit scenarios. Independently calculate the fee by rounding per term up before multiplying terms; assert real Risk, the action return/event, payer debit and incoming Payout transfer agree. Payout may subsequently distribute the fee, so its final balance need not retain it; destination/delivery assertions belong to Payout. Use existing legacy math/price tests cited below as regression inputs, without marking the rewritten integration Covered.
+Use extendIntegration.t.sol with real Risk, pricing/cache/backing, Core, FLOAN and relevant Inventory/custody dependencies. Use a fixed borrower caller because authorization is covered in unit scenarios. Independently calculate the fee by scaling by the full added duration and rounding up once; assert real Risk, the action return/event, payer debit and incoming Payout transfer agree. Payout may subsequently distribute the fee, so its final balance need not retain it; destination/delivery assertions belong to Payout. Use existing legacy math/price tests cited below as regression inputs, without marking the rewritten integration Covered.
 
 | ID | Caller | Integration condition | Execution | Required proof | Preview / consistency | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLEXT-EXTEND-P05 | Borrower | Valid real snapshot; compatible custody; independent fee rounding, term-count and decimal-scale boundaries | Successful operation | Independent fee calculation equals real Risk fee, action total return/Extended protocolFee, actual payer debit and incoming Payout transfer; maturity and WAD health match independent expectations; principal/collateral unchanged | Real fee and health agree under unchanged prices/configuration; no preview writes | Covered: [test_givenRealRisk_whenExtended_thenPerTermRoundingIsIndependent][test_givenRealRisk_whenExtended_thenPerTermRoundingIsIndependent], [test_givenRealRisk_whenOneTermExtended_then314063Fee][test_givenRealRisk_whenOneTermExtended_then314063Fee] |
+| BLEXT-EXTEND-P05 | Borrower | Valid real snapshot; compatible custody; independent fee rounding, term-count and decimal-scale boundaries | Successful operation | Independent fee calculation equals real Risk fee, action total return/Extended protocolFee, actual payer debit and incoming Payout transfer; maturity and WAD health match independent expectations; principal/collateral unchanged | Real fee and health agree under unchanged prices/configuration; no preview writes | Covered: [test_givenRealRisk_whenExtended_thenGrossFeeRoundsUpOnce][test_givenRealRisk_whenExtended_thenGrossFeeRoundsUpOnce], [test_givenRealRisk_whenOneTermExtended_then314063Fee][test_givenRealRisk_whenOneTermExtended_then314063Fee] |
 | BLEXT-EXTEND-P06 | Borrower | Pricing-dependent path; real feed/cache raises a configured failure; other admission checks pass | Exact configured dependency error | Atomic rollback of all affected contracts, allowances, events and cache writes; do not substitute a mock Risk error for real wiring proof | Assert quote independently, then compare corresponding action return fields under equal stored/refreshed snapshots and unchanged conversion; no preview writes | Covered: [test_givenRealStalePrice_whenExtendQuotedOrExecuted_reverts][test_givenRealStalePrice_whenExtendQuotedOrExecuted_reverts] |
 
 ## Additional economic regression coverage
@@ -172,7 +172,7 @@ Failure to receive the mandatory fee is intentionally blocking. A valid preview 
 | --- | --- | --- | --- | --- | --- |
 | BLEXT-EXTEND-T04 | Borrower or authorized operator | Positive fee F; payer allowance L in 0..F-1; balance sufficient; seed L=0,F-1 | ERC20InsufficientAllowance(Core,L,F) | Preview quotes F; failed execution preserves complete position including maturity, all accounting, balances and allowances | Covered: [test_givenInsufficientFeeAllowance_whenExtended_reverts][test_givenInsufficientFeeAllowance_whenExtended_reverts], [test_givenZeroFeeAllowance_whenBorrowerExtends_reverts][test_givenZeroFeeAllowance_whenBorrowerExtends_reverts], [test_givenFeeAllowanceOneBelow_whenOperatorExtends_reverts][test_givenFeeAllowanceOneBelow_whenOperatorExtends_reverts] |
 | BLEXT-EXTEND-T05 | Borrower or authorized operator | Positive fee F; payer balance B in 0..F-1; allowance F; seed B=0,F-1 and F=MAX256 with an unfunded operator | ERC20InsufficientBalance(payer,B,F) | Preview quotes F; failed execution restores consumed allowance and complete position, accounting and balances | Covered: [test_givenInsufficientFeeBalance_whenExtended_reverts][test_givenInsufficientFeeBalance_whenExtended_reverts], [test_givenZeroFeeBalance_whenBorrowerExtends_reverts][test_givenZeroFeeBalance_whenBorrowerExtends_reverts], [test_givenFeeBalanceOneBelow_whenOperatorExtends_reverts][test_givenFeeBalanceOneBelow_whenOperatorExtends_reverts], [test_givenMaximumUint256Fee_givenUnfundedOperator_whenExtended_reverts][test_givenMaximumUint256Fee_givenUnfundedOperator_whenExtended_reverts] |
-| BLEXT-EXTEND-P07 | Borrower | Real borrow 100 OHM, top-up 50 OHM, then extend two 30-day terms | Top-up fee 157032; extension fee 944532 raw units | Top-up preserves old maturity; extension charges all 150 OHM at 0.15% market utilization, rounding 472266 per term; principal/collateral/global debt unchanged by extension; exact fee debit and receipt | Covered: [test_givenRealTopUp_whenExtended][test_givenRealTopUp_whenExtended] |
+| BLEXT-EXTEND-P07 | Borrower | Real borrow 100 OHM, top-up 50 OHM one hour into a 30-day term, then extend two terms | Top-up fee 156814; extension fee 944532 raw units | Top-up preserves old maturity; extension charges all 150 OHM at 0.15% market utilization, rounding the 944531.25 raw units up once; principal/collateral/global debt unchanged by extension; exact fee debit and receipt | Covered: [test_givenRealTopUp_whenExtended][test_givenRealTopUp_whenExtended] |
 | BLEXT-EXTEND-P08 | Borrower | Same top-up; governance changes term to 15 days, then extend two terms | Fee remains 944532; maturity increases by 30 days from old maturity | Configuration change preserves old expiry; preview and execution use current term length and all 150 OHM principal; no change to collateral or global debt | Covered: [test_givenRealTopUp_givenUpdatedTermLength_whenExtended][test_givenRealTopUp_givenUpdatedTermLength_whenExtended] |
 | BLEXT-EXTEND-P09 | Borrower | Existing 100 OHM debt; quote extension with collateral USD 1; cache expires and fresh collateral price becomes USD 0.5 | One-term fee increases from 314063 to 628125 | Fresh preview agrees; production cache refreshed once; maturity advances once; exact payer debit; principal unchanged | Covered: [test_givenExpiredCacheAndChangedPrice_whenExtended][test_givenExpiredCacheAndChangedPrice_whenExtended] |
 | BLEXT-EXTEND-P10 | Borrower | Same price movement; maxFee remains original quoted 314063 | FeeExceedsMax(628125,314063) | Complete rollback including cache refresh, maturity, fee allowances, custody and debt | Covered: [test_givenExpiredCacheAndChangedPrice_whenOldFeeLimitUsed_reverts][test_givenExpiredCacheAndChangedPrice_whenOldFeeLimitUsed_reverts] |
@@ -224,9 +224,9 @@ R1-R6,R9-R16,R18,R20; AE1-AE21,AE34. The API appends an explicit referrer to ext
 
 Defaults: borrower B has eligible collateral/debt, healthy pricing and usable services; O is B's current authorized operator; X differs from B,O with no grant. Actual execution caller pays F; borrowed OHM recipient is independently chosen for borrow. Referrer is never inferred from caller, borrower, principal recipient or an earlier operation. Unchanged includes Core/FLOAN/Inventory/DepositManager/cache, all token balances/allowances and every Payout category/index; rejected transactions commit no logs.
 
-Debt is the Risk caller. extend and its preview call Risk.fee(snapshot,market,principal,terms,referrer) once for the two named outputs protocolFee P and referralFee R. Risk owns gross-curve math, whitelist validation and percentage allocation. Debt computes checked total F=P+R for maxFee and its existing total-fee result field, then passes P,r,R separately to Core. For extend, the Risk inputs use all current principal and requested extension terms.
+Debt is the Risk caller. extend and its preview call Risk.fee(snapshot,market,principal,duration,referrer) once for the two named outputs protocolFee P and referralFee R. Risk owns gross-curve math, whitelist validation and percentage allocation. Debt computes checked total F=P+R for maxFee and its existing total-fee result field, then passes P,r,R separately to Core. For extend, Risk receives the outstanding principal and the number of seconds added to the stored maturity.
 
-Unit forwarding tests mock the two Risk outputs independently of loan economics (including splits that differ from any stored BPS setting) and mock only Core's settlement call. Assert exact snapshot, market, principal, terms, referrer and component arguments. The unit mock performs no fee transfer; real Core/Payout integration owns the cash-flow assertions. If Risk.fee reverts, Debt propagates its exact bytes and never calls Core settlement or Payout. Direct Core settlement does not call Risk. F,P,R are raw uint256 collateral units; referrer r is an address. No percentage or whitelist getter is read by Debt.
+Unit forwarding tests mock the two Risk outputs independently of loan economics (including splits that differ from any stored BPS setting) and mock only Core's settlement call. Assert exact snapshot, market, principal, duration, referrer and component arguments. The unit mock performs no fee transfer; real Core/Payout integration owns the cash-flow assertions. If Risk.fee reverts, Debt propagates its exact bytes and never calls Core settlement or Payout. Direct Core settlement does not call Risk. F,P,R are raw uint256 collateral units; referrer r is an address. No percentage or whitelist getter is read by Debt.
 
 Retained baseline rows own grant expiry/revocation, mandatory fee-transfer failures, exact receipt and existing settlement guards. Risk.fee owns rounding/full-share examples; Payout.creditFee and transferPendingPayout own optional-delivery/callback accounting. New action cases below prove forwarding and loan-specific effects rather than repeating those suites.
 
@@ -299,7 +299,7 @@ Earlier borrower/action/health admission passes. Configure the reached Risk.fee 
 
 | ID | Caller | Risk call | Preview | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLEXT-EXTEND-T10 | B or O | fee(snapshot,market,principal,terms,r) reverts with E | Bubble exact E | Bubble exact E | No Core settlement, token collection or Payout call; rollback earlier refresh and all state/logs | Covered: [test_whenRiskFeeReverts_reverts][test_whenRiskFeeReverts_reverts], [test_whenEmptyRiskError_reverts][test_whenEmptyRiskError_reverts], [test_whenTypedRiskError_reverts][test_whenTypedRiskError_reverts], [test_whenPanicRiskError_reverts][test_whenPanicRiskError_reverts], [test_givenStaleCache_whenRiskFeeFails_reverts][test_givenStaleCache_whenRiskFeeFails_reverts] |
+| BLEXT-EXTEND-T10 | B or O | fee(snapshot,market,principal,duration,r) reverts with E | Bubble exact E | Bubble exact E | No Core settlement, token collection or Payout call; rollback earlier refresh and all state/logs | Covered: [test_whenRiskFeeReverts_reverts][test_whenRiskFeeReverts_reverts], [test_whenEmptyRiskError_reverts][test_whenEmptyRiskError_reverts], [test_whenTypedRiskError_reverts][test_whenTypedRiskError_reverts], [test_whenPanicRiskError_reverts][test_whenPanicRiskError_reverts], [test_givenStaleCache_whenRiskFeeFails_reverts][test_givenStaleCache_whenRiskFeeFails_reverts] |
 
 - [x] Review the referral cases before writing tests.
 
@@ -310,126 +310,126 @@ Earlier borrower/action/health admission passes. Configure the reached Risk.fee 
 | BLEXT-EXTEND-AUTH-C20 | Actual token transfer callback | Cancel or accept identical permissions at a newer epoch; original captured authority fails completion and restores all accounting/token/epoch changes | [test_givenFeeCollectionCallback_whenOriginalGrantCancelled_reverts][test_givenFeeCollectionCallback_whenOriginalGrantCancelled_reverts] |
 | BLEXT-EXTEND-AUTH-C21 | Actual token transfer callback | Cancel or accept identical permissions at a newer epoch; original captured authority fails completion and restores all accounting/token/epoch changes | [test_givenFeeCollectionCallback_whenIdenticalGrantReaccepted_reverts][test_givenFeeCollectionCallback_whenIdenticalGrantReaccepted_reverts] |
 
-[test_givenActionKernelGetterReverts_whenExtended_thenGetterIsNotRead]: extend.t.sol#L747
-[test_givenAnotherValidOperator_whenUnrelatedCallerActs_reverts]: extend.t.sol#L1125
-[test_givenAtDeadline_whenOperatorExtended_thenSuccessfulSettlement]: extend.t.sol#L1316
-[test_givenBeforeDeadline_whenOperatorExtended_thenSuccessfulSettlement]: extend.t.sol#L1311
-[test_givenBorrowReferrer_whenOperatorExtendsWithAnotherReferrer]: extendReferralIntegration.t.sol#L94
+[test_givenActionKernelGetterReverts_whenExtended_thenGetterIsNotRead]: extend.t.sol#L751
+[test_givenAnotherValidOperator_whenUnrelatedCallerActs_reverts]: extend.t.sol#L1131
+[test_givenAtDeadline_whenOperatorExtended_thenSuccessfulSettlement]: extend.t.sol#L1323
+[test_givenBeforeDeadline_whenOperatorExtended_thenSuccessfulSettlement]: extend.t.sol#L1318
+[test_givenBorrowReferrer_whenOperatorExtendsWithAnotherReferrer]: extendReferralIntegration.t.sol#L101
 [test_givenCacheFullyRepays_whenExtensionReloads_thenNoDebtAndRollback]: extendPriceCallbacks.t.sol#L18
-[test_givenCancelledGrant_whenOperatorActs_reverts]: extend.t.sol#L1103
+[test_givenCancelledGrant_whenOperatorActs_reverts]: extend.t.sol#L1109
 [test_givenCaughtUnauthorizedCacheBorrow_whenExtending_thenOneExtension]: extendPriceCallbacks.t.sol#L39
-[test_givenClampedHorizon_whenExpiryIsMaximum_thenNoTruncation]: extend.t.sol#L1258
-[test_givenCollateralCallback_whenExtended_revertsAtomically]: extend.t.sol#L592
-[test_givenCollateralWithNoDebt_whenExtended_reverts]: extend.t.sol#L1026
-[test_givenCoreUnavailable_whenCalled_thenDependencyIdentified]: extend.t.sol#L1191
-[test_givenCustodyInsolvent_whenExtended_reverts]: extend.t.sol#L814
-[test_givenDebtDisabled_whenExtended_reverts]: extend.t.sol#L521
-[test_givenDebtInactive_whenExtended_reverts]: extend.t.sol#L537
-[test_givenDebtRoleRevoked_whenExtended_reverts]: extend.t.sol#L339
-[test_givenDisabledDebtAction_whenCalled_thenPauseWins]: extend.t.sol#L1174
-[test_givenExactHealthAndExpiryThresholds_whenExtended_thenAccepted]: extend.t.sol#L903
-[test_givenExpiredCacheAndChangedPrice_whenExtended]: extendIntegration.t.sol#L85
-[test_givenExpiredCacheAndChangedPrice_whenOldFeeLimitUsed_reverts]: extendIntegration.t.sol#L105
-[test_givenExpiredGrant_whenOperatorActs_reverts]: extend.t.sol#L1067
-[test_givenExpiredGrant_whenUnrelatedViewerQuotes]: extend.t.sol#L1452
-[test_givenFeeAboveMaximum_whenExtended_reverts]: extend.t.sol#L426
+[test_givenClampedHorizon_whenExpiryIsMaximum_thenNoTruncation]: extend.t.sol#L1265
+[test_givenCollateralCallback_whenExtended_revertsAtomically]: extend.t.sol#L596
+[test_givenCollateralWithNoDebt_whenExtended_reverts]: extend.t.sol#L1032
+[test_givenCoreUnavailable_whenCalled_thenDependencyIdentified]: extend.t.sol#L1198
+[test_givenCustodyInsolvent_whenExtended_reverts]: extend.t.sol#L819
+[test_givenDebtDisabled_whenExtended_reverts]: extend.t.sol#L524
+[test_givenDebtInactive_whenExtended_reverts]: extend.t.sol#L541
+[test_givenDebtRoleRevoked_whenExtended_reverts]: extend.t.sol#L340
+[test_givenDisabledDebtAction_whenCalled_thenPauseWins]: extend.t.sol#L1180
+[test_givenExactHealthAndExpiryThresholds_whenExtended_thenAccepted]: extend.t.sol#L908
+[test_givenExpiredCacheAndChangedPrice_whenExtended]: extendIntegration.t.sol#L88
+[test_givenExpiredCacheAndChangedPrice_whenOldFeeLimitUsed_reverts]: extendIntegration.t.sol#L108
+[test_givenExpiredGrant_whenOperatorActs_reverts]: extend.t.sol#L1073
+[test_givenExpiredGrant_whenUnrelatedViewerQuotes]: extend.t.sol#L1459
+[test_givenFeeAboveMaximum_whenExtended_reverts]: extend.t.sol#L427
 [test_givenFeeAllowanceOneBelow_whenOperatorExtends_reverts]: extend.t.sol#L125
 [test_givenFeeBalanceOneBelow_whenOperatorExtends_reverts]: extend.t.sol#L135
 [test_givenFeeCollectionCallback_whenIdenticalGrantReaccepted_reverts]: extendAuthorizationCallbacks.t.sol#L21
 [test_givenFeeCollectionCallback_whenOriginalGrantCancelled_reverts]: extendAuthorizationCallbacks.t.sol#L16
-[test_givenFloanRejectsExtension_whenExtended_thenNoFeeOrExpiryChange]: extend.t.sol#L763
-[test_givenGrantDeadline_whenUnrelatedViewerQuotes]: extend.t.sol#L1442
-[test_givenInactiveDebtAction_whenCalled_thenSubjectIdentified]: extend.t.sol#L1153
-[test_givenInactiveSubject_whenAdmissionAxesSeeded_thenExactError]: extend.t.sol#L1326
+[test_givenFloanRejectsExtension_whenExtended_thenNoFeeOrExpiryChange]: extend.t.sol#L767
+[test_givenGrantDeadline_whenUnrelatedViewerQuotes]: extend.t.sol#L1449
+[test_givenInactiveDebtAction_whenCalled_thenSubjectIdentified]: extend.t.sol#L1159
+[test_givenInactiveSubject_whenAdmissionAxesSeeded_thenExactError]: extend.t.sol#L1333
 [test_givenInsufficientFeeAllowance_whenExtended_reverts]: extend.t.sol#L40
 [test_givenInsufficientFeeBalance_whenExtended_reverts]: extend.t.sol#L64
 [test_givenInventoryDisabled_whenExtended_thenSucceeds]: extend.t.sol#L298
-[test_givenMaximumDeadline_whenAtEquality_thenOperatorAdmitted]: extend.t.sol#L1059
-[test_givenMaximumDeadline_whenOperatorExtended_thenSuccessfulSettlement]: extend.t.sol#L1321
-[test_givenMaximumFundableUint256Fee_whenExtended_thenExactReceipt]: extend.t.sol#L727
-[test_givenMaximumTimestamp_whenGrantExpired_reverts]: extend.t.sol#L1098
+[test_givenMaximumDeadline_whenAtEquality_thenOperatorAdmitted]: extend.t.sol#L1065
+[test_givenMaximumDeadline_whenOperatorExtended_thenSuccessfulSettlement]: extend.t.sol#L1328
+[test_givenMaximumFundableUint256Fee_whenExtended_thenExactReceipt]: extend.t.sol#L731
+[test_givenMaximumTimestamp_whenGrantExpired_reverts]: extend.t.sol#L1104
 [test_givenMaximumUint128Fee_whenOperatorExtends_thenExactFeeIsSettled]: extend.t.sol#L293
 [test_givenMaximumUint256Fee_givenUnfundedOperator_whenExtended_reverts]: extend.t.sol#L140
-[test_givenNoDebt_whenExtended_reverts]: extend.t.sol#L412
-[test_givenNoGrant_whenUnrelatedCallerActs_reverts]: extend.t.sol#L1117
-[test_givenNoGrant_whenUnrelatedViewerQuotes]: extend.t.sol#L1421
-[test_givenOldQuote_whenShareChangesBeforeExtension]: extendReferralIntegration.t.sol#L212
-[test_givenOneSecondTerm_whenMaximumTermsExtended_thenNoTruncation]: extend.t.sol#L934
+[test_givenNoDebt_whenExtended_reverts]: extend.t.sol#L413
+[test_givenNoGrant_whenUnrelatedCallerActs_reverts]: extend.t.sol#L1123
+[test_givenNoGrant_whenUnrelatedViewerQuotes]: extend.t.sol#L1428
+[test_givenOldQuote_whenShareChangesBeforeExtension]: extendReferralIntegration.t.sol#L220
+[test_givenOneSecondTerm_whenMaximumTermsExtended_thenNoTruncation]: extend.t.sol#L939
 [test_givenOneUnitFee_whenExtended_thenExactFeeIsSettled]: extend.t.sol#L288
 [test_givenOnlyOtherOperatorAuthorized_whenReferrerExtends_reverts]: extendReferral.t.sol#L250
-[test_givenOriginationsDisabled_whenExtended_reverts]: extend.t.sol#L800
-[test_givenOtherOperatorGrant_whenUnrelatedCallerExtends_reverts]: extend.t.sol#L320
-[test_givenPausedSubject_whenAdmissionAxesSeeded_thenExactError]: extend.t.sol#L1350
-[test_givenPayoutUnavailable_whenFeeBearingOperation_reverts]: extend.t.sol#L1296
-[test_givenPolicyReactivated_whenExtendExecuted_thenSucceeds]: extend.t.sol#L1371
+[test_givenOriginationsDisabled_whenExtended_reverts]: extend.t.sol#L804
+[test_givenOtherOperatorGrant_whenUnrelatedCallerExtends_reverts]: extend.t.sol#L321
+[test_givenPausedSubject_whenAdmissionAxesSeeded_thenExactError]: extend.t.sol#L1357
+[test_givenPayoutUnavailable_whenFeeBearingOperation_reverts]: extend.t.sol#L1303
+[test_givenPolicyReactivated_whenExtendExecuted_thenSucceeds]: extend.t.sol#L1378
 [test_givenPropagatedUnauthorizedCacheBorrow_whenExtending_thenRollback]: extendPriceCallbacks.t.sol#L55
-[test_givenRealRisk_whenExtended_thenPerTermRoundingIsIndependent]: extendIntegration.t.sol#L19
-[test_givenRealRisk_whenOneTermExtended_then314063Fee]: extendIntegration.t.sol#L27
-[test_givenRealStalePrice_whenExtendQuotedOrExecuted_reverts]: extendIntegration.t.sol#L210
-[test_givenRealTopUp_givenUpdatedTermLength_whenExtended]: extendIntegration.t.sol#L48
-[test_givenRealTopUp_whenExtended]: extendIntegration.t.sol#L38
-[test_givenReferralDeliveryRejected_whenExtended]: extendReferralIntegration.t.sol#L260
-[test_givenReferrerRemovedAfterQuote_whenExtended_reverts]: extendReferralIntegration.t.sol#L186
-[test_givenReportedKernelMismatch_whenExtended_thenGetterIsNotRead]: extend.t.sol#L735
-[test_givenResultingExpiryEqualsNow_whenExtended_reverts]: extend.t.sol#L857
-[test_givenResultingExpiryNotFuture_whenExtended_reverts]: extend.t.sol#L839
-[test_givenRevokedGrant_whenUnrelatedViewerQuotes]: extend.t.sol#L1466
+[test_givenRealRisk_whenExtended_thenGrossFeeRoundsUpOnce]: extendIntegration.t.sol#L20
+[test_givenRealRisk_whenOneTermExtended_then314063Fee]: extendIntegration.t.sol#L28
+[test_givenRealStalePrice_whenExtendQuotedOrExecuted_reverts]: extendIntegration.t.sol#L213
+[test_givenRealTopUp_givenUpdatedTermLength_whenExtended]: extendIntegration.t.sol#L49
+[test_givenRealTopUp_whenExtended]: extendIntegration.t.sol#L39
+[test_givenReferralDeliveryRejected_whenExtended]: extendReferralIntegration.t.sol#L269
+[test_givenReferrerRemovedAfterQuote_whenExtended_reverts]: extendReferralIntegration.t.sol#L193
+[test_givenReportedKernelMismatch_whenExtended_thenGetterIsNotRead]: extend.t.sol#L739
+[test_givenResultingExpiryEqualsNow_whenExtended_reverts]: extend.t.sol#L862
+[test_givenResultingExpiryNotFuture_whenExtended_reverts]: extend.t.sol#L844
+[test_givenRevokedGrant_whenUnrelatedViewerQuotes]: extend.t.sol#L1473
 [test_givenRiskFee_whenExtended_thenExactFeeIsSettled]: extend.t.sol#L160
-[test_givenRiskFee_whenLimitBelowFee_reverts]: extend.t.sol#L883
+[test_givenRiskFee_whenLimitBelowFee_reverts]: extend.t.sol#L888
 [test_givenRiskFee_whenOperatorExtends_thenExactFeeIsSettled]: extend.t.sol#L168
-[test_givenRiskOperatorChanged_whenExtended]: extendReferralIntegration.t.sol#L325
-[test_givenRiskQueueInactivePaused_whenExtended]: extendReferralIntegration.t.sol#L480
-[test_givenRiskQueueInactive_whenExtended]: extendReferralIntegration.t.sol#L475
-[test_givenRiskQueueLifecycle_whenExtended]: extendReferralIntegration.t.sol#L402
-[test_givenRiskQueueOperational_whenExtended]: extendReferralIntegration.t.sol#L465
-[test_givenRiskQueuePaused_whenExtended]: extendReferralIntegration.t.sol#L470
-[test_givenStaleCache_whenRiskFeeFails_reverts]: extendReferralIntegration.t.sol#L294
-[test_givenUnhealthyPosition_whenExtended_reverts]: extend.t.sol#L862
-[test_givenValidGrant_whenOperatorAdmitted_thenInputValidationReached]: extend.t.sol#L1041
-[test_givenValidGrant_whenUnrelatedViewerQuotes]: extend.t.sol#L1433
-[test_givenValidOperatorGrant_whenExtended_thenActualOperatorPays]: extend.t.sol#L1211
-[test_givenWhitelistedPayout_whenPositiveReferral_reverts]: extendReferralIntegration.t.sol#L36
-[test_givenWhitelistedPayout_whenReferralShareZero]: extendReferralIntegration.t.sol#L57
+[test_givenRiskOperatorChanged_whenExtended]: extendReferralIntegration.t.sol#L334
+[test_givenRiskQueueInactivePaused_whenExtended]: extendReferralIntegration.t.sol#L493
+[test_givenRiskQueueInactive_whenExtended]: extendReferralIntegration.t.sol#L488
+[test_givenRiskQueueLifecycle_whenExtended]: extendReferralIntegration.t.sol#L414
+[test_givenRiskQueueOperational_whenExtended]: extendReferralIntegration.t.sol#L478
+[test_givenRiskQueuePaused_whenExtended]: extendReferralIntegration.t.sol#L483
+[test_givenStaleCache_whenRiskFeeFails_reverts]: extendReferralIntegration.t.sol#L303
+[test_givenUnhealthyPosition_whenExtended_reverts]: extend.t.sol#L867
+[test_givenValidGrant_whenOperatorAdmitted_thenInputValidationReached]: extend.t.sol#L1047
+[test_givenValidGrant_whenUnrelatedViewerQuotes]: extend.t.sol#L1440
+[test_givenValidOperatorGrant_whenExtended_thenActualOperatorPays]: extend.t.sol#L1218
+[test_givenWhitelistedPayout_whenPositiveReferral_reverts]: extendReferralIntegration.t.sol#L39
+[test_givenWhitelistedPayout_whenReferralShareZero]: extendReferralIntegration.t.sol#L62
 [test_givenZeroFeeAllowance_whenBorrowerExtends_reverts]: extend.t.sol#L120
-[test_givenZeroFeeAndMaximumLimit_whenExtended_thenNoCollection]: extend.t.sol#L981
-[test_givenZeroFeeAndMaximumLimit_whenOperatorExtends_thenNoCollection]: extend.t.sol#L986
-[test_givenZeroFeeAndNoWalletFunds_whenBorrowerExtends_thenNoCollection]: extend.t.sol#L973
-[test_givenZeroFeeAndNoWalletFunds_whenOperatorExtends_thenNoCollection]: extend.t.sol#L964
+[test_givenZeroFeeAndMaximumLimit_whenExtended_thenNoCollection]: extend.t.sol#L987
+[test_givenZeroFeeAndMaximumLimit_whenOperatorExtends_thenNoCollection]: extend.t.sol#L992
+[test_givenZeroFeeAndNoWalletFunds_whenBorrowerExtends_thenNoCollection]: extend.t.sol#L979
+[test_givenZeroFeeAndNoWalletFunds_whenOperatorExtends_thenNoCollection]: extend.t.sol#L970
 [test_givenZeroFeeBalance_whenBorrowerExtends_reverts]: extend.t.sol#L130
 [test_givenZeroFee_whenExtended_thenNoFeeHandoff]: extend.t.sol#L263
-[test_givenZeroGrossFee_whenAllowedReferrerExtended]: extendReferralIntegration.t.sol#L349
-[test_whenAnyViewerQuotesWithoutAuthorizationRead]: extend.t.sol#L1385
-[test_whenAuthorizationEndpoints_thenAdmissionIsInclusive]: extend.t.sol#L1236
-[test_whenBorrowerZero_thenExplicitError]: extend.t.sol#L1140
+[test_givenZeroGrossFee_whenAllowedReferrerExtended]: extendReferralIntegration.t.sol#L359
+[test_whenAnyViewerQuotesWithoutAuthorizationRead]: extend.t.sol#L1392
+[test_whenAuthorizationEndpoints_thenAdmissionIsInclusive]: extend.t.sol#L1243
+[test_whenBorrowerZero_thenExplicitError]: extend.t.sol#L1146
 [test_whenComponentSumOverflows_reverts]: extendReferral.t.sol#L205
-[test_whenEmptyRiskError_reverts]: extendReferral.t.sol#L314
-[test_whenFeeLimitEqualsProtocol_reverts]: extendReferral.t.sol#L357
-[test_whenFeeLimitImmediatelyBelowTotal_reverts]: extendReferral.t.sol#L362
-[test_whenLiteralSplit]: extendReferral.t.sol#L293
+[test_whenEmptyRiskError_reverts]: extendReferral.t.sol#L315
+[test_whenFeeLimitEqualsProtocol_reverts]: extendReferral.t.sol#L358
+[test_whenFeeLimitImmediatelyBelowTotal_reverts]: extendReferral.t.sol#L363
+[test_whenLiteralSplit]: extendReferral.t.sol#L294
 [test_whenMaxFeeExcludesReferral_reverts]: extendReferral.t.sol#L177
-[test_whenMaximumProtocolComponent]: extendReferral.t.sol#L298
-[test_whenMaximumProtocolOverflows_reverts]: extendReferral.t.sol#L377
-[test_whenMaximumReferralComponent]: extendReferral.t.sol#L303
+[test_whenMaximumProtocolComponent]: extendReferral.t.sol#L299
+[test_whenMaximumProtocolOverflows_reverts]: extendReferral.t.sol#L378
+[test_whenMaximumReferralComponent]: extendReferral.t.sol#L304
 [test_whenMaximumSelfReferral_reverts]: extendReferral.t.sol#L62
-[test_whenMaximumTermsExceedHorizon_reverts]: extend.t.sol#L475
-[test_whenMaximumTotalExceedsFeeLimit_reverts]: extendReferral.t.sol#L367
-[test_whenMinimumProtocolOverflows_reverts]: extendReferral.t.sol#L372
-[test_whenOneProtocolUnit]: extendReferral.t.sol#L283
-[test_whenOneReferralUnit]: extendReferral.t.sol#L288
+[test_whenMaximumTermsExceedHorizon_reverts]: extend.t.sol#L476
+[test_whenMaximumTotalExceedsFeeLimit_reverts]: extendReferral.t.sol#L368
+[test_whenMinimumProtocolOverflows_reverts]: extendReferral.t.sol#L373
+[test_whenOneProtocolUnit]: extendReferral.t.sol#L284
+[test_whenOneReferralUnit]: extendReferral.t.sol#L289
 [test_whenOneUnitSelfReferral_reverts]: extendReferral.t.sol#L57
-[test_whenPanicRiskError_reverts]: extendReferral.t.sol#L329
-[test_whenReferrerIsBorrower]: extendReferral.t.sol#L334
-[test_whenReferrerIsOperator]: extendReferral.t.sol#L340
+[test_whenPanicRiskError_reverts]: extendReferral.t.sol#L330
+[test_whenReferrerIsBorrower]: extendReferral.t.sol#L335
+[test_whenReferrerIsOperator]: extendReferral.t.sol#L341
 [test_whenReferrerIsPayout_whenAllocationPositive_reverts]: extendReferral.t.sol#L27
 [test_whenReferrerIsPayout_whenAllocationZero]: extendReferral.t.sol#L67
-[test_whenReferrerVaries]: extendReferral.t.sol#L348
+[test_whenReferrerVaries]: extendReferral.t.sol#L349
 [test_whenRiskFeeReverts_reverts]: extendReferral.t.sol#L217
 [test_whenRiskReturnsComponents]: extendReferral.t.sol#L86
 [test_whenSelfReferrerMaximumProtocolFee]: extendReferral.t.sol#L81
 [test_whenSelfReferrerZeroFee]: extendReferral.t.sol#L76
-[test_whenTermsAreZero_reverts]: extend.t.sol#L398
-[test_whenTermsExceedHorizon_reverts]: extend.t.sol#L454
-[test_whenTypedRiskError_reverts]: extendReferral.t.sol#L319
-[test_whenViewerHasNoPosition_thenSpecifiedBorrowerQuoted]: extend.t.sol#L1481
-[test_whenZeroComponents]: extendReferral.t.sol#L278
-[test_whenZeroReferrer]: extendReferral.t.sol#L308
+[test_whenTermsAreZero_reverts]: extend.t.sol#L399
+[test_whenTermsExceedHorizon_reverts]: extend.t.sol#L455
+[test_whenTypedRiskError_reverts]: extendReferral.t.sol#L320
+[test_whenViewerHasNoPosition_thenSpecifiedBorrowerQuoted]: extend.t.sol#L1488
+[test_whenZeroComponents]: extendReferral.t.sol#L279
+[test_whenZeroReferrer]: extendReferral.t.sol#L309

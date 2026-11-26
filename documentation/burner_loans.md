@@ -167,7 +167,7 @@ feeRate = base + preSlope
         + floor((utilization - kink) * postSlope / (1e18 - kink))
 ```
 
-The rate and utilization are WAD-scaled. A zero-kink configuration requires zero slopes and gives a constant base rate. Final token-denominated fees round up. Borrowing charges the incremental required collateral; extension charges the required collateral for the extended debt and requested terms.
+The rate and utilization are WAD-scaled. A zero-kink configuration requires zero slopes and gives a constant base rate. The first draw charges a full term on the incremental required collateral. A top-up scales that fee by the seconds remaining to stored maturity divided by the current configured term length. The duration can exceed one term after an extension or a term-length change. An extension charges against outstanding debt over the seconds added to the stored maturity. Risk uses the same formula for all three actions and rounds the gross fee up once before allocating referral and protocol shares.
 
 `maxFee` bounds the total accepted fee (`protocolFee + referralFee`). Neither borrow nor extend accepts a maturity-slippage bound. Clients must quote the current terms and show the resulting maturity before submission.
 

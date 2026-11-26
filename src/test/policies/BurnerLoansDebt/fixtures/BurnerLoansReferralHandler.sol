@@ -70,6 +70,10 @@ contract BurnerLoansReferralHandler is Test {
     // forge-lint: disable-start(reentrancy-no-eth, unsafe-typecast)
     function borrow(uint8 attribution_) external {
         if (principalUnits == 1000) return;
+        // One OHM requires 1.25e6 raw collateral at 125% backing. At 1%, that is
+        // 12500 raw units per second in the fixture's one-second market.
+        uint256 secondsRemaining = principalUnits == 0 ? 1 : maturity - vm.getBlockTimestamp();
+        uint256 fee = 12500 * secondsRemaining;
         address referrer = _referrer(attribution_);
         bytes memory failure = _actionFailure(referrer);
         if (failure.length != 0) {
@@ -81,7 +85,7 @@ contract BurnerLoansReferralHandler is Test {
                 1e9,
                 _services.borrower,
                 _services.borrower,
-                12500,
+                fee,
                 referrer
             );
             assertEq(
@@ -92,14 +96,13 @@ contract BurnerLoansReferralHandler is Test {
             ++rejectedCalls;
             return;
         }
-        // 1 OHM * 125% backing = 1.25e6 raw collateral; 1%=12500 raw units.
-        (uint256 protocolFee, uint256 referralFee) = _allocation(12500, referrer);
+        (uint256 protocolFee, uint256 referralFee) = _allocation(fee, referrer);
         IBurnerLoansDebt.BorrowPreview memory quote = _services.debt.previewBorrow(
             address(_services.asset),
             1e9,
             _services.borrower,
             _services.borrower,
-            12500,
+            fee,
             referrer
         );
         vm.prank(_services.borrower);
@@ -108,15 +111,15 @@ contract BurnerLoansReferralHandler is Test {
             1e9,
             _services.borrower,
             _services.borrower,
-            12500,
+            fee,
             referrer
         );
-        assertEq(quote.fee, 12500, "Independent flat-curve borrow quote");
-        assertEq(result.fee, 12500, "Independent flat-curve borrow receipt");
+        assertEq(quote.fee, fee, "Independent flat-curve borrow quote");
+        assertEq(result.fee, fee, "Independent flat-curve borrow receipt");
         if (principalUnits == 0) maturity = uint48(vm.getBlockTimestamp() + 1);
         ++principalUnits;
         ++successfulBorrows;
-        _recordCredit(12500, protocolFee, referralFee, referrer);
+        _recordCredit(fee, protocolFee, referralFee, referrer);
     }
 
     // forge-lint: disable-end(reentrancy-no-eth, unsafe-typecast)

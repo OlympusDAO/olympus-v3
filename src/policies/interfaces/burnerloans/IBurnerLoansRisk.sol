@@ -166,19 +166,19 @@ interface IBurnerLoansRisk {
         bool finalPosition
     ) external view returns (uint256 healthFactor);
 
-    /// @notice Fee in collateral units, rounded up per term; utilization uses pre-settlement market debt.
+    /// @notice Quotes the upfront fee over the supplied duration using pre-settlement utilization.
     /// @param prices Operation-local prices and backing.
-    /// @param marketId Canonical FLOAN market selected by the caller; must use this Risk's OHM.
-    /// @param principal Principal being charged, in OHM units.
-    /// @param terms Number of configured terms charged.
+    /// @param marketId Canonical FLOAN market.
+    /// @param principal Principal being charged in raw OHM units.
+    /// @param duration Actual seconds being charged, which may span multiple configured terms.
     /// @param referrer Referral recipient, or zero for protocol-only allocation.
-    /// @return protocolFee Protocol remainder of the upfront fee, in underlying collateral units.
-    /// @return referralFee Referral share rounded down, in underlying collateral units.
+    /// @return protocolFee Protocol remainder of the gross fee, which rounds up once, in raw collateral units.
+    /// @return referralFee Referral share rounded down, in raw collateral units.
     function fee(
         PriceSnapshot calldata prices,
         uint32 marketId,
         uint256 principal,
-        uint16 terms,
+        uint48 duration,
         address referrer
     ) external view returns (uint256 protocolFee, uint256 referralFee);
 

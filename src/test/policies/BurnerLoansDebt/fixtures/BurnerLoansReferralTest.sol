@@ -31,7 +31,7 @@ abstract contract BurnerLoansReferralTest is BurnerLoansDebtTest {
                     IBurnerLoansRisk.PriceSnapshot(1e18, 1e18, 1e18),
                     _core.marketId(address(_asset)),
                     principal_,
-                    terms_,
+                    uint48(terms_) * 30 days,
                     referrer_
                 )
             );

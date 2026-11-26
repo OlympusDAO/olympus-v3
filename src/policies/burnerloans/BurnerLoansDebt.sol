@@ -105,7 +105,7 @@ contract BurnerLoansDebt is BaseBurnerLoansAction, IBurnerLoansDebt {
         return result;
     }
 
-    /// @notice	Validates borrow exposure and returns the position and resulting maturity.
+    /// @notice Validates borrow exposure and returns the position and resulting maturity.
     /// @dev Reverts if:
     ///      - The market is not configured.
     ///      - Originations are disabled.
@@ -117,12 +117,12 @@ contract BurnerLoansDebt is BaseBurnerLoansAction, IBurnerLoansDebt {
     ///      - The requested principal exceeds the asset debt cap.
     ///      - The initial maturity cannot be represented as uint48.
     ///
-    /// @param	asset_	Underlying collateral token identifying the market.
-    /// @param	borrower_	Account whose canonical position is queried or changed.
-    /// @param	amount_	Token amount in the operation's documented token units.
-    /// @return	market	Canonical FLOAN market identifier.
-    /// @return	position	Canonical position validated against the exposure limits.
-    /// @return	maturity	Resulting maturity timestamp in seconds.
+    /// @param asset_ Underlying collateral token identifying the market.
+    /// @param borrower_ Account whose canonical position is queried or changed.
+    /// @param amount_ Token amount in the operation's documented token units.
+    /// @return market Canonical FLOAN market identifier.
+    /// @return position Canonical position validated against the exposure limits.
+    /// @return maturity Resulting maturity timestamp in seconds.
     function _prepareBorrow(
         address asset_,
         address borrower_,
@@ -232,11 +232,7 @@ contract BurnerLoansDebt is BaseBurnerLoansAction, IBurnerLoansDebt {
             revert IBurnerLoansDebt.BurnerLoans_FeeExceedsMax(result.fee, maxFee_);
     }
 
-    /// @notice Quotes remaining principal without requiring prices.
-    /// @param asset_ Configured collateral token identifying the borrower's market.
-    /// @param amount_ Principal to repay, in OHM units.
-    /// @param borrower_ Account whose principal would be reduced.
-    /// @return remainingPrincipal Outstanding principal after repayment, in OHM units.
+    /// @inheritdoc IBurnerLoansDebt
     /// @dev Reverts if:
     ///      - An operation was requested with a zero token amount.
     ///      - This contract or a required dependency is disabled.
@@ -417,7 +413,7 @@ contract BurnerLoansDebt is BaseBurnerLoansAction, IBurnerLoansDebt {
             snapshot_,
             market,
             amount_,
-            1,
+            result.maturity - SafeCast.toUint48(block.timestamp),
             referrer_
         );
         result.fee = allocation.protocolFee + allocation.referralFee;
@@ -483,7 +479,7 @@ contract BurnerLoansDebt is BaseBurnerLoansAction, IBurnerLoansDebt {
             snapshot_,
             market,
             position.principalDue,
-            terms_,
+            result.maturity - position.maturity,
             referrer_
         );
         result.fee = allocation.protocolFee + allocation.referralFee;
