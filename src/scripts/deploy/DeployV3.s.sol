@@ -113,12 +113,17 @@ import {CCIPTokenPoolConfigProposalChecker} from "src/proposals/helpers/CCIPToke
 contract DeployV3 is WithEnvironment {
     using stdJson for string;
 
+    error DeployV3_NoDeployments();
+    error DeployV3_DefaultDeployer();
+
     // TODOs
     // [ ] Shift per-deployment functions into separate files, so we don't have import hell
     // [ ] Add support for Kernel deployment
     // [ ] Handle error code from ffi calls
 
     // ========== STATE VARIABLES ========== //
+
+    uint8 internal constant _MOCK_PRICE_FEED_DECIMALS = 18;
 
     string[] public deployments;
     string[] public deployedToKeys;
@@ -162,13 +167,15 @@ contract DeployV3 is WithEnvironment {
         }
     }
 
+    // Sequence entries depend on prior deployments and must execute in order, aborting on failure.
+    // forge-lint: disable-next-item(calls-loop,require-revert-in-loop)
     function deploy(string calldata deployFilePath_) external {
         // Setup
         _setUp(deployFilePath_);
 
         // Check that deployments is not empty
         uint256 len = deployments.length;
-        require(len > 0, "No deployments");
+        if (len == 0) revert DeployV3_NoDeployments();
 
         // Iterate through deployments
         // Note that this cannot be used with the kernel deployment
@@ -183,12 +190,16 @@ contract DeployV3 is WithEnvironment {
             console2.log("\n");
 
             // e.g. a deployment named CCIPBurnMintTokenPool would require the following function: deployCCIPBurnMintTokenPool()
+            // ABI selectors are exactly the leading four bytes of the signature hash.
+            // forge-lint: disable-next-line(unsafe-typecast)
             bytes4 selector = bytes4(keccak256(bytes(string.concat("deploy", name, "()"))));
 
-            // Call the deploy function for the contract
+            // The sequence selects a handler by name at runtime. Each handler returns an address and key prefix.
+            // forge-lint: disable-start(low-level-calls)
             (bool success, bytes memory data) = address(this).call(
                 abi.encodeWithSelector(selector)
             );
+            // forge-lint: disable-end(low-level-calls)
             require(success, string.concat("Failed to deploy ", deployments[i]));
 
             // Store the deployed contract address for logging
@@ -205,6 +216,8 @@ contract DeployV3 is WithEnvironment {
             console2.log("--------------------------------");
 
             deployedToKeys.push(deployedToKey);
+            // Later handlers resolve addresses deployed earlier in the same sequence.
+            // forge-lint: disable-next-line(costly-loop)
             deployedTo[deployedToKey] = deploymentAddress;
         }
 
@@ -212,6 +225,8 @@ contract DeployV3 is WithEnvironment {
         _saveDeployment(chain);
     }
 
+    // Off-chain persistence iterates saved results; cheatcode/FFI stdout is intentionally unused.
+    // forge-lint: disable-next-item(calls-loop,unused-return)
     function _saveDeployment(string memory chain_) internal {
         // Skip if broadcast is not enabled
         if (!vm.isContext(VmSafe.ForgeContext.ScriptBroadcast)) {
@@ -425,12 +440,14 @@ contract DeployV3 is WithEnvironment {
     }
 
     function _getDeployer() internal returns (address) {
+        // Deployments use the effective broadcaster from the cheatcode result.
+        // forge-lint: disable-next-line(unused-return)
         (, address msgSender, ) = vm.readCallers();
 
         // Validate that the sender is not the default deployer (or else it can cause problems)
         if (msgSender == address(0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38)) {
-            // solhint-disable-next-line gas-custom-errors
-            revert("Cannot use the default foundry deployer address, specify using --sender");
+            console2.log("Use --sender to specify a deployer other than the Foundry default");
+            revert DeployV3_DefaultDeployer();
         }
 
         return msgSender;
@@ -652,7 +669,7 @@ contract DeployV3 is WithEnvironment {
             daoMS
         );
 
-        return (address(checker), "olympus.periphery");
+        return (address(checker), "olympus.proposals");
     }
 
     function deployOlympusHeart() public returns (address, string memory) {
@@ -1171,15 +1188,17 @@ contract DeployV3 is WithEnvironment {
 
     function deploydaiEthPriceFeed() public returns (address, string memory) {
         // Log parameters
-        console2.log("Deploying DAI/ETH MockPriceFeedOwned with 18 decimals");
+        console2.log(
+            "Deploying DAI/ETH MockPriceFeedOwned with decimals:",
+            _MOCK_PRICE_FEED_DECIMALS
+        );
 
         // Deploy
         vm.broadcast();
         MockPriceFeedOwned priceFeed = new MockPriceFeedOwned();
 
-        // Set decimals to 18
         vm.broadcast();
-        priceFeed.setDecimals(18);
+        priceFeed.setDecimals(_MOCK_PRICE_FEED_DECIMALS);
 
         // Set description
         vm.broadcast();
@@ -1190,15 +1209,17 @@ contract DeployV3 is WithEnvironment {
 
     function deployohmEthPriceFeed() public returns (address, string memory) {
         // Log parameters
-        console2.log("Deploying OHM/ETH MockPriceFeedOwned with 18 decimals");
+        console2.log(
+            "Deploying OHM/ETH MockPriceFeedOwned with decimals:",
+            _MOCK_PRICE_FEED_DECIMALS
+        );
 
         // Deploy
         vm.broadcast();
         MockPriceFeedOwned priceFeed = new MockPriceFeedOwned();
 
-        // Set decimals to 18
         vm.broadcast();
-        priceFeed.setDecimals(18);
+        priceFeed.setDecimals(_MOCK_PRICE_FEED_DECIMALS);
 
         // Set description
         vm.broadcast();
@@ -1247,7 +1268,7 @@ contract DeployV3 is WithEnvironment {
             reserveWrapper
         );
 
-        return (address(activator), "olympus.periphery");
+        return (address(activator), "olympus.proposals");
     }
 
     function deployConvertibleDepositAuctioneerLimitOrders()
@@ -1378,7 +1399,7 @@ contract DeployV3 is WithEnvironment {
             OHMv1ToMigrate
         );
 
-        return (address(helper), "olympus.periphery");
+        return (address(helper), "olympus.proposals");
     }
 
     function deployV1Migrator() public returns (address, string memory) {

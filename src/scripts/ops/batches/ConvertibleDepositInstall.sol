@@ -12,6 +12,7 @@ import {IEmissionManager} from "src/policies/interfaces/IEmissionManager.sol";
 import {EmissionManager} from "src/policies/EmissionManager.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
 import {RolesAdmin} from "src/policies/RolesAdmin.sol";
+import {ConvertibleDepositFacility} from "src/policies/deposits/ConvertibleDepositFacility.sol";
 import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.sol";
 import {IConvertibleDepositAuctioneer} from "src/policies/interfaces/deposits/IConvertibleDepositAuctioneer.sol";
 import {IDepositRedemptionVault} from "src/policies/interfaces/deposits/IDepositRedemptionVault.sol";
@@ -28,6 +29,8 @@ import {console2} from "@forge-std-1.16.2/console2.sol";
 /// @notice Installs and activates the complete ConvertibleDeposit system including EmissionManager
 /// @dev    This script handles the complete activation sequence based on ConvertibleDepositAuctioneerTest setup
 contract ConvertibleDepositInstall is BatchScriptV2 {
+    error ConvertibleDepositInstall_ZeroDepositManager(address facility);
+
     /// @notice Install modules and activate policies
     /// @dev    Currently, the DAO MS has kernel executor role, so this will be run as a batch script through the DAO MS
     function install(
@@ -41,10 +44,10 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         address depositPositionManager = _envAddressNotZero(
             "olympus.modules.OlympusDepositPositionManager"
         );
-        address depositManager = _envAddressNotZero("olympus.policies.DepositManager");
         address convertibleDepositFacility = _envAddressNotZero(
             "olympus.policies.ConvertibleDepositFacility"
         );
+        address depositManager = _depositManager(convertibleDepositFacility);
         address convertibleDepositAuctioneer = _envAddressNotZero(
             "olympus.policies.ConvertibleDepositAuctioneer"
         );
@@ -267,7 +270,9 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath) {
         _validateArgsFileEmpty(argsFile_);
 
-        address depositManager = _envAddressNotZero("olympus.policies.DepositManager");
+        address depositManager = _depositManager(
+            _envAddressNotZero("olympus.policies.ConvertibleDepositFacility")
+        );
 
         console2.log("=== Configuring DepositManager ===");
         console2.log("Enabling DepositManager policy to accept deposits");
@@ -289,10 +294,10 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
             "ConfigureConvertibleDepositFacility",
             "facilityName"
         );
-        address depositManager = _envAddressNotZero("olympus.policies.DepositManager");
         address convertibleDepositFacility = _envAddressNotZero(
             "olympus.policies.ConvertibleDepositFacility"
         );
+        address depositManager = _depositManager(convertibleDepositFacility);
 
         console2.log("=== Configuring ConvertibleDepositFacility ===");
         console2.log("Setting facility name:", facilityName);
@@ -324,7 +329,9 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         string calldata argsFile_,
         string calldata ledgerDerivationPath
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath) {
-        address depositManager = _envAddressNotZero("olympus.policies.DepositManager");
+        address depositManager = _depositManager(
+            _envAddressNotZero("olympus.policies.ConvertibleDepositFacility")
+        );
         address usds = _envAddressNotZero("external.tokens.USDS");
         address usdsVault = _envAddressNotZero("external.tokens.sUSDS");
         uint256 maxCapacity = _readBatchArgUint256("ConfigureUSDS", "maxCapacity");
@@ -359,10 +366,10 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         string calldata argsFile_,
         string calldata ledgerDerivationPath
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath) {
-        address depositManager = _envAddressNotZero("olympus.policies.DepositManager");
         address convertibleDepositFacility = _envAddressNotZero(
             "olympus.policies.ConvertibleDepositFacility"
         );
+        address depositManager = _depositManager(convertibleDepositFacility);
         address convertibleDepositAuctioneer = _envAddressNotZero(
             "olympus.policies.ConvertibleDepositAuctioneer"
         );
@@ -736,7 +743,7 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath) {
         _validateArgsFileEmpty(argsFile_);
 
-        address activator = _envAddressNotZero("olympus.periphery.ConvertibleDepositActivator");
+        address activator = _envAddressNotZero("olympus.proposals.ConvertibleDepositActivator");
         address rolesAdmin = _envAddressNotZero("olympus.policies.RolesAdmin");
 
         console2.log("=== Activator ===");
@@ -840,6 +847,12 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
 
         console2.log("ConvertibleDeposit parameters reconfiguration batch prepared");
         proposeBatch();
+    }
+
+    /// @dev Existing facilities retain their original manager when a new manager is deployed.
+    function _depositManager(address facility_) internal view returns (address manager) {
+        manager = address(ConvertibleDepositFacility(facility_).DEPOSIT_MANAGER());
+        if (manager == address(0)) revert ConvertibleDepositInstall_ZeroDepositManager(facility_);
     }
 
     /// @notice Configure borrowing parameters
