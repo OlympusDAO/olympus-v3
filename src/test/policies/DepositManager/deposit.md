@@ -117,5 +117,5 @@ continue to prove exact receipt, cap enforcement and asynchronous-mode behavior.
 [test_givenVaultCallback_whenEligibleDonationReenters_rejectsNestedAndCreditsOnce]: depositSolvency.t.sol#L618
 [test_givenReEnabled_whenSolventDeposit]: depositSolvency.t.sol#L644
 [test_givenPolicyReactivated_whenSolventDeposit]: depositSolvency.t.sol#L655
-[test_givenRealDepositManagerNamespaceHasLoss_whenDepositing_revertsAndRollsBack]: ../ConvertibleDepositFacility/deposit.t.sol#L17
-[test_givenRealDepositManagerNamespaceHasLoss_whenCreatingPosition_revertsAndRollsBack]: ../ConvertibleDepositFacility/createPosition.t.sol#L13
+[test_givenRealDepositManagerNamespaceHasLoss_whenDepositing_revertsAndRollsBack]: ./depositFacilityIntegration.t.sol#L11
+[test_givenRealDepositManagerNamespaceHasLoss_whenCreatingPosition_revertsAndRollsBack]: ./depositFacilityIntegration.t.sol#L82
