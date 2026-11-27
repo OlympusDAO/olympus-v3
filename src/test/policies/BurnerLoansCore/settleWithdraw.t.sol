@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Test calls may target exact reverts or canonical state rather than their return values.
 // forge-lint: disable-start(unused-return)

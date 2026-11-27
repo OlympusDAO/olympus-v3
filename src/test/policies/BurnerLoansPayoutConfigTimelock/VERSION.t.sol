@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Bounded seed loops intentionally repeat isolated contract calls.
 // Literal amounts, delays and timestamps are independent expected test values.

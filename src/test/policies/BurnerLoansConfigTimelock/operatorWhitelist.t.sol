@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Fixed values make the scenarios reproducible. Revert and accounting tests assert the outcome.
 // forge-lint: disable-start(literal-instead-of-constant,unused-return)

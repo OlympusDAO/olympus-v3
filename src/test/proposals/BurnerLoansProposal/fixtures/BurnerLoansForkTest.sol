@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Fork-only setup calls trusted VM/registry helpers; its bookkeeping is not a production entry point.
 // forge-lint: disable-start(reentrancy-no-eth)

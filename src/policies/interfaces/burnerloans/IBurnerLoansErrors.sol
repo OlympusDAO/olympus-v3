@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @notice Shared admission, configuration and recovery errors for Burner Loans policies, independent of Core's settlement API.
 interface IBurnerLoansErrors {

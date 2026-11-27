@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @notice Replaceable pricing and economic calculations; custody and positions remain at Core/FLOAN.
 /// @dev Health and fee calculations accept operation-local snapshots, which are neither stored nor

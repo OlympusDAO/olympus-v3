@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Contracts
 import {BurnerLoansAuth} from "src/policies/burnerloans/BurnerLoansAuth.sol";

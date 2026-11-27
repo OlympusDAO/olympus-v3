@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // The test timestamp fits uint48. Queue returns are immaterial to tested reverts, and the fixed
 // unauthorized-identity loop intentionally makes external assertions for each seed.

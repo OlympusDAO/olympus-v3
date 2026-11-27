@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @notice Factory interface used to reproduce the published communal reader on the historical fork.
 interface IApi3ReaderProxyV1Factory {

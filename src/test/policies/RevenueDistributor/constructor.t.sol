@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 import {Kernel} from "src/Kernel.sol";
 import {RevenueDistributorHarness} from "./fixtures/RevenueDistributorHarness.sol";

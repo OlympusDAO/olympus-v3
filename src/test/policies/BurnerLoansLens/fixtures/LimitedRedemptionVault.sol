@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 import {IERC20} from "@openzeppelin-5.7.0/token/ERC20/IERC20.sol";
 import {MockERC4626} from "src/test/mocks/MockERC4626.sol";

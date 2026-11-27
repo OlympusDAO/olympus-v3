@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.15;
+pragma solidity ^0.8.15;
 
 /// @notice Actions to trigger state changes in the kernel. Passed by the executor
 enum Actions {

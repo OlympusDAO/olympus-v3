@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.34;
+pragma solidity ^0.8.34;
 
 /// @notice Exchanges ERC-20 tokens and delivers the output to the calling account.
 /// @dev Implementations must advertise this interface through ERC-165.

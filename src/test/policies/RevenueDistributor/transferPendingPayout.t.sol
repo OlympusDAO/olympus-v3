@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Scenario amounts stay inline for accounting clarity.
 // Scenario amounts are intentionally explicit; bounded casts are proven by their adjacent bounds.

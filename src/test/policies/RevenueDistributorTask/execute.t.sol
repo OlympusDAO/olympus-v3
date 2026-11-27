@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Bounded loops assert every asset in traversal fixtures; the second contract is a file-local gas mock.
 // forge-lint: disable-start(calls-loop,multi-contract-file)

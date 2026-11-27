@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Literal amounts and endpoints are independent expected test values.
 // Tests read state after calls to assert exact effects and rollback.

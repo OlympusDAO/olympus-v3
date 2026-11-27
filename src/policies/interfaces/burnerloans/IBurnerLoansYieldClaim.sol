@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @title Burner Loans Yield Claim Interface
 /// @notice Minimal capability for claiming Burner Loans collateral yield to its selected destination.

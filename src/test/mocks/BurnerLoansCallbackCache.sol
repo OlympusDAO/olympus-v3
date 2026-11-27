@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 import {MockPriceCache} from "src/test/mocks/MockPriceCache.sol";
 
 /// @dev One-shot price-refresh callback; STATICCALL quotes cannot invoke it.

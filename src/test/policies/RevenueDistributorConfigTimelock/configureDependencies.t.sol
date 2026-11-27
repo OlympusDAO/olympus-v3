@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // The test-local compatible ROLES mock is clearer beside its sole consumer. Calls whose return
 // values are omitted assert cache updates or exact reverts instead.

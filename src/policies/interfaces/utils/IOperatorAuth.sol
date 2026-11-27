@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.34;
+pragma solidity ^0.8.34;
 
 /// @title Scoped operator authorization
 /// @notice Instance-scoped grants with unordered actions, transaction-local or reusable lifetimes,

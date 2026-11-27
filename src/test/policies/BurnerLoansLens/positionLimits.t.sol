@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Fixed values make the oracle and integer boundaries reproducible. Tests assert errors or FLOAN state.
 // forge-lint: disable-start(literal-instead-of-constant,unused-return)

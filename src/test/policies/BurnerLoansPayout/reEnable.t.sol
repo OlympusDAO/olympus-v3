@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Independent endpoint seeds and real-contract sequences.
 // forge-lint: disable-start(literal-instead-of-constant, calls-loop)

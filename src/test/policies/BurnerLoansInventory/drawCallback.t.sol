@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Tests use explicit boundary values and bounded casts; action effects are asserted directly.
 // Deterministic seed loops intentionally call contracts and Forge cheatcodes.

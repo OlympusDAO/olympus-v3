@@ -373,6 +373,8 @@ Key standards summary:
 
 - Compiler: `foundry.toml` pins Solar for development and ordinary CI, and Solc for deployment
   and release checks. See [Compiler and CI assumptions](documentation/COMPILERS.md).
+- Use a caret pragma for repository-owned Solidity and keep the required minimum compiler
+  version. Preserve exact pins and upstream pragma constraints where required.
 - Deployment optimizer: 400 runs under the Solc deploy profile.
 - Follow existing patterns for module/policy development
 - Use Default Framework conventions for access control and state management

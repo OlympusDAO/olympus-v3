@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Finite seed and invariant loops intentionally call real contracts.
 // forge-lint: disable-start(calls-loop)

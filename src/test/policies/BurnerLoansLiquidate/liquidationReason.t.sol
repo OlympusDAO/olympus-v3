@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Fixed market values select the health boundary. Assert events and canonical position outcomes.
 // forge-lint: disable-start(literal-instead-of-constant,unused-return)

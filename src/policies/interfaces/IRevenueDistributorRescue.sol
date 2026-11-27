@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @title Revenue Distributor Rescue Interface
 /// @notice Rescue operations and previews for never-listed assets and deferred distributions.

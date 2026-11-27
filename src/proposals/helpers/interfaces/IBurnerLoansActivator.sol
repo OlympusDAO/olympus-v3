@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @notice One-use governance launcher for an already deployed and Kernel-prepared Burner Loans stack.
 interface IBurnerLoansActivator {

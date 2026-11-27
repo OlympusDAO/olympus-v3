@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.27;
+pragma solidity ^0.8.27;
 
 // Contracts
 import {Actions, Kernel} from "src/Kernel.sol";

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 // Live-PRICE and cached variants share one fork fixture so their gas measurements remain comparable.
 // forge-lint: disable-start(multi-contract-file)
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Interfaces
 import {IERC20} from "src/interfaces/IERC20.sol";

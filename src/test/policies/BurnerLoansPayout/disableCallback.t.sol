@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Literal amounts and endpoints are independent expected test values.
 // Expected-revert calls and repeat-configuration probes discard their return values.

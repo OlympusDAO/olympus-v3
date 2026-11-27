@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @title Burner Loans Inventory Interface
 /// @notice Custodies supplied OHM and provides cap-bounded funding for one loan facility.

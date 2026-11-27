@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Transient-storage clearing fixes require Solidity 0.8.34 or newer.
-pragma solidity >=0.8.34;
+pragma solidity ^0.8.34;
 
 // Interfaces
 import {IERC165} from "@openzeppelin-5.7.0/utils/introspection/IERC165.sol";

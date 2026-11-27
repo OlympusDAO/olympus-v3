@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // forge-lint: disable-start(missing-zero-check,multi-contract-file,empty-block,block-timestamp)
 

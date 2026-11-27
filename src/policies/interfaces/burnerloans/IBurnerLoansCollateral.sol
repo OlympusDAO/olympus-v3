@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @notice User-facing collateral actions bound to a permanent Burner Loans Core.
 interface IBurnerLoansCollateral {

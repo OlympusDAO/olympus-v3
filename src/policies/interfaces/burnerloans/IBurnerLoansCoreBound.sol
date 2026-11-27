@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @notice Identifies the permanent accounting Core associated with a Burner Loans component.
 /// @dev A shared binding does not grant settlement authority or imply that Core is operational.

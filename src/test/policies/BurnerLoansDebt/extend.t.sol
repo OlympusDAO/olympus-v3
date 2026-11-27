@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Interfaces
 import {IERC20Errors} from "@openzeppelin-5.7.0/interfaces/draft-IERC6093.sol";

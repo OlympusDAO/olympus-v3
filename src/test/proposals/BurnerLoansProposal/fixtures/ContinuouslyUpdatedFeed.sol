@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @dev Fork-only adapter: preserves a witnessed external feed answer while simulating continuous
 ///      publication during governance and servicing time advances. Only latestRoundData is redirected.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Expected-revert calls and repeat-configuration probes discard their return values.
 // forge-lint: disable-start(unused-return)

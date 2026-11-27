@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Scenario amounts stay inline for accounting clarity.
 // forge-lint: disable-start(calls-loop,literal-instead-of-constant,unsafe-typecast,unused-return)

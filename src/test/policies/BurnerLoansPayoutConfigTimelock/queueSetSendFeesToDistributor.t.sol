@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Libraries
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";

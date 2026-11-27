@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.34;
+pragma solidity ^0.8.34;
 
 // Interfaces
 import {IERC20} from "src/interfaces/IERC20.sol";

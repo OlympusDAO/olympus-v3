@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 import {Permissions} from "src/Kernel.sol";
 import {RevenueDistributorTaskTest} from "./RevenueDistributorTaskTest.sol";

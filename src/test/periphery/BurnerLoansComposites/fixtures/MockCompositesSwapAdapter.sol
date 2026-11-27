@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.34;
+pragma solidity ^0.8.34;
 
 import {IERC20} from "@openzeppelin-5.7.0/token/ERC20/IERC20.sol";
 import {ERC165} from "@openzeppelin-5.7.0/utils/introspection/ERC165.sol";

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Scenario-specific literals remain inline for auditability. The caller fixture, handler, and
 // invariant contract are tightly coupled to this suite and clearer when kept together. Setup calls

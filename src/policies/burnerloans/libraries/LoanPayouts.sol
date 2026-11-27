@@ -2,7 +2,7 @@
 // The domain helpers stay together even when they have a single caller.
 // forge-lint: disable-start(internal-function-used-once)
 
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Interfaces
 import {IBurnerLoansCore} from "src/policies/interfaces/burnerloans/IBurnerLoansCore.sol";

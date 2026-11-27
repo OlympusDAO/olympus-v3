@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Time movement and model updates intentionally surround production calls.
 // forge-lint: disable-start(block-timestamp, reentrancy-no-eth)

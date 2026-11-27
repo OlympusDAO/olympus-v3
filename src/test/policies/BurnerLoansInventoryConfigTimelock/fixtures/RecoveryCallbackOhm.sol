@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Contracts
 import {MockERC20} from "src/test/mocks/MockERC20.sol";

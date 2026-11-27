@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @title Burner Loans Yield Claimer Task Interface
 /// @notice Fail-soft Heart task for gas-bounded Burner Loans yield claims.

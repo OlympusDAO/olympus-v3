@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @notice Read-only Core services consumed by ordinary authorization implementations.
 /// @dev Core advertises this interface through ERC165 independently of its lifecycle and Auth selection.

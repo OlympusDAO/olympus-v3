@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Invariant assertions and balance snapshots intentionally inspect a bounded set of destinations.
 // forge-lint: disable-start(calls-loop,literal-instead-of-constant)

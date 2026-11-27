@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.34;
+pragma solidity ^0.8.34;
 
 // Interfaces
 import {IEnablerV2} from "src/bases/interfaces/IEnablerV2.sol";

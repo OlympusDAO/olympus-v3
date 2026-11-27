@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 /// @notice Permanent custody and accounting boundary. Operation-role holders settle user operations.
 interface IBurnerLoansCore {

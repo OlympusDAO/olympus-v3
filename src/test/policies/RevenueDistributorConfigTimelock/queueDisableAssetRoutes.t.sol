@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // Expected-revert queue calls cannot use their returned action IDs.
 // forge-lint: disable-start(unused-return)

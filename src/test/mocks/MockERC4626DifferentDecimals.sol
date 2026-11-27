@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-pragma solidity >=0.8.24;
+pragma solidity ^0.8.24;
 
 // This mock structurally implements IERC4626 with independently configurable share decimals.
 // forge-lint: disable-start(missing-inheritance)
