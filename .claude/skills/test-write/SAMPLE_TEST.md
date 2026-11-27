@@ -5,12 +5,15 @@
 
 This is a reference example demonstrating the Olympus V3 testing standards.
 
+The examples use `Unlicense` for Olympus-authored test contracts. Keep Olympus-authored test
+interfaces in separate MIT-licensed files. See the [licensing skill](../licensing/SKILL.md).
+
 ## Parent Test Contract: `SimpleVaultTest.sol`
 
 <!-- REUSE-IgnoreStart -->
 
 ```solidity
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Unlicense
 pragma solidity >=0.8.20;
 
 import {Test} from "forge-std/Test.sol";
@@ -145,7 +148,7 @@ abstract contract SimpleVaultTest is Test {
 <!-- REUSE-IgnoreStart -->
 
 ```solidity
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Unlicense
 pragma solidity >=0.8.20;
 
 import {SimpleVaultTest} from "./SimpleVaultTest.sol";

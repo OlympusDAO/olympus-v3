@@ -1,6 +1,6 @@
 ---
 name: licensing
-description: Select and document licenses for new or changed Olympus files, imports, copied code, generated artifacts, and dependencies.
+description: Select and document licenses for new or changed Olympus files, imports, copied code, generated artifacts, and dependencies. Review SPDX metadata and provenance across a branch or requested scope.
 ---
 
 <!-- SPDX-FileCopyrightText: 2026 OlympusDAO -->
@@ -66,11 +66,29 @@ Update `THIRD_PARTY_NOTICES.md`. Add the applicable verbatim text under `LICENSE
 identifier, or `LicenseRef-*` only when standard SPDX matching cannot accurately represent the
 terms. Update `REUSE.toml` when the file cannot or should not carry inline metadata.
 
+## Review a branch or other requested scope
+
+1. Record the base and head revisions. Inventory surviving added, modified, and renamed files and
+   include working-tree changes when the review calls for them. Refresh the inventory after a sync
+   and distinguish incoming findings from existing ones.
+2. Check SPDX expressions and retained notices against file roles and source history. Inspect
+   actual interface declarations, including those in tests and mocks. SPDX applies to an entire
+   file. Place a standalone Olympus-authored test interface in its own MIT-licensed file when its
+   implementation uses `Unlicense`.
+3. Inspect fixtures, test helpers, proposal tests, and generators. Trace generated Solidity headers
+   to their templates. Update the template with any approved output header change and check the
+   regenerated result. Check that test-writing examples follow the same defaults.
+4. Record each unresolved finding with its location, current declaration, applicable policy or
+   upstream source, and any ownership evidence still needed.
+
 ## Validate
 
 - Validate every SPDX expression against the current SPDX License List.
 - Run `reuse lint` when available; do not install it without approval.
 - Run `pnpm run lint` for header or documentation changes.
+- Rescan the requested scope after fixes. Compare every byte below each changed SPDX line for
+  header-only Solidity changes. For interface extraction, verify signatures and imports and run
+  the affected build and tests.
 - Review the final diff for accidental relicensing, removed notices, generated-file edits, and
   unsupported ownership or compatibility claims.
 - Do not run a full build or protocol test suite for licensing-only changes without approval.

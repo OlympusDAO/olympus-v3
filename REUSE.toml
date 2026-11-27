@@ -143,6 +143,12 @@ SPDX-FileCopyrightText = "2018-2019 BokkyPooBah / Bok Consulting Pty Ltd"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
+path = "src/libraries/SafeCall.sol"
+precedence = "override"
+SPDX-FileCopyrightText = ["Illusory Systems Inc.", "LayerZero Labs Ltd."]
+SPDX-License-Identifier = "MIT OR Apache-2.0"
+
+[[annotations]]
 path = "src/scripts/ops/lib/BatchScript.sol"
 precedence = "override"
 SPDX-FileCopyrightText = ["Contributors to forge-safe", "Contributors to OlympusDAO"]

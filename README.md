@@ -5,13 +5,49 @@
 
 Olympus V3, aka Bophades, is the latest iteration of the Olympus protocol. It is a foundation for the future of the protocol, utilizing the [Default Framework](https://github.com/fullyallocated/Default) to allow extensibility at the base layer via fully onchain governance mechanisms.
 
-Prerequisites:
+The development tools are listed in `mise.toml`:
 
-- Node.js >=24
-- pnpm 10.33.0
+- Node.js 24.22.1
+- pnpm 11.28.10
+- Foundry 1.10.0 (`forge`, `cast`, and `anvil`)
+- jq 1.8.2 for shell scripts and permission generation
+- Python 3.13.18 for the bridge supply helper
+- shfmt 3.14.1 for shell formatting
+- SCC 4.1.0 for [scoped nSLOC reports](documentation/METRICS.md)
+
+With [mise](https://mise.jdx.dev/), run `mise trust` and `mise install` from the repository root.
+Use `mise exec --` before a command when your shell does not activate mise.
 
 Run `pnpm install` to install all dependencies.
-Run `pnpm build` or `forge build` to run a build.
+
+## Compilers
+
+| Local task | Commands | Profile and compiler |
+| --- | --- | --- |
+| Build, lint, and ordinary tests | `pnpm build`, `forge build`, `pnpm run lint:check`, `pnpm test`, and the unit, invariant, fork, proposal, and cross-chain test commands | `default`, Solar 0.3.1 |
+| Run deprecated tests | `pnpm run test:deprecated` | `default`, Solar 0.3.1 |
+| Reproduce a result with the release compiler | `FOUNDRY_PROFILE=deploy forge test …` | `deploy`, Solc 0.8.36 |
+| Deploy and verify contracts | Deployment wrappers. Set `FOUNDRY_PROFILE=deploy` when using Forge directly to produce deployment bytecode or verify contracts. | `deploy`, Solc 0.8.36 |
+| Prepare, simulate, or send calls through a Safe | Safe wrappers | `multisig`, inherits Solar 0.3.1 from `default` |
+| Check production bytecode sizes | `pnpm run size` | `deploy`, Solc 0.8.36 |
+| Record canonical gas snapshots | `pnpm run test:gas` or `pnpm run test:gas:sharded` | `deploy`, Solc 0.8.36 |
+| Generate coverage and `lcov.info` | `pnpm run test:coverage` | `coverage`, inherits Solar 0.3.1 from `default` |
+
+| CI check | Profile and compiler |
+| --- | --- |
+| Build, lint, permissions, unit, invariant, fork, proposal, and cross-chain tests | `default`, Solar 0.3.1 |
+| Production size | `deploy`, Solc 0.8.36 |
+| Gas tests and snapshots | `deploy`, Solc 0.8.36 |
+
+See [Compiler and CI assumptions](documentation/COMPILERS.md) for settings, cache boundaries,
+and the rules for recording gas snapshots.
+
+Run `pnpm format` to format files, or `pnpm format:check` to check them.
+Biome formats JSON, YAML, and JavaScript; Taplo formats TOML; shfmt formats shell scripts.
+File exclusions are configured in `biome.json`, `.taplo.toml`, and `.editorconfig`.
+Biome and Taplo are installed through pnpm. CI installs the pinned shfmt executable.
+Prettier still formats Solidity and any HTML files outside the generated report exclusions.
+The existing `pnpm prettier` commands remain aliases for the formatting commands.
 
 Configure foundry settings in foundry.toml.
 
@@ -51,7 +87,7 @@ Up-to-date addresses of all the deployments can be found in:
 
 Add `FORK_TEST_RPC_URL` to the .env file in order to run fork tests
 
-Copy the `.env.deploy.example` file into one file per chain, e.g. `.env_deploy_goerli` and set the appropriate variables. This chain-specific environment file can then be called during deployment, e.g. `env $(cat .env_deploy_goerli | xargs) PRIVATE_KEY=<PRIVATE KEY> ./shell/deploy.sh`
+Copy `.env.example` to `.env` and set the variables required by the scripts you run. Use `--env .env` to load it in deployment scripts. L2 scripts also load `.env` automatically and select the chain with `--chain <rpc-alias>`.
 
 ## Deployment
 

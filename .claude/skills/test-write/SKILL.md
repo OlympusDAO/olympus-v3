@@ -10,6 +10,9 @@ description: Write or review Olympus V3 Solidity tests, including external-funct
 
 This guide covers the standards for writing test files in the Olympus V3 codebase.
 
+Follow the [licensing skill](../licensing/SKILL.md) for test files, fixtures, and standalone test
+interfaces. The [sample test](SAMPLE_TEST.md) shows the Olympus-authored test contract default.
+
 ## File Organization
 
 ### Organize Around External Actions

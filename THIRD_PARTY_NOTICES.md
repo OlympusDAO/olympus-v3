@@ -293,14 +293,25 @@ Primary sources:
 - Canonical BUSL 1.1 terms: <https://mariadb.com/bsl11/>
 - ENS Buffer source: <https://github.com/ensdomains/buffer/blob/9fc910f5e5d58839553be890948b9e22d3c7bc13/contracts/Buffer.sol>
 
+## LayerZero v2 SafeCall
+
+`src/libraries/SafeCall.sol` retains `MIT OR Apache-2.0` and credits Illusory Systems Inc. and
+LayerZero Labs Ltd. The file documents the local changes to LayerZero's copy of Nomad's
+`ExcessivelySafeCall`. Both license texts are in `LICENSES/`, and `REUSE.toml` records the
+file-specific copyright holders.
+
+- LayerZero v2 source: <https://github.com/LayerZero-Labs/LayerZero-v2/blob/592625b9e5967643853476445ffe0e777360b906/packages/layerzero-v2/evm/messagelib/contracts/libs/SafeCall.sol>
+- Nomad source: <https://github.com/nomad-xyz/ExcessivelySafeCall/blob/81cd99ce3e69117d665d7601c330ea03b97acce0/src/ExcessivelySafeCall.sol>
+
 ## Solidity Metrics helper
 
-`shell/metrics.js` identifies `github.com/tintinweb` as its author, declares MIT, and says it is
-based on the Solidity Metrics CLI and VS Code extension. The repository introduced the helper at
-commit `0cb84452159a1f200d2991fb12c54dc4d2de2ebd` on 2024-10-14. The latest upstream revisions before
+The original `shell/metrics.js` credited `github.com/tintinweb`, declared MIT, and drew on the
+Solidity Metrics CLI and VS Code extension. The repository introduced the helper at commit
+`0cb84452159a1f200d2991fb12c54dc4d2de2ebd` on 2024-10-14. The latest upstream revisions before
 that introduction were `ConsenSysDiligence/solidity-metrics@412fc666e598cd8a7c78a37cd79a133a46cff684`
 and `ConsenSysDiligence/vscode-solidity-metrics@f3448c8f41b2ca18ace361d7f063f68f98587942`;
-both relevant source files declare MIT, which the local file retains.
+both relevant source files declare MIT. Develop replaced the implementation with an SCC adapter
+in `52e506e0b`. The merged file retains the MIT declaration and historical attribution.
 
 Primary sources:
 
@@ -309,7 +320,7 @@ Primary sources:
 
 ## Generated Solidity Metrics reports
 
-The nine tracked `audit/*/solidity-metrics.html` reports are generated artifacts and remain
+The ten tracked `audit/*/solidity-metrics.html` reports are generated artifacts and remain
 unmodified. Each report embeds:
 
 - Solidity Metrics generator: copyright 2017 Chris Patuzzo, MIT;

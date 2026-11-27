@@ -5,6 +5,9 @@
 
 Before creating a new proposal, it's essential to understand Olympus' On-Chain Governance (OCG) system. Please review the details in the [OCG Implementation Document](./OCG.md).
 
+Place contracts deployed for on-chain proposal execution in `src/proposals/helpers/`.
+The Solc size check includes this directory alongside the protocol contracts.
+
 ## The Importance of Community Reviews
 
 The lifecycle of a proposal begins with a crucial step: the **Review Phase**. This is where the Olympus community plays a pivotal role in assessing and verifying the proposed on-chain actions. The community ensures that these actions align with the protocol's goals, the proposal intent, and the discussions held in the forums.
@@ -138,7 +141,20 @@ To create a new simulatable proposal, follow these steps:
 
     - Optionally, feel free to include integration tests. Integration tests should be named `testProposal_xxx`.
 
-5. **Submit a Pull Request**
+5. **Run Validation and Resolve Lint Findings**
+
+    - Use the Forge version pinned by the repository bootstrap action for this check.
+    - Run Forge lint from the repository root, replacing the example filenames with your proposal and test:
+
+        ```sh
+        forge lint src/proposals/OIP_XXX.sol src/test/proposals/OIP_XXX.t.sol
+        pnpm run lint:check
+        ```
+
+    - Inspect the notes and warnings for the changed files even when the command exits successfully. Fix findings in new proposal and test code, then rerun the check.
+    - `pnpm run lint` and `pnpm run lint:check` include Forge lint alongside formatting and Markdown checks. Follow the [repository validation gates](../../AGENTS.md#validation-gates) for the remaining build and test requirements. Lint does not replace fork simulation or code review.
+
+6. **Submit a Pull Request**
     - Do a PR to the [Olympus V3](https://github.com/OlympusDAO/olympus-v3) repository.
     - Name the PR `OIP-XXX: proposal simulation`.
 
@@ -150,5 +166,14 @@ OCG proposals should be tested before submission on mainnet. To do so, perform t
     - This requires `FORK_TEST_RPC_URL` to be set as an environment variable beforehand.
 2. Deploy the required contracts as normal, but provide `--rpc-url http://localhost:8545` as an argument.
 3. Perform any DAO MS batches as normal, but provide `--rpc-url http://localhost:8545` as an argument.
-4. Submit the proposal using the following command, e.g. `forge script src/proposals/ConvertibleDepositProposal.sol:ConvertibleDepositProposalScript --rpc-url http://localhost:8545 --account <castAccount> -vvv --slow`
+4. Simulate submission with the proposal wrapper:
+
+    ```sh
+    bash src/scripts/proposals/submitProposal.sh \
+        --file src/proposals/ConvertibleDepositProposal.sol \
+        --contract ConvertibleDepositProposalScript \
+        --chain http://localhost:8545 \
+        --account <castAccount>
+    ```
+
     - This will run the proposal as a part of simulating submission. If there are any issues, it will revert.

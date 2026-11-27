@@ -1151,6 +1151,7 @@ contract DLGTETestRescindDelegations is DLGTETestBase {
         verifyDelegationsZero(ALICE);
     }
 
+    /// forge-config: default.isolate = true
     function test_rescindDelegations_gas() public {
         uint256 totalCollateral = 100_000e18;
         // This previously used 100 delegates. 75 still measures a large batch while keeping the
@@ -1180,7 +1181,14 @@ contract DLGTETestRescindDelegations is DLGTETestBase {
             totalCollateral,
             type(uint256).max
         );
-        assertLt(gasBefore - gasleft(), 1_400_000);
+        // Isolated execution starts with cold delegate escrows and storage. Forge 1.10.0's evm2
+        // measures 3,380,505 gas with the release Solc build. Keep about 140,000 gas of headroom,
+        // as under the previous Forge runtime.
+        assertLt(
+            gasBefore - gasleft(),
+            3_520_000,
+            "cold rescindDelegations gas should remain below the regression limit"
+        );
     }
 }
 
