@@ -5,6 +5,8 @@ pragma solidity ^0.8.15;
 /// @author OlympusDAO
 /// @notice Interface for caching explicit asset/quote pair snapshots
 interface IPriceCache {
+    // ========== ERRORS ========== //
+
     /// @notice Thrown when this policy is no longer active in Kernel
     error PriceCache_PolicyNotActive();
 
@@ -50,10 +52,13 @@ interface IPriceCache {
     /// @notice Thrown when a non-contract asset symbol is invalid
     error PriceCache_InvalidAssetSymbol();
 
-    /// @notice Return the USD decimal scale used by cached pair legs
-    ///
-    /// @return decimals_   USD decimal scale for cached assetPriceUsd/quotePriceUsd values
-    function decimals() external view returns (uint8 decimals_);
+    /// @notice Lifecycle payloads must be empty.
+    error PriceCache_InvalidData();
+
+    /// @notice Initial operation requires Kernel membership.
+    error PriceCache_PolicyInactive();
+
+    // ========== STRUCTS ========== //
 
     /// @notice Pair cache snapshot in requested orientation
     ///
@@ -96,11 +101,12 @@ interface IPriceCache {
         uint64 token1Epoch;
     }
 
-    /// @notice Cache an explicit asset/quote pair snapshot
+    // ========== ASSET METADATA ========== //
+
+    /// @notice Return the USD decimal scale used by cached pair legs
     ///
-    /// @param asset_   Asset in requested orientation
-    /// @param quote_   Quote in requested orientation
-    function cachePrice(address asset_, address quote_) external;
+    /// @return decimals_   USD decimal scale for cached assetPriceUsd/quotePriceUsd values
+    function decimals() external view returns (uint8 decimals_);
 
     /// @notice Return the amount decimal scale used for `asset_` quote conversion
     ///
@@ -113,13 +119,6 @@ interface IPriceCache {
     /// @param asset_       Asset identifier
     /// @return symbol_     Symbol for `asset_`
     function assetSymbol(address asset_) external view returns (string memory symbol_);
-
-    /// @notice Validate that an asset/quote pair can be served by this cache
-    /// @dev This check is independent of the policy's active and enabled states.
-    ///
-    /// @param asset_   Asset in requested orientation
-    /// @param quote_   Quote in requested orientation
-    function validateAssetPair(address asset_, address quote_) external view;
 
     /// @notice Set the metadata for a registered non-contract asset
     ///
@@ -136,6 +135,21 @@ interface IPriceCache {
     ///
     /// @param asset_   Non-contract asset identifier
     function removeNonContractAssetMetadata(address asset_) external;
+
+    // ========== PAIR CACHE ========== //
+
+    /// @notice Validate that an asset/quote pair can be served by this cache
+    /// @dev This check is independent of the policy's active and enabled states.
+    ///
+    /// @param asset_   Asset in requested orientation
+    /// @param quote_   Quote in requested orientation
+    function validateAssetPair(address asset_, address quote_) external view;
+
+    /// @notice Cache an explicit asset/quote pair snapshot
+    ///
+    /// @param asset_   Asset in requested orientation
+    /// @param quote_   Quote in requested orientation
+    function cachePrice(address asset_, address quote_) external;
 
     /// @notice Cache an explicit pair only when stale for maxAge_
     ///
@@ -171,9 +185,4 @@ interface IPriceCache {
         address quote_,
         uint48 maxAge_
     ) external view returns (bool stale);
-
-    /// @notice Lifecycle payloads must be empty.
-    error PriceCache_InvalidData();
-    /// @notice Initial operation requires Kernel membership.
-    error PriceCache_PolicyInactive();
 }
