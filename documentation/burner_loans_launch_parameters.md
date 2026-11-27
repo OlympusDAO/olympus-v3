@@ -15,7 +15,7 @@ These are proposed settings, not a record of deployed configuration. Governance 
 | Asset debt cap | 50,000 OHM | 50,000 OHM | Limits launch exposure from each asset |
 | Third-party reward | 1%; max 100 USDS | 1%; max 100 USDe | Reasonable, capped incentive for third-party liquidation |
 | Custody vault | sUSDS (`0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD`) | sUSDe (`0x9D39A5DE30e57443BfF2A8307A4256c8797A3497`) | Validate each vault's underlying asset before reuse |
-| Withdraw as shares | No | Yes | sUSDe cooldown prevents synchronous underlying redemption; configure DepositManager and the market consistently |
+| Withdraw as shares | No | No | Both vaults allow synchronous underlying redemption. The launch fork verifies that sUSDe has zero cooldown. |
 | New custody asset capacity | 10,000,000 USDS | 10,000,000 USDe | Separate from OHM debt limits; preserve existing shared asset settings |
 | New custody asset minimum deposit | 1 USDS | 1 USDe | Explicit admission minimum; both assets have 18 decimals |
 | PRICE admission | Preserve the existing approved configuration | OCG activator admits through PriceConfigv2 if absent | PRICE and custody configuration execute atomically in OCG |

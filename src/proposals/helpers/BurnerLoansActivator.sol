@@ -286,10 +286,9 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         // PRICE admission precedes custody and market registration, which consume its support.
         _addUsdeToPrice();
         _enableAndBind();
-        // USDS supports synchronous underlying withdrawals; USDe must exit as sUSDe shares.
-        // Custody and lending use the same output mode for each market.
-        _configureAsset(_USDS, _SUSDS, false);
-        _configureAsset(_USDE, _SUSDE, true);
+        // Custody and lending both use synchronous underlying withdrawals.
+        _configureAsset(_USDS, _SUSDS);
+        _configureAsset(_USDE, _SUSDE);
         IBurnerLoansInventory(_INVENTORY).setGlobalDebtCap(GLOBAL_DEBT_CAP);
         // Add automation only after both markets and their funding capacity are ready.
         _configureTasks();
@@ -426,7 +425,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
 
     // The receipt token ID returned by addAssetPeriod is not needed by the launch.
     // forge-lint: disable-next-item(unused-return)
-    function _configureAsset(address asset_, address vault_, bool shares_) private {
+    function _configureAsset(address asset_, address vault_) private {
         // Register shared custody first, then its Core-specific receipt period, then the
         // lending market. Config verifies this custody route when admitting the market
         // and stores originationsEnabled = true for the newly registered asset.
@@ -435,7 +434,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
             IERC4626(vault_), // Vault that receives the underlying deposits.
             DEPOSIT_CAP, // Aggregate credited-principal cap, in 18-decimal asset units.
             MINIMUM_DEPOSIT, // Minimum deposit, in 18-decimal asset units.
-            shares_ // Require share withdrawals for sUSDe; allow underlying for sUSDS.
+            false // Withdraw the underlying asset from the vault.
         );
         // Config admission below validates this registered period.
         IDepositManager(_DEPOSIT_MANAGER).addAssetPeriod(
@@ -448,7 +447,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
             ASSET_DEBT_CAP, // Maximum market principal, in 9-decimal OHM units.
             _riskConfig(), // LTV, backing, term and keeper-reward limits.
             _feeConfig(), // Zero-fee utilization curve at launch.
-            shares_ // Match the withdrawal mode configured in custody above.
+            false // Match the withdrawal mode configured in custody above.
         );
     }
 

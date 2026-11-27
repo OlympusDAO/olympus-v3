@@ -38,7 +38,7 @@ contract BurnerLoansProposal is GovernorBravoProposal {
                 "# Burner Loans\n\n",
                 "## Summary\n\n",
                 "This proposal activates the Burner Loans shorting facility. Initial collateral assets are USDS and USDe, held in sUSDS and sUSDe through shared DepositManager v1.1. Borrowers deposit collateral to borrow OHM for fixed terms; collateral must satisfy both the market LTV limit and the OHM backing requirement.\n\n",
-                "Both markets launch with an 85% maximum LTV, a 125% backing multiplier, a 30-day term and a 90-day maximum maturity horizon. Each market has a 50,000 OHM debt cap and the facility has a 100,000 OHM global cap. Origination fees are zero at launch. Liquidation rewards are 1%, capped at 100 collateral tokens. USDe withdrawals return sUSDe shares because the vault cannot synchronously redeem underlying.\n\n",
+                "Both markets launch with an 85% maximum LTV, a 125% backing multiplier, a 30-day term and a 90-day maximum maturity horizon. Each market has a 50,000 OHM debt cap and the facility has a 100,000 OHM global cap. Origination fees are zero at launch. Liquidation rewards are 1%, capped at 100 collateral tokens. USDe withdrawals redeem sUSDe custody shares and return underlying USDe.\n\n",
                 "## Resources\n\n",
                 "- Pull request: TBC\n",
                 "- Audit report: TBC\n",

@@ -5,7 +5,7 @@ Implementation: [BurnerLoansProposal.t.sol](../BurnerLoansProposal.t.sol), in
 the shared [BurnerLoansForkTest fixture](./fixtures/BurnerLoansForkTest.sol).
 
 The shared fixture deploys the production sequences, leaves the backing oracle uninitialized and prepares
-Kernel membership before executing the actual Governor proposal at mainnet block 25,973,712.
+Kernel membership before executing the actual Governor proposal at mainnet block 26,504,282.
 PRICE, Heart, tokens and vaults retain their real code and version metadata. External feed
 publication timestamps are adapted across the voting period. No custody market or launch role is
 seeded before governance. OCG admits USDe, configures both vault pairs on shared DepositManager
@@ -30,22 +30,22 @@ exact custody-role grant and final helper ADMIN revocation, and stay within 15 a
 
 Borrower operations are covered separately in [post-launch lifecycle](./lifecycleFork.md).
 
-[test_givenPreparedMainnet_whenGovernanceExecutes]: ../BurnerLoansProposal.t.sol#L117
-[test_givenOneUsdeFeedUnavailable_whenPriceRead]: ../BurnerLoansProposal.t.sol#L45
-[test_givenOnlyOneUsdeFeedAvailable_whenPriceRead_reverts]: ../BurnerLoansProposal.t.sol#L65
-[test_givenOneUsdeFeedDeviates_whenPriceRead]: ../BurnerLoansProposal.t.sol#L95
+[test_givenPreparedMainnet_whenGovernanceExecutes]: ../BurnerLoansProposal.t.sol#L118
+[test_givenOneUsdeFeedUnavailable_whenPriceRead]: ../BurnerLoansProposal.t.sol#L46
+[test_givenOnlyOneUsdeFeedAvailable_whenPriceRead_reverts]: ../BurnerLoansProposal.t.sol#L66
+[test_givenOneUsdeFeedDeviates_whenPriceRead]: ../BurnerLoansProposal.t.sol#L96
 
-[test_givenGovernanceLaunch_whenDaoQueuesDepositCap_executes]: ../BurnerLoansProposal.t.sol#L457
-[test_givenGovernanceLaunch_whenRevenueDistributed_allReceiptsReachTreasury]: ../BurnerLoansProposal.t.sol#L528
+[test_givenGovernanceLaunch_whenDaoQueuesDepositCap_executes]: ../BurnerLoansProposal.t.sol#L466
+[test_givenGovernanceLaunch_whenRevenueDistributed_allReceiptsReachTreasury]: ../BurnerLoansProposal.t.sol#L537
 
-[test_givenGovernanceLaunch_whenActionsRead_includesCustodyGrantWithinLimit]: ../BurnerLoansProposal.t.sol#L367
-[test_givenGovernanceLaunch_whenNonAdminReplacesController_reverts]: ../BurnerLoansProposal.t.sol#L436
-[test_givenGovernanceLaunch_whenDaoReplacesController_reverts]: ../BurnerLoansProposal.t.sol#L452
+[test_givenGovernanceLaunch_whenActionsRead_includesCustodyGrantWithinLimit]: ../BurnerLoansProposal.t.sol#L376
+[test_givenGovernanceLaunch_whenNonAdminReplacesController_reverts]: ../BurnerLoansProposal.t.sol#L445
+[test_givenGovernanceLaunch_whenDaoReplacesController_reverts]: ../BurnerLoansProposal.t.sol#L461
 
-[test_givenGovernanceLaunch_whenControllerReplacedAndPaused_adminRepairAndEmergencyCancellationRemain]: ../BurnerLoansProposal.t.sol#L489
+[test_givenGovernanceLaunch_whenControllerReplacedAndPaused_adminRepairAndEmergencyCancellationRemain]: ../BurnerLoansProposal.t.sol#L498
 
-[test_givenOnlyHeartRolePresent_whenActionsBuilt_fitsWorstCaseBudget]: ../BurnerLoansProposal.t.sol#L393
+[test_givenOnlyHeartRolePresent_whenActionsBuilt_fitsWorstCaseBudget]: ../BurnerLoansProposal.t.sol#L402
 
-[test_givenHeartRoleMissing_whenActionsBuilt_reverts]: ../BurnerLoansProposal.t.sol#L419
+[test_givenHeartRoleMissing_whenActionsBuilt_reverts]: ../BurnerLoansProposal.t.sol#L428
 
 [test_givenLateLaunchFailure_whenGovernanceExecutes_rollsBackBindingsAndRoles]: ./heartOrderFork.t.sol#L32

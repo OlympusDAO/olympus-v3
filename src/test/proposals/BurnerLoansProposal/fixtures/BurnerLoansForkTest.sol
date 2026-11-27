@@ -19,6 +19,7 @@ import {IBurnerLoansDebt} from "src/policies/interfaces/burnerloans/IBurnerLoans
 import {IBurnerLoansInventory} from "src/policies/interfaces/burnerloans/IBurnerLoansInventory.sol";
 import {IBurnerLoansLens} from "src/policies/interfaces/burnerloans/IBurnerLoansLens.sol";
 import {IBurnerLoansActivator} from "src/proposals/helpers/interfaces/IBurnerLoansActivator.sol";
+import {IStakedUSDeV2} from "src/test/policies/DepositManager/interfaces/IStakedUSDeV2.sol";
 
 // Libraries
 import {fromSubKeycode, toSubKeycode} from "src/Submodules.sol";
@@ -38,7 +39,8 @@ import {ProposalTest} from "src/test/proposals/ProposalTest.sol";
 ///      Loans graph uses the saved deployment sequence and a fresh real BackingOracle.
 ///      External-feed publication cadence is adapted. No launch role, PRICE asset or custody market is seeded.
 abstract contract BurnerLoansForkTest is ProposalTest {
-    uint256 internal constant _BLOCK = 25_973_712;
+    uint256 internal constant _BLOCK = 26_504_282;
+    address internal constant _WETH = 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2;
     address internal constant _USDE_FEED = 0xa569d910839Ae8865Da8F8e70FfFb0cBA869F961;
     address internal constant _USDE_REDSTONE_FEED = 0xbC5FBcf58CeAEa19D523aBc76515b9AEFb5cfd58;
     address internal constant _USDE_API3_FEED = 0x22a35f4BDD167EAF7Cbf0C0Dc0C2001071714cc6;
@@ -82,8 +84,13 @@ abstract contract BurnerLoansForkTest is ProposalTest {
         // Only the pinned answer is witnessed here; feed timestamps are adapted below.
         // forge-lint: disable-next-item(unused-return)
         (, int256 answer, , , ) = AggregatorV2V3Interface(_USDE_FEED).latestRoundData();
-        assertEq(answer, 99_976_373, "Witness the pinned USDe feed before timestamp adaptation");
+        assertEq(answer, 99_983_066, "Witness the pinned USDe feed before timestamp adaptation");
         _deployGraph();
+        assertEq(
+            IStakedUSDeV2(_graph.susde).cooldownDuration(),
+            0,
+            "Mainnet sUSDe supports immediate redemption"
+        );
         _registerGraph();
         _core = IBurnerLoansCore(_graph.core);
         _collateral = IBurnerLoansCollateral(_graph.collateral);
@@ -111,11 +118,13 @@ abstract contract BurnerLoansForkTest is ProposalTest {
         _existingHeartTasks = tasks;
         _existingHeartSelectors = selectors;
         _adaptAssetFeeds(_graph.ohm);
+        // OHM's Uniswap feeds quote against WETH. Keep its observed quotes current during the vote.
+        _adaptAssetFeeds(_WETH);
         _adaptAssetFeeds(_graph.usds);
         _adaptFeed(_USDE_FEED);
         _adaptFeed(_USDE_REDSTONE_FEED);
-        // The reader was published after this pinned block. Reproduce its real, permissionless
-        // factory deployment at the same deterministic address; retain the historical dAPI data.
+        // A fork that predates the reader can reproduce its permissionless factory deployment
+        // at the published address and retain that block's dAPI data.
         if (_USDE_API3_FEED.code.length == 0) {
             address proxy = IApi3ReaderProxyV1Factory(0x1Fe170311Cb13e3bfB96DeC8FAadcf97BF843381)
                 .deployApi3ReaderProxyV1("USDe/USD", 1, "");
@@ -129,7 +138,7 @@ abstract contract BurnerLoansForkTest is ProposalTest {
         vm.expectRevert(IEnabler.NotEnabled.selector);
         // The expected disabled-state revert returns no deposit result.
         // forge-lint: disable-next-item(unused-return)
-        _collateral.depositCollateral(_graph.usds, 1e18, address(this));
+        _collateral.depositCollateral(_graph.usde, 1e18, address(this));
         // The existing simulator changes the Kernel executor to the governance timelock. This
         // is simulator preparation, not an action contained in the launch proposal.
         _simulateProposal();

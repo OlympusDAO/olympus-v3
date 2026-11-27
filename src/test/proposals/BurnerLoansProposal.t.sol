@@ -2,6 +2,7 @@
 pragma solidity >=0.8.24;
 
 // Interfaces
+import {IAssetManagerV1_1} from "src/bases/interfaces/IAssetManagerV1_1.sol";
 import {AggregatorV2V3Interface} from "src/interfaces/AggregatorV2V3Interface.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IPriceCache} from "src/interfaces/IPriceCache.sol";
@@ -130,6 +131,14 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
         assertTrue(
             IBurnerLoansConfig(_graph.config).getAssetConfig(_graph.usde).originationsEnabled,
             "USDe originations start enabled"
+        );
+        assertFalse(
+            IBurnerLoansConfig(_graph.config).getAssetConfig(_graph.usde).withdrawAsShares,
+            "USDe withdrawals use the underlying asset"
+        );
+        IAssetManagerV1_1(_graph.depositManager).validateAssetWithdrawAsShares(
+            IERC20(_graph.usde),
+            false
         );
         (address selectedAuth, uint256 authEpoch) = _core.authConfig();
         assertEq(

@@ -116,7 +116,7 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
         assertEq(usds.maxLtvBps, 8500, "Maximum LTV");
         assertEq(usde.backingMultiplierBps, 12500, "Backing multiplier");
         assertFalse(usds.withdrawAsShares, "USDS exits use underlying");
-        assertTrue(usde.withdrawAsShares, "USDe exits use vault shares");
+        assertFalse(usde.withdrawAsShares, "USDe exits use underlying");
         assertEq(
             IBurnerLoansInventory(_graph.inventory).globalDebtCapOhm(),
             100_000e9,

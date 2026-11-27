@@ -138,13 +138,18 @@ The activator admits USDe through existing PriceConfigv2 if it is not approved a
 Chainlink and RedStone USDe/USD feeds must be no older than one day; the API3 reader must be no
 older than 25 hours. Each feed must meet the $1 +/-1% admission bounds. The strict deviation
 strategy then averages at least two valid prices after excluding 1% deviations; see the
-[asset configuration](./price.md#assets). No DAO PRICE preparation batch or USDe args file is required. sUSDe is the
-withdrawal output and needs no separate PRICE admission.
+[asset configuration](./price.md#assets). No DAO PRICE preparation batch or USDe args file is required.
+sUSDe is the custody vault. Borrowers receive underlying USDe on withdrawal. Verify that sUSDe
+still reports zero cooldown before executing the launch:
+
+```bash
+cast call --rpc-url mainnet 0x9D39A5DE30e57443BfF2A8307A4256c8797A3497 'cooldownDuration()(uint24)'
+```
 
 Rehearse the proposal and initial-configuration happy paths:
 
 ```bash
-FOUNDRY_PROFILE=deploy FOUNDRY_SRC=src/test/proposals/BurnerLoansProposal.t.sol FOUNDRY_TEST=src/test/proposals/BurnerLoansProposal forge test --match-contract 'BurnerLoans(Proposal|Lifecycle)ForkTest' -vv
+FOUNDRY_PROFILE=deploy FOUNDRY_SRC=src/test/proposals/BurnerLoansProposal.t.sol FOUNDRY_TEST=src/test/proposals/BurnerLoansProposal forge test --match-contract 'BurnerLoans(Proposal|Lifecycle|UsdeWithdrawal|PriceCacher|HeartOrder)ForkTest' -vv
 ```
 
 Review the actual deployed-address proposal inputs:
@@ -177,7 +182,7 @@ deploy profile.
 
 ## 4. Heart ordering
 
-The mainnet fork at block **25,973,712** has the following six tasks. The three new tasks run
+The mainnet fork at block **26,504,282** has the following six tasks. The three new tasks run
 after ConvertibleDepositFacility, ReserveMigrator and ReserveWrapper, immediately before Operator:
 liquidate defaults, collect yield, then distribute the resulting receipts. Existing task order and
 custom selectors are retained. Re-read the live list before approving deployment.

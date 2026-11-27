@@ -13,6 +13,7 @@ import {IBurnerLoansLiquidate} from "src/policies/interfaces/burnerloans/IBurner
 import {IBurnerLoansLiquidatorTask} from "src/policies/interfaces/burnerloans/IBurnerLoansLiquidatorTask.sol";
 import {IBurnerLoansYieldClaim} from "src/policies/interfaces/burnerloans/IBurnerLoansYieldClaim.sol";
 import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.sol";
+import {IStakedUSDeV2} from "src/test/policies/DepositManager/interfaces/IStakedUSDeV2.sol";
 
 // Libraries
 import {ADMIN_ROLE, BURNER_LOANS_ADMIN_ROLE, BURNER_LOANS_INVENTORY_PROVIDER_ROLE} from "src/policies/utils/RoleDefinitions.sol";
@@ -31,7 +32,7 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
 
     // Scenarios: BLPF-P03.
     function test_givenLaunchedUsde_whenBorrowerServicesLoan() public {
-        _serviceLoan(_graph.usde, _graph.susde, _graph.susde);
+        _serviceLoan(_graph.usde, _graph.susde, _graph.usde);
     }
 
     // Scenarios: BLPF-P04.
@@ -98,7 +99,7 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
         _openLoan(_graph.usde, _graph.susde, borrower);
         vm.warp(vm.getBlockTimestamp() + 30 days + 1);
         _liquidateAndAssert(_graph.usds, _graph.usds, borrower);
-        _liquidateAndAssert(_graph.usde, _graph.susde, borrower);
+        _liquidateAndAssert(_graph.usde, _graph.usde, borrower);
         assertEq(_core.totalActiveDebtOhm(), 0, "Both defaults clear Core active debt");
         assertEq(_inventory.activePrincipalOhm(), 0, "Both defaults clear Inventory active debt");
     }
@@ -110,7 +111,7 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
         assertEq(output, _graph.usds, "Empty USDS custody reports underlying output");
         assertEq(amount, 0, "Empty USDS custody has no yield");
         (output, amount) = IBurnerLoansYieldClaim(_graph.yieldClaimerTask).claimYield(_graph.usde);
-        assertEq(output, _graph.susde, "Empty USDe custody reports share output");
+        assertEq(output, _graph.usde, "Empty USDe custody reports underlying output");
         assertEq(amount, 0, "Empty USDe custody has no yield");
         address depositor = makeAddr("yieldDepositor");
         _fundAndApprove(_graph.usds, depositor);
@@ -123,7 +124,7 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
         deal(_graph.usde, _graph.susde, IERC20(_graph.usde).balanceOf(_graph.susde) + 1_000e18);
         address treasury = address(_kernel.getModuleForKeycode(toKeycode("TRSRY")));
         uint256 usdsBefore = IERC20(_graph.usds).balanceOf(treasury);
-        uint256 sharesBefore = IERC20(_graph.susde).balanceOf(treasury);
+        uint256 usdeBefore = IERC20(_graph.usde).balanceOf(treasury);
         vm.prank(_graph.heart);
         IPeriodicTask(_graph.yieldClaimerTask).execute();
         assertGt(
@@ -132,9 +133,9 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
             "USDS yield reaches distributor"
         );
         assertGt(
-            IERC20(_graph.susde).balanceOf(_graph.revenueDistributor),
+            IERC20(_graph.usde).balanceOf(_graph.revenueDistributor),
             0,
-            "sUSDe yield reaches distributor"
+            "USDe yield reaches distributor"
         );
         vm.prank(_graph.heart);
         IPeriodicTask(_graph.revenueDistributorTask).execute();
@@ -144,9 +145,9 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
             "USDS yield distributed completely"
         );
         assertEq(
-            IERC20(_graph.susde).balanceOf(_graph.revenueDistributor),
+            IERC20(_graph.usde).balanceOf(_graph.revenueDistributor),
             0,
-            "sUSDe yield distributed completely"
+            "USDe yield distributed completely"
         );
         assertGt(
             IERC20(_graph.usds).balanceOf(treasury),
@@ -154,9 +155,9 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
             "Yield task transfers real sUSDS underlying yield to Treasury"
         );
         assertGt(
-            IERC20(_graph.susde).balanceOf(treasury),
-            sharesBefore,
-            "Yield task transfers real sUSDe yield shares to Treasury"
+            IERC20(_graph.usde).balanceOf(treasury),
+            usdeBefore,
+            "Yield task redeems real sUSDe yield into USDe for Treasury"
         );
         assertEq(
             IDepositManager(_graph.depositManager).getOperatorLiabilities(
@@ -496,6 +497,7 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
             "Withdrawal result matches real-vault preview"
         );
         assertEq(withdrawn.returnToken, output_, "Custody uses the approved output mode");
+        assertGt(withdrawn.returnAmount, 0, "Withdrawal returns a positive token amount");
         assertEq(
             IERC20(output_).balanceOf(borrower_) - outputBefore,
             withdrawn.returnAmount,
@@ -551,6 +553,52 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
             _inventory.activePrincipalOhm(),
             expected_,
             "Inventory funding principal reconciles"
+        );
+    }
+}
+
+contract BurnerLoansUsdeWithdrawalForkTest is BurnerLoansForkTest {
+    // Scenarios: BLPF-P13.
+    function test_givenZeroCooldown_whenBorrowerDepositsAndWithdrawsUsde() public {
+        assertEq(
+            IStakedUSDeV2(_graph.susde).cooldownDuration(),
+            0,
+            "Pinned sUSDe vault permits immediate redemption"
+        );
+        IERC20 asset = IERC20(_graph.usde);
+        IERC20 shares = IERC20(_graph.susde);
+        address borrower = makeAddr("usdeDepositor");
+        uint128 deposit = 100e18; // 100 USDe, 18 decimals.
+        deal(address(asset), borrower, deposit);
+
+        vm.startPrank(borrower);
+        assertTrue(asset.approve(_graph.core, deposit), "Borrower approves USDe collection");
+        (uint128 credit, uint128 collateral) = _collateral.depositCollateral(
+            address(asset),
+            deposit,
+            borrower
+        );
+        assertGt(credit, 0, "Deposit credits USDe collateral");
+        assertEq(collateral, credit, "Borrower starts with exactly the credited collateral");
+        assertEq(asset.balanceOf(borrower), 0, "Deposit collects the 100 USDe funded above");
+        assertGt(shares.balanceOf(_graph.depositManager), 0, "Custody holds real sUSDe shares");
+
+        IBurnerLoansCollateral.WithdrawPreview memory withdrawn = _collateral.withdrawCollateral(
+            address(asset),
+            credit,
+            borrower,
+            borrower
+        );
+        vm.stopPrank();
+
+        assertEq(withdrawn.returnToken, address(asset), "Immediate withdrawal returns USDe");
+        assertGt(withdrawn.returnAmount, 0, "Immediate withdrawal returns a positive amount");
+        assertEq(asset.balanceOf(borrower), withdrawn.returnAmount, "Borrower receives the USDe");
+        assertEq(shares.balanceOf(borrower), 0, "Borrower receives zero sUSDe shares");
+        assertEq(
+            IDepositManager(_graph.depositManager).getOperatorLiabilities(asset, _graph.core),
+            0,
+            "Full withdrawal clears the Core's custody liability"
         );
     }
 }
