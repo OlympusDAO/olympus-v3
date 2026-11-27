@@ -1,7 +1,7 @@
 # Burner Loans audit scope
 # Comparison baseline: develop at d8ec9bd5a93ae09fee8d3cc9f3c5b6c0a79498a1
 # README.md defines full-file versus change-only review boundaries.
-# The OCG proposal, on-chain activator and its interface are included.
+# The OCG proposal, activator, Composites and Uniswap V3 adapter are included with their interfaces.
 # Tests, deployment scripts and operations batch files are excluded.
 # Kernel.sol is excluded: interface extraction only.
 
@@ -14,6 +14,10 @@ src/libraries/SafeERC20Exact.sol
 src/modules/FLOAN/FLOAN.v1.sol
 src/modules/FLOAN/IFLOAN.v1.sol
 src/modules/FLOAN/OlympusFixedTermLoan.sol
+src/periphery/BurnerLoansComposites.sol
+src/periphery/adapters/BurnerLoansUniswapV3Adapter.sol
+src/periphery/interfaces/IBurnerLoansComposites.sol
+src/periphery/interfaces/IBurnerLoansSwapAdapter.sol
 src/policies/BackingOracle.sol
 src/policies/BackingOracleConfigTimelock.sol
 src/policies/PriceCacherTask.sol

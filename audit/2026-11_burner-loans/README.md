@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Review the new Burner Loans system and its supporting custody, funding, pricing, revenue distribution, and configuration contracts. PriceCache, the oracle factories, DepositManager V1.0, and several shared abstractions have previous audit history.
+Review Burner Loans, its Composites periphery, and the supporting custody, funding, pricing, revenue distribution, and configuration contracts. PriceCache, the oracle factories, DepositManager V1.0, and several shared abstractions have previous audit history.
 
-Burner Loans accepts collateral (custodied in the DepositManager) and lends OHM against that collateral for a fixed term. Borrowers pay upfront fees rather than ongoing interest. Positions become liquidatable at maturity or when collateral no longer satisfies the health requirement. Vault yield belongs to the protocol and does not increase borrower collateral credit.
+Burner Loans lends OHM against collateral held in DepositManager for a fixed term. Borrowers pay upfront fees. Positions become liquidatable at maturity or when collateral fails the health requirement. Vault yield goes to the protocol. Borrower credit tracks collateral deposited.
 
 ## Source And Comparison Baseline
 
@@ -13,8 +13,7 @@ Burner Loans accepts collateral (custodied in the DepositManager) and lends OHM 
 | Source branch | `feat/burner-loans` |
 | Comparison branch | `develop` |
 | Comparison commit | [`d8ec9bd5a93ae09fee8d3cc9f3c5b6c0a79498a1`](https://github.com/OlympusDAO/olympus-v3/commit/d8ec9bd5a93ae09fee8d3cc9f3c5b6c0a79498a1) |
-| Package branch | `feat/burner-loans-audit` |
-| Package date | 2026-11-10 |
+| Package refreshed | 2026-11-27 |
 
 From the checkout under review, compare the source with the fixed `develop` baseline:
 
@@ -22,7 +21,7 @@ From the checkout under review, compare the source with the fixed `develop` base
 git diff --find-renames d8ec9bd5a93ae09fee8d3cc9f3c5b6c0a79498a1 HEAD -- src
 ```
 
-The scope includes the scoped-authorization implementation and the OCG launch proposal. [BurnerLoansProposal](../../src/proposals/BurnerLoansProposal.sol), [BurnerLoansActivator](../../src/proposals/helpers/BurnerLoansActivator.sol), and [IBurnerLoansActivator](../../src/proposals/helpers/interfaces/IBurnerLoansActivator.sol) are in scope. Deployment scripts and operations batch files remain excluded.
+The scope includes the OCG launch proposal, its on-chain activator, and the separately deployed Composites and Uniswap V3 adapter. The machine-readable scope and the review boundaries below identify the included contracts and interfaces.
 
 ## Recommended Reading
 
@@ -40,6 +39,7 @@ The scope includes the scoped-authorization implementation and the OCG launch pr
 | [Configuration queues](../../documentation/config_timelock_batch_queue.md) | Typed actions, conflict keys, state commitments, execution windows, and cancellation |
 | [Launch parameters](../../documentation/burner_loans_launch_parameters.md) | Proposed asset settings and economic examples, subject to governance approval |
 | [Launch runbook](../../documentation/burner_loans_launch_runbook.md) | Deployment prerequisites, proposal execution, activator bindings, and the actual Heart task order |
+| [Composites deployment](../../documentation/burner_loans_launch_runbook.md#deploy-and-enable-composites) and [Composites interface](../../src/periphery/interfaces/IBurnerLoansComposites.sol) | Periphery bindings, owner-controlled lifecycle, batch operations, and funding and output requirements |
 | [Role registry](../../ROLES.md) | Protocol-wide roles and intended holders |
 
 The source defines behavior if a document differs from implementation. Tests and scenario documents are available as supporting material but are outside audit scope.
@@ -57,6 +57,7 @@ The source defines behavior if a document differs from implementation. Tests and
 | [Config](../../src/policies/burnerloans/BurnerLoansConfig.sol) and the four Burner Loans configuration timelocks | Configure markets and separate Risk, Payout, and Inventory authorities. Concrete queues validate typed proposals and live execution state. |
 | [Lens](../../src/policies/burnerloans/BurnerLoansLens.sol), [LiquidatorTask](../../src/policies/burnerloans/BurnerLoansLiquidatorTask.sol), and [YieldClaimerTask](../../src/policies/burnerloans/BurnerLoansYieldClaimerTask.sol) | Position views, bounded liquidation scans, periodic liquidation, and yield claims. |
 | [Auth](../../src/policies/burnerloans/BurnerLoansAuth.sol), [OperatorAuth](../../src/policies/utils/OperatorAuth.sol), and [LoanActions](../../src/policies/burnerloans/libraries/LoanActions.sol) | Core-bound grant storage and validation, signatures, action masks, account/operator epochs, and delegated position limits. Auth has no independent Policy lifecycle or custody. |
+| [Composites](../../src/periphery/BurnerLoansComposites.sol) and [Uniswap V3 adapter](../../src/periphery/adapters/BurnerLoansUniswapV3Adapter.sol) | Atomic borrower batches with explicit wallet funding and output minimums. Supports lending actions, DAI/USDS conversion, exact-input and exact-output swaps, and optional DAI flash financing. |
 | [DepositManager](../../src/policies/deposits/DepositManager.sol) and [its timelock](../../src/policies/deposits/DepositManagerConfigTimelock.sol) | Shared custody, receipt liabilities, vault shares, borrowing accounting, and delayed configuration. |
 | [BackingOracle](../../src/policies/BackingOracle.sol), [its timelock](../../src/policies/BackingOracleConfigTimelock.sol), [PriceCache](../../src/policies/price/PriceCache.sol), and [PriceCacherTask](../../src/policies/PriceCacherTask.sol) | Backing storage and bounded updates, reusable price snapshots, and periodic warming. |
 | [RevenueDistributor](../../src/policies/RevenueDistributor.sol), [its timelock](../../src/policies/RevenueDistributorConfigTimelock.sol), and [its task](../../src/policies/RevenueDistributorTask.sol) | Allocation of received tokens to repurchase/configured recipients and Treasury, delayed route changes, and periodic settlement. |
@@ -72,23 +73,34 @@ Auth owns grants and local cancellation epochs. Core owns the selected Auth and 
 
 Grants select deposit, borrow, withdraw, and extend actions with independent asset, recipient, and resulting-position limits. Accounts approve directly or sign EIP-712 grants for their designated operator to accept. Contract accounts use ERC-1271 on the signed path. Temporary grants last only for the accepting transaction. Reusable grants remain subject to inclusive deadlines, cancellation, and selection epochs. Auth replacement advances the global epoch and invalidates previous contexts.
 
-The proposal grants permanent custody, action, automation, and DAO operational roles. It then grants the constructor-bound activator temporary ADMIN, calls its one-use launch, and revokes ADMIN in the same governance execution. The activator checks the immutable deployment graph, Kernel membership, fresh disabled state, backing, and required roles. It admits USDe to PRICE if absent and configures custody, Auth/services, markets, independent queues, revenue routes, and Heart tasks.
+The operator whitelist starts disabled. When governance enables it, the actual caller of a grant-based action must be listed. An operator acting for another borrower also needs a valid grant. Repayment stays permissionless.
+
+The proposal grants permanent custody, action, automation, and DAO operational roles. It then grants the constructor-bound activator temporary ADMIN, calls its one-use launch, and revokes ADMIN in the same governance execution. The activator checks the immutable deployment graph, Kernel membership, fresh disabled state, backing, and required roles. It admits USDe to PRICE if absent and configures custody, Auth and services, queues, revenue routes, and Heart tasks.
+
+USDe is the sole launch collateral. Its 100,000 OHM market debt cap matches the facility-wide cap. DepositManager holds sUSDe and redeems it for underlying USDe on withdrawal and liquidation. Immediate redemption depends on the vault's zero cooldown, which the runbook checks before launch. The [mainnet withdrawal fork](../../src/test/proposals/BurnerLoansProposal/lifecycleFork.md) verifies deposit and immediate withdrawal with the deployed vault at block 26,504,282.
 
 The launch inserts LiquidatorTask, YieldClaimerTask, and RevenueDistributorTask in that order immediately before Operator, preserving the relative order of the existing tasks.
 
-The launch deployment sequence, OCG proposal, and Heart schedule omit `PriceCacherTask`. The task remains in audit scope as an optional cache warmer. Burner Loans already refreshes stale pairs on demand. Its five-minute cache window covers roughly 1% of the configured eight-hour Heart interval. In the [mainnet fork test](../../src/test/proposals/BurnerLoansProposal/lifecycleFork.md), the initial OHM/USDS and OHM/USDe refreshes consumed about 1.53 million gas combined. Scheduling would make that work recur even when no operation needs a fresh price. Before adding the task, compare a full Heart beat with and without it using the intended pair list and expected lending activity.
+Burner Loans refreshes stale prices on demand. `PriceCacherTask` is in scope as an optional Heart task. The [deployment-profile gas snapshot](../../snapshots/BurnerLoansPriceCacherForkTest.json) measures 2,201,440 gas for the full Heart beat with the task enabled for OHM/USDe. The launch Heart schedule omits the task.
 
 Core rotates its Config operator and every registered FLOAN market manager in one transaction. Gas grows with the number of registered markets. Before a major market expansion, measure the full handoff at the planned market count against the governance execution gas budget.
 
+### Composites
+
+The DAO enables Composites after the OCG launch. The executor binds to Core, Collateral, Debt, the swap adapter, the DAI/USDS migrator, and the DAI flash lender. `execute` uses existing authority for grant-dependent operations. `executeWithGrant` accepts a signed grant for the caller and validates the original authority through settlement. Both entry points bind the batch to the submitting account and settle the operations and token refunds atomically.
+
+The Uniswap V3 adapter validates route endpoints and uses actual token movements to enforce the caller's spend and receipt bounds. Review transfer and approval lifetimes, starting balances of intermediate tokens, refund accounting, and the authenticated ERC-3156 callback through repayment.
+
 ## Scope
 
-[scopefile.txt](./scopefile.txt) is the machine-readable list. It contains **92 Solidity files: 77 new files and 15 modified files**. Interfaces and libraries are included explicitly. Imports do not expand the list.
+[scopefile.txt](./scopefile.txt) lists **96 Solidity files**, including 81 new files and 15 existing files with changes to review. The list explicitly names the included interfaces and libraries.
 
 ### New Files: Full Review
 
-All 77 new files are in scope in full, including their integration with existing contracts:
+Review all 81 new files in full, including their integration with existing contracts.
 
 - The three files under `src/modules/FLOAN/`.
+- `BurnerLoansComposites.sol`, `BurnerLoansUniswapV3Adapter.sol`, `IBurnerLoansComposites.sol`, and `IBurnerLoansSwapAdapter.sol`.
 - All Burner Loans policies, actions, tasks, timelocks, the action base, and libraries under `src/policies/burnerloans/`.
 - Their interfaces under `src/policies/interfaces/burnerloans/`.
 - `BurnerLoansAuth.sol`, `IBurnerLoansAuth.sol`, `IBurnerLoansAuthTarget.sol`, and `LoanActions.sol`.
@@ -134,8 +146,6 @@ Tests, mocks, scenario documents, gas snapshots, simulations, CI, deployment too
 
 The proposal and its on-chain activator are included despite their deployment purpose. The [proposal address registry](../../src/proposals/addresses.json) and launch runbook supply reference inputs. Review their correspondence with the activator's immutable bindings and proposal actions. The registry is not a Solidity metrics input.
 
-The former `BurnerLoansComposites.sol` and its interface were removed from the merged source and are absent from this scope. Bundler/adapter integration is separate work.
-
 The following changed files have no product-logic edits and are excluded from the counted scope:
 
 | Files | Diff classification |
@@ -147,7 +157,7 @@ The following changed files have no product-logic edits and are excluded from th
 | `src/bases/EnablerV2.sol`, `src/bases/Rescueable.sol`, `src/policies/utils/TimelockBatchQueue.sol` | ERC165 dependency import changes, plus lint comments where present |
 | `src/libraries/TransferHelper.sol` | Versioned import spelling, documentation, and lint comments |
 
-Existing ROLES, MINTR, PRICE, TRSRY, receipt-token infrastructure, lifecycle/queue bases, and third-party libraries remain dependencies rather than separate full-review targets. Their use by the new code, concrete hook overrides, permissions, interface assumptions, and dependency-version compatibility are in scope. The Solidity dependency versions and remappings are recorded in `soldeer.lock` and `remappings.txt`.
+Review how the included contracts use ROLES, MINTR, PRICE, TRSRY, receipt tokens, lifecycle and queue bases, the fixed Composites integrations, and third-party libraries. The scope covers their hook overrides, permissions, interface assumptions, and dependency-version compatibility. `soldeer.lock` and `remappings.txt` record the Solidity dependencies.
 
 ## Previous Audits
 
@@ -178,30 +188,31 @@ The Convertible Deposits tags provide additional historical comparison points: `
 
 1. **Settlement and ledger consistency.** Reconcile FLOAN positions and aggregates with DepositManager credit and custody, Inventory principal, and Payout obligations after every operation. Review rollback across failures and same-block borrow/repay restrictions.
 2. **Custody and token denominations.** Review exact receipt, underlying credit versus vault-share output, rounding to zero, ERC-7575 external shares, and ERC-7540 redemption changes. Preserve operator isolation, cap utilization, and protection of managed assets during rescue.
-3. **Health and fees.** Check decimal scales, overflow, rounding direction, market/backing requirement selection, utilization-based fees, referral splits, and keeper rewards. Compare previews with execution at the same state, including captured-price snapshots and debt-free paths.
+3. **Health and fees.** Check decimal scales, overflow, rounding, market and backing requirements, remaining-term borrow fees, extension fees, referral splits, and keeper rewards. Compare previews with execution at the same state, including captured prices and debt-free paths. Check which servicing and expired-debt paths remain available during pricing outages.
 4. **User and action authorization.** Review action-mask and canonical permission admission, resulting-position bounds, actual operator/recipient binding, EIP-712 hashing, and EOA/ERC-1271 signatures. Check accepting-transaction grants versus reusable grants, account/pair/global epochs, cancellation, Auth rotation, and immutable Core/Kernel binding. Verify original-context capture and revalidation across callbacks, including owner paths and final FLOAN-state checks.
 5. **Lifecycle and servicing.** Distinguish local pause, Kernel inactivity, and asset origination closure. Review enable/reEnable prerequisites, grace boundaries, exits during wind-down, authorization revocation, and recovery from replaced services.
 6. **Dependency identity and pricing.** Check same-Kernel/Core/OHM binding, supported interfaces and versions, canonical ABI decoding, cache admission/fallback, and backing availability. Review PRICE upgrade behavior, cached source age, metadata invalidation, and the prior report's acknowledged cache/freshness assumptions.
-7. **Configuration timelocks.** Review typed selector/payload admission, authority, immutable destinations, conflict keys, committed pre-state, operator rotation, atomic batches, cancellation, and exact execution/expiry boundaries. Direct ADMIN changes can invalidate pending actions.
+7. **Configuration timelocks.** Review typed selector and payload admission, authority, immutable destinations, conflict keys, committed pre-state, operator rotation, and atomic batches. Check cancellation by the original proposer and authorized roles, and exact execution and expiry boundaries. Direct ADMIN changes can invalidate pending actions.
 8. **Inventory funding and loss.** Review provider claims, idle-funding priority, global cap and mint approval, defaults, repayment burns, and failure recovery. Donations must not create provider claims or lending capacity.
 9. **Fees, liquidation proceeds, and revenue.** Review reserve solvency, failed optional transfers, recipient overlap, fixed versus current destinations, retries, route retirement, and authorized liability rescue. Old Payout instances retain their obligations after replacement.
 10. **Backing updates.** Review initial values, bounded updates, tiny-value rounding, upper-bound overflow, repeated changes, the fixed notice period, and emergency cancellation. Risk interprets backing as 18-decimal USD per OHM.
 11. **Automation and replacement.** Review Heart ordering, gas reserves, bounded scans, borrower-list compaction, cursor progress, and isolation of failures. Check action replacement and Config's atomic market-manager handoff. Nonzero Inventory replacement requires a separately reviewed migration procedure.
-12. **OCG proposal and activator.** Review deployment identities, one-use activation, fresh-state prerequisites, authority, initial custody/market settings, and independent controller bindings. Check atomic temporary ADMIN grant/revocation, USDe PRICE admission, Governor action limits, and exact Heart insertion order. Include Auth selection before Core enablement, deployed PRICE compatibility, and continued isolation of existing DepositManager V1.0 facilities.
+12. **OCG proposal and activator.** Review deployment identities, one-use activation, fresh-state prerequisites, initial USDe custody, its underlying withdrawal mode and debt cap, and independent controller bindings. Check the atomic ADMIN grant and revocation, USDe PRICE admission, Governor action limits, and exact Heart insertion order. Include Auth selection before Core enablement and isolation of existing DepositManager V1.0 facilities.
+13. **Composites and swaps.** Review submitting-account and signed-grant binding, grant revalidation after external calls, exact funding, flash callback and repayment checks, route and deadline validation, and protection of starting balances. Check allowance cleanup, per-operation limits, final output minimums, and rollback across lending, swaps, and refunds.
 
 ## nSLOC Report
 
-[solidity-metrics.html](./solidity-metrics.html) is generated by **SCC 4.1.0 through the repository's current metrics adapter**. The filename follows the existing audit-package convention. The deprecated Solidity Metrics generator is not used.
+[solidity-metrics.html](./solidity-metrics.html) records the **SCC 4.1.0** report generated by the repository's metrics adapter.
 
 | Review category | Files | Whole-file nSLOC |
 | --- | --- | --- |
-| New files, full review | 77 | 11,050 |
+| New files, full review | 81 | 12,125 |
 | Existing files, changes and affected integrations | 15 | 2,330 |
-| Total | 92 | 13,380 |
+| Total | 96 | 14,455 |
 
 The adapter normalizes each function declaration to one line, including interface declarations. SCC excludes blank and comment-only lines. Constructors and modifiers retain their formatting. The report's `Code`/`SLOC` values represent nSLOC under this method. See [METRICS.md](../../documentation/METRICS.md) for the counting rules.
 
-The report counts every listed file in full, including the 15 change-only review targets. Its total is therefore a whole-file count for the selected scope, not the number of newly written or modified lines. Tests, transitive imports, deployment scripts, and operations batch files are not counted. The proposal, activator, and activator interface are counted.
+The report counts every listed file in full, including the 15 change-only review targets. Composites, the Uniswap V3 adapter, and their two interfaces account for 1,091 nSLOC. The report excludes tests, unlisted imports, deployment scripts, and operations batch files.
 
 With the repository dependencies installed, Node.js 24+, the pinned pnpm version, and SCC 4.1.0 on PATH, run:
 
@@ -222,6 +233,5 @@ node shell/metrics.js --scope audit/2026-11_burner-loans/scopefile.txt --output 
 - [x] Separate full-review files, change-only targets, and mechanical exclusions.
 - [x] Exclude tests, deployment scripts, and operations batch files.
 - [x] Generate the SCC nSLOC report from the explicit scope.
-- [x] Include the merged authorization implementation, OCG proposal, activator, and required interfaces.
-- [x] Remove the deleted Composites implementation and interface.
-- [x] Regenerate nSLOC from the reconciled scope.
+- [x] Include authorization, the OCG proposal and activator, Composites, the swap adapter, and their listed interfaces.
+- [x] Verify that every file in scope appears in the nSLOC report.
