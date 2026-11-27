@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity ^0.8.15;
 
+// Interfaces
+import {IDaiUsds} from "src/interfaces/maker-dao/IDaiUsds.sol";
+
 import {ERC20} from "solmate/tokens/ERC20.sol";
 import {ERC4626} from "solmate/mixins/ERC4626.sol";
 import {TransferHelper} from "libraries/TransferHelper.sol";
@@ -9,10 +12,6 @@ import "src/Kernel.sol";
 import {RolesConsumer, ROLESv1} from "modules/ROLES/OlympusRoles.sol";
 import {TRSRYv1} from "modules/TRSRY/TRSRY.v1.sol";
 import {IReserveMigrator} from "policies/interfaces/IReserveMigrator.sol";
-
-interface IDaiUsds {
-    function daiToUsds(address usr, uint256 wad) external;
-}
 
 contract ReserveMigrator is IReserveMigrator, Policy, RolesConsumer {
     using TransferHelper for ERC20;

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-License-Identifier: Unlicense
+
 include = ["**/*.toml", ".*.toml", ".*/**/*.toml"]
 exclude = [
     "**/{node_modules,dependencies,cache,coverage,docs,lib,out,.gen-perms}/**",

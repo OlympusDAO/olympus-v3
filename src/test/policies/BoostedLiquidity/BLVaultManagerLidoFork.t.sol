@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.15;
 
+// Interfaces
+import {ISteth} from "src/test/policies/BoostedLiquidity/interfaces/ISteth.sol";
+import {IWsteth} from "src/test/policies/BoostedLiquidity/interfaces/IWsteth.sol";
+
 import {Test} from "forge-std/Test.sol";
 
 import {FullMath} from "libraries/FullMath.sol";
@@ -23,14 +27,6 @@ import {BLVaultLido} from "policies/BoostedLiquidity/BLVaultLido.sol";
 import "src/Kernel.sol";
 
 import {console2} from "forge-std/console2.sol";
-
-interface ISteth {
-    function submit(address _referral) external payable returns (uint256);
-}
-
-interface IWsteth {
-    function wrap(uint256 _amount) external returns (uint256);
-}
 
 // solhint-disable-next-line max-states-count
 contract BLVaultManagerLidoTestFork is Test {

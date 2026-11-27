@@ -39,6 +39,9 @@ Local boundaries:
 - `src/periphery/bridge/CCIPCrossChainBridge.sol` consumes upstream MIT client, receiver, and router
   surfaces rather than the BUSL token-pool base.
 - `src/external/bridge/ICCIPClient.sol` reproduces MIT-licensed client structs and remains MIT.
+- `src/scripts/ops/interfaces/ICCIPFeeRouter.sol` uses a subset of the upstream MIT-licensed
+  `IRouter` interface. `src/test/policies/bridge/interfaces/IRouterOffRamps.sol` instead mirrors
+  the off-ramp getter and struct from the BUSL-licensed `Router.sol` and retains its v1.6 terms.
 
 The MIT wrapper does not relicense the inherited Chainlink code or the combined deployed artifact.
 The combined artifact remains subject to the pinned BUSL terms, conspicuous-display requirement,
@@ -52,6 +55,42 @@ Primary sources:
 - CCIP v1.6 license: <https://github.com/smartcontractkit/chainlink/blob/5dd09706665ee0073f8db7d5ec6e5c97eb44fb69/contracts/src/v0.8/ccip/LICENSE.md>
 - Additional-use grant: <https://github.com/smartcontractkit/chainlink/blob/5dd09706665ee0073f8db7d5ec6e5c97eb44fb69/contracts/src/v0.8/ccip/v1.6-CCIP-License-grants.md>
 
+## Chainlink CCIP v1.5 and v2.0
+
+| Upstream | Revision | Licensed work and terms |
+| --- | --- | --- |
+| `smartcontractkit/ccip` | `b5529a39311a2fd39cafceb62e4bb8f40eeb2e9e` | CCIP v1.5, copyright 2023 SmartContract Chainlink Limited SEZC. BUSL-1.1 with MIT as the change license and August 16, 2028 as the stated change date. |
+| `smartcontractkit/chainlink-ccip` | `c2c125c27f056db2e98d21501922b6eff5750f36` | CCIP v2.0, copyright 2026 SmartContract Chainlink Limited SEZC. BUSL-1.1 with MIT as the change license and April 1, 2030 as the stated change date. |
+
+Both licenses provide for an earlier change on the fourth anniversary of the first public
+distribution of a particular version. Both grants cover CCIP integration through client
+libraries or example clients and token pools used solely for CCIP. The v2.0 grant also covers
+specified committee-verifier uses and expressly excludes production use for a competing
+cross-chain messaging protocol or service. The pinned license and grant texts are reproduced in
+`LICENSES/LicenseRef-Chainlink-CCIP-1.5.txt` and `LICENSES/LicenseRef-Chainlink-CCIP-2.0.txt`.
+
+- `src/scripts/ops/interfaces/ICCIPFeeOnRamp15.sol` and
+  `src/test/policies/bridge/interfaces/IEVM2EVMOnRampFeeConfig.sol` reproduce layouts and
+  signatures from `EVM2EVMOnRamp.sol` for off-chain fee reads and fork-test setup. The v1.5
+  implementation is not vendored.
+- `src/scripts/ops/interfaces/ICCIPFeeQuoter20.sol` reproduces the two fee configuration
+  layouts and getter signatures from `FeeQuoter.sol`. The operations library calls deployed
+  contracts using these declarations. It includes no Chainlink fee logic.
+- The fork test `CCIPBurnMintTokenPoolFork.t.sol` imports `CCIPLocalSimulatorFork` and
+  `Register` from `smartcontractkit/chainlink-local` v0.3.1 at
+  `af2b3da7e84e141695389739bb137680d0942d1c`. Its remapping resolves the package's
+  CCIP contract imports to the v2.0 pin above. The simulator and register files carry the
+  package's BUSL-1.1 exception, with MIT as the change license and May 23, 2027 as the
+  stated change date. Other package files retain their file-specific terms.
+
+Primary sources:
+
+- v1.5 on-ramp: <https://github.com/smartcontractkit/ccip/blob/b5529a39311a2fd39cafceb62e4bb8f40eeb2e9e/contracts/src/v0.8/ccip/onRamp/EVM2EVMOnRamp.sol>
+- v1.5 license and grant: <https://github.com/smartcontractkit/ccip/blob/b5529a39311a2fd39cafceb62e4bb8f40eeb2e9e/contracts/src/v0.8/ccip/LICENSE.md>, <https://github.com/smartcontractkit/ccip/blob/b5529a39311a2fd39cafceb62e4bb8f40eeb2e9e/contracts/src/v0.8/ccip/v1.5-CCIP-License-grants.md>
+- v2.0 fee quoter: <https://github.com/smartcontractkit/chainlink-ccip/blob/c2c125c27f056db2e98d21501922b6eff5750f36/chains/evm/contracts/FeeQuoter.sol>
+- v2.0 license and grant: <https://github.com/smartcontractkit/chainlink-ccip/blob/c2c125c27f056db2e98d21501922b6eff5750f36/chains/evm/contracts/LICENSE.md>, <https://github.com/smartcontractkit/chainlink-ccip/blob/c2c125c27f056db2e98d21501922b6eff5750f36/chains/evm/contracts/v2.0-CCIP-License-grants.md>
+- Chainlink Local license: <https://github.com/smartcontractkit/chainlink-local/blob/af2b3da7e84e141695389739bb137680d0942d1c/LICENSE>
+
 ## Axis/Bond Labs `CloneERC20`
 
 | Field | Verified value |
@@ -60,9 +99,9 @@ Primary sources:
 | Introduction commit | `25d631abad158b5f059bb4b5fd960c9150665fe8` |
 | Cited upstream revision | `Axis-Fi/axis-core@8bbe4d48e2e512dff7b5aa7656c17f533112bbe6` |
 | File license | `BSD-3-Clause` locally; upstream deliberately changed `AGPL-3.0-only` to bare `BSD` |
-| SPDX precision | Olympus selected `BSD-3-Clause` for local SPDX normalization; Axis has not confirmed the variant |
+| SPDX precision | Olympus uses `BSD-3-Clause` as a working assumption for the upstream `BSD` designation |
 | Axis repository default | Customized BUSL-1.1, which does not override this deliberate file-specific carve-out |
-| Status | `BSD-3-Clause` applied; complete upstream copyright notice or confirmation remains recommended |
+| Status | Retain the recorded attribution and the three-clause terms while the exact upstream variant remains unconfirmed |
 
 The local code matches the cited Axis file apart from the Solidity pragma, clone-library version,
 formatting, and use of inherited `IERC20` event declarations. Axis commit
@@ -83,14 +122,9 @@ Production consumers are:
 `src/policies/deposits/ReceiptTokenManager.sol`, which supplies receipt tokens to the convertible
 deposit and redemption stack.
 
-No code replacement is required merely because the Axis repository default is BUSL. Remaining
-provenance options are:
-
-1. obtain a short clarification from Axis/Bond Labs confirming the `BSD-3-Clause` mapping and
-   supplying the complete copyright notice;
-2. retain the local `BSD-3-Clause` mapping with the unresolved upstream precision clearly noted; or
-3. replace or cleanly reimplement the component if a rights-holder-confirmed grant becomes a
-   release requirement.
+Keep the `BSD-3-Clause` mapping as the working assumption for this file. If confirmed terms
+become a release requirement and the original grant remains unavailable, use an independently
+authored replacement.
 
 Primary sources:
 
@@ -140,6 +174,9 @@ copyright and `AGPL-3.0-or-later` declaration now restored locally.
 
 The two ERC-3156 interfaces retain the Dai Foundation's complete `AGPL-3.0-or-later` file notices
 from `sky-ecosystem/dss-flash@b884418182a48323374bd211bedc0a80749703ad`.
+
+`src/interfaces/maker-dao/IDaiUsds.sol` uses the same Dai Foundation terms for the narrower
+`daiToUsds` interface shared by `ReserveMigrator` and its test mock.
 
 Production consumers are `src/policies/LoanConsolidator.sol` and
 `src/periphery/CoolerV2Migrator.sol`.
@@ -210,6 +247,11 @@ Primary sources:
 | `src/test/lib/solady/DynamicBufferLib.sol` | [`Vectorized/solady@4709550c4b7ae4bd6d65ff1c926799677a83f255`](https://github.com/Vectorized/solady/blob/4709550c4b7ae4bd6d65ff1c926799677a83f255/src/utils/DynamicBufferLib.sol), derived from [`samkingco/cozyco@75732113f480a62694264616883d7b2e0adc7267`](https://github.com/samkingco/cozyco/blob/75732113f480a62694264616883d7b2e0adc7267/contracts/utils/DynamicBuffer.sol) | `MIT`; Solady and cozyco contributors |
 | `src/test/lib/zuniswapv2/` | [`Jeiwan/zuniswapv2@50fb69e95805970e9f0f118fc797b0a02f74f43e`](https://github.com/Jeiwan/zuniswapv2/tree/50fb69e95805970e9f0f118fc797b0a02f74f43e/src) | `Unlicense`; Ivan Kuznetsov |
 
+The legacy OHM token's extracted `IERC20` and `IERC20Permit` declarations retain OpenZeppelin's
+MIT terms and attribution. The compared sources are pinned OpenZeppelin
+[`IERC20.sol`](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/49c0e4370d0cc50ea6090709e3835a3091e33ee2/contracts/token/ERC20/IERC20.sol)
+and [`draft-IERC20Permit.sol`](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/49c0e4370d0cc50ea6090709e3835a3091e33ee2/contracts/token/ERC20/extensions/draft-IERC20Permit.sol).
+
 ## Balancer, Aura, and Lido components
 
 The local Balancer tree contains selected interfaces and implementation libraries. Each file retains
@@ -218,7 +260,8 @@ the corresponding upstream declaration: `GPL-3.0-or-later` for the interfaces, `
 `LogExpMath`, and `Math`. The compact Aura integration interfaces in `IAura.sol` use Aura's MIT license.
 `ILido.sol` reproduces the `stEthPerToken` surface from Lido's `WstETH.sol`; Lido declares
 `GPL-3.0`, normalized locally to the current `GPL-3.0-only` identifier, and its copyright notice is
-preserved.
+preserved. The two shared fork-test interfaces under
+`src/test/policies/BoostedLiquidity/interfaces/` retain the same terms for `submit` and `wrap`.
 
 Primary sources:
 
@@ -226,12 +269,14 @@ Primary sources:
 - Balancer implementation libraries: <https://github.com/balancer/balancer-v2-monorepo/tree/e91a2b643a49856f51a648d175667c1b48cf3377/pkg/solidity-utils/contracts>
 - Aura contracts: <https://github.com/aurafinance/aura-contracts/tree/36599d53946aab701e2a1757e164261f49529399>
 - Lido `WstETH.sol`: <https://github.com/lidofinance/core/blob/2da0f48f1a2a103a394dcf8760810fe9165697fb/contracts/0.6.12/WstETH.sol>
+- Lido `IStETH.sol`: <https://github.com/lidofinance/core/blob/2da0f48f1a2a103a394dcf8760810fe9165697fb/contracts/0.6.12/interfaces/IStETH.sol>
 
 ## Pigeon, LayerZero v1, and ENS Buffer
 
 | Component | Exact revision | Local files | License evidence |
 | --- | --- | --- | --- |
 | Pigeon | `exp-table/pigeon@2edafae69fc70ed54411bbfd13ac5d10c9c8605b` | `src/test/lib/pigeon/layerzero/LayerZeroHelper.sol` | File and repository MIT; copyright 2022 asnared |
+| LayerZero endpoint ABI | Pigeon revision above and `LayerZero-v1@3fb8f6962c1346eefa7e12f2cd8c299f0cfba944` | `src/test/lib/pigeon/layerzero/ILayerZeroEndpoint.sol` | `MIT AND LicenseRef-LayerZero-BUSL-1.1` |
 | LayerZero packet helper | Pigeon revision above; derived from `LayerZero-v1@3fb8f6962c1346eefa7e12f2cd8c299f0cfba944` | `src/test/lib/pigeon/layerzero/lib/LZPacket.sol` | `LicenseRef-LayerZero-BUSL-1.1` |
 | LayerZero/ENS buffer | Same revisions; cites ENS Buffer | `src/test/lib/pigeon/layerzero/lib/Buffer.sol` | `BSD-2-Clause AND LicenseRef-LayerZero-BUSL-1.1` |
 
@@ -247,6 +292,10 @@ the Pigeon import are at revision `3fb8f6962c1346eefa7e12f2cd8c299f0cfba944`. Bo
 carry `BUSL-1.1`; Pigeon retained it on `LZPacket.sol` but omitted it from `Buffer.sol`. The buffer
 also retains ENS's BSD-2-Clause provenance. The local expressions select the exact customized
 LayerZero terms through `LicenseRef-LayerZero-BUSL-1.1`.
+
+The extracted `ILayerZeroEndpoint.sol` retains Pigeon's two ABI declarations, including its
+non-view declaration of `estimateFees`. Its metadata records Pigeon's MIT terms and the BUSL
+terms of the upstream LayerZero endpoint interface.
 
 LayerZero v1 moved from `LayerZero-Labs/LayerZero` to the archived
 `LayerZero-Labs/LayerZero-v1` repository. Its root BUSL license at revision
@@ -284,6 +333,7 @@ Primary sources:
 
 - Pigeon tree: <https://github.com/exp-table/pigeon/tree/2edafae69fc70ed54411bbfd13ac5d10c9c8605b/src/layerzero>
 - Pigeon license: <https://github.com/exp-table/pigeon/blob/2edafae69fc70ed54411bbfd13ac5d10c9c8605b/LICENSE>
+- LayerZero endpoint interface: <https://github.com/LayerZero-Labs/LayerZero-v1/blob/3fb8f6962c1346eefa7e12f2cd8c299f0cfba944/contracts/interfaces/ILayerZeroEndpoint.sol>
 - LayerZero packet source: <https://github.com/LayerZero-Labs/LayerZero-v1/blob/3fb8f6962c1346eefa7e12f2cd8c299f0cfba944/contracts/proof/utility/LayerZeroPacket.sol>
 - LayerZero buffer source: <https://github.com/LayerZero-Labs/LayerZero-v1/blob/3fb8f6962c1346eefa7e12f2cd8c299f0cfba944/contracts/proof/utility/Buffer.sol>
 - LayerZero v1 root license: <https://github.com/LayerZero-Labs/LayerZero-v1/blob/bcb84407c44a561c97e4e43e04de00e17bc06ac9/LICENSE>

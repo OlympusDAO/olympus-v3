@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.15;
 
+// Interfaces
+import {IDistributor} from "src/policies/interfaces/IDistributor.sol";
+
 import {MockERC20} from "solmate/test/utils/mocks/MockERC20.sol";
-
-interface IDistributor {
-    function distribute() external;
-
-    function retrieveBounty() external returns (uint256);
-}
 
 contract MockGohm is MockERC20 {
     uint256 index;

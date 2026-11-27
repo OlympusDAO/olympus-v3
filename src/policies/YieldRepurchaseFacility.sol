@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity ^0.8.15;
 
+// Interfaces
+import {BurnableERC20} from "src/policies/interfaces/BurnableERC20.sol";
+import {Clearinghouse} from "src/policies/interfaces/Clearinghouse.sol";
+
 import "src/Kernel.sol";
 
 // Unused: nothing here references ReentrancyGuard; kept because this contract is deployed
@@ -18,14 +22,6 @@ import {RolesConsumer, ROLESv1} from "modules/ROLES/OlympusRoles.sol";
 import {TRSRYv1} from "modules/TRSRY/TRSRY.v1.sol";
 import {PRICEv1} from "modules/PRICE/PRICE.v1.sol";
 import {CHREGv1} from "modules/CHREG/CHREG.v1.sol";
-
-interface BurnableERC20 {
-    function burn(uint256 amount) external;
-}
-
-interface Clearinghouse {
-    function principalReceivables() external view returns (uint256);
-}
 
 /// @notice the Yield Repurchase Facility (Yield Repo) contract pulls a derived amount of yield from
 ///         the Olympus treasury each week and uses it, along with the backing of previously purchased

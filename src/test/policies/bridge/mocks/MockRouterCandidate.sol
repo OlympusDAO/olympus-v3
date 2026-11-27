@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.24;
 
 /// @dev The length of the `OversizedReturn` answer of `MockRouterCandidate`, in bytes: 256 KiB.

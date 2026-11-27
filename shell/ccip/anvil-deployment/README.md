@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Contributors to OlympusDAO -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # CCIP config Anvil deployment harness
 
 Deploys the CCIP config policies from scratch on a local Anvil fork of Ethereum mainnet (`run-ethereum.sh`) or of one burn/mint L2 (`run-l2.sh`) and runs the real deploy / batch / OCG-proposal scripts against it. Deploys are signed with an Anvil dev key; DAO MS, Emergency MS, deployer EOA and timelock actions are sent from the real on-chain owners via Anvil impersonation. The OHM fee budgets that only Chainlink can set are mocked on the fork by impersonating the owners of the live fee contracts (the chain's FeeQuoter 2.x, read from word zero of the on-ramp's dynamic config, on the `OnRamp` 1.x and 2.x lanes; the dedicated on-ramp on the `EVM2EVMOnRamp` 1.5 lanes; the mock dispatches on the contract family and major version the way `CCIPFeeBudgetLib` does, so a patch release of the ramps does not break the rehearsal); the negative runs first assert that the scripts fail closed without the mock.

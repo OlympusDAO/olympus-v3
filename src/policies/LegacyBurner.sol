@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity ^0.8.15;
 
+// Interfaces
+import {IInverseBondDepo} from "src/policies/interfaces/IInverseBondDepo.sol";
+
 import {OlympusERC20Token} from "src/external/OlympusERC20.sol";
 // Unused: nothing here references it; kept because this contract is deployed
 // import {TransferHelper} from "libraries/TransferHelper.sol";
 
 import {MINTRv1} from "modules/MINTR/MINTR.v1.sol";
 import "src/Kernel.sol";
-
-interface IInverseBondDepo {
-    function burn() external;
-}
 
 /// @title Olympus Legacy Burner Policy
 contract LegacyBurner is Policy {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-// solhint-disable custom-errors, one-contract-per-file
+// solhint-disable custom-errors
 pragma solidity ^0.8.24;
 
 // Script code, run off-chain by forge: the calling scripts read one lane per loop iteration,
@@ -9,168 +9,16 @@ pragma solidity ^0.8.24;
 // Scripting
 import {VmSafe} from "@forge-std-1.16.2/Vm.sol";
 
+// Interfaces
+import {ICCIPFeeOnRamp15} from "src/scripts/ops/interfaces/ICCIPFeeOnRamp15.sol";
+import {ICCIPFeeOnRampConfig} from "src/scripts/ops/interfaces/ICCIPFeeOnRampConfig.sol";
+import {ICCIPFeeQuoter20} from "src/scripts/ops/interfaces/ICCIPFeeQuoter20.sol";
+import {ICCIPFeeRouter} from "src/scripts/ops/interfaces/ICCIPFeeRouter.sol";
+import {ICCIPFeeTypeAndVersion} from "src/scripts/ops/interfaces/ICCIPFeeTypeAndVersion.sol";
+
 // Libraries
 import {CCIPConfigLib} from "src/scripts/ops/lib/CCIPConfigLib.sol";
 import {ChainUtils} from "src/scripts/ops/lib/ChainUtils.sol";
-
-// The interfaces mirror the live fee contract ABIs for this reader alone, so they are declared
-// in the file of the library that reads through them.
-// forge-lint: disable-start(multi-contract-file)
-
-/// @notice The subset of the Chainlink `Router 1.2.0` surface the fee budget reader uses.
-/// @dev The interfaces of this file mirror the live deployed ABIs rather than the vendored
-///      1.6.0 tree, whose fee structs differ from the deployed `FeeQuoter 2.0.0`; they are
-///      script-local on purpose and must not be used by on-chain contracts.
-interface ICCIPFeeRouter {
-    /// @notice Returns the on-ramp serving a destination chain, or the zero address when the
-    ///         local router carries no lane to it.
-    /// @param destChainSelector The chain selector of the destination.
-    /// @return onRamp The on-ramp address, or the zero address.
-    function getOnRamp(uint64 destChainSelector) external view returns (address onRamp);
-}
-
-/// @notice The version probe shared by every ramp and fee quoter generation.
-interface ICCIPFeeTypeAndVersion {
-    /// @notice Returns the type and version string of the contract, `<family> <major>.<minor>.<patch>`.
-    /// @return version The type and version string.
-    function typeAndVersion() external view returns (string memory version);
-}
-
-/// @notice The dynamic configuration getter of the `OnRamp` family (1.6.0 and 2.0.0).
-/// @dev Declared without return values on purpose: the layout differs by generation, five
-///      words on 1.6.0 (`feeQuoter, reentrancyGuardEntered, messageInterceptor, feeAggregator,
-///      allowlistAdmin`) and three on 2.0.0 (`feeQuoter, reentrancyGuardEntered,
-///      feeAggregator`), and the reader only needs the fee quoter, which is word zero of both.
-///      The return data is read raw and validated by `CCIPFeeBudgetLib`.
-interface ICCIPFeeOnRampConfig {
-    /// @notice Returns the dynamic configuration of the on-ramp; word zero is the fee quoter.
-    function getDynamicConfig() external view;
-}
-
-/// @notice The subset of the live `FeeQuoter 2.0.0` surface the fee budget reader uses. It
-///         serves the 1.6.0 and the 2.0.0 on-ramps alike.
-/// @dev The deployed `FeeQuoter 2.0.0` token transfer fee struct has four fields; the vendored
-///      1.6.0 tree carries a six-field struct and must not be used here. The layouts follow
-///      `smartcontractkit/chainlink-ccip`, tag `contracts-ccip-v2.0.0`, and are checked against
-///      the return data before any field is read.
-interface ICCIPFeeQuoter20 {
-    /// @param feeUSDCents The minimum fee to charge per token transfer, in 0.01 USD.
-    /// @param destGasOverhead The gas charged to execute the token transfer on the destination.
-    /// @param destBytesOverhead The data availability bytes returned by the source pool.
-    /// @param isEnabled Whether the token has a custom transfer fee entry.
-    struct TokenTransferFeeConfig {
-        uint32 feeUSDCents;
-        uint32 destGasOverhead;
-        uint32 destBytesOverhead;
-        bool isEnabled;
-    }
-
-    /// @param isEnabled Whether the destination chain is enabled.
-    /// @param maxDataBytes The maximum message data size.
-    /// @param maxPerMsgGasLimit The maximum requestable execution gas.
-    /// @param destGasOverhead The fixed message execution overhead (not the token budget).
-    /// @param destGasPerPayloadByteBase The per-byte execution gas.
-    /// @param chainFamilySelector The chain family identifier.
-    /// @param defaultTokenFeeUSDCents The token fee for tokens without an entry.
-    /// @param defaultTokenDestGasOverhead The token delivery budget for tokens without an entry.
-    /// @param defaultTxGasLimit The default execution gas limit.
-    /// @param networkFeeUSDCents The flat network fee.
-    /// @param linkFeeMultiplierPercent The LINK fee discount multiplier.
-    struct DestChainConfig {
-        bool isEnabled;
-        uint32 maxDataBytes;
-        uint32 maxPerMsgGasLimit;
-        uint32 destGasOverhead;
-        uint8 destGasPerPayloadByteBase;
-        bytes4 chainFamilySelector;
-        uint16 defaultTokenFeeUSDCents;
-        uint32 defaultTokenDestGasOverhead;
-        uint32 defaultTxGasLimit;
-        uint16 networkFeeUSDCents;
-        uint8 linkFeeMultiplierPercent;
-    }
-
-    /// @notice Returns the token transfer fee entry of a token toward a destination chain.
-    /// @param destChainSelector The chain selector of the destination.
-    /// @param token The local token address.
-    /// @return config The fee entry; `isEnabled` false means the chain default applies.
-    function getTokenTransferFeeConfig(
-        uint64 destChainSelector,
-        address token
-    ) external view returns (TokenTransferFeeConfig memory config);
-
-    /// @notice Returns the configuration of a destination chain, including the default token
-    ///         delivery gas budget.
-    /// @param destChainSelector The chain selector of the destination.
-    /// @return config The destination chain configuration.
-    function getDestChainConfig(
-        uint64 destChainSelector
-    ) external view returns (DestChainConfig memory config);
-}
-
-/// @notice The subset of the live `EVM2EVMOnRamp 1.5.0` surface the fee budget reader uses.
-/// @dev A 1.5 lane has no fee quoter; both the per-token entry and the default sit on the
-///      lane's dedicated on-ramp. The layouts follow
-///      `smartcontractkit/ccip` release/contracts-ccip-1.5.0; the 1.5 sources are not vendored.
-interface ICCIPFeeOnRamp15 {
-    /// @param minFeeUSDCents The minimum fee per token transfer, in 0.01 USD.
-    /// @param maxFeeUSDCents The maximum fee per token transfer, in 0.01 USD.
-    /// @param deciBps The basis point fee in 0.1 bps.
-    /// @param destGasOverhead The gas charged to execute the token transfer on the destination.
-    /// @param destBytesOverhead The data availability bytes returned by the source pool.
-    /// @param aggregateRateLimitEnabled Whether the transfer counts toward the aggregate limiter.
-    /// @param isEnabled Whether the token has a custom transfer fee entry.
-    struct TokenTransferFeeConfig {
-        uint32 minFeeUSDCents;
-        uint32 maxFeeUSDCents;
-        uint16 deciBps;
-        uint32 destGasOverhead;
-        uint32 destBytesOverhead;
-        bool aggregateRateLimitEnabled;
-        bool isEnabled;
-    }
-
-    /// @param router The local router.
-    /// @param maxNumberOfTokensPerMsg The token count cap per message.
-    /// @param destGasOverhead The fixed message execution overhead (not the token budget).
-    /// @param destGasPerPayloadByte The per-byte execution gas.
-    /// @param destDataAvailabilityOverheadGas The data availability overhead.
-    /// @param destGasPerDataAvailabilityByte The per-byte data availability gas.
-    /// @param destDataAvailabilityMultiplierBps The data availability multiplier.
-    /// @param priceRegistry The 1.2.0 price registry quoting this lane.
-    /// @param maxDataBytes The maximum message data size.
-    /// @param maxPerMsgGasLimit The maximum requestable execution gas.
-    /// @param defaultTokenFeeUSDCents The token fee for tokens without an entry.
-    /// @param defaultTokenDestGasOverhead The token delivery budget for tokens without an entry.
-    /// @param enforceOutOfOrder Whether out-of-order execution is mandatory.
-    struct DynamicConfig {
-        address router;
-        uint16 maxNumberOfTokensPerMsg;
-        uint32 destGasOverhead;
-        uint16 destGasPerPayloadByte;
-        uint32 destDataAvailabilityOverheadGas;
-        uint16 destGasPerDataAvailabilityByte;
-        uint16 destDataAvailabilityMultiplierBps;
-        address priceRegistry;
-        uint32 maxDataBytes;
-        uint32 maxPerMsgGasLimit;
-        uint16 defaultTokenFeeUSDCents;
-        uint32 defaultTokenDestGasOverhead;
-        bool enforceOutOfOrder;
-    }
-
-    /// @notice Returns the token transfer fee entry of a token on this lane.
-    /// @param token The local token address.
-    /// @return config The fee entry; `isEnabled` false means the lane default applies.
-    function getTokenTransferFeeConfig(
-        address token
-    ) external view returns (TokenTransferFeeConfig memory config);
-
-    /// @notice Returns the dynamic configuration of the on-ramp, including the default token
-    ///         delivery gas budget.
-    /// @return config The dynamic configuration.
-    function getDynamicConfig() external view returns (DynamicConfig memory config);
-}
 
 /// @title CCIPFeeBudgetLib
 /// @notice Reads the OHM token delivery gas budget of a CCIP lane from the live fee contracts of
@@ -860,7 +708,5 @@ library CCIPFeeBudgetLib {
         require(value != address(0), string.concat("CCIPFeeBudgetLib: zero address for ", path));
     }
 }
-
-// forge-lint: disable-end(multi-contract-file)
 
 // forge-lint: disable-end(require-revert-in-loop)

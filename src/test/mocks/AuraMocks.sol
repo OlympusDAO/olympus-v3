@@ -1,22 +1,13 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.0;
 
+// Interfaces
+import {IRewards} from "src/test/mocks/interfaces/IRewards.sol";
+
 import {IAuraBooster, IAuraRewardPool, IAuraMiningLib, ISTASHToken} from "policies/BoostedLiquidity/interfaces/IAura.sol";
 import {MockERC20} from "solmate/test/utils/mocks/MockERC20.sol";
 
 /// @title  Used for extra/virtual reward pools
-interface IRewards {
-    function deposits() external view returns (address);
-
-    function getReward(address) external;
-
-    function stake(address, uint256) external;
-
-    function rewardToken() external view returns (address);
-
-    function rewardRate() external view returns (uint256);
-}
-
 contract MockAuraBooster is IAuraBooster {
     address[] public pools;
 

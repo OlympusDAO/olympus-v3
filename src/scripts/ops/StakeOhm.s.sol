@@ -1,18 +1,12 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.15;
 
+// Interfaces
+import {IStaking} from "src/interfaces/IStaking.sol";
+
 import {WithEnvironment} from "../WithEnvironment.s.sol";
 import {ERC20} from "solmate/tokens/ERC20.sol";
 import {console2} from "forge-std/console2.sol";
-
-interface IStaking {
-    function stake(
-        address _to,
-        uint256 _amount,
-        bool _rebasing,
-        bool _claim
-    ) external returns (uint256);
-}
 
 // solhint-disable gas-custom-errors
 contract StakeOhmScript is WithEnvironment {

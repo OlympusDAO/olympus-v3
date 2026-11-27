@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-License-Identifier: Unlicense
 # End-to-end rollout of the CCIP triad (burn/mint pool, config policy, config
 # timelock) and the periphery on a burn/mint L2, on a local Anvil fork.
 #

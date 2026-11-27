@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-License-Identifier: Unlicense
+
 # Preserve the existing Markdownlint conventions and editor configuration.
 [global]
 disable = ["MD013", "MD057", "MD060", "MD076", "MD077"]

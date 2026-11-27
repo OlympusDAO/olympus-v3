@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-License-Identifier: Unlicense
 # Aggregated CCIP rollout readiness report: the submission gate for the
 # CCIP Bridge Activation proposal.
 #

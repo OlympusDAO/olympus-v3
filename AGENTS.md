@@ -233,6 +233,9 @@ Claude skills are located in `.claude/skills/` and can be invoked by name:
 
 Invoke a skill by name, e.g., `/test-write` for test writing guidance.
 
+For SPDX defaults and license reviews of Solidity files, test fixtures, interfaces, templates and
+generators, use [`licensing`](.agents/skills/licensing/SKILL.md).
+
 ### MCP Servers
 
 The project includes Model Context Protocol (MCP) servers for enhanced AI capabilities:
