@@ -50,6 +50,37 @@ contract BurnerLoansInventoryBurnSurplusTest is BurnerLoansInventoryTest {
         assertEq(_accountingState(), beforeState, "Rejected burn preserves accounting");
     }
 
+    // Scenarios: BLINV-BURN-SURPLUS-P04.
+    function test_givenCoreSettling_whenSurplusQuoted_reverts(
+        address caller_,
+        bool active_,
+        bool enabled_
+    ) public {
+        _supply(50e9);
+        ohm.mint(address(inventory), 7e9);
+        if (!enabled_) _disableInventory();
+        if (!active_) _deactivateInventory();
+        bytes32 beforeState = _accountingState();
+        bytes memory reason = abi.encodeWithSelector(
+            ReentrancyGuard.ReentrancyGuardReentrantCall.selector
+        );
+        vm.mockCallRevert(
+            address(facility),
+            abi.encodeCall(IBurnerLoansCore.requireNotReentrant, ()),
+            reason
+        );
+        vm.expectRevert(reason);
+        vm.prank(caller_);
+        inventory.surplusOhm();
+        assertEq(_accountingState(), beforeState, "Rejected quote preserves accounting");
+
+        vm.clearMockedCalls();
+        vm.prank(caller_);
+        // 57e9 OHM units on hand minus 50e9 of supplied idle leaves 7e9 surplus.
+        assertEq(inventory.surplusOhm(), 7e9, "Idle Core permits a quote in any Inventory state");
+        assertEq(_accountingState(), beforeState, "Successful quote preserves accounting");
+    }
+
     function test_givenSurplus_burnsFullAmount(uint256 amount_) public {
         amount_ = bound(amount_, 1, type(uint256).max - ohm.totalSupply());
         ohm.mint(address(inventory), amount_);

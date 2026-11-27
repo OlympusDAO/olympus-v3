@@ -72,6 +72,8 @@ Inventory must be Kernel-active for its mutations. Funding, settlement, provider
 
 Surplus rescue and recovery-operator rotation permit local disablement. They still require Inventory activity and cannot interrupt Core settlement. Surplus recovery preserves supplied idle OHM.
 
+`surplusOhm()` is permissionless in any Inventory lifecycle state and requires Core to be idle. This keeps an incoming repayment out of the surplus quote until Inventory has booked it.
+
 Inventory can enable without a selected recovery operator. It does not require Core's or that operator's local enablement. Core checks its own downstream services separately.
 
 ## MINTR failure semantics

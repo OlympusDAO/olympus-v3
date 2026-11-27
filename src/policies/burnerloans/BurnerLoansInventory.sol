@@ -395,7 +395,7 @@ contract BurnerLoansInventory is
     function burnSurplus() external nonReentrant whenCoreNotSettling onlyActive givenEnabled {
         _requireConfigOperatorOrAdmin();
 
-        uint256 surplus = surplusOhm();
+        uint256 surplus = _surplusOhm();
         if (surplus == 0) return;
         _MINTR.burnOhm(address(this), surplus);
         emit SurplusBurned(surplus);
@@ -409,7 +409,7 @@ contract BurnerLoansInventory is
     function rescueSurplus() external nonReentrant whenCoreNotSettling onlyActive {
         _requireConfigOperatorOrAdmin();
 
-        uint256 surplus = surplusOhm();
+        uint256 surplus = _surplusOhm();
         if (surplus == 0) return;
         ERC20(address(_OHM)).safeTransfer(address(_TRSRY), surplus);
         emit SurplusRescued(surplus);
@@ -489,8 +489,14 @@ contract BurnerLoansInventory is
     }
 
     /// @inheritdoc IBurnerLoansInventory
-    /// @dev Reads without state changes; errors from dependency views propagate.
-    function surplusOhm() public view returns (uint256) {
+    /// @dev Reverts while Core is settling, including before an incoming repayment is booked.
+    ///      Errors from dependency views propagate.
+    function surplusOhm() public view whenCoreNotSettling returns (uint256) {
+        return _surplusOhm();
+    }
+
+    /// @dev Call only after checking that Core is idle.
+    function _surplusOhm() private view returns (uint256) {
         uint256 balance = _OHM.balanceOf(address(this));
         uint256 idle = _suppliedIdleOhm;
         return balance > idle ? balance - idle : 0;

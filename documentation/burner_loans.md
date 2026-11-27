@@ -232,6 +232,8 @@ Payout recovery accepts ADMIN or its local nonzero config operator. PayoutConfig
 
 Payout validates token code and destination restrictions, including zero, itself, Core, the token, its config operator and Kernel. Recovery does not bypass those restrictions or the live entitlement checks. Its preview functions are permissionless and do not reserve funds for later execution.
 
+The surplus preview requires Core to be idle because incoming tokens can reach Payout before Core credits their reserves. The pending-payout preview remains available during settlement and quotes entitlements Payout has already recorded. Both recovery actions require Core to be idle.
+
 ## Liquidation automation
 
 LiquidatorTask binds Lens and Liquidate directly. They must report the same Core, and Liquidate must belong to the task's Kernel. The bound Lens must advertise the current IBurnerLoansLens interface, including both discovery methods. Adding an asset requires a configured market. The task visits one managed asset per `execute()` call, then rotates to the next asset even if that visit fails.

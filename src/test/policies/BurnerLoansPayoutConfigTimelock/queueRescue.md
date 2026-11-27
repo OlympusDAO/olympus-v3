@@ -72,7 +72,7 @@ Queue admission passes; vary one forbidden identity per case. Read-only queue va
 | BLCTR-I08 | Fuzz ADMIN_ROLE-only, BURNER_LOANS_ADMIN_ROLE-only or both | destination=this timelock | BurnerLoans_InvalidRescueDestination(destination) | Unchanged | Covered: [test][test_whenDestinationTimelock_reverts] |
 | BLCTR-I09 | Fuzz ADMIN_ROLE-only, BURNER_LOANS_ADMIN_ROLE-only or both | destination=Kernel | BurnerLoans_InvalidRescueDestination(destination) | Unchanged | Covered: [test][test_whenDestinationKernel_reverts] |
 
-Payout's [rescue plan](../BurnerLoansPayout/rescue.md) owns surplus arithmetic, transfers and token callbacks. Queue tests assert that previewRescue receives the exact token/destination and that the rescue setter is never called. They do not reproduce zero/nonzero surplus or token-transfer cases.
+Payout's [rescue plan](../BurnerLoansPayout/rescue.md) owns surplus arithmetic, transfers and token callbacks. At admission, the queue calls `previewRescue` with the proposed token and destination. The preview requires Core to be idle.
 
 ## Regression evidence and completion
 
@@ -88,21 +88,23 @@ TL denotes this timelock. Unchanged includes the queue, lifecycle and custody fi
 | ID | Caller | Local active | Local enabled | Competing fault | Expected result | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | BLCTR-D06 | Fuzz ADMIN-only, BL-admin-only, overlap; seed all | true | true | Payout inactive; fuzz Core active/enabled and Payout enabled independently | BurnerLoans_PolicyNotActive(Payout) | No action/key, target-state or custody changes | Covered: [test][test_givenInactivePayout_whenPermittedProposerQueues_reverts] |
+| BLCTR-D07 | Fuzz ADMIN-only, BL-admin-only or overlap | true | true | Valid rescue proposal; Core is settling | `ReentrancyGuardReentrantCall()` from the Payout preview | No action, key, target state, custody or log changes | Covered: [test][test_givenCoreSettling_whenPermittedProposerQueues_reverts] |
 
-[test_givenControllerReplaced_whenQueued_reverts]: ./queueRescue.t.sol#L129
-[test_givenActiveDisabled_whenQueued_reverts]: ./queueRescue.t.sol#L78
-[test_givenInactiveEnabled_whenQueued_reverts]: ./queueRescue.t.sol#L111
-[test_givenKeyAlreadyOwned_whenQueued_reverts]: ./queueRescue.t.sol#L150
-[test_givenPermittedProposer_whenQueued_thenExactPayloadAndGuards]: ./queueRescue.t.sol#L16
-[test_givenUnauthorizedCaller_whenQueued_reverts]: ./queueRescue.t.sol#L62
-[test_whenDestinationCore_reverts]: ./queueRescue.t.sol#L206
-[test_whenDestinationKernel_reverts]: ./queueRescue.t.sol#L230
-[test_whenDestinationPayout_reverts]: ./queueRescue.t.sol#L212
-[test_whenDestinationTimelock_reverts]: ./queueRescue.t.sol#L224
-[test_whenDestinationToken_reverts]: ./queueRescue.t.sol#L218
-[test_whenDestinationZero_reverts]: ./queueRescue.t.sol#L200
-[test_whenProposerAndLifecycleSeedsUsed_thenExactQueue]: ./queueRescue.t.sol#L236
-[test_whenTokenHasNoCode_reverts]: ./queueRescue.t.sol#L179
-[test_whenTokenZero_reverts]: ./queueRescue.t.sol#L195
-[test_givenInactiveDisabled_whenQueued_reverts]: ./queueRescue.t.sol#L93
-[test_givenInactivePayout_whenPermittedProposerQueues_reverts]: ./queueRescue.t.sol#L40
+[test_givenControllerReplaced_whenQueued_reverts]: ./queueRescue.t.sol#L148
+[test_givenActiveDisabled_whenQueued_reverts]: ./queueRescue.t.sol#L97
+[test_givenInactiveEnabled_whenQueued_reverts]: ./queueRescue.t.sol#L130
+[test_givenKeyAlreadyOwned_whenQueued_reverts]: ./queueRescue.t.sol#L170
+[test_givenPermittedProposer_whenQueued_thenExactPayloadAndGuards]: ./queueRescue.t.sol#L17
+[test_givenUnauthorizedCaller_whenQueued_reverts]: ./queueRescue.t.sol#L81
+[test_whenDestinationCore_reverts]: ./queueRescue.t.sol#L226
+[test_whenDestinationKernel_reverts]: ./queueRescue.t.sol#L250
+[test_whenDestinationPayout_reverts]: ./queueRescue.t.sol#L232
+[test_whenDestinationTimelock_reverts]: ./queueRescue.t.sol#L244
+[test_whenDestinationToken_reverts]: ./queueRescue.t.sol#L238
+[test_whenDestinationZero_reverts]: ./queueRescue.t.sol#L220
+[test_whenProposerAndLifecycleSeedsUsed_thenExactQueue]: ./queueRescue.t.sol#L256
+[test_whenTokenHasNoCode_reverts]: ./queueRescue.t.sol#L199
+[test_whenTokenZero_reverts]: ./queueRescue.t.sol#L215
+[test_givenInactiveDisabled_whenQueued_reverts]: ./queueRescue.t.sol#L112
+[test_givenInactivePayout_whenPermittedProposerQueues_reverts]: ./queueRescue.t.sol#L59
+[test_givenCoreSettling_whenPermittedProposerQueues_reverts]: ./queueRescue.t.sol#L41

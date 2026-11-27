@@ -13,6 +13,7 @@ import {IPolicyAdmin} from "src/policies/interfaces/utils/IPolicyAdmin.sol";
 
 // Libraries
 import {SafeERC20} from "@openzeppelin-5.7.0/token/ERC20/utils/SafeERC20.sol";
+import {ReentrancyGuardTransient} from "@openzeppelin-5.7.0/utils/ReentrancyGuardTransient.sol";
 import {ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
@@ -89,10 +90,12 @@ contract BurnerLoansPayoutRescueTest is BurnerLoansPayoutTest {
         vm.assume(!_roles.hasRole(caller_, ADMIN_ROLE) && caller_ != _payout.configOperator());
         _token.mint(address(_payout), 7);
         bytes32 state = _ledgerDigest();
+        vm.recordLogs();
         vm.expectRevert(IPolicyAdmin.NotAuthorised.selector);
         vm.prank(caller_);
         _payout.rescue(address(_token), _destination);
         assertEq(_ledgerDigest(), state, "Unauthorized rescue changes no custody");
+        assertEq(vm.getRecordedLogs().length, 0, "Unauthorized rescue emits no logs");
     }
 
     // Scenarios: BLCU-RESCUE-A01.
@@ -101,6 +104,50 @@ contract BurnerLoansPayoutRescueTest is BurnerLoansPayoutTest {
         vm.prank(_fixtureAdmin);
         _payout.setConfigOperator(_recipient);
         test_givenUnauthorizedCaller_whenRescued_reverts(former);
+    }
+
+    // Scenarios: BLCU-RESCUE-A01.
+    function test_givenCallerWithoutRecoveryAuthority_whenSurplusQuoted(
+        address caller_
+    ) public givenPendingBuckets {
+        vm.assume(!_roles.hasRole(caller_, ADMIN_ROLE) && caller_ != _payout.configOperator());
+        _token.mint(address(_payout), 7);
+        bytes32 state = _ledgerDigest();
+        vm.prank(caller_);
+        // All amounts are raw token units. The fixture backs its reserves exactly before the extra 7.
+        assertEq(
+            _payout.previewRescue(address(_token), _destination),
+            7,
+            "Preview returns the surplus"
+        );
+        assertEq(_ledgerDigest(), state, "Preview preserves reserves and custody");
+    }
+
+    // Scenarios: BLCU-RESCUE-PREVIEW-D01.
+    function test_givenCoreSettling_whenSurplusQuoted_reverts(
+        address caller_
+    ) public givenPendingBuckets {
+        _token.mint(address(_payout), 7);
+        bytes32 state = _ledgerDigest();
+        bytes4 busy = ReentrancyGuardTransient.ReentrancyGuardReentrantCall.selector;
+        vm.mockCallRevert(
+            address(_core),
+            abi.encodeCall(_core.requireNotReentrant, ()),
+            abi.encodeWithSelector(busy)
+        );
+        vm.expectRevert(busy);
+        vm.prank(caller_);
+        _payout.previewRescue(address(_token), _destination);
+        assertEq(_ledgerDigest(), state, "Rejected preview preserves reserves and custody");
+
+        vm.clearMockedCalls();
+        vm.prank(caller_);
+        // After the Core guard clears, the extra 7 raw token units are quotable.
+        assertEq(
+            _payout.previewRescue(address(_token), _destination),
+            7,
+            "Idle Core permits a quote"
+        );
     }
 
     // Scenarios: BLCU-RESCUE-D02.

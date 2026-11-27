@@ -15,6 +15,7 @@ import {IPolicyAdmin} from "src/policies/interfaces/utils/IPolicyAdmin.sol";
 
 // Libraries
 import {SafeERC20} from "@openzeppelin-5.7.0/token/ERC20/utils/SafeERC20.sol";
+import {ReentrancyGuardTransient} from "@openzeppelin-5.7.0/utils/ReentrancyGuardTransient.sol";
 import {ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
@@ -315,10 +316,12 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
     function test_whenUnauthorizedRecovery_reverts(address caller_) public givenPendingBuckets {
         vm.assume(!_roles.hasRole(caller_, ADMIN_ROLE) && caller_ != _payout.configOperator());
         bytes32 state = _ledgerDigest();
+        vm.recordLogs();
         vm.expectRevert(IPolicyAdmin.NotAuthorised.selector);
         vm.prank(caller_);
         _payout.rescuePendingPayout(address(_token), _keeper, _destination, 1);
         assertEq(_ledgerDigest(), state, "Unauthorized redirect preserves all obligations");
+        assertEq(vm.getRecordedLogs().length, 0, "Unauthorized redirect emits no logs");
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-A01.
@@ -327,6 +330,31 @@ contract BurnerLoansPayoutRescuePendingPayoutTest is BurnerLoansPayoutTest {
         vm.prank(_fixtureAdmin);
         _payout.setConfigOperator(_recipient);
         test_whenUnauthorizedRecovery_reverts(former);
+    }
+
+    // Scenarios: BLCU-PENDING-RESCUE-A01.
+    function test_givenCallerWithoutRecoveryAuthority_whenPendingRescueQuoted(
+        address caller_,
+        bool coreBusy_
+    ) public givenPendingBuckets {
+        vm.assume(!_roles.hasRole(caller_, ADMIN_ROLE) && caller_ != _payout.configOperator());
+        if (coreBusy_)
+            vm.mockCallRevert(
+                address(_core),
+                abi.encodeCall(_core.requireNotReentrant, ()),
+                abi.encodeWithSelector(
+                    ReentrancyGuardTransient.ReentrancyGuardReentrantCall.selector
+                )
+            );
+        bytes32 state = _ledgerDigest();
+        vm.prank(caller_);
+        // The fixture credits 30 raw token units to the keeper. A one-unit request quotes all 30.
+        assertEq(
+            _payout.previewRescuePendingPayout(address(_token), _keeper, _destination, 1),
+            30,
+            "Preview returns the keeper's full entitlement"
+        );
+        assertEq(_ledgerDigest(), state, "Preview preserves reserves and custody");
     }
 
     // Scenarios: BLCU-PENDING-RESCUE-N01.

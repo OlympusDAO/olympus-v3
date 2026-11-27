@@ -1,6 +1,6 @@
 # BurnerLoansInventory.burnSurplus coverage plan
 
-Source: [burnSurplus](../../../policies/burnerloans/BurnerLoansInventory.sol#L391). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
+Source: [burnSurplus](../../../policies/burnerloans/BurnerLoansInventory.sol#L395). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
 
 ## Domains and notation
 
@@ -97,23 +97,25 @@ The mapped tests run in the focused Inventory suite. [Shared fixtures](BurnerLoa
 | ID | Caller | Pre-state | Expected behavior | Test |
 | --- | --- | --- | --- | --- |
 | BLINV-BURN-SURPLUS-P03 | Unauthorized caller | Core settlement busy; fuzz own activity/enablement; empty surplus | ReentrancyGuardReentrantCall before own lifecycle, caller or no-op checks; accounting unchanged | Covered: [test][test_givenCoreBusy_whenUnauthorizedBurnsEmptySurplus_reverts] |
+| BLINV-BURN-SURPLUS-P04 | Fuzz any quote caller | Positive surplus and supplied idle; fuzz Inventory activity and enablement | `surplusOhm()` rejects during Core settlement and quotes only excess OHM when Core is idle. Accounting is unchanged. | Covered: [test][test_givenCoreSettling_whenSurplusQuoted_reverts] |
 
-[test_givenBurnCallback_whenRejectionCaught_succeeds]: burnSurplusCallback.t.sol#L18
-[test_givenBurnCallback_whenRejectionPropagates_reverts]: burnSurplusCallback.t.sol#L31
-[test_givenBurnFailure_revertsAndPreservesSurplus]: burnSurplus.t.sol#L69
-[test_givenEmptyInventory_whenBurned_noOp]: burnSurplus.t.sol#L140
-[test_givenFullyBackedIdle_whenBurned_noOp]: burnSurplus.t.sol#L145
-[test_givenGloballyDisabled_reverts]: burnSurplus.t.sol#L96
-[test_givenIdle_whenSurplusBurned]: burnSurplus.t.sol#L109
-[test_givenInactiveDisabledInventory_whenBurned_reverts]: burnSurplus.t.sol#L179
-[test_givenInactiveEnabledInventory_whenBurned_reverts]: burnSurplus.t.sol#L164
-[test_givenLostBacking_whenBurned_noOp]: burnSurplus.t.sol#L151
-[test_givenReEnabledInventory_whenBurned]: burnSurplus.t.sol#L204
-[test_givenRepaymentBurnFailed_whenSurplusBurned_thenProviderIdleRemainsBacked]: burnSurplusIntegration.t.sol#L30
-[test_givenReplacedConfiguratorAndNoSurplus_whenBurned_reverts]: burnSurplus.t.sol#L218
-[test_givenSelectedConfigWithAdmin_whenSurplusBurned_thenBurnedOnce]: burnSurplusIntegration.t.sol#L95
-[test_givenSelectedConfigWithoutAdmin_whenSurplusBurned_thenIdleRemainsBacked]: burnSurplusIntegration.t.sol#L86
-[test_givenUnauthorizedCaller_reverts]: burnSurplus.t.sol#L88
-[test_whenBurnBoundarySeeds]: burnSurplus.t.sol#L229
+[test_givenBurnCallback_whenRejectionCaught_succeeds]: ./burnSurplusCallback.t.sol#L18
+[test_givenBurnCallback_whenRejectionPropagates_reverts]: ./burnSurplusCallback.t.sol#L31
+[test_givenBurnFailure_revertsAndPreservesSurplus]: ./burnSurplus.t.sol#L100
+[test_givenEmptyInventory_whenBurned_noOp]: ./burnSurplus.t.sol#L171
+[test_givenFullyBackedIdle_whenBurned_noOp]: ./burnSurplus.t.sol#L176
+[test_givenGloballyDisabled_reverts]: ./burnSurplus.t.sol#L127
+[test_givenIdle_whenSurplusBurned]: ./burnSurplus.t.sol#L140
+[test_givenInactiveDisabledInventory_whenBurned_reverts]: ./burnSurplus.t.sol#L210
+[test_givenInactiveEnabledInventory_whenBurned_reverts]: ./burnSurplus.t.sol#L195
+[test_givenLostBacking_whenBurned_noOp]: ./burnSurplus.t.sol#L182
+[test_givenReEnabledInventory_whenBurned]: ./burnSurplus.t.sol#L235
+[test_givenRepaymentBurnFailed_whenSurplusBurned_thenProviderIdleRemainsBacked]: ./burnSurplusIntegration.t.sol#L30
+[test_givenReplacedConfiguratorAndNoSurplus_whenBurned_reverts]: ./burnSurplus.t.sol#L249
+[test_givenSelectedConfigWithAdmin_whenSurplusBurned_thenBurnedOnce]: ./burnSurplusIntegration.t.sol#L96
+[test_givenSelectedConfigWithoutAdmin_whenSurplusBurned_thenIdleRemainsBacked]: ./burnSurplusIntegration.t.sol#L87
+[test_givenUnauthorizedCaller_reverts]: ./burnSurplus.t.sol#L119
+[test_whenBurnBoundarySeeds]: ./burnSurplus.t.sol#L260
 
-[test_givenCoreBusy_whenUnauthorizedBurnsEmptySurplus_reverts]: burnSurplus.t.sol#L29
+[test_givenCoreBusy_whenUnauthorizedBurnsEmptySurplus_reverts]: ./burnSurplus.t.sol#L29
+[test_givenCoreSettling_whenSurplusQuoted_reverts]: ./burnSurplus.t.sol#L54

@@ -1,6 +1,6 @@
 # BurnerLoansPayout.rescue coverage plan
 
-Source: [rescue](../../../policies/burnerloans/BurnerLoansPayout.sol#L402). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.
+Source: [rescue](../../../policies/burnerloans/BurnerLoansPayout.sol#L426). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.
 
 ## Domains and notation
 
@@ -53,7 +53,7 @@ Fixed for this table: Accounting / events: Transfer only surplus; AssetRescued; 
 
 ## Shared assertions
 
-PreviewRescue must share action address/surplus rules, recovery authorization and settlement-busy rejection. Deficit preview returns0, not fictitious solvency. ADMIN rescue of an active previous Payout while Core is inactive/disabled must succeed. Constructor rejects zero/invalid Core; do not fabricate a zero-Core ordinary recovery fixture.
+`previewRescue` is permissionless. It shares the address, surplus and Core settlement checks with execution. The quote is zero when the balance does not exceed booked reserves. ADMIN rescue of an active previous Payout while Core is inactive/disabled must succeed. Constructor rejects zero/invalid Core; do not fabricate a zero-Core ordinary recovery fixture.
 
 Co-located API assertions: `previewRescue`. These must be asserted independently of the action return value.
 
@@ -65,9 +65,9 @@ Co-located API assertions: `previewRescue`. These must be asserted independently
 
 Core idle; positive surplus; valid token/destination. Exclude all ADMIN holders and stored nonzero controller from unauthorized fuzzing.
 
-| ID | Caller | Request | Execution | Effects | Test |
+| ID | Caller | Request | Execution and preview | Effects | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLCU-RESCUE-A01 | Fuzz outside permitted set; seed former controller without ADMIN | Valid recovery | NotAuthorised() | No reserve, token, index or event change | Partial: [test_givenUnauthorizedCaller_whenRescued_reverts][test_givenUnauthorizedCaller_whenRescued_reverts]; [test_givenFormerController_whenRescued_reverts][test_givenFormerController_whenRescued_reverts]; execution authorization covered; preview authority and settlement-idle requirements remain pending the API decision |
+| BLCU-RESCUE-A01 | Fuzz outside permitted set; seed former controller without ADMIN | Valid recovery | Execution rejects with `NotAuthorised()`. Preview returns the surplus. | No reserve, token, index or event change | Covered: [unauthorized execution][test_givenUnauthorizedCaller_whenRescued_reverts]; [former controller][test_givenFormerController_whenRescued_reverts]; [permissionless preview][test_givenCallerWithoutRecoveryAuthority_whenSurplusQuoted] |
 
 ## Active recovery
 
@@ -94,7 +94,13 @@ Arm callbacks only after setup. Fund and authorize each nested route so it passe
 | BLCU-RESCUE-C01 | ADMIN-only, stored controller-only or overlap; fuzz equivalent callers | Payout→recovery destination strict ERC20 transfer | Authorized nested recovery or permissionless retry reaching Payout local guard; callback catches nested rejection | Nested call rejects ReentrancyGuardReentrantCall(); outer operation succeeds | One recovery transfer; only surplus moves; every pending obligation unchanged | Covered: [test_givenCaughtNestedRetry_whenRecovered_thenAppliedOnce][test_givenCaughtNestedRetry_whenRecovered_thenAppliedOnce]; [test_givenCaughtNestedRetry_givenEachRecoveryRole_whenRecovered_thenAppliedOnce][test_givenCaughtNestedRetry_givenEachRecoveryRole_whenRecovered_thenAppliedOnce] |
 | BLCU-RESCUE-C02 | ADMIN-only, stored controller-only or overlap; fuzz equivalent callers | Payout→recovery destination strict ERC20 transfer | Authorized nested recovery or permissionless retry reaching Payout local guard; callback propagates nested rejection | Exact propagated token/dependency error rejects outer operation | Full pre-call rollback of affected positions, debt, claims, token/receipt balances, allowances, reserves, indexes, approvals and committed logs, including earlier subcalls | Covered: [test_givenPropagatedNestedRetry_whenRecovered_thenCompleteRollback][test_givenPropagatedNestedRetry_whenRecovered_thenCompleteRollback]; [test_givenPropagatedNestedRetry_givenEachRecoveryRole_whenRecovered_thenCompleteRollback][test_givenPropagatedNestedRetry_givenEachRecoveryRole_whenRecovered_thenCompleteRollback] |
 
-- [ ] Resolve the preview API decision: current previews do not enforce the authority and settlement-idle requirements above. Four isolated requirement tests reproduce the gap; production behavior is unchanged.
+## Surplus preview during settlement
+
+Core can transfer tokens to Payout before it credits their reserves. A surplus quote requires Core to be idle.
+
+| ID | Caller | Request | Preview | Effects | Test |
+| --- | --- | --- | --- | --- | --- |
+| BLCU-RESCUE-PREVIEW-D01 | Fuzz any caller | Valid token and destination; Core is settling | `ReentrancyGuardReentrantCall()`. Quote succeeds once the guard clears. | Reserves and custody unchanged | Covered: [settlement guard and retry][test_givenCoreSettling_whenSurplusQuoted_reverts] |
 
 ## Own activity precedence
 
@@ -102,40 +108,42 @@ Arm callbacks only after setup. Fund and authorize each nested route so it passe
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | BLCU-RESCUE-L04 | Fuzz unauthorized callers; excludes stored operator and ADMIN identities | false | Fuzz true/false | ROLES calls revert; otherwise valid action | BurnerLoans_PolicyNotActive(Payout) before caller/role reads | Unchanged; no committed logs | Covered: [test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins][test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins] |
 
-[test_givenBackedReserves_givenEachRecoveryRole_whenSurplusRescued_thenOnlyExcessMoves]: ./rescue.t.sol#L348
-[test_givenBackedReserves_whenSurplusRescued_thenOnlyExcessMoves]: ./rescue.t.sol#L24
-[test_givenBlockedTransfer_givenEachRecoveryRole_whenSurplusRescued_reverts]: ./rescue.t.sol#L403
-[test_givenBlockedTransfer_whenSurplusRescued_reverts]: ./rescue.t.sol#L107
+[test_givenBackedReserves_givenEachRecoveryRole_whenSurplusRescued_thenOnlyExcessMoves]: ./rescue.t.sol#L395
+[test_givenBackedReserves_whenSurplusRescued_thenOnlyExcessMoves]: ./rescue.t.sol#L25
+[test_givenBlockedTransfer_givenEachRecoveryRole_whenSurplusRescued_reverts]: ./rescue.t.sol#L450
+[test_givenBlockedTransfer_whenSurplusRescued_reverts]: ./rescue.t.sol#L154
 [test_givenCaughtNestedRetry_givenEachRecoveryRole_whenRecovered_thenAppliedOnce]: ./rescueCallback.t.sol#L69
 [test_givenCaughtNestedRetry_whenRecovered_thenAppliedOnce]: ./rescueCallback.t.sol#L13
-[test_givenControllerDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L501
-[test_givenControllerDestination_whenRecovered_reverts]: ./rescue.t.sol#L294
-[test_givenCoreDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L473
-[test_givenCoreDestination_whenRecovered_reverts]: ./rescue.t.sol#L258
-[test_givenDeficitOrExactBacking_givenEachRecoveryRole_whenRescued_thenNoTransfer]: ./rescue.t.sol#L366
-[test_givenDeficitOrExactBacking_whenRescued_thenNoTransfer]: ./rescue.t.sol#L40
-[test_givenEoaToken_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L445
-[test_givenEoaToken_whenRecovered_reverts]: ./rescue.t.sol#L222
-[test_givenFalseTransfer_givenEachRecoveryRole_whenSurplusRescued_reverts]: ./rescue.t.sol#L417
-[test_givenFalseTransfer_whenSurplusRescued_reverts]: ./rescue.t.sol#L125
-[test_givenFormerController_whenRescued_reverts]: ./rescue.t.sol#L99
-[test_givenKernelDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L515
-[test_givenKernelDestination_whenRecovered_reverts]: ./rescue.t.sol#L312
-[test_givenNoSurplusAtTypeBoundaries_whenRescued_thenNoTransfer]: ./rescue.t.sol#L571
-[test_givenPayoutActive_givenEachRecoveryRole_whenRescued_thenRecoveryAvailable]: ./rescue.t.sol#L384
-[test_givenPayoutActive_whenEveryCoreAndEnabledState_thenRecoveryAvailable]: ./rescue.t.sol#L599
-[test_givenPayoutActive_whenRescued_thenRecoveryAvailable]: ./rescue.t.sol#L68
-[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./rescue.t.sol#L640
-[test_givenPayoutInactive_whenCalled_reverts]: ./rescue.t.sol#L620
+[test_givenControllerDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L548
+[test_givenControllerDestination_whenRecovered_reverts]: ./rescue.t.sol#L341
+[test_givenCoreDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L520
+[test_givenCoreDestination_whenRecovered_reverts]: ./rescue.t.sol#L305
+[test_givenDeficitOrExactBacking_givenEachRecoveryRole_whenRescued_thenNoTransfer]: ./rescue.t.sol#L413
+[test_givenDeficitOrExactBacking_whenRescued_thenNoTransfer]: ./rescue.t.sol#L41
+[test_givenEoaToken_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L492
+[test_givenEoaToken_whenRecovered_reverts]: ./rescue.t.sol#L269
+[test_givenFalseTransfer_givenEachRecoveryRole_whenSurplusRescued_reverts]: ./rescue.t.sol#L464
+[test_givenFalseTransfer_whenSurplusRescued_reverts]: ./rescue.t.sol#L172
+[test_givenFormerController_whenRescued_reverts]: ./rescue.t.sol#L102
+[test_givenKernelDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L562
+[test_givenKernelDestination_whenRecovered_reverts]: ./rescue.t.sol#L359
+[test_givenNoSurplusAtTypeBoundaries_whenRescued_thenNoTransfer]: ./rescue.t.sol#L618
+[test_givenPayoutActive_givenEachRecoveryRole_whenRescued_thenRecoveryAvailable]: ./rescue.t.sol#L431
+[test_givenPayoutActive_whenEveryCoreAndEnabledState_thenRecoveryAvailable]: ./rescue.t.sol#L646
+[test_givenPayoutActive_whenRescued_thenRecoveryAvailable]: ./rescue.t.sol#L69
+[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./rescue.t.sol#L687
+[test_givenPayoutInactive_whenCalled_reverts]: ./rescue.t.sol#L667
 [test_givenPropagatedNestedRetry_givenEachRecoveryRole_whenRecovered_thenCompleteRollback]: ./rescueCallback.t.sol#L82
 [test_givenPropagatedNestedRetry_whenRecovered_thenCompleteRollback]: ./rescueCallback.t.sol#L39
-[test_givenSelfDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L487
-[test_givenSelfDestination_whenRecovered_reverts]: ./rescue.t.sol#L276
-[test_givenSurplusAndReserveAtTypeBoundaries_whenRescued_thenOnlyExcessMoves]: ./rescue.t.sol#L543
-[test_givenTokenDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L529
-[test_givenTokenDestination_whenRecovered_reverts]: ./rescue.t.sol#L330
-[test_givenUnauthorizedCaller_whenRescued_reverts]: ./rescue.t.sol#L86
-[test_givenZeroDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L459
-[test_givenZeroDestination_whenRecovered_reverts]: ./rescue.t.sol#L240
-[test_givenZeroToken_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L431
-[test_givenZeroToken_whenRecovered_reverts]: ./rescue.t.sol#L204
+[test_givenSelfDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L534
+[test_givenSelfDestination_whenRecovered_reverts]: ./rescue.t.sol#L323
+[test_givenSurplusAndReserveAtTypeBoundaries_whenRescued_thenOnlyExcessMoves]: ./rescue.t.sol#L590
+[test_givenTokenDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L576
+[test_givenTokenDestination_whenRecovered_reverts]: ./rescue.t.sol#L377
+[test_givenUnauthorizedCaller_whenRescued_reverts]: ./rescue.t.sol#L87
+[test_givenZeroDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L506
+[test_givenZeroDestination_whenRecovered_reverts]: ./rescue.t.sol#L287
+[test_givenZeroToken_givenEachRecoveryRole_whenRecovered_reverts]: ./rescue.t.sol#L478
+[test_givenZeroToken_whenRecovered_reverts]: ./rescue.t.sol#L251
+[test_givenCallerWithoutRecoveryAuthority_whenSurplusQuoted]: ./rescue.t.sol#L110
+[test_givenCoreSettling_whenSurplusQuoted_reverts]: ./rescue.t.sol#L127

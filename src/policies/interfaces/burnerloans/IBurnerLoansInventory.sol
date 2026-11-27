@@ -217,7 +217,8 @@ interface IBurnerLoansInventory {
     /// @return uint256 The drawable capacity in OHM token decimals.
     function availableCapacity() external view returns (uint256);
 
-    /// @notice Returns raw OHM not accounted as supplied idle.
-    /// @return uint256 The unaccounted OHM balance in OHM token decimals.
+    /// @notice Quotes OHM outside supplied idle while Core is idle.
+    /// @dev Permissionless and independent of Inventory's lifecycle.
+    /// @return uint256 The surplus balance in OHM token decimals.
     function surplusOhm() external view returns (uint256);
 }

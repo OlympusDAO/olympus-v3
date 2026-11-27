@@ -9,6 +9,7 @@ import {IPolicyAdmin} from "src/policies/interfaces/utils/IPolicyAdmin.sol";
 import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQueue.sol";
 
 // Contracts
+import {ReentrancyGuardTransient} from "@openzeppelin-5.7.0/utils/ReentrancyGuardTransient.sol";
 import {BurnerLoansPayoutConfigTimelockTest} from "./BurnerLoansPayoutConfigTimelockTest.sol";
 
 contract BurnerLoansPayoutConfigTimelockQueueRescueTest is BurnerLoansPayoutConfigTimelockTest {
@@ -34,6 +35,24 @@ contract BurnerLoansPayoutConfigTimelockQueueRescueTest is BurnerLoansPayoutConf
         uint64 id = _payoutTimelock.queueRescue(address(_asset), _borrower);
         _assertQueued(id, actions, caller_, reader_);
         assertEq(_payoutDigest(), funds, "Queue changes no target state or funds");
+    }
+
+    // Scenarios: BLCTR-D07.
+    function test_givenCoreSettling_whenPermittedProposerQueues_reverts(
+        address caller_,
+        bool bl_,
+        bool overlap_
+    ) public {
+        _grantProposer(caller_, bl_, overlap_);
+        bytes memory busy = abi.encodeWithSelector(
+            ReentrancyGuardTransient.ReentrancyGuardReentrantCall.selector
+        );
+        vm.mockCallRevert(address(_core), abi.encodeCall(_core.requireNotReentrant, ()), busy);
+        _expectQueueRejected(
+            abi.encodeCall(_payoutTimelock.queueRescue, (address(_asset), _borrower)),
+            busy,
+            caller_
+        );
     }
 
     // Scenarios: BLCTR-D06.

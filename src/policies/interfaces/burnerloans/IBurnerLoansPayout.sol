@@ -298,7 +298,8 @@ interface IBurnerLoansPayout {
     ) external view returns (address[] memory recipients);
 
     /// @notice Returns only this Payout's unreserved surplus.
-    /// @dev Returns zero when the token balance does not exceed aggregate pending payouts.
+    /// @dev Permissionless when Core is idle. Returns zero when the token balance does not
+    ///      exceed aggregate pending payouts.
     /// @param token Token whose balance and reserves are inspected.
     /// @param destination Proposed rescue recipient.
     /// @return amount Unreserved surplus in token units.
@@ -308,7 +309,8 @@ interface IBurnerLoansPayout {
     ) external view returns (uint256 amount);
 
     /// @notice Returns the complete pending entitlement after validating a proposed redirect.
-    /// @dev Permissionless and available while locally disabled; token transfer acceptance is checked on execution.
+    /// @dev Permissionless and available while locally disabled. During Core settlement, the
+    ///      quote includes entitlements already booked. Execution checks token transfer acceptance.
     /// @param token Token whose pending entitlement is inspected.
     /// @param recipient Original keeper, original referrer or current protocol destination holding the entitlement.
     /// @param destination Proposed redirected payout recipient.

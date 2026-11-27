@@ -495,11 +495,15 @@ contract BurnerLoansPayout is
 
     /// @inheritdoc	IBurnerLoansPayout
     /// @dev Reverts if:
+    ///      - Core is settling.
     ///      - Payout is Kernel-inactive.
     ///      - The token has no code.
     ///      - A token balance read fails.
     ///      - The destination is forbidden.
-    function previewRescue(address token_, address destination_) external view returns (uint256) {
+    function previewRescue(
+        address token_,
+        address destination_
+    ) external view whenCoreNotSettling returns (uint256) {
         _requireActive();
         _validateCoreDestination(destination_);
         return
@@ -521,7 +525,8 @@ contract BurnerLoansPayout is
     ///      - The amount is zero or exceeds the combined live entitlement.
     ///      - A required route lookup or entitlement sum fails.
     ///
-    /// @dev Permissionless while locally paused or replaced; caller authorization is not checked.
+    /// @dev Permissionless while locally paused or replaced. During Core settlement the quote
+    ///      reflects entitlements already booked by Payout.
     function previewRescuePendingPayout(
         address token_,
         address recipient_,

@@ -2,7 +2,7 @@
 
 > Referral scenarios supplement the retained baseline. Their mappings identify the assertions for the extended API.
 
-Source: [rescuePendingPayout](../../../policies/burnerloans/BurnerLoansPayout.sol#L425). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.
+Source: [rescuePendingPayout](../../../policies/burnerloans/BurnerLoansPayout.sol#L449). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.
 
 ## Domains and notation
 
@@ -57,7 +57,7 @@ Fixed for this table: Accounting / events: Full debit/reserve/index rollback.
 
 ## Shared assertions
 
-previewRescuePendingPayout returns full available entitlement A, not amount\_. It must validate the same recovery authority and settlement-busy state; validate these before quoting the entitlement. Seed amount0,1,A−1,A,A+1,MAX256 with compatible empty intervals excluded explicitly. Backed balance and entitlement are separate: preview may succeed while actual token transfer later fails. Use all seven nonempty bucket masks; no randomized overlap-only sampling.
+`previewRescuePendingPayout` is permissionless. It returns the full booked entitlement A for a valid request, including while Core is settling. Execution requires recovery authority and an idle Core. Seed amount0,1,A−1,A,A+1,MAX256 with compatible empty intervals excluded explicitly. Backed balance and entitlement are separate: preview may succeed while actual token transfer later fails. Use all seven nonempty bucket masks; no randomized overlap-only sampling.
 
 Co-located API assertions: `previewRescuePendingPayout`, `pendingRecipientAmount`, `pendingAmounts`, `pendingKeeperReward`, `pendingReferralFee`, `getPendingPayoutTokens`, `getPendingPayoutRecipients`, `getPendingKeepers`. These must be asserted independently of the action return value.
 
@@ -104,11 +104,11 @@ Valid amount Q; use all eligible masks above. Valid destination flags are separa
 
 ## Recovery authorization
 
-Core idle; valid recovery with positive entitlement. Payout enablement gates only new credits and direct yield-route use; recovery and routing repair ignore it. Stored controller lifecycle/Kernel/interface getters may reject because the target must not read them.
+Valid recovery with positive entitlement. Use an idle Core for execution and vary Core settlement state for the preview. Payout enablement gates only new credits and direct yield-route use; recovery and routing repair ignore it. Stored controller lifecycle/Kernel/interface getters may reject because the target must not read them.
 
-| ID | Caller | Request | Execution | Effects | Test |
+| ID | Caller | Request | Execution and preview | Effects | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLCU-PENDING-RESCUE-A01 | Fuzz excluding every ADMIN holder and stored nonzero controller; seed former controller | Valid recovery | NotAuthorised() | No reserve, balance, index or event change | Partial: [test_whenUnauthorizedRecovery_reverts][test_whenUnauthorizedRecovery_reverts]; [test_givenFormerController_whenRecovering_reverts][test_givenFormerController_whenRecovering_reverts]; execution authorization covered; preview authority and settlement-idle requirements remain pending the API decision |
+| BLCU-PENDING-RESCUE-A01 | Fuzz excluding every ADMIN holder and stored nonzero controller; seed former controller | Valid recovery | Execution rejects with `NotAuthorised()`. Preview returns the booked entitlement with Core idle or settling. | No reserve, balance, index or event change | Covered: [unauthorized execution][test_whenUnauthorizedRecovery_reverts]; [former controller][test_givenFormerController_whenRecovering_reverts]; [permissionless preview][test_givenCallerWithoutRecoveryAuthority_whenPendingRescueQuoted] |
 
 ## Recovery lifecycle
 
@@ -127,8 +127,6 @@ Arm callbacks only after setup. Fund and authorize each nested route so it passe
 | --- | --- | --- | --- | --- | --- | --- |
 | BLCU-PENDING-RESCUE-C01 | ADMIN-only, stored controller-only or overlap; fuzz equivalent callers | Payout→recovery destination strict ERC20 transfer | Authorized nested recovery or permissionless retry reaching Payout local guard; callback catches nested rejection | Nested call rejects ReentrancyGuardReentrantCall(); outer operation succeeds | One recovery transfer; only selected pending allocation consumed once; aggregate and recipient/token indexes agree | Covered: [test_givenCaughtNestedRetry_whenRecovered_thenAppliedOnce][test_givenCaughtNestedRetry_whenRecovered_thenAppliedOnce]; [test_givenCaughtNestedRetry_givenEachRecoveryRole_whenRecovered_thenAppliedOnce][test_givenCaughtNestedRetry_givenEachRecoveryRole_whenRecovered_thenAppliedOnce] |
 | BLCU-PENDING-RESCUE-C02 | ADMIN-only, stored controller-only or overlap; fuzz equivalent callers | Payout→recovery destination strict ERC20 transfer | Authorized nested recovery or permissionless retry reaching Payout local guard; callback propagates nested rejection | Exact propagated token/dependency error rejects outer operation | Full pre-call rollback of affected positions, debt, claims, token/receipt balances, allowances, reserves, indexes, approvals and committed logs, including earlier subcalls | Covered: [test_givenPropagatedNestedRetry_whenRecovered_thenCompleteRollback][test_givenPropagatedNestedRetry_whenRecovered_thenCompleteRollback]; [test_givenPropagatedNestedRetry_givenEachRecoveryRole_whenRecovered_thenCompleteRollback][test_givenPropagatedNestedRetry_givenEachRecoveryRole_whenRecovered_thenCompleteRollback] |
-
-- [ ] Resolve the preview API decision: current previews do not enforce the authority and settlement-idle requirements above. Four isolated requirement tests reproduce the gap; production behavior is unchanged.
 
 ## Own activity precedence
 
@@ -166,107 +164,108 @@ ADMIN or selected nonzero operator; Payout active and Core idle; local pause and
 
 - [x] Review the referral cases before writing tests.
 
-[test_givenReferralAndOldCategories_whenRescueBoundarySeeds]: rescuePendingPayout.t.sol#L228
-[test_givenReferralAndOldCategories_whenRescueInvalidBoundarySeeds_reverts]: rescuePendingPayout.t.sol#L258
-[test_givenAllBucketsWithinFee_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1839
-[test_givenAllBucketsWithinFee_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1180
-[test_givenAllBucketsWithinFee_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1150
-[test_givenAllBucketsWithinReward_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1819
-[test_givenAllBucketsWithinReward_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1130
-[test_givenAllBucketsWithinReward_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1100
-[test_givenAllBucketsWithinLiquidation_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1859
-[test_givenAllBucketsWithinLiquidation_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1230
-[test_givenAllBucketsWithinLiquidation_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1200
+[test_givenReferralAndOldCategories_whenRescueBoundarySeeds]: rescuePendingPayout.t.sol#L229
+[test_givenReferralAndOldCategories_whenRescueInvalidBoundarySeeds_reverts]: rescuePendingPayout.t.sol#L259
+[test_givenAllBucketsWithinFee_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1867
+[test_givenAllBucketsWithinFee_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1208
+[test_givenAllBucketsWithinFee_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1178
+[test_givenAllBucketsWithinReward_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1847
+[test_givenAllBucketsWithinReward_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1158
+[test_givenAllBucketsWithinReward_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1128
+[test_givenAllBucketsWithinLiquidation_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1887
+[test_givenAllBucketsWithinLiquidation_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1258
+[test_givenAllBucketsWithinLiquidation_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1228
 [test_givenCaughtNestedRetry_givenEachRecoveryRole_whenRecovered_thenAppliedOnce]: ./rescuePendingPayoutCallback.t.sol#L86
 [test_givenCaughtNestedRetry_whenRecovered_thenAppliedOnce]: ./rescuePendingPayoutCallback.t.sol#L15
-[test_givenControllerDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1597
-[test_givenControllerDestination_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L610
-[test_givenCoreDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1569
-[test_givenCoreDestination_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L570
-[test_givenDistinctKeeper_givenFeeLiquidation_whenNoEligibleEntitlement_reverts]: ./rescuePendingPayout.t.sol#L2069
-[test_givenDistinctKeeper_givenFee_whenNoEligibleEntitlement_reverts]: ./rescuePendingPayout.t.sol#L2019
-[test_givenDistinctKeeper_givenLiquidation_whenNoEligibleEntitlement_reverts]: ./rescuePendingPayout.t.sol#L2038
-[test_givenEachRecoveryRole_whenAmountExceedsEntitlement_reverts]: ./rescuePendingPayout.t.sol#L1480
-[test_givenEachRecoveryRole_whenAmountZero_reverts]: ./rescuePendingPayout.t.sol#L1466
-[test_givenEachRecoveryRole_whenDestinationIsDistinctWithExistingBalance_thenOnlyBalanceIncreases]: ./rescuePendingPayout.t.sol#L1896
-[test_givenEachRecoveryRole_whenDestinationIsOriginalRecipient_thenOwnershipPreserved]: ./rescuePendingPayout.t.sol#L1879
-[test_givenEachRecoveryRole_whenRecipientZero_reverts]: ./rescuePendingPayout.t.sol#L1639
-[test_givenEoaToken_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1541
-[test_givenEoaToken_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L530
-[test_givenFeeAndLiquidationAfterFeeDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1800
-[test_givenFeeAndLiquidationAfterFeeDrained_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1081
-[test_givenFeeAndLiquidationAfterFeeDrained_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1053
-[test_givenFeeAndLiquidationBeforeFeeDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1781
-[test_givenFeeAndLiquidationBeforeFeeDrained_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1034
-[test_givenFeeAndLiquidationBeforeFeeDrained_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1006
-[test_givenFeeOnly_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1671
-[test_givenFeeOnly_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L756
-[test_givenFeeOnly_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L729
-[test_givenFormerController_whenRecovering_reverts]: ./rescuePendingPayout.t.sol#L325
-[test_givenInactivePayoutAndRolesUpgrade_whenFormerAdminCalls_thenBlockedUntilReactivation]: ./rescuePendingPayout.t.sol#L269
-[test_givenKeeperAndFeeAfterRewardDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1724
-[test_givenKeeperAndFeeAfterRewardDrained_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L891
-[test_givenKeeperAndFeeAfterRewardDrained_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L862
-[test_givenKeeperAndFeeBeforeRewardDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1705
-[test_givenKeeperAndFeeBeforeRewardDrained_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L843
-[test_givenKeeperAndFeeBeforeRewardDrained_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L814
-[test_givenKeeperAndLiquidationAfterRewardDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1762
-[test_givenKeeperAndLiquidationAfterRewardDrained_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L987
-[test_givenKeeperAndLiquidationAfterRewardDrained_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L958
-[test_givenKeeperAndLiquidationBeforeRewardDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1743
-[test_givenKeeperAndLiquidationBeforeRewardDrained_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L939
-[test_givenKeeperAndLiquidationBeforeRewardDrained_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L910
-[test_givenKeeperEqualsFee_givenLiquidation_whenNoEligibleEntitlement_reverts]: ./rescuePendingPayout.t.sol#L2138
-[test_givenKeeperEqualsTreasury_givenFee_whenNoEligibleEntitlement_reverts]: ./rescuePendingPayout.t.sol#L2262
-[test_givenKeeperOnly_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1653
-[test_givenKeeperOnly_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L713
-[test_givenKeeperOnly_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L687
-[test_givenKernelDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1611
-[test_givenKernelDestination_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L630
-[test_givenOtherObligations_givenEachRecoveryRole_whenKeeperFullyRescued_thenOnlyItsIndexRemoved]: ./rescuePendingPayout.t.sol#L1930
-[test_givenOtherObligations_whenKeeperFullyRescued_thenOnlyItsIndexRemoved]: ./rescuePendingPayout.t.sol#L1339
-[test_givenPayoutActive_givenEachRecoveryRole_whenPendingRescued_thenRetiredClaimsAvailable]: ./rescuePendingPayout.t.sol#L1946
-[test_givenPayoutActive_whenEveryCoreAndEnabledState_thenRecoveryAvailable]: ./rescuePendingPayout.t.sol#L1965
-[test_givenPayoutActive_whenPendingRescued_thenRetiredClaimsAvailable]: ./rescuePendingPayout.t.sol#L1394
-[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./rescuePendingPayout.t.sol#L2713
-[test_givenPayoutInactive_whenCalled_reverts]: ./rescuePendingPayout.t.sol#L2693
+[test_givenControllerDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1625
+[test_givenControllerDestination_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L638
+[test_givenCoreDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1597
+[test_givenCoreDestination_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L598
+[test_givenDistinctKeeper_givenFeeLiquidation_whenNoEligibleEntitlement_reverts]: ./rescuePendingPayout.t.sol#L2097
+[test_givenDistinctKeeper_givenFee_whenNoEligibleEntitlement_reverts]: ./rescuePendingPayout.t.sol#L2047
+[test_givenDistinctKeeper_givenLiquidation_whenNoEligibleEntitlement_reverts]: ./rescuePendingPayout.t.sol#L2066
+[test_givenEachRecoveryRole_whenAmountExceedsEntitlement_reverts]: ./rescuePendingPayout.t.sol#L1508
+[test_givenEachRecoveryRole_whenAmountZero_reverts]: ./rescuePendingPayout.t.sol#L1494
+[test_givenEachRecoveryRole_whenDestinationIsDistinctWithExistingBalance_thenOnlyBalanceIncreases]: ./rescuePendingPayout.t.sol#L1924
+[test_givenEachRecoveryRole_whenDestinationIsOriginalRecipient_thenOwnershipPreserved]: ./rescuePendingPayout.t.sol#L1907
+[test_givenEachRecoveryRole_whenRecipientZero_reverts]: ./rescuePendingPayout.t.sol#L1667
+[test_givenEoaToken_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1569
+[test_givenEoaToken_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L558
+[test_givenFeeAndLiquidationAfterFeeDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1828
+[test_givenFeeAndLiquidationAfterFeeDrained_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1109
+[test_givenFeeAndLiquidationAfterFeeDrained_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1081
+[test_givenFeeAndLiquidationBeforeFeeDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1809
+[test_givenFeeAndLiquidationBeforeFeeDrained_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1062
+[test_givenFeeAndLiquidationBeforeFeeDrained_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1034
+[test_givenFeeOnly_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1699
+[test_givenFeeOnly_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L784
+[test_givenFeeOnly_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L757
+[test_givenFormerController_whenRecovering_reverts]: ./rescuePendingPayout.t.sol#L328
+[test_givenInactivePayoutAndRolesUpgrade_whenFormerAdminCalls_thenBlockedUntilReactivation]: ./rescuePendingPayout.t.sol#L270
+[test_givenKeeperAndFeeAfterRewardDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1752
+[test_givenKeeperAndFeeAfterRewardDrained_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L919
+[test_givenKeeperAndFeeAfterRewardDrained_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L890
+[test_givenKeeperAndFeeBeforeRewardDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1733
+[test_givenKeeperAndFeeBeforeRewardDrained_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L871
+[test_givenKeeperAndFeeBeforeRewardDrained_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L842
+[test_givenKeeperAndLiquidationAfterRewardDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1790
+[test_givenKeeperAndLiquidationAfterRewardDrained_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1015
+[test_givenKeeperAndLiquidationAfterRewardDrained_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L986
+[test_givenKeeperAndLiquidationBeforeRewardDrained_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1771
+[test_givenKeeperAndLiquidationBeforeRewardDrained_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L967
+[test_givenKeeperAndLiquidationBeforeRewardDrained_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L938
+[test_givenKeeperEqualsFee_givenLiquidation_whenNoEligibleEntitlement_reverts]: ./rescuePendingPayout.t.sol#L2166
+[test_givenKeeperEqualsTreasury_givenFee_whenNoEligibleEntitlement_reverts]: ./rescuePendingPayout.t.sol#L2290
+[test_givenKeeperOnly_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1681
+[test_givenKeeperOnly_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L741
+[test_givenKeeperOnly_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L715
+[test_givenKernelDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1639
+[test_givenKernelDestination_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L658
+[test_givenOtherObligations_givenEachRecoveryRole_whenKeeperFullyRescued_thenOnlyItsIndexRemoved]: ./rescuePendingPayout.t.sol#L1958
+[test_givenOtherObligations_whenKeeperFullyRescued_thenOnlyItsIndexRemoved]: ./rescuePendingPayout.t.sol#L1367
+[test_givenPayoutActive_givenEachRecoveryRole_whenPendingRescued_thenRetiredClaimsAvailable]: ./rescuePendingPayout.t.sol#L1974
+[test_givenPayoutActive_whenEveryCoreAndEnabledState_thenRecoveryAvailable]: ./rescuePendingPayout.t.sol#L1993
+[test_givenPayoutActive_whenPendingRescued_thenRetiredClaimsAvailable]: ./rescuePendingPayout.t.sol#L1422
+[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./rescuePendingPayout.t.sol#L2741
+[test_givenPayoutInactive_whenCalled_reverts]: ./rescuePendingPayout.t.sol#L2721
 [test_givenPropagatedNestedRetry_givenEachRecoveryRole_whenRecovered_thenCompleteRollback]: ./rescuePendingPayoutCallback.t.sol#L99
 [test_givenPropagatedNestedRetry_whenRecovered_thenCompleteRollback]: ./rescuePendingPayoutCallback.t.sol#L50
-[test_givenProtocolRoutesOverlap_givenKeeper_whenNoEligibleEntitlement_reverts]: ./rescuePendingPayout.t.sol#L2386
-[test_givenLiquidationOnly_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1687
-[test_givenLiquidationOnly_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L798
-[test_givenLiquidationOnly_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L772
-[test_givenSelfDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1583
-[test_givenSelfDestination_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L590
-[test_givenThreeKeepersAndTwoTokens_givenEachRecoveryRole_whenPartialKeeperRescued_thenIsolation]: ./rescuePendingPayout.t.sol#L1913
-[test_givenThreeKeepersAndTwoTokens_whenPartialKeeperRescued_thenIsolation]: ./rescuePendingPayout.t.sol#L1327
-[test_givenTokenDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1625
-[test_givenTokenDestination_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L650
-[test_givenTransferReturnsFalse_givenEachRecoveryRole_whenRedirected_thenCompleteRollback]: ./rescuePendingPayout.t.sol#L1511
-[test_givenTransferReturnsFalse_whenRedirected_thenCompleteRollback]: ./rescuePendingPayout.t.sol#L391
-[test_givenTransferReverts_givenEachRecoveryRole_whenRedirected_thenCompleteRollback]: ./rescuePendingPayout.t.sol#L1495
-[test_givenTransferReverts_whenRedirected_thenCompleteRollback]: ./rescuePendingPayout.t.sol#L374
-[test_givenVariableEntitlement_whenAmountTooLarge_thenExactError]: ./rescuePendingPayout.t.sol#L2666
-[test_givenZeroDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1555
-[test_givenZeroDestination_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L550
-[test_givenZeroToken_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1527
-[test_givenZeroToken_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L510
-[test_whenAmountExceedsEntitlement_reverts]: ./rescuePendingPayout.t.sol#L350
-[test_whenAmountZero_reverts]: ./rescuePendingPayout.t.sol#L333
-[test_whenDestinationIsContract_thenExistingBalancePreserved]: ./rescuePendingPayout.t.sol#L1317
-[test_whenDestinationIsDistinctWithExistingBalance_thenOnlyBalanceIncreases]: ./rescuePendingPayout.t.sol#L1276
-[test_whenDestinationIsOriginalRecipient_thenOwnershipPreserved]: ./rescuePendingPayout.t.sol#L1250
-[test_whenExcessAtIntervalEndpoints_reverts]: ./rescuePendingPayout.t.sol#L1458
-[test_whenMaximumEntitlementFullyRescued_thenMaximumDebitAndCompleteCleanup]: ./rescuePendingPayout.t.sol#L1420
-[test_whenRecipientZero_reverts]: ./rescuePendingPayout.t.sol#L670
-[test_whenUnauthorizedRecovery_reverts]: ./rescuePendingPayout.t.sol#L315
-[test_givenReferralAndOldCategories_whenCombinedAmountRedirected]: ./rescuePendingPayout.t.sol#L28
-[test_givenAllBuckets_whenEntireEntitlementRescued]: ./rescuePendingPayout.t.sol#L77
-[test_givenReferralAndOldCategories_whenRescueExceedsCombinedEntitlement_reverts]: ./rescuePendingPayout.t.sol#L107
-[test_givenOnlyReferral_whenRescued]: ./rescuePendingPayout.t.sol#L135
-[test_givenOnlyReferral_whenRescueBoundarySeeds]: ./rescuePendingPayout.t.sol#L240
-[test_givenDistinctProtocolRecipient_whenKeeperAndReferralRescued]: ./rescuePendingPayout.t.sol#L179
-[test_givenReferralPending_whenRescueTransferFails_reverts]: ./rescuePendingPayout.t.sol#L201
+[test_givenProtocolRoutesOverlap_givenKeeper_whenNoEligibleEntitlement_reverts]: ./rescuePendingPayout.t.sol#L2414
+[test_givenLiquidationOnly_givenEachRecoveryRole_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L1715
+[test_givenLiquidationOnly_whenQuantityAtIntervalSeeds_thenExactAllocation]: ./rescuePendingPayout.t.sol#L826
+[test_givenLiquidationOnly_whenRedirected_thenExactAllocation]: ./rescuePendingPayout.t.sol#L800
+[test_givenSelfDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1611
+[test_givenSelfDestination_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L618
+[test_givenThreeKeepersAndTwoTokens_givenEachRecoveryRole_whenPartialKeeperRescued_thenIsolation]: ./rescuePendingPayout.t.sol#L1941
+[test_givenThreeKeepersAndTwoTokens_whenPartialKeeperRescued_thenIsolation]: ./rescuePendingPayout.t.sol#L1355
+[test_givenTokenDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1653
+[test_givenTokenDestination_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L678
+[test_givenTransferReturnsFalse_givenEachRecoveryRole_whenRedirected_thenCompleteRollback]: ./rescuePendingPayout.t.sol#L1539
+[test_givenTransferReturnsFalse_whenRedirected_thenCompleteRollback]: ./rescuePendingPayout.t.sol#L419
+[test_givenTransferReverts_givenEachRecoveryRole_whenRedirected_thenCompleteRollback]: ./rescuePendingPayout.t.sol#L1523
+[test_givenTransferReverts_whenRedirected_thenCompleteRollback]: ./rescuePendingPayout.t.sol#L402
+[test_givenVariableEntitlement_whenAmountTooLarge_thenExactError]: ./rescuePendingPayout.t.sol#L2694
+[test_givenZeroDestination_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1583
+[test_givenZeroDestination_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L578
+[test_givenZeroToken_givenEachRecoveryRole_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L1555
+[test_givenZeroToken_whenRecovered_reverts]: ./rescuePendingPayout.t.sol#L538
+[test_whenAmountExceedsEntitlement_reverts]: ./rescuePendingPayout.t.sol#L378
+[test_whenAmountZero_reverts]: ./rescuePendingPayout.t.sol#L361
+[test_whenDestinationIsContract_thenExistingBalancePreserved]: ./rescuePendingPayout.t.sol#L1345
+[test_whenDestinationIsDistinctWithExistingBalance_thenOnlyBalanceIncreases]: ./rescuePendingPayout.t.sol#L1304
+[test_whenDestinationIsOriginalRecipient_thenOwnershipPreserved]: ./rescuePendingPayout.t.sol#L1278
+[test_whenExcessAtIntervalEndpoints_reverts]: ./rescuePendingPayout.t.sol#L1486
+[test_whenMaximumEntitlementFullyRescued_thenMaximumDebitAndCompleteCleanup]: ./rescuePendingPayout.t.sol#L1448
+[test_whenRecipientZero_reverts]: ./rescuePendingPayout.t.sol#L698
+[test_whenUnauthorizedRecovery_reverts]: ./rescuePendingPayout.t.sol#L316
+[test_givenReferralAndOldCategories_whenCombinedAmountRedirected]: ./rescuePendingPayout.t.sol#L29
+[test_givenAllBuckets_whenEntireEntitlementRescued]: ./rescuePendingPayout.t.sol#L78
+[test_givenReferralAndOldCategories_whenRescueExceedsCombinedEntitlement_reverts]: ./rescuePendingPayout.t.sol#L108
+[test_givenOnlyReferral_whenRescued]: ./rescuePendingPayout.t.sol#L136
+[test_givenOnlyReferral_whenRescueBoundarySeeds]: ./rescuePendingPayout.t.sol#L241
+[test_givenDistinctProtocolRecipient_whenKeeperAndReferralRescued]: ./rescuePendingPayout.t.sol#L180
+[test_givenReferralPending_whenRescueTransferFails_reverts]: ./rescuePendingPayout.t.sol#L202
 [test_givenPartialRecovery_whenTokenReadsAccounting_thenDebitAlreadyVisible]: ./rescuePendingPayoutCallback.t.sol#L124
 [test_givenRecoveryIntoReferral_whenTokenReadsAccounting]: ./rescuePendingPayoutCallback.t.sol#L156
 [test_givenRecoveryIntoReferral_whenReadBoundarySeeds]: ./rescuePendingPayoutCallback.t.sol#L194
+[test_givenCallerWithoutRecoveryAuthority_whenPendingRescueQuoted]: ./rescuePendingPayout.t.sol#L336
