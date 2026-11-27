@@ -2569,15 +2569,15 @@ contract BurnerLoansLiquidatorTaskExecuteOracleOutageTest is BurnerLoansLiquidat
     }
 
     function _assertBothCursorSettersReject(uint256 index_) private {
-        bytes memory error = abi.encodeWithSelector(
+        bytes memory expectedRevert = abi.encodeWithSelector(
             IBurnerLoansLens.BurnerLoansLens_InvalidStart.selector,
             index_,
             uint256(3)
         );
-        vm.expectRevert(error);
+        vm.expectRevert(expectedRevert);
         vm.prank(_fixtureAdmin);
         _task.setExpiredAssetCursor(address(_asset), index_);
-        vm.expectRevert(error);
+        vm.expectRevert(expectedRevert);
         vm.prank(_fixtureAdmin);
         _task.setUnhealthyAssetCursor(address(_asset), index_);
     }

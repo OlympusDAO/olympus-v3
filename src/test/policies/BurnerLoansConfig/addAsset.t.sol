@@ -859,11 +859,11 @@ contract BurnerLoansConfigAddAssetTest is BurnerLoansConfigTest {
         address caller_
     ) public givenListingAdmin(caller_) {
         MockERC20 token = _prepareCollateral(6);
-        bytes memory error = abi.encodeWithSignature("RegistrationFailed()");
+        bytes memory expectedRevert = abi.encodeWithSignature("RegistrationFailed()");
         vm.mockCallRevert(
             address(_core),
             abi.encodeWithSelector(IBurnerLoansCore.registerMarket.selector),
-            error
+            expectedRevert
         );
         uint32 markets = _floan.getMarketCount();
         _mutationReverts(
@@ -872,7 +872,7 @@ contract BurnerLoansConfigAddAssetTest is BurnerLoansConfigTest {
                 _config.addAsset,
                 (address(token), uint128(1), _riskConfig(), _feeConfig(), false)
             ),
-            error
+            expectedRevert
         );
         assertEq(_floan.getMarketCount(), markets, "Failed registration consumes no market ID");
         assertFalse(_core.isAssetRegistered(address(token)), "No orphan registration");
