@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: Unlicense
 pragma solidity >=0.8.34;
 
 import {IOperatorAuth} from "src/policies/interfaces/utils/IOperatorAuth.sol";
