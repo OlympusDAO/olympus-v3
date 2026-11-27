@@ -112,14 +112,7 @@ interface IOracleFactory {
     /// @param  quoteTokenLength  The number of quote tokens
     error OracleFactory_InvalidEnableData(uint256 baseTokenLength, uint256 quoteTokenLength);
 
-    // ========== STATE FUNCTIONS ========== //
-
-    /// @notice Gets the configured price cache policy
-    ///
-    /// @return policy  The price cache policy address
-    function getPriceCache() external view returns (address policy);
-
-    // ========== FUNCTIONS ========== //
+    // ========== FACTORY FUNCTIONS ========== //
 
     /// @notice Creates a new oracle for a base/quote token pair
     ///
@@ -152,7 +145,25 @@ interface IOracleFactory {
     /// @return oracles Array of all oracle addresses
     function getOracles() external view returns (address[] memory oracles);
 
-    // ========== ORACLE STATE FUNCTIONS ========== //
+    /// @notice Gets the configured price cache policy
+    ///
+    /// @return policy  The price cache policy address
+    function getPriceCache() external view returns (address policy);
+
+    // ========== CREATION CONTROL ========== //
+
+    /// @notice Enables oracle creation
+    function enableCreation() external;
+
+    /// @notice Disables oracle creation
+    function disableCreation() external;
+
+    /// @notice Sets the configured price cache policy
+    ///
+    /// @param  policy_ The price cache policy address
+    function setPriceCache(address policy_) external;
+
+    // ========== ORACLE STATE ========== //
 
     /// @notice Enables a specific oracle
     ///
@@ -180,6 +191,8 @@ interface IOracleFactory {
     /// @return policy  The configured price cache policy address
     function getOracleContext(address oracle_) external view returns (bool enabled, address policy);
 
+    // ========== PAIR CACHE ========== //
+
     /// @notice Caches the provided base/quote pair
     /// @dev    Intended to be called by oracle contracts created by this factory
     ///
@@ -193,17 +206,4 @@ interface IOracleFactory {
     /// @param  baseToken_  The base token address
     /// @param  quoteToken_ The quote token address
     function cachePriceIfNecessary(address baseToken_, address quoteToken_) external;
-
-    // ========== ADMIN FUNCTIONS ========== //
-
-    /// @notice Enables oracle creation
-    function enableCreation() external;
-
-    /// @notice Disables oracle creation
-    function disableCreation() external;
-
-    /// @notice Sets the configured price cache policy
-    ///
-    /// @param  policy_ The price cache policy address
-    function setPriceCache(address policy_) external;
 }
