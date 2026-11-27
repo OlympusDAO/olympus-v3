@@ -1,6 +1,6 @@
 # BurnerLoansLens.getLiquidatableBorrowers coverage plan
 
-Sources: [getLiquidatableBorrowers](../../../policies/burnerloans/BurnerLoansLens.sol#L144), [getLiquidatableBorrowersFor](../../../policies/burnerloans/BurnerLoansLens.sol#L156).
+Sources: [getLiquidatableBorrowers](../../../policies/burnerloans/BurnerLoansLens.sol#L300), [getLiquidatableBorrowersFor](../../../policies/burnerloans/BurnerLoansLens.sol#L312).
 
 ## Domains and notation
 

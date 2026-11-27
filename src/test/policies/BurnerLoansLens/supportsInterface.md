@@ -1,6 +1,6 @@
 # BurnerLoansLens.supportsInterface coverage plan
 
-Source: [supportsInterface](../../../policies/burnerloans/BurnerLoansLens.sol#L287).
+Source: [supportsInterface](../../../policies/burnerloans/BurnerLoansLens.sol#L485).
 
 Scenario IDs retain their original `BLLENS-CONSTRUCTOR-V` identifiers after moving these cases from the constructor plan. Lens is a plain helper without local lifecycle gates. All callers may query interface support.
 

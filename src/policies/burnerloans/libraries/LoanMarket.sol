@@ -12,6 +12,25 @@ import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoans
 /// @dev Shared asset configuration belongs to Core. Reads use Core and FLOAN directly, so servicing
 ///      policies do not import or call the Config policy.
 library LoanMarket {
+    /// @notice FLOAN configuration schema identifier for Burner Loans v1.
+    // The 15-byte literal fits in bytes16; the fixed-width conversion cannot truncate it.
+    // forge-lint: disable-next-line(unsafe-typecast)
+    bytes16 internal constant CONFIG_ID = bytes16("Burner Loans v1");
+
+    /// @dev Exact ABI-encoded length of `Data`.
+    uint256 internal constant DATA_LENGTH = 7 * 32;
+
+    /// @notice Burner Loans-specific fields encoded into a FLOAN market's configuration data.
+    struct Data {
+        bool withdrawAsShares;
+        uint128 maxKeeperReward;
+        uint16 backingMultiplierBps;
+        uint16 keeperRewardBps;
+        uint16 kinkBps;
+        uint16 preKinkSlopeBps;
+        uint16 postKinkSlopeBps;
+    }
+
     /// @notice Reads canonical FLOAN configuration without widening the permanent Core API.
     /// @dev Reads without state changes; errors from dependency views propagate.
     /// @param core_ Permanent accounting and DepositManager operator contract.
@@ -37,25 +56,6 @@ library LoanMarket {
         bytes memory data = loan.getMarketConfigData(market);
         cfg = assetConfig(market, stored, data);
         fee = feeConfig(market, stored, data);
-    }
-
-    /// @notice FLOAN configuration schema identifier for Burner Loans v1.
-    // The 15-byte literal fits in bytes16; the fixed-width conversion cannot truncate it.
-    // forge-lint: disable-next-line(unsafe-typecast)
-    bytes16 internal constant CONFIG_ID = bytes16("Burner Loans v1");
-
-    /// @dev Exact ABI-encoded length of `Data`.
-    uint256 internal constant DATA_LENGTH = 7 * 32;
-
-    /// @notice Burner Loans-specific fields encoded into a FLOAN market's configuration data.
-    struct Data {
-        bool withdrawAsShares;
-        uint128 maxKeeperReward;
-        uint16 backingMultiplierBps;
-        uint16 keeperRewardBps;
-        uint16 kinkBps;
-        uint16 preKinkSlopeBps;
-        uint16 postKinkSlopeBps;
     }
 
     /// @notice Validates and decodes Burner Loans-specific FLOAN market data.

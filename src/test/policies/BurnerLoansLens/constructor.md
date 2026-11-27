@@ -1,6 +1,6 @@
 # BurnerLoansLens.constructor coverage plan
 
-Source: [constructor](../../../policies/burnerloans/BurnerLoansLens.sol#L36).
+Source: [constructor](../../../policies/burnerloans/BurnerLoansLens.sol#L48).
 
 ## Domains and notation
 

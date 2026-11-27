@@ -1,6 +1,6 @@
 # BurnerLoansLens.getExpiredBorrowersBoundedFor coverage plan
 
-Source: [getExpiredBorrowersBoundedFor](../../../policies/burnerloans/BurnerLoansLens.sol#L189). Scope: `BLLENS-EXPIRED`.
+Source: [getExpiredBorrowersBoundedFor](../../../policies/burnerloans/BurnerLoansLens.sol#L344). Scope: `BLLENS-EXPIRED`.
 
 ## Discovery decision and acceptance criteria
 

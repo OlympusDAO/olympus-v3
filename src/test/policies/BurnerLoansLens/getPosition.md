@@ -1,6 +1,6 @@
 # BurnerLoansLens.getPosition coverage plan
 
-Source: [getPosition](../../../policies/burnerloans/BurnerLoansLens.sol#L63).
+Source: [getPosition](../../../policies/burnerloans/BurnerLoansLens.sol#L75).
 
 ## Domains and notation
 

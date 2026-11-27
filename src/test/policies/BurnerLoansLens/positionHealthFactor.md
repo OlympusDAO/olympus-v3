@@ -1,6 +1,6 @@
 # BurnerLoansLens.positionHealthFactor coverage plan
 
-Source: [positionHealthFactor](../../../policies/burnerloans/BurnerLoansLens.sol#L96).
+Source: [positionHealthFactor](../../../policies/burnerloans/BurnerLoansLens.sol#L252).
 
 ## Domains and notation
 

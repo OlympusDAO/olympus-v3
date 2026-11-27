@@ -1,6 +1,6 @@
 # BurnerLoansLens.getAssetCollateralStatus coverage plan
 
-Source: [getAssetCollateralStatus](../../../policies/burnerloans/BurnerLoansLens.sol#L127).
+Source: [getAssetCollateralStatus](../../../policies/burnerloans/BurnerLoansLens.sol#L288).
 
 ## Domains and notation
 

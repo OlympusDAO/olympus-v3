@@ -1,6 +1,6 @@
 # BurnerLoansLens.getActiveBorrowers coverage plan
 
-Source: [getActiveBorrowers](../../../policies/burnerloans/BurnerLoansLens.sol#L74).
+Source: [getActiveBorrowers](../../../policies/burnerloans/BurnerLoansLens.sol#L91).
 
 ## Domains and notation
 

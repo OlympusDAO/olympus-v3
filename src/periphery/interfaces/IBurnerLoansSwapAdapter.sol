@@ -44,11 +44,6 @@ interface IBurnerLoansSwapAdapter {
         bytes route;
     }
 
-    /// @notice Exchanges funded input and returns all swap proceeds and unused route tokens to msg.sender.
-    /// @param params Exact-input request and route.
-    /// @return amountOut Output in tokenOut raw units.
-    function swapExactInput(ExactInputParams calldata params) external returns (uint256 amountOut);
-
     /// @notice Parameters for an exact-output exchange. Amounts use each token's raw units.
     /// @param tokenIn Token spent by the caller.
     /// @param tokenOut Token returned to the caller.
@@ -64,6 +59,11 @@ interface IBurnerLoansSwapAdapter {
         uint256 deadline;
         bytes route;
     }
+
+    /// @notice Exchanges funded input and returns all swap proceeds and unused route tokens to msg.sender.
+    /// @param params Exact-input request and route.
+    /// @return amountOut Output in tokenOut raw units.
+    function swapExactInput(ExactInputParams calldata params) external returns (uint256 amountOut);
 
     /// @notice Buys an exact output within the input cap and returns unused route tokens to msg.sender.
     /// @param params Exact-output request and route.

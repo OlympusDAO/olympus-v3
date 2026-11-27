@@ -1,6 +1,6 @@
 # BurnerLoansLens.isLiquidatable coverage plan
 
-Source: [isLiquidatable](../../../policies/burnerloans/BurnerLoansLens.sol#L114).
+Source: [isLiquidatable](../../../policies/burnerloans/BurnerLoansLens.sol#L272).
 
 ## Domains and notation
 

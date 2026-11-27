@@ -29,6 +29,13 @@ import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 
 /// @notice Read-only views and bounded scanning. Every economic quote uses Core's currently selected Risk.
 contract BurnerLoansLens is ERC165, IBurnerLoansLens, IVersioned, IBurnerLoansCoreBound {
+    struct Scan {
+        address[] borrowers;
+        uint256 cursor;
+        uint256 debt;
+        uint256 collateral;
+    }
+
     uint256 private constant _WAD = 1e18;
 
     /// @notice Permanent accounting and dependency read boundary.
@@ -284,13 +291,6 @@ contract BurnerLoansLens is ERC165, IBurnerLoansLens, IVersioned, IBurnerLoansCo
         if (!_CORE.isAssetRegistered(asset_))
             revert IBurnerLoansCore.BurnerLoansCore_AssetNotConfigured(asset_);
         return LoanCustody.getAssetCollateralStatus(_depositManager(), asset_, address(_CORE));
-    }
-
-    struct Scan {
-        address[] borrowers;
-        uint256 cursor;
-        uint256 debt;
-        uint256 collateral;
     }
 
     /// @inheritdoc IBurnerLoansLens

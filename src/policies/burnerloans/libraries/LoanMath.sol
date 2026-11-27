@@ -10,6 +10,10 @@ import {Math} from "@openzeppelin-5.7.0/utils/math/Math.sol";
 /// @title Burner Loans Calculator
 /// @notice Compile-time scale-aware arithmetic used by Risk. No deployed or linked runtime.
 library LoanMath {
+    /// @notice A base-ten scale cannot be represented by uint256.
+    /// @param decimals Invalid decimal precision.
+    error LoanMath_UnsupportedDecimals(uint8 decimals);
+
     /// @dev 10**77 is the largest base-ten integer scale representable by uint256.
     uint8 internal constant _MAX_SCALE_DECIMALS = 77;
 
@@ -47,10 +51,6 @@ library LoanMath {
     ) internal pure returns (uint256) {
         return uint256(maturity_) + uint256(termLength_) * terms_;
     }
-
-    /// @notice A base-ten scale cannot be represented by uint256.
-    /// @param decimals Invalid decimal precision.
-    error LoanMath_UnsupportedDecimals(uint8 decimals);
 
     /// @notice Returns the integer scale for a decimal precision.
     /// @param decimals_ Number of decimal places.
