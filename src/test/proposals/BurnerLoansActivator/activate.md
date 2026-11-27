@@ -5,18 +5,18 @@ The constructor fixes all targets and the sole timelock caller. Launch accepts n
 The manager queue is constructor-bound to the exact DepositManager and Kernel. Preparation
 activates both; launch enables the manager, selects its queue through ADMIN, then enables the
 queue. DAO receives only DEPOSIT_MANAGER_ADMIN_ROLE; emergency cancellation is retained.
-YRF V2 stays unset until its own OCG, with zero repurchase BPS and empty routes on all four assets.
+YRF V2 stays unset until its own OCG, with zero repurchase BPS and empty routes on USDe and sUSDe.
 Delayed DAO configuration is covered in [governance execution](../BurnerLoansProposal/execute.md).
 
 | ID          | Scenario                                                                          | Test                                                                                                                                                                     |
 | ----------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | BLAUNCH-A01 | Every unauthorized caller is rejected                                             | [test_whenCallerIsNotTimelock_reverts][test_whenCallerIsNotTimelock_reverts]                                                                                             |
-| BLAUNCH-P01 | Fixed launch settings; exact manager/Kernel queue binding, active/enabled selected queue; unset YRF V2 and four Treasury-only routes; Auth/Lens bindings and task order | Covered: [launch][test_givenPreparedStack_whenTimelockActivates] |
+| BLAUNCH-P01 | USDe is the sole launch market; exact manager/Kernel queue binding, active/enabled selected queue; unset YRF V2, Treasury-only routes for USDe and sUSDe, Auth/Lens bindings and task order | Covered: [launch][test_givenPreparedStack_whenTimelockActivates] |
 | BLAUNCH-S01 | Replay is rejected                                                                | [test_givenAlreadyActivated_whenTimelockActivates_reverts][test_givenAlreadyActivated_whenTimelockActivates_reverts]                                                     |
 | BLAUNCH-S02 | Any inactive or non-fresh launch policy, including the manager queue, is rejected | Covered: [inactive graph][test_givenInactivePolicy_whenTimelockActivates_reverts], [queue inactivity][test_givenManagerQueueInactive_whenActivated_reverts], [queue history][test_givenManagerQueueNotFresh_whenActivated_reverts] |
 | BLAUNCH-S03 | Previously enabled Risk with retained whitelist is rejected                       | [test_givenRiskPreviouslyEnabled_givenReferrerAllowed_whenTimelockActivates_reverts][test_givenRiskPreviouslyEnabled_givenReferrerAllowed_whenTimelockActivates_reverts] |
 | BLAUNCH-S04 | Late Heart failure rolls back oracle, manager controller/custody and task changes; restored prerequisites permit retry | Covered: [rollback/retry][test_givenLateTaskFailure_whenTimelockActivates_reverts], [whole OCG][test_givenLateLaunchFailure_whenGovernanceExecutes_rollsBackBindingsAndRoles] |
-| BLAUNCH-S05 | Missing OHM or USDS PRICE support is rejected; the OCG fork covers USDe admission | [test_givenPriceSupportMissing_whenTimelockActivates_reverts][test_givenPriceSupportMissing_whenTimelockActivates_reverts]                                               |
+| BLAUNCH-S05 | Missing OHM PRICE support is rejected; the OCG fork covers USDe admission | [test_givenOhmPriceSupportMissing_whenTimelockActivates_reverts][test_givenOhmPriceSupportMissing_whenTimelockActivates_reverts]                                               |
 | BLAUNCH-S06 | Previously enabled backing oracle is rejected without overwriting backing                                                          | [test_givenBackingOraclePreviouslyEnabled_whenTimelockActivates_reverts][test_givenBackingOraclePreviouslyEnabled_whenTimelockActivates_reverts]                                                               |
 | BLAUNCH-C01 | Zero governance timelock is rejected                                              | [test_whenTimelockIsZero_reverts][test_whenTimelockIsZero_reverts]                                                                                                       |
 | BLAUNCH-C02 | Missing graph-component code, including the manager queue, is rejected | Covered: [no code][test_whenComponentHasNoCode_reverts], [manager queue][test_givenInvalidManagerQueue_whenConstructed_reverts] |
@@ -79,50 +79,47 @@ The proposal fork additionally proves rollback of roles temporarily granted by O
 
 ## Combined launch size gate
 
-All bindings remain in Activator. The ten Core-bound targets use the same typed getter in a
-loop, preserving the original check order. The inline wiring initially measured 25,220 bytes;
-sharing these checks saves 1,400 bytes. Runtime is **23,820 bytes** (756 bytes EIP-170 headroom).
-Creation is 32,861 bytes; 34 constructor ABI words add 1,088 bytes, for **33,949 bytes** complete
-initcode (15,203 bytes EIP-3860 headroom). No separate validator is deployed. All 40 original
-binding checks and the exact hard-coded Heart baseline/guard are retained.
+The deployment compiler measures **22,820 bytes** of runtime (1,756 bytes of EIP-170 headroom).
+Creation bytecode is 31,384 bytes. The 32 constructor address words add 1,024 bytes, for **32,408
+bytes** of complete initcode (16,744 bytes of EIP-3860 headroom).
 
 [test_whenCallerIsNotTimelock_reverts]: ./activate.t.sol#L40
 [test_givenPreparedStack_whenTimelockActivates]: ./activate.t.sol#L54
-[test_givenAlreadyActivated_whenTimelockActivates_reverts]: ./activate.t.sol#L383
-[test_givenInactivePolicy_whenTimelockActivates_reverts]: ./activate.t.sol#L391
-[test_givenRiskPreviouslyEnabled_givenReferrerAllowed_whenTimelockActivates_reverts]: ./activate.t.sol#L554
-[test_givenLateTaskFailure_whenTimelockActivates_reverts]: ./activate.t.sol#L580
-[test_givenPriceSupportMissing_whenTimelockActivates_reverts]: ./activate.t.sol#L622
-[test_givenBackingOraclePreviouslyEnabled_whenTimelockActivates_reverts]: ./activate.t.sol#L641
-[test_whenTimelockIsZero_reverts]: ./activate.t.sol#L698
-[test_whenComponentHasNoCode_reverts]: ./activate.t.sol#L709
-[test_whenCreatedByAnyCaller]: ./activate.t.sol#L722
-[test_whenRevenueTaskBoundToDifferentDistributor_reverts]: ./activate.t.sol#L510
-[test_givenFreshBackingOracle_whenTimelockActivates]: ./activate.t.sol#L526
-[test_givenBackingOracleInactive_whenPreparationValidated_reverts]: ./activate.t.sol#L541
-[test_givenMissingRole_whenTimelockActivates_reverts]: ./activate.t.sol#L406
-[test_givenWrongTimelockTarget_whenTimelockActivates_reverts]: ./activate.t.sol#L441
-[test_whenAuthHasNoCode_reverts]: ./activate.t.sol#L469
-[test_whenComponentBoundToDifferentCore_reverts]: ./activate.t.sol#L481
-[test_givenPriceConfigInactive_whenTimelockActivates_reverts]: ./activate.t.sol#L658
-[test_givenPriceConfigDisabled_whenTimelockActivates_reverts]: ./activate.t.sol#L684
-[test_givenBackingQueueInactive_whenTimelockActivates_reverts]: ./activate.t.sol#L671
-[test_givenMissingHeartTask_whenTimelockActivates_reverts]: ./activate.t.sol#L188
-[test_givenEmptyHeartTasks_whenTimelockActivates_reverts]: ./activate.t.sol#L195
-[test_givenExtraHeartTask_whenTimelockActivates_reverts]: ./activate.t.sol#L203
-[test_givenReorderedHeartTasks_whenTimelockActivates_reverts]: ./activate.t.sol#L211
-[test_givenReplacedHeartTask_whenTimelockActivates_reverts]: ./activate.t.sol#L222
-[test_givenChangedHeartSelector_whenTimelockActivates_reverts]: ./activate.t.sol#L233
-[test_givenPreinsertedLaunchTask_whenTimelockActivates_reverts]: ./activate.t.sol#L263
-[test_givenHeartDriftBeforeDeployment_whenTimelockActivates_reverts]: ./activate.t.sol#L313
-[test_givenRestoredHeartBaseline_whenTimelockActivates]: ./activate.t.sol#L325
+[test_givenAlreadyActivated_whenTimelockActivates_reverts]: ./activate.t.sol#L370
+[test_givenInactivePolicy_whenTimelockActivates_reverts]: ./activate.t.sol#L378
+[test_givenRiskPreviouslyEnabled_givenReferrerAllowed_whenTimelockActivates_reverts]: ./activate.t.sol#L541
+[test_givenLateTaskFailure_whenTimelockActivates_reverts]: ./activate.t.sol#L567
+[test_givenOhmPriceSupportMissing_whenTimelockActivates_reverts]: ./activate.t.sol#L609
+[test_givenBackingOraclePreviouslyEnabled_whenTimelockActivates_reverts]: ./activate.t.sol#L626
+[test_whenTimelockIsZero_reverts]: ./activate.t.sol#L683
+[test_whenComponentHasNoCode_reverts]: ./activate.t.sol#L694
+[test_whenCreatedByAnyCaller]: ./activate.t.sol#L707
+[test_whenRevenueTaskBoundToDifferentDistributor_reverts]: ./activate.t.sol#L497
+[test_givenFreshBackingOracle_whenTimelockActivates]: ./activate.t.sol#L513
+[test_givenBackingOracleInactive_whenPreparationValidated_reverts]: ./activate.t.sol#L528
+[test_givenMissingRole_whenTimelockActivates_reverts]: ./activate.t.sol#L393
+[test_givenWrongTimelockTarget_whenTimelockActivates_reverts]: ./activate.t.sol#L428
+[test_whenAuthHasNoCode_reverts]: ./activate.t.sol#L456
+[test_whenComponentBoundToDifferentCore_reverts]: ./activate.t.sol#L468
+[test_givenPriceConfigInactive_whenTimelockActivates_reverts]: ./activate.t.sol#L643
+[test_givenPriceConfigDisabled_whenTimelockActivates_reverts]: ./activate.t.sol#L669
+[test_givenBackingQueueInactive_whenTimelockActivates_reverts]: ./activate.t.sol#L656
+[test_givenMissingHeartTask_whenTimelockActivates_reverts]: ./activate.t.sol#L175
+[test_givenEmptyHeartTasks_whenTimelockActivates_reverts]: ./activate.t.sol#L182
+[test_givenExtraHeartTask_whenTimelockActivates_reverts]: ./activate.t.sol#L190
+[test_givenReorderedHeartTasks_whenTimelockActivates_reverts]: ./activate.t.sol#L198
+[test_givenReplacedHeartTask_whenTimelockActivates_reverts]: ./activate.t.sol#L209
+[test_givenChangedHeartSelector_whenTimelockActivates_reverts]: ./activate.t.sol#L220
+[test_givenPreinsertedLaunchTask_whenTimelockActivates_reverts]: ./activate.t.sol#L250
+[test_givenHeartDriftBeforeDeployment_whenTimelockActivates_reverts]: ./activate.t.sol#L300
+[test_givenRestoredHeartBaseline_whenTimelockActivates]: ./activate.t.sol#L312
 [test_givenHeartSelectorDrift_whenGovernanceExecutes_reverts]: ../BurnerLoansProposal/heartOrderFork.t.sol#L82
-[test_givenLaunchTaskReplacesOperator_whenTimelockActivates_reverts]: ./activate.t.sol#L247
-[test_givenHeartReadFails_whenTimelockActivates_reverts]: ./activate.t.sol#L276
-[test_givenMalformedHeartRead_whenTimelockActivates_reverts]: ./activate.t.sol#L288
-[test_givenHeartReadHasTrailingData_whenTimelockActivates_reverts]: ./activate.t.sol#L300
-[test_givenInvalidManagerQueue_whenConstructed_reverts]: ./activate.t.sol#L751
-[test_givenManagerQueueBindingDrift_whenActivated_revertsAndRetries]: ./activate.t.sol#L772
-[test_givenManagerQueueInactive_whenActivated_reverts]: ./activate.t.sol#L846
-[test_givenManagerQueueNotFresh_whenActivated_reverts]: ./activate.t.sol#L807
+[test_givenLaunchTaskReplacesOperator_whenTimelockActivates_reverts]: ./activate.t.sol#L234
+[test_givenHeartReadFails_whenTimelockActivates_reverts]: ./activate.t.sol#L263
+[test_givenMalformedHeartRead_whenTimelockActivates_reverts]: ./activate.t.sol#L275
+[test_givenHeartReadHasTrailingData_whenTimelockActivates_reverts]: ./activate.t.sol#L287
+[test_givenInvalidManagerQueue_whenConstructed_reverts]: ./activate.t.sol#L736
+[test_givenManagerQueueBindingDrift_whenActivated_revertsAndRetries]: ./activate.t.sol#L757
+[test_givenManagerQueueInactive_whenActivated_reverts]: ./activate.t.sol#L831
+[test_givenManagerQueueNotFresh_whenActivated_reverts]: ./activate.t.sol#L792
 [test_givenLateLaunchFailure_whenGovernanceExecutes_rollsBackBindingsAndRoles]: ../BurnerLoansProposal/heartOrderFork.t.sol#L32

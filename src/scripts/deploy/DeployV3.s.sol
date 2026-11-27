@@ -2121,9 +2121,7 @@ contract DeployV3 is WithEnvironment {
         console2.log("  revenueDistributorTimelock", d.revenueDistributorTimelock);
         console2.log("  revenueDistributorTask", d.revenueDistributorTask);
         console2.log("  heart", d.heart);
-        console2.log("  usds", d.usds);
         console2.log("  usde", d.usde);
-        console2.log("  susds", d.susds);
         console2.log("  susde", d.susde);
         console2.log("  backingOracle", d.backingOracle);
         console2.log("  backingOracleTimelock", d.backingOracleTimelock);
@@ -2173,9 +2171,7 @@ contract DeployV3 is WithEnvironment {
         );
         d.revenueDistributorTask = _getAddressNotZero("olympus.policies.RevenueDistributorTask");
         d.heart = _getAddressNotZero("olympus.policies.OlympusHeart");
-        d.usds = _getAddressNotZero("external.tokens.USDS");
         d.usde = _getAddressNotZero("external.tokens.USDe");
-        d.susds = _getAddressNotZero("external.tokens.sUSDS");
         d.susde = _getAddressNotZero("external.tokens.sUSDe");
         d.backingOracle = _getAddressNotZero("olympus.policies.BackingOracle");
         d.backingOracleTimelock = _getAddressNotZero(

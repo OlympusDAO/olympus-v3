@@ -3,36 +3,36 @@
 These are proposed settings, not a record of deployed configuration. Governance must approve the complete market configuration before activation.
 
 <!-- prettier-ignore -->
-| Parameter | USDS | USDe | Rationale |
-| --- | --- | --- | --- |
-| New borrowing | Enabled | Enabled | Approve both assets before launch |
-| Borrow and extension fee | 0% | 0% | Base fee and both slopes are zero |
-| Maximum LTV | 85% | 85% | One-point buffer below Morpho's 86% LLTV tier |
-| Backing multiplier | 125% | 125% | With max LTV, prevents borrowing below either requirement |
-| Term | 30 days | 30 days | Fixed term; users may extend |
-| Maximum maturity horizon | 90 days | 90 days | Bounds extensions beyond the initial term |
-| Fee utilization kink | 80% | 80% | Existing integration convention; all fee coefficients remain zero |
-| Asset debt cap | 50,000 OHM | 50,000 OHM | Limits launch exposure from each asset |
-| Third-party reward | 1%; max 100 USDS | 1%; max 100 USDe | Reasonable, capped incentive for third-party liquidation |
-| Custody vault | sUSDS (`0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD`) | sUSDe (`0x9D39A5DE30e57443BfF2A8307A4256c8797A3497`) | Validate each vault's underlying asset before reuse |
-| Withdraw as shares | No | No | Both vaults allow synchronous underlying redemption. The launch fork verifies that sUSDe has zero cooldown. |
-| New custody asset capacity | 10,000,000 USDS | 10,000,000 USDe | Separate from OHM debt limits; preserve existing shared asset settings |
-| New custody asset minimum deposit | 1 USDS | 1 USDe | Explicit admission minimum; both assets have 18 decimals |
-| PRICE admission | Preserve the existing approved configuration | OCG activator admits through PriceConfigv2 if absent | PRICE and custody configuration execute atomically in OCG |
-| PRICE feed | Existing feeds and strategy | Chainlink, RedStone and API3 USDe/USD; strict 1% deviation-filtered average, minimum two valid feeds; no moving average (see [asset configuration](./price.md#assets)) | Use market pricing; do not assume a permanent dollar peg |
-| New PRICE feed maximum age | Existing setting | Chainlink and RedStone: 1 day (`86_400` seconds); API3: 25 hours (`90_000` seconds) | API3 receives the same one-hour heartbeat grace as existing API3 feeds |
-| New PRICE feed launch expectation | Existing setting | $1 (`1e18` PRICE units), 1% (`100` bps) tolerance | Admission rejects a launch price outside $0.99–$1.01; subsequent pricing follows the feed |
+| Parameter | USDe | Rationale |
+| --- | --- | --- |
+| New borrowing | Enabled | Approve USDe as the sole launch collateral |
+| Borrow and extension fee | 0% | Base fee and both slopes are zero |
+| Maximum LTV | 85% | One-point buffer below Morpho's 86% LLTV tier |
+| Backing multiplier | 125% | With max LTV, prevents borrowing below either requirement |
+| Term | 30 days | Fixed term; users may extend |
+| Maximum maturity horizon | 90 days | Bounds extensions beyond the initial term |
+| Fee utilization kink | 80% | Existing integration convention; all fee coefficients remain zero |
+| Asset debt cap | 100,000 OHM | Matches the facility-wide cap at launch |
+| Third-party reward | 1%; max 100 USDe | Reasonable, capped incentive for third-party liquidation |
+| Custody vault | sUSDe (`0x9D39A5DE30e57443BfF2A8307A4256c8797A3497`) | Validate that sUSDe holds USDe before launch |
+| Withdraw as shares | No | Redeem to underlying USDe. The withdrawal fork verifies immediate redemption with the real vault at zero cooldown. |
+| New custody asset capacity | 10,000,000 USDe | Separate from OHM debt limits; preserve existing shared asset settings |
+| New custody asset minimum deposit | 1 USDe | Explicit admission minimum for 18-decimal USDe |
+| PRICE admission | OCG activator admits through PriceConfigv2 if absent | PRICE and custody configuration execute atomically in OCG |
+| PRICE feed | Chainlink, RedStone and API3 USDe/USD; strict 1% deviation-filtered average, minimum two valid feeds; no moving average (see [asset configuration](./price.md#assets)) | Use market pricing; do not assume a permanent dollar peg |
+| New PRICE feed maximum age | Chainlink and RedStone: 1 day (`86_400` seconds); API3: 25 hours (`90_000` seconds) | API3 receives the same one-hour heartbeat grace as existing API3 feeds |
+| New PRICE feed launch expectation | $1 (`1e18` PRICE units), 1% (`100` bps) tolerance | Admission rejects a launch price outside $0.99–$1.01; subsequent pricing follows the feed |
 
 ## System configuration
 
 Deploy shared DepositManager v1.1 under `olympus.policies.DepositManager`, reusing
-ReceiptTokenManager. OCG configures both USDS/sUSDS and USDe/sUSDe. The existing v1.0 manager
-and its deposits remain in place.
+ReceiptTokenManager. OCG configures USDe/sUSDe custody. The existing v1.0 manager and its
+deposits remain in place.
 
 <!-- prettier-ignore -->
 | Setting | Proposed value | Basis |
 | --- | --- | --- |
-| Global active debt cap | 100,000 OHM (`100_000e9`) | Aggregate launch limit |
+| Global active debt cap | 100,000 OHM (`100_000e9`) | Limits active debt across all markets |
 | Referral fee share and whitelist | 0%; no initial referrers | Zero-fee launch |
 | DepositManager operator namespace and period | `brn`; period `1` for Core | Burner Loans receipt namespace |
 | DepositManager deployment | Shared v1.1 manager and its exact-manager configuration timelock; reuse existing ReceiptTokenManager | Keep existing v1.0 deposits; OCG selects/enables queue after manager initialization |
@@ -41,8 +41,8 @@ and its deposits remain in place.
 | PRICE compatibility | OlympusPricev1_2 or PRICE major 2 | Preserve existing PRICE and Heart |
 | PRICE configuration policy | Existing active PriceConfigv2 (`0x5c69f61D384e41b55699C3B10523Ed81c5ef9cbd`) | OCG admits missing USDe before activation |
 | PriceCache | USD cache, 18 decimals; maximum age `300` seconds | Refresh pairs on demand |
-| Payout routing | Fresh RevenueDistributor; both distributor flags true | USDS, sUSDS, USDe and sUSDe route to Treasury |
-| Yield recipient | Unset; zero repurchase BPS and empty routes for all four assets | Future YRF V2 OCG selects the deployed compatible recipient through ADMIN |
+| Payout routing | Fresh RevenueDistributor; both distributor flags true | USDe and sUSDe route to Treasury |
+| Yield recipient | Unset; zero repurchase BPS and empty routes for both revenue assets | Future YRF V2 OCG selects the deployed compatible recipient through ADMIN |
 | RevenueDistributor configuration | Deploy its independent configuration timelock, activate and enable it; select it as distributor config operator | DAO proposes delayed changes |
 | RevenueDistributorTask | Deploy, activate and enable; 1,000,000 execution gas; 250,000 minimum attempt gas; 100,000 reserve gas | Run after yield collection |
 | Initial inventory supply | None required; DAO multisig receives the inventory provider role | Mint shortfall within global cap |
@@ -58,8 +58,8 @@ Emergency shutdown includes Payout and every Burner Loans policy with a local li
 DAO fast restart must occur within each component's grace window; OCG retains ordinary enable authority after expiry.
 
 Separate deployment sequences create the backing oracle, shared DepositManager v1.1, cache and distributor before the Burner Loans graph. Risk validates oracle compatibility at construction. The activator initializes the fresh oracle and selects/enables its queue before enabling Risk.
-The proposal assumes deployments, FLOAN installation and policy activation are already complete, then admits missing USDe support into PRICE, assigns roles, selects services and controllers, configures custody and markets, and enables the stack in dependency order. Existing approved OHM and USDS PRICE configurations are retained; an already approved USDe configuration is also retained.
-The fork test must execute the actual proposal before borrower operations on both assets and must not preconfigure the launch in its fixture.
+The proposal assumes deployments, FLOAN installation and policy activation are already complete, then admits missing USDe support into PRICE, assigns roles, selects services and controllers, configures custody and the USDe market, and enables the stack in dependency order. Existing approved OHM and USDS PRICE configurations are retained; an already approved USDe configuration is also retained.
+The fork test must execute the actual proposal before exercising borrower operations in the USDe market.
 
 ## External Collateral And Liquidation Precedents
 
@@ -102,7 +102,7 @@ maintenance percentages are therefore not LTVs.
 
 ### Application To Burner Loans
 
-Burner Loans uses gross oracle value for USDS and USDe. It does not apply a separate collateral
+Burner Loans uses gross oracle value for USDe. It does not apply a separate collateral
 haircut. Therefore, its implicit collateral factor is 100%, and the 85% maximum LTV supplies the
 complete market-value buffer.
 
@@ -111,7 +111,7 @@ LLTV tier and requires approximately 117.65% collateral value for each unit of d
 
 Aave demonstrates that market context changes a suitable limit. Its initial USDe listing used a
 75% liquidation threshold. Its correlated stablecoin E-Mode used a 93% threshold with restricted
-debt assets. Burner Loans uses 85% between these two cases and also limits each asset to 50,000 OHM.
+debt assets. Burner Loans uses 85% between these two cases and limits the USDe market to 100,000 OHM.
 
 Derive, Deribit, Hyperliquid, and Aevo do not provide a direct loan-LTV benchmark. Their margin
 systems still show two useful controls: separate opening and liquidation buffers, and explicit

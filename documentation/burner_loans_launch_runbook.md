@@ -101,7 +101,7 @@ The OCG activator selects the backing queue, initializes the oracle to **$11.99 
 (`11_990_000_000_000_000_000`, 18 decimals), then enables the queue in the same transaction.
 The DAO multisig has no ADMIN authority to call `enable` or `setConfigOperator`.
 The proposal grants DAO `backing_admin` for delayed updates and grace-period recovery.
-Heart and PriceConfigv2 must be active and enabled; PRICE must already support OHM and USDS.
+Heart and PriceConfigv2 must be active and enabled. PRICE must already support OHM.
 Heart must already hold `heart`; proposal construction rejects a missing role rather than adding
 a redundant grant. With every other permanent launch role absent, the action list has exactly 15
 actions, including the new DAO `deposit_manager_admin` grant and final helper ADMIN revocation.
@@ -160,8 +160,9 @@ FOUNDRY_PROFILE=deploy ./src/scripts/proposals/printInputs.sh --file src/proposa
 
 The proposal grants custody, settlement and automation roles, delegates DAO operational roles,
 grants temporary activator ADMIN, executes the fixed launch and revokes activator ADMIN.
-The activator initializes BackingOracle and its queue, configures USDe PRICE admission, USDS/sUSDS and USDe/sUSDe custody, lending markets,
-Auth selection and service/config-timelock bindings, revenue routes and Heart tasks. Confirm the
+The activator initializes BackingOracle and its queue, configures USDe PRICE admission, sets Auth
+and service bindings, configures USDe/sUSDe custody and the lending market, and enables the
+configuration timelocks, revenue routes and Heart tasks. Confirm the
 resulting action list fits the Governor's 15-action limit and confirm the proposal identifier before submission.
 
 ```bash
@@ -170,7 +171,7 @@ resulting action list fits the Governor's 15-action limit and confirm the propos
 
 Add `--broadcast true` after approval. Complete voting, queueing and execution through OCG.
 
-The recipient is intentionally unset: USDS, sUSDS, USDe and sUSDe each launch with zero
+The recipient is intentionally unset: USDe and sUSDe each launch with zero
 repurchase BPS and empty routes, so every new receipt goes to Treasury. YRF V2 is not deployed.
 Its future OCG must select the deployed, active, enabled `IYieldRepurchaseRecipient` implementation
 through ADMIN before any nonzero repurchase allocation. The legacy Heart YRF does not implement
@@ -209,15 +210,16 @@ ordering and update the activator before deployment; do not bypass the check.
 | 5 | 8 | EmissionManager | `0xA61b846D5D8b757e3d541E0e4F80390E28f0B6Ff` | `execute()` |
 
 Heart updates PRICE's moving average before periodic tasks. Operator continues to read that
-PRICE target. Burner Loans refreshes its OHM/USDS and OHM/USDe cache pairs during price-dependent
+PRICE target. Burner Loans refreshes its OHM/USDe cache pair during price-dependent
 transactions; read-only previews fall back to PRICE. No separate price-cache periodic task is needed.
 
 ## 5. Confirm launch and operate
 
-Confirm helper ADMIN was revoked, both custody/market configurations match the approved settings,
-required Core action roles are present, configuration timelocks are selected and enabled, and the
-Heart list matches the recorded order. The lifecycle fork suite tests deposit, borrow, extend,
-repay, withdraw, liquidate, provider funding and automation under the unmodified launch settings.
+Confirm the approved USDe custody and market settings, the required Core action roles, the enabled
+configuration timelocks, the recorded Heart order and revocation of the helper ADMIN role. Check
+that USDS has no launch market or custody registration and that the LiquidatorTask only scans USDe.
+The lifecycle fork suite covers deposit, borrow, extend, repay, withdraw, liquidate, provider funding
+and automation. The withdrawal fork checks immediate USDe redemption at mainnet block 26,504,282.
 
 ### Deploy and enable Composites
 

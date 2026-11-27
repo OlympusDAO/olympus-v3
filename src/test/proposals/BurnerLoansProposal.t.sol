@@ -9,6 +9,7 @@ import {IPriceCache} from "src/interfaces/IPriceCache.sol";
 import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
 import {ISimplePriceFeedStrategy} from "src/modules/PRICE/submodules/strategies/ISimplePriceFeedStrategy.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
+import {IBurnerLoansLiquidatorTask} from "src/policies/interfaces/burnerloans/IBurnerLoansLiquidatorTask.sol";
 import {IBurnerLoansConfig} from "src/policies/interfaces/burnerloans/IBurnerLoansConfig.sol";
 import {IBurnerLoansConfigTimelock} from "src/policies/interfaces/burnerloans/IBurnerLoansConfigTimelock.sol";
 import {IBurnerLoansInventoryConfigTimelock} from "src/policies/interfaces/burnerloans/IBurnerLoansInventoryConfigTimelock.sol";
@@ -123,11 +124,8 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
             "OCG initializes $11.99 backing per OHM"
         );
         assertTrue(_price.isAssetApproved(_graph.usde), "Governance admits USDe into PRICE");
-        assertEq(_core.getAssetCount(), 2, "Governance configures both lending markets");
-        assertTrue(
-            IBurnerLoansConfig(_graph.config).getAssetConfig(_graph.usds).originationsEnabled,
-            "USDS originations start enabled"
-        );
+        assertEq(_core.getAssetCount(), 1, "Governance configures one lending market");
+        assertFalse(_core.isAssetRegistered(_usds), "USDS has no market");
         assertTrue(
             IBurnerLoansConfig(_graph.config).getAssetConfig(_graph.usde).originationsEnabled,
             "USDe originations start enabled"
@@ -167,15 +165,20 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
             "Existing OHM PRICE configuration is preserved"
         );
         assertEq(
-            keccak256(abi.encode(_price.getAssetData(_graph.usds))),
+            keccak256(abi.encode(_price.getAssetData(_usds))),
             _usdsConfiguration,
             "Existing USDS PRICE configuration is preserved"
         );
-        assertEq(
-            IDepositManager(_graph.depositManager).getAssetConfiguration(IERC20(_graph.usds)).vault,
-            _graph.susds,
-            "Shared v1.1 custody registers USDS with sUSDS"
+        assertFalse(
+            IDepositManager(_graph.depositManager)
+                .getAssetConfiguration(IERC20(_usds))
+                .isConfigured,
+            "Launch leaves USDS out of shared v1.1 custody"
         );
+        address[] memory liquidationAssets = IBurnerLoansLiquidatorTask(_graph.liquidatorTask)
+            .getAssets();
+        assertEq(liquidationAssets.length, 1, "Automation scans one market");
+        assertEq(liquidationAssets[0], _graph.usde, "Automation scans the USDe market");
         assertEq(
             IDepositManager(_graph.depositManager).getAssetConfiguration(IERC20(_graph.usde)).vault,
             _graph.susde,
@@ -263,10 +266,10 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
         );
     }
 
-    // Read-only postconditions for the four fixed launch revenue assets.
+    // Read-only postconditions for the two launch revenue assets.
     // forge-lint: disable-next-item(calls-loop)
     function _assertRevenueRoutes() private view {
-        address[4] memory assets = [_graph.usds, _graph.susds, _graph.usde, _graph.susde];
+        address[2] memory assets = [_graph.usde, _graph.susde];
         IRevenueDistributor distributor = IRevenueDistributor(_graph.revenueDistributor);
         for (uint256 i; i < assets.length; ++i) {
             assertEq(
@@ -473,7 +476,7 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
         assertEq(address(Policy(selected).kernel()), address(_kernel), "Same Kernel queue");
         assertTrue(_kernel.isPolicyActive(Policy(selected)), "OCG-prepared queue is active");
         assertTrue(IEnabler(selected).isEnabled(), "OCG enables selected queue");
-        IERC20 asset = IERC20(_graph.usds);
+        IERC20 asset = IERC20(_graph.usde);
         uint256 balanceBefore = asset.balanceOf(_graph.depositManager);
         vm.prank(_dao);
         uint64 id = queue.queueSetAssetDepositCap(asset, 9_000_000e18);
@@ -501,7 +504,7 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
         IDepositManagerConfigTimelock queue = IDepositManagerConfigTimelock(
             _graph.depositManagerTimelock
         );
-        IERC20 asset = IERC20(_graph.usds);
+        IERC20 asset = IERC20(_graph.usde);
         vm.prank(_dao);
         uint64 id = queue.queueSetAssetDepositCap(asset, 8_000_000e18);
         (bytes32 key, ) = IConfigTimelockBatchQueue(address(queue)).getQueuedConfigState(id, 0, 0);
@@ -532,7 +535,7 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
     }
 
     // Scenarios: BLPF-P12.
-    // Fixed four-token distribution checks exercise actual underlying and share-token balances.
+    // Fixed launch distribution checks exercise actual underlying and share-token balances.
     // forge-lint: disable-next-item(calls-loop)
     function test_givenGovernanceLaunch_whenRevenueDistributed_allReceiptsReachTreasury(
         address caller_
@@ -543,7 +546,7 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
             address(0),
             "Future V2 OCG owns recipient selection"
         );
-        address[4] memory assets = [_graph.usds, _graph.susds, _graph.usde, _graph.susde];
+        address[2] memory assets = [_graph.usde, _graph.susde];
         address treasury = distributor.treasury();
         for (uint256 i; i < assets.length; ++i) {
             IERC20 asset = IERC20(assets[i]);
@@ -552,7 +555,7 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
             assertEq(bps, 0, "No repurchases before V2");
             assertEq(routes.length, 0, "No configured revenue recipients at launch");
             uint256 treasuryBefore = asset.balanceOf(treasury);
-            // All four assets have 18 decimals: 100e18 received, zero explicit allocations,
+            // Both assets have 18 decimals: 100e18 received, zero explicit allocations,
             // residual = 100e18 - 0 - 0 = 100e18, entirely to Treasury.
             deal(assets[i], address(distributor), 100e18);
             vm.prank(caller_);

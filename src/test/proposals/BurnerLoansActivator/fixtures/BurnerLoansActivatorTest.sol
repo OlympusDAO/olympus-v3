@@ -42,7 +42,6 @@ abstract contract BurnerLoansActivatorTest is Test {
     MockERC20 internal _ohm;
     MockERC20 internal _usds;
     MockERC20 internal _usde;
-    MockERC4626 internal _susds;
     MockERC4626 internal _susde;
     BackingOracle internal _oracle;
     BackingOracleConfigTimelock internal _oracleQueue;
@@ -64,7 +63,6 @@ abstract contract BurnerLoansActivatorTest is Test {
         _ohm = new MockERC20("OHM", "OHM", 9);
         _usds = new MockERC20("USDS", "USDS", 18);
         _usde = new MockERC20("USDe", "USDe", 18);
-        _susds = new MockERC4626(OZIERC20(address(_usds)), "sUSDS", "sUSDS");
         _susde = new MockERC4626(OZIERC20(address(_usde)), "sUSDe", "sUSDe");
         _oracle = new BackingOracle(_kernel);
         _oracleQueue = new BackingOracleConfigTimelock(_kernel, _oracle);
@@ -137,9 +135,7 @@ abstract contract BurnerLoansActivatorTest is Test {
         _graph.revenueDistributorTimelock = _policy("RevenueDistributorConfigTimelock");
         _graph.revenueDistributorTask = _policy("RevenueDistributorTask");
         _graph.heart = address(_heart);
-        _graph.usds = address(_usds);
         _graph.usde = address(_usde);
-        _graph.susds = address(_susds);
         _graph.susde = address(_susde);
         _graph.backingOracle = address(_oracle);
         _graph.backingOracleTimelock = address(_oracleQueue);

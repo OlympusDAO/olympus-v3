@@ -87,35 +87,22 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
             "Launch selects the deployed Core-bound Auth"
         );
         assertEq(authEpoch, 1, "Launch installs Auth exactly once");
-        IBurnerLoansCore.AssetConfig memory usds = IBurnerLoansConfig(_graph.config).getAssetConfig(
-            _graph.usds
+        assertEq(IBurnerLoansCore(_graph.core).getAssetCount(), 1, "Only USDe has a market");
+        assertFalse(
+            IBurnerLoansCore(_graph.core).isAssetRegistered(address(_usds)),
+            "USDS is ineligible even when PRICE supports it"
         );
         IBurnerLoansCore.AssetConfig memory usde = IBurnerLoansConfig(_graph.config).getAssetConfig(
             _graph.usde
         );
         // OHM caps use 9 decimals; collateral keeper caps use 18 decimals.
-        assertTrue(usds.originationsEnabled, "USDS originations start enabled");
         assertTrue(usde.originationsEnabled, "USDe originations start enabled");
-        assertEq(
-            uint256(IRevenueDistributor(_graph.revenueDistributor).assetState(_graph.susds)),
-            uint256(IRevenueDistributor.AssetState.Active),
-            "sUSDS revenue routing is active at launch"
-        );
-        (
-            uint16 repurchaseBps,
-            IRevenueDistributor.AssetRoute[] memory routes
-        ) = IRevenueDistributor(_graph.revenueDistributor).getAssetDistribution(_graph.susds);
-        assertEq(repurchaseBps, 0, "sUSDS allocates nothing to repurchases");
-        assertEq(routes.length, 0, "sUSDS receipts all accrue to Treasury");
-        assertEq(usds.debtCap, 50_000e9, "USDS market debt cap");
-        assertEq(usde.debtCap, 50_000e9, "USDe market debt cap");
-        assertEq(usds.maxKeeperReward, 100e18, "USDS keeper reward cap");
+        assertEq(usde.debtCap, 100_000e9, "USDe market debt cap");
         assertEq(usde.maxKeeperReward, 100e18, "USDe keeper reward cap");
-        assertEq(usds.termLength, 30 days, "Initial loan term");
+        assertEq(usde.termLength, 30 days, "Initial loan term");
         assertEq(usde.maxMaturityHorizon, 90 days, "Extension horizon");
-        assertEq(usds.maxLtvBps, 8500, "Maximum LTV");
+        assertEq(usde.maxLtvBps, 8500, "Maximum LTV");
         assertEq(usde.backingMultiplierBps, 12500, "Backing multiplier");
-        assertFalse(usds.withdrawAsShares, "USDS exits use underlying");
         assertFalse(usde.withdrawAsShares, "USDe exits use underlying");
         assertEq(
             IBurnerLoansInventory(_graph.inventory).globalDebtCapOhm(),
@@ -142,7 +129,7 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
 
         IRevenueDistributor revenueDistributor = IRevenueDistributor(_graph.revenueDistributor);
         assertEq(revenueDistributor.yieldRecipient(), address(0), "YRF V2 awaits its own OCG");
-        address[4] memory assets = [_graph.usds, _graph.susds, _graph.usde, _graph.susde];
+        address[2] memory assets = [_graph.usde, _graph.susde];
         for (uint256 i; i < assets.length; ++i) {
             (uint16 bps, IRevenueDistributor.AssetRoute[] memory assetRoutes) = revenueDistributor
                 .getAssetDistribution(assets[i]);
@@ -384,7 +371,7 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
         _activate();
         vm.expectRevert(IBurnerLoansActivator.BurnerLoansActivator_AlreadyActivated.selector);
         _activate();
-        assertEq(IBurnerLoansCore(_graph.core).getAssetCount(), 2, "Replay creates no market");
+        assertEq(IBurnerLoansCore(_graph.core).getAssetCount(), 1, "Replay creates no market");
     }
 
     // Scenarios: BLAUNCH-S02.
@@ -619,12 +606,10 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
     }
 
     // Scenarios: BLAUNCH-S05.
-    function test_givenPriceSupportMissing_whenTimelockActivates_reverts(uint8 index_) public {
-        address[2] memory assets = [_graph.ohm, _graph.usds];
-        address asset = assets[bound(index_, 0, assets.length - 1)];
+    function test_givenOhmPriceSupportMissing_whenTimelockActivates_reverts() public {
         vm.mockCall(
             address(_price),
-            abi.encodeCall(IPRICEv2.isAssetApproved, (asset)),
+            abi.encodeCall(IPRICEv2.isAssetApproved, (_graph.ohm)),
             abi.encode(false)
         );
         vm.expectRevert(

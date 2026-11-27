@@ -13,10 +13,10 @@ import {PriceCacherTask} from "src/policies/PriceCacherTask.sol";
 
 contract BurnerLoansPriceCacherForkTest is BurnerLoansForkTest {
     // Scenarios: BLPF-P09.
-    function test_givenLaunchedMarkets_whenPriceCacherRunsInHeart_thenRefreshesBothPairs() public {
+    function test_givenLaunchedMarket_whenPriceCacherRunsInHeart_thenRefreshesPair() public {
         Heart heart = Heart(_graph.heart);
         _schedulePriceCacher(2_500_000, 1_200_000);
-        _assertBothCacheRounds(0);
+        _assertUsdeCacheRound(0);
         uint48 lastBeat = heart.lastBeat();
 
         vm.startSnapshotGas("BurnerLoans.heart.withPriceCacher");
@@ -25,23 +25,16 @@ contract BurnerLoansPriceCacherForkTest is BurnerLoansForkTest {
         emit log_named_uint("Heart beat gas with PriceCacherTask", beatGas);
 
         assertGt(heart.lastBeat(), lastBeat, "Heart completes its full beat");
-        _assertBothCacheRounds(1);
+        _assertUsdeCacheRound(1);
     }
 
     // Scenarios: BLPF-T02.
     function test_whenPairGasIsTooLow_thenHeartCompletesWithoutRefreshing() public {
         Heart heart = Heart(_graph.heart);
         PriceCacherTask cacher = _schedulePriceCacher(1_000_000, 400_000);
-        _assertBothCacheRounds(0);
+        _assertUsdeCacheRound(0);
         uint48 lastBeat = heart.lastBeat();
 
-        vm.expectEmit(address(cacher));
-        emit IPriceCacherTask.PairCacheFailed(
-            _graph.priceCache,
-            _graph.ohm,
-            _graph.usds,
-            bytes4(0)
-        );
         vm.expectEmit(address(cacher));
         emit IPriceCacherTask.PairCacheFailed(
             _graph.priceCache,
@@ -51,8 +44,8 @@ contract BurnerLoansPriceCacherForkTest is BurnerLoansForkTest {
         );
         heart.beat();
 
-        assertGt(heart.lastBeat(), lastBeat, "Heart completes despite both failed refreshes");
-        _assertBothCacheRounds(0);
+        assertGt(heart.lastBeat(), lastBeat, "Heart completes despite the failed refresh");
+        _assertUsdeCacheRound(0);
     }
 
     function _schedulePriceCacher(
@@ -69,20 +62,14 @@ contract BurnerLoansPriceCacherForkTest is BurnerLoansForkTest {
         _kernel.executeAction(Actions.ActivatePolicy, address(cacher));
 
         vm.startPrank(_timelock);
-        cacher.addAssetPair(_graph.ohm, _graph.usds);
         cacher.addAssetPair(_graph.ohm, _graph.usde);
         cacher.enable("");
         Heart(_graph.heart).addPeriodicTaskAtIndex(address(cacher), bytes4(0), 0);
         vm.stopPrank();
     }
 
-    function _assertBothCacheRounds(uint80 expectedRound_) private view {
+    function _assertUsdeCacheRound(uint80 expectedRound_) private view {
         IPriceCache cache = IPriceCache(_graph.priceCache);
-        assertEq(
-            cache.getCachedPrice(_graph.ohm, _graph.usds).roundId,
-            expectedRound_,
-            "OHM/USDS cache round"
-        );
         assertEq(
             cache.getCachedPrice(_graph.ohm, _graph.usde).roundId,
             expectedRound_,

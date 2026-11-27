@@ -52,10 +52,10 @@ import {BurnerLoansLiquidatorTask} from "src/policies/burnerloans/BurnerLoansLiq
 /// @notice Executes the reviewed Burner Loans launch using temporary governance authority.
 /// @dev Deployment, module installation and policy activation precede this contract's one-use launch.
 ///      Governance populates the separately deployed backing oracle and admits missing USDe
-///      PRICE support before activation; existing OHM and USDS price configurations are retained.
+///      PRICE support before activation; existing PRICE configurations are retained.
 contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
-    /// @dev OHM principal uses 9 decimals; both collateral assets and vault accounting use 18.
-    uint128 internal constant ASSET_DEBT_CAP = 50_000e9; // 50,000 OHM per market.
+    /// @dev OHM principal uses 9 decimals. USDe and sUSDe use 18 decimals.
+    uint128 internal constant ASSET_DEBT_CAP = 100_000e9; // 100,000 OHM for the USDe market.
     uint128 internal constant GLOBAL_DEBT_CAP = 100_000e9; // 100,000 OHM across all markets.
     uint256 internal constant DEPOSIT_CAP = 10_000_000e18; // 10 million collateral tokens.
     uint256 internal constant MINIMUM_DEPOSIT = 1e18; // One collateral token.
@@ -130,9 +130,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
     address internal immutable _REVENUE_DISTRIBUTOR_TASK;
     address internal immutable _HEART;
     bytes32 internal immutable _HEART_TASKS_HASH;
-    address internal immutable _USDS;
     address internal immutable _USDE;
-    address internal immutable _SUSDS;
     address internal immutable _SUSDE;
     address internal immutable _BACKING_ORACLE;
     address internal immutable _BACKING_ORACLE_TIMELOCK;
@@ -171,9 +169,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         _REVENUE_DISTRIBUTOR_TIMELOCK = deployment_.revenueDistributorTimelock;
         _REVENUE_DISTRIBUTOR_TASK = deployment_.revenueDistributorTask;
         _HEART = deployment_.heart;
-        _USDS = deployment_.usds;
         _USDE = deployment_.usde;
-        _SUSDS = deployment_.susds;
         _SUSDE = deployment_.susde;
         _BACKING_ORACLE = deployment_.backingOracle;
         _BACKING_ORACLE_TIMELOCK = deployment_.backingOracleTimelock;
@@ -266,9 +262,9 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
             IBurnerLoansCore(_CORE).getAssetCount() != 0 ||
             IDepositManager(_DEPOSIT_MANAGER).getConfiguredAssets().length != 0
         ) revert BurnerLoansActivator_InvalidPrerequisite(_CORE);
-        // OHM and USDS retain their reviewed PRICE configurations; launch adds only missing USDe.
+        // OHM must already be priced. Launch adds only missing USDe support.
         IPRICEv2 price = IPRICEv2(address(installedKernel.getModuleForKeycode(toKeycode("PRICE"))));
-        if (!price.isAssetApproved(_OHM) || !price.isAssetApproved(_USDS))
+        if (!price.isAssetApproved(_OHM))
             revert BurnerLoansActivator_InvalidPrerequisite(address(price));
     }
 
@@ -287,10 +283,9 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         _addUsdeToPrice();
         _enableAndBind();
         // Custody and lending both use synchronous underlying withdrawals.
-        _configureAsset(_USDS, _SUSDS);
         _configureAsset(_USDE, _SUSDE);
         IBurnerLoansInventory(_INVENTORY).setGlobalDebtCap(GLOBAL_DEBT_CAP);
-        // Add automation only after both markets and their funding capacity are ready.
+        // Add automation only after the market and its funding capacity are ready.
         _configureTasks();
         // The OCG proposal revokes our temporary ADMIN after this call returns. No operational
         // role is granted to this helper, and isActivated prevents it from launching again.
@@ -395,8 +390,6 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         IConfigOperator(_REVENUE_DISTRIBUTOR).setConfigOperator(_REVENUE_DISTRIBUTOR_TIMELOCK);
         // Empty recipient routes and zero repurchase share allocate all receipts to Treasury.
         IRevenueDistributor.AssetRoute[] memory routes = new IRevenueDistributor.AssetRoute[](0);
-        IRevenueDistributor(_REVENUE_DISTRIBUTOR).setAssetRoutes(_USDS, 0, routes);
-        IRevenueDistributor(_REVENUE_DISTRIBUTOR).setAssetRoutes(_SUSDS, 0, routes);
         IRevenueDistributor(_REVENUE_DISTRIBUTOR).setAssetRoutes(_USDE, 0, routes);
         IRevenueDistributor(_REVENUE_DISTRIBUTOR).setAssetRoutes(_SUSDE, 0, routes);
         // Enable custody and services before Core, then its action policies.
@@ -459,8 +452,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         IEnabler(_PAYOUT_TIMELOCK).enable("");
         IEnabler(_INVENTORY_TIMELOCK).enable("");
         IEnabler(_REVENUE_DISTRIBUTOR_TIMELOCK).enable("");
-        // Limit the keeper's scan to the two admitted markets and apply explicit gas budgets.
-        IBurnerLoansLiquidatorTask(_LIQUIDATOR_TASK).addAsset(_USDS);
+        // Limit the keeper's scan to the admitted market and apply explicit gas budgets.
         IBurnerLoansLiquidatorTask(_LIQUIDATOR_TASK).addAsset(_USDE);
         IBurnerLoansLiquidatorTask(_LIQUIDATOR_TASK).setScanLimits(
             LIQUIDATOR_CHECK_LIMIT,
@@ -515,9 +507,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         _deployed(_LENS);
         _deployed(_AUTH);
         _deployed(_HEART);
-        _deployed(_USDS);
         _deployed(_USDE);
-        _deployed(_SUSDS);
         _deployed(_SUSDE);
         _deployed(_PRICE_CONFIG);
         _bound(address(Policy(_PRICE_CONFIG).kernel()) == _KERNEL, _PRICE_CONFIG);
@@ -596,16 +586,9 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
             _LIQUIDATOR_TASK
         );
         _bound(BurnerLoansLiquidatorTask(_LIQUIDATOR_TASK).lens() == _LENS, _LIQUIDATOR_TASK);
+        _bound(IERC4626(_SUSDE).asset() == _USDE, _DEPOSIT_MANAGER);
         _bound(
-            IERC4626(_SUSDS).asset() == _USDS &&
-                IERC4626(_SUSDE).asset() == _USDE &&
-                _USDS != _USDE,
-            _DEPOSIT_MANAGER
-        );
-        _bound(
-            IERC20(_OHM).decimals() == 9 &&
-                IERC20(_USDS).decimals() == COLLATERAL_DECIMALS &&
-                IERC20(_USDE).decimals() == COLLATERAL_DECIMALS,
+            IERC20(_OHM).decimals() == 9 && IERC20(_USDE).decimals() == COLLATERAL_DECIMALS,
             _CORE
         );
     }

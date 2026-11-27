@@ -33,9 +33,7 @@ interface IBurnerLoansActivator {
         address revenueDistributorTimelock;
         address revenueDistributorTask;
         address heart;
-        address usds;
         address usde;
-        address susds;
         address susde;
         address backingOracle;
         address backingOracleTimelock;

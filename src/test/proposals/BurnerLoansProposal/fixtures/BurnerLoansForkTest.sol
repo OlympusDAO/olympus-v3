@@ -60,6 +60,7 @@ abstract contract BurnerLoansForkTest is ProposalTest {
     address internal _timelock;
     address internal _emergency;
     bytes32 internal _ohmConfiguration;
+    address internal _usds;
     bytes32 internal _usdsConfiguration;
     address[] internal _existingHeartTasks;
     bytes4[] internal _existingHeartSelectors;
@@ -112,7 +113,8 @@ abstract contract BurnerLoansForkTest is ProposalTest {
         );
         assertFalse(_roles.hasRole(_dao, BURNER_LOANS_ADMIN_ROLE), "Proposal owns DAO role grant");
         _ohmConfiguration = keccak256(abi.encode(_price.getAssetData(_graph.ohm)));
-        _usdsConfiguration = keccak256(abi.encode(_price.getAssetData(_graph.usds)));
+        _usds = addresses.getAddress("external-tokens-usds");
+        _usdsConfiguration = keccak256(abi.encode(_price.getAssetData(_usds)));
         (address[] memory tasks, bytes4[] memory selectors) = IPeriodicTaskManager(_graph.heart)
             .getPeriodicTasks();
         _existingHeartTasks = tasks;
@@ -120,7 +122,7 @@ abstract contract BurnerLoansForkTest is ProposalTest {
         _adaptAssetFeeds(_graph.ohm);
         // OHM's Uniswap feeds quote against WETH. Keep its observed quotes current during the vote.
         _adaptAssetFeeds(_WETH);
-        _adaptAssetFeeds(_graph.usds);
+        _adaptAssetFeeds(_usds);
         _adaptFeed(_USDE_FEED);
         _adaptFeed(_USDE_REDSTONE_FEED);
         // A fork that predates the reader can reproduce its permissionless factory deployment
@@ -193,16 +195,8 @@ abstract contract BurnerLoansForkTest is ProposalTest {
             addresses.getAddress("olympus-policy-price-config-2_0")
         );
         _deployer.setDependency(
-            "external.tokens.USDS",
-            addresses.getAddress("external-tokens-usds")
-        );
-        _deployer.setDependency(
             "external.tokens.USDe",
             addresses.getAddress("external-tokens-usde")
-        );
-        _deployer.setDependency(
-            "external.tokens.sUSDS",
-            addresses.getAddress("external-tokens-susds")
         );
         _deployer.setDependency(
             "external.tokens.sUSDe",

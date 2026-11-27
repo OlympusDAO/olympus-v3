@@ -10,7 +10,6 @@ import {IBurnerLoansCollateral} from "src/policies/interfaces/burnerloans/IBurne
 import {IBurnerLoansCore} from "src/policies/interfaces/burnerloans/IBurnerLoansCore.sol";
 import {IBurnerLoansDebt} from "src/policies/interfaces/burnerloans/IBurnerLoansDebt.sol";
 import {IBurnerLoansLiquidate} from "src/policies/interfaces/burnerloans/IBurnerLoansLiquidate.sol";
-import {IBurnerLoansLiquidatorTask} from "src/policies/interfaces/burnerloans/IBurnerLoansLiquidatorTask.sol";
 import {IBurnerLoansYieldClaim} from "src/policies/interfaces/burnerloans/IBurnerLoansYieldClaim.sol";
 import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.sol";
 import {IStakedUSDeV2} from "src/test/policies/DepositManager/interfaces/IStakedUSDeV2.sol";
@@ -25,11 +24,6 @@ import {OlympusHeart as Heart} from "src/policies/Heart.sol";
 
 /// @notice End-to-end lending operations after the actual OCG launch on mainnet.
 contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
-    // Scenarios: BLPF-P02.
-    function test_givenLaunchedUsds_whenBorrowerServicesLoan() public {
-        _serviceLoan(_graph.usds, _graph.susds, _graph.usds);
-    }
-
     // Scenarios: BLPF-P03.
     function test_givenLaunchedUsde_whenBorrowerServicesLoan() public {
         _serviceLoan(_graph.usde, _graph.susde, _graph.usde);
@@ -51,13 +45,13 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
         _inventory.supply(30e9);
         vm.stopPrank();
         address borrower = makeAddr("fundedBorrower");
-        _fundAndApprove(_graph.usds, borrower);
-        _depositAndAssert(_graph.usds, _graph.susds, borrower);
+        _fundAndApprove(_graph.usde, borrower);
+        _depositAndAssert(_graph.usde, _graph.susde, borrower);
         uint256 supplyBefore = IERC20(_graph.ohm).totalSupply();
         vm.prank(borrower);
         // This funding case asserts token supply and provider ledgers; quotes are covered by servicing tests.
         // forge-lint: disable-next-item(unused-return)
-        _debt.borrow(_graph.usds, 100e9, borrower, borrower, 0, address(0));
+        _debt.borrow(_graph.usde, 100e9, borrower, borrower, 0, address(0));
         assertEq(
             IERC20(_graph.ohm).totalSupply() - supplyBefore,
             70e9,
@@ -73,14 +67,14 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
         vm.prank(borrower);
         // Repayment effects are asserted against actual supply, idle liquidity and principal below.
         // forge-lint: disable-next-item(unused-return)
-        _debt.repay(_graph.usds, 100e9, borrower);
+        _debt.repay(_graph.usde, 100e9, borrower);
         assertEq(
             IERC20(_graph.ohm).totalSupply(),
             supplyBefore,
             "Repayment burns only the minted 70 OHM"
         );
         assertEq(_inventory.suppliedIdleOhm(), 30e9, "Repayment restores provider's 30 idle OHM");
-        _assertPrincipal(_graph.usds, borrower, 0);
+        _assertPrincipal(_graph.usde, borrower, 0);
         vm.prank(provider);
         _inventory.withdraw(30e9, provider);
         assertEq(
@@ -93,45 +87,31 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
     }
 
     // Scenarios: BLPF-P05.
-    function test_givenExpiredLoans_whenKeeperLiquidatesBothMarkets() public {
+    function test_givenExpiredLoan_whenKeeperLiquidates() public {
         address borrower = makeAddr("expiredBorrower");
-        _openLoan(_graph.usds, _graph.susds, borrower);
         _openLoan(_graph.usde, _graph.susde, borrower);
         vm.warp(vm.getBlockTimestamp() + 30 days + 1);
-        _liquidateAndAssert(_graph.usds, _graph.usds, borrower);
         _liquidateAndAssert(_graph.usde, _graph.usde, borrower);
-        assertEq(_core.totalActiveDebtOhm(), 0, "Both defaults clear Core active debt");
-        assertEq(_inventory.activePrincipalOhm(), 0, "Both defaults clear Inventory active debt");
+        assertEq(_core.totalActiveDebtOhm(), 0, "Default clears Core active debt");
+        assertEq(_inventory.activePrincipalOhm(), 0, "Default clears Inventory active debt");
     }
 
     // Scenarios: BLPF-P06.
     function test_givenVaultYield_whenHeartTasksRun() public {
         (address output, uint256 amount) = IBurnerLoansYieldClaim(_graph.yieldClaimerTask)
-            .claimYield(_graph.usds);
-        assertEq(output, _graph.usds, "Empty USDS custody reports underlying output");
-        assertEq(amount, 0, "Empty USDS custody has no yield");
-        (output, amount) = IBurnerLoansYieldClaim(_graph.yieldClaimerTask).claimYield(_graph.usde);
+            .claimYield(_graph.usde);
         assertEq(output, _graph.usde, "Empty USDe custody reports underlying output");
         assertEq(amount, 0, "Empty USDe custody has no yield");
         address depositor = makeAddr("yieldDepositor");
-        _fundAndApprove(_graph.usds, depositor);
-        uint128 usdsCredit = _depositAndAssert(_graph.usds, _graph.susds, depositor);
         _fundAndApprove(_graph.usde, depositor);
         uint128 usdeCredit = _depositAndAssert(_graph.usde, _graph.susde, depositor);
-        // Real sUSDS accrues through chi over time. A controlled USDe donation to the actual
-        // sUSDe vault guarantees positive test yield; no vault conversion function is mocked.
+        // A USDe donation to the real sUSDe vault creates controlled yield.
         vm.warp(vm.getBlockTimestamp() + 7 days);
         deal(_graph.usde, _graph.susde, IERC20(_graph.usde).balanceOf(_graph.susde) + 1_000e18);
         address treasury = address(_kernel.getModuleForKeycode(toKeycode("TRSRY")));
-        uint256 usdsBefore = IERC20(_graph.usds).balanceOf(treasury);
         uint256 usdeBefore = IERC20(_graph.usde).balanceOf(treasury);
         vm.prank(_graph.heart);
         IPeriodicTask(_graph.yieldClaimerTask).execute();
-        assertGt(
-            IERC20(_graph.usds).balanceOf(_graph.revenueDistributor),
-            0,
-            "USDS yield reaches distributor"
-        );
         assertGt(
             IERC20(_graph.usde).balanceOf(_graph.revenueDistributor),
             0,
@@ -140,32 +120,14 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
         vm.prank(_graph.heart);
         IPeriodicTask(_graph.revenueDistributorTask).execute();
         assertEq(
-            IERC20(_graph.usds).balanceOf(_graph.revenueDistributor),
-            0,
-            "USDS yield distributed completely"
-        );
-        assertEq(
             IERC20(_graph.usde).balanceOf(_graph.revenueDistributor),
             0,
             "USDe yield distributed completely"
         );
         assertGt(
-            IERC20(_graph.usds).balanceOf(treasury),
-            usdsBefore,
-            "Yield task transfers real sUSDS underlying yield to Treasury"
-        );
-        assertGt(
             IERC20(_graph.usde).balanceOf(treasury),
             usdeBefore,
             "Yield task redeems real sUSDe yield into USDe for Treasury"
-        );
-        assertEq(
-            IDepositManager(_graph.depositManager).getOperatorLiabilities(
-                IERC20(_graph.usds),
-                _graph.core
-            ),
-            usdsCredit,
-            "Yield preserves USDS borrower liabilities"
         );
         assertEq(
             IDepositManager(_graph.depositManager).getOperatorLiabilities(
@@ -176,25 +138,17 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
             "Yield preserves USDe borrower liabilities"
         );
         assertTrue(
-            _lens.getAssetCollateralStatus(_graph.usds).solvent,
-            "USDS custody remains solvent after yield collection"
-        );
-        assertTrue(
             _lens.getAssetCollateralStatus(_graph.usde).solvent,
             "USDe custody remains solvent after yield collection"
         );
         uint48 lastBeat = Heart(_graph.heart).lastBeat();
         // Real Heart first stores a PRICE observation, then invokes all old and new tasks.
+        vm.expectCall(address(_graph.liquidatorTask), abi.encodeCall(IPeriodicTask.execute, ()), 1);
         Heart(_graph.heart).beat();
         assertGt(
             Heart(_graph.heart).lastBeat(),
             lastBeat,
             "Actual heartbeat traverses the configured task list"
-        );
-        assertEq(
-            IBurnerLoansLiquidatorTask(_graph.liquidatorTask).nextAssetIndex(),
-            1,
-            "Actual Heart executes the new Liquidator task"
         );
         _assertHeartOrder();
     }
@@ -202,14 +156,14 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
     // Scenarios: BLPF-P08.
     function test_givenExpiredPosition_whenHeartLiquidatorTaskRuns() public {
         address borrower = makeAddr("automatedDefaultBorrower");
-        _openLoan(_graph.usds, _graph.susds, borrower);
+        _openLoan(_graph.usde, _graph.susde, borrower);
         vm.warp(vm.getBlockTimestamp() + 30 days + 1);
         address treasury = address(_kernel.getModuleForKeycode(toKeycode("TRSRY")));
-        uint256 treasuryBefore = IERC20(_graph.usds).balanceOf(treasury);
+        uint256 treasuryBefore = IERC20(_graph.usde).balanceOf(treasury);
         vm.prank(_graph.heart);
         IPeriodicTask(_graph.liquidatorTask).execute();
         assertEq(
-            _lens.getPosition(_graph.usds, borrower).debtOhm,
+            _lens.getPosition(_graph.usde, borrower).debtOhm,
             0,
             "Authorized automation closes the expired loan"
         );
@@ -219,12 +173,12 @@ contract BurnerLoansLifecycleForkTest is BurnerLoansForkTest {
             "Automated liquidation settles Inventory default accounting"
         );
         assertGt(
-            IERC20(_graph.usds).balanceOf(treasury),
+            IERC20(_graph.usde).balanceOf(treasury),
             treasuryBefore,
             "Automated liquidation routes collateral to Treasury"
         );
         assertEq(
-            IERC20(_graph.usds).balanceOf(_graph.liquidatorTask),
+            IERC20(_graph.usde).balanceOf(_graph.liquidatorTask),
             0,
             "Protocol automation retains no keeper reward"
         );

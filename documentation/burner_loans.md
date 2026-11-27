@@ -394,7 +394,7 @@ A preview does not reserve prices, fees, capacity, custody output or maturity. A
 
 ## Launch parameters
 
-The [launch-parameter proposal](burner_loans_launch_parameters.md) contains the proposed USDS and USDe settings, rationale and stress examples. Those values require governance approval and are not a statement of deployed configuration.
+The [launch-parameter proposal](burner_loans_launch_parameters.md) contains the proposed USDe settings, rationale and stress examples. Those values require governance approval and are not a statement of deployed configuration.
 
 ## Gas verification
 
