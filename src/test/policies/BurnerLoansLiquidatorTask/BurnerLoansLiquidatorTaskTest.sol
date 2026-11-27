@@ -3,6 +3,7 @@ pragma solidity >=0.8.24;
 
 // Interfaces
 import {IBurnerLoansLens} from "src/policies/interfaces/burnerloans/IBurnerLoansLens.sol";
+import {IBurnerLoansCoreBound} from "src/policies/interfaces/burnerloans/IBurnerLoansCoreBound.sol";
 
 // Libraries
 import {ADMIN_ROLE, BURNER_LOANS_ADMIN_ROLE, BURNER_LOANS_LIQUIDATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
@@ -18,6 +19,8 @@ import {BurnerLoansLiquidatorTask} from "src/policies/burnerloans/BurnerLoansLiq
 import {MockERC20} from "src/test/mocks/MockERC20.sol";
 
 abstract contract BurnerLoansLiquidatorTaskTest is Test {
+    error UnexpectedOperationalRead();
+
     address internal _liquidatorHeart;
 
     address internal constant _ALICE = address(0xA11CE);
@@ -118,9 +121,69 @@ abstract contract BurnerLoansLiquidatorTaskTest is Test {
         if (roleClass_ != 0) _grantLiquidatorRole(BURNER_LOANS_ADMIN_ROLE, caller_);
     }
 
+    function _seedTaskAdmins() internal returns (address[3] memory callers) {
+        callers = [
+            makeAddr("task admin only"),
+            makeAddr("task burner loans admin only"),
+            makeAddr("task both admin roles")
+        ];
+        _grantTaskAdmin(callers[0], 0);
+        _grantTaskAdmin(callers[1], 1);
+        _grantTaskAdmin(callers[2], 2);
+    }
+
+    function _breakRoleReads() internal {
+        vm.mockCallRevert(
+            address(_roles),
+            bytes(""),
+            abi.encodeWithSelector(UnexpectedOperationalRead.selector)
+        );
+    }
+
     function _setCoreLifecycle(bool active_, bool enabled_) internal {
         if (!enabled_) _core.disable("");
         if (!active_) _executeLiquidatorKernelAction(Actions.DeactivatePolicy, address(_core));
+    }
+
+    function _breakOperationalReads() internal {
+        bytes memory failure = abi.encodeWithSelector(UnexpectedOperationalRead.selector);
+        vm.mockCallRevert(address(_core), bytes(""), failure);
+        vm.mockCallRevert(address(_liquidation), bytes(""), failure);
+        vm.mockCallRevert(address(_lens), bytes(""), failure);
+    }
+
+    function _activationRead(
+        uint8 read_
+    ) internal view returns (address target, bytes memory input) {
+        if (read_ == 2) return (address(_liquidation), abi.encodeCall(_liquidation.isEnabled, ()));
+        target = read_ == 0 ? address(_liquidation) : address(_lens);
+        input = abi.encodeCall(IBurnerLoansCoreBound.core, ());
+    }
+
+    function _mockMalformedActivationRead(uint8 read_, bool short_) internal {
+        (address target, bytes memory input) = _activationRead(read_);
+        bytes memory output = short_
+            ? bytes(hex"01")
+            : abi.encode(read_ == 2 ? uint256(2) : uint256(1) << 160);
+        vm.mockCall(target, input, output);
+    }
+
+    function _activationState() internal view returns (bytes32) {
+        return keccak256(abi.encode(_registryState(), _task.isEnabled(), _task.lastTransitionAt()));
+    }
+
+    function _registryState() internal view returns (bytes32) {
+        return
+            keccak256(
+                abi.encode(
+                    _task.getAssets(),
+                    _task.nextAssetIndex(),
+                    _task.expiredAssetCursor(address(_asset)),
+                    _task.unhealthyAssetCursor(address(_asset)),
+                    _task.expiredAssetCursor(address(_otherAsset)),
+                    _task.unhealthyAssetCursor(address(_otherAsset))
+                )
+            );
     }
 
     function _mockCount(uint256 population_) internal {

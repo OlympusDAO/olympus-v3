@@ -59,21 +59,25 @@ Local active=true; caller holds ADMIN; asset is not already managed unless state
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-ADD-ASSET-T01 | ADMIN | Bound Liquidate.core() reverts with a fixed custom error | Propagate exact error; tentative membership insertion rolled back | Unmapped |
-| BLLIQTASK-ADD-ASSET-T02 | ADMIN | Core.isAssetRegistered(asset) reverts with a fixed custom error | Propagate exact error; tentative membership insertion rolled back | Unmapped |
-| BLLIQTASK-ADD-ASSET-T03 | ADMIN | Registration getter succeeds with malformed bool data | ABI decode revert with empty data; membership rolled back | Unmapped |
-| BLLIQTASK-ADD-ASSET-P05 | ADMIN | Remove an asset with saved borrower progress, then register it again | Append once to current set order; its cursor starts0; other cursors/next asset unchanged | Unmapped |
-| BLLIQTASK-ADD-ASSET-D01 | ADMIN | Asset duplicate; Liquidate.core()/registration reads configured to fail | AssetAlreadyManaged(asset) before those reads; no effects | Unmapped |
+| BLLIQTASK-ADD-ASSET-T01 | ADMIN | Bound Liquidate.core() reverts with a fixed custom error | Propagate exact error; tentative membership insertion rolled back | Covered: [test_givenActionCoreReadFails_whenAssetAdded_thenInsertionRollsBack][test_givenActionCoreReadFails_whenAssetAdded_thenInsertionRollsBack] |
+| BLLIQTASK-ADD-ASSET-T02 | ADMIN | Core.isAssetRegistered(asset) reverts with a fixed custom error | Propagate exact error; tentative membership insertion rolled back | Covered: [test_givenRegistrationReadFails_whenAssetAdded_thenInsertionRollsBack][test_givenRegistrationReadFails_whenAssetAdded_thenInsertionRollsBack] |
+| BLLIQTASK-ADD-ASSET-T03 | ADMIN | Registration getter succeeds with malformed bool data | ABI decode revert with empty data; membership rolled back | Covered: [test_givenRegistrationReturnsMalformedBool_whenAssetAdded_thenInsertionRollsBack][test_givenRegistrationReturnsMalformedBool_whenAssetAdded_thenInsertionRollsBack] |
+| BLLIQTASK-ADD-ASSET-P05 | ADMIN | Remove an asset with saved borrower progress, then register it again | Append once to current set order; its cursor starts0; other cursors/next asset unchanged | Covered: [test_givenRemovedAssetHadProgress_whenAddedAgain_thenAppendedWithClearCursors][test_givenRemovedAssetHadProgress_whenAddedAgain_thenAppendedWithClearCursors] |
+| BLLIQTASK-ADD-ASSET-D01 | ADMIN | Asset duplicate; Liquidate.core()/registration reads configured to fail | AssetAlreadyManaged(asset) before those reads; no effects | Covered: [test_givenDuplicateAsset_whenAdded_reverts][test_givenDuplicateAsset_whenAdded_reverts] |
 
-[test_givenCoreUnavailable_whenRegisteredAssetAdded]: ./addAsset.t.sol#L126
-[test_givenDuplicateAsset_whenAdded_reverts]: ./addAsset.t.sol#L38
-[test_givenInactiveTask_whenAssetAdded_reverts]: ./addAsset.t.sol#L140
+[test_givenActionCoreReadFails_whenAssetAdded_thenInsertionRollsBack]: ./addAsset.t.sol#L162
+[test_givenCoreUnavailable_whenRegisteredAssetAdded]: ./addAsset.t.sol#L129
+[test_givenDisabled_whenAdminAddsRegisteredAsset]: ./addAsset.t.sol#L26
+[test_givenDuplicateAsset_whenAdded_reverts]: ./addAsset.t.sol#L40
+[test_givenEnabled_whenAdminAddsRegisteredAsset]: ./addAsset.t.sol#L21
+[test_givenInactiveTask_whenAssetAdded_reverts]: ./addAsset.t.sol#L143
 [test_givenOriginationsDisabled_whenRegisteredAssetAdded]: ./integration/addAsset.t.sol#L11
-[test_whenAssetIsUnregistered_reverts]: ./addAsset.t.sol#L84
-[test_whenAssetIsZero_reverts]: ./addAsset.t.sol#L71
-[test_whenCallerIsUnauthorized_reverts]: ./addAsset.t.sol#L62
-[test_whenLifecycleStatesSeeded_thenRegisteredAssetAdded]: ./addAsset.t.sol#L116
-[test_whenUnregisteredAddressBoundaries_reverts]: ./addAsset.t.sol#L109
-[test_givenEnabled_whenAdminAddsRegisteredAsset]: ./addAsset.t.sol#L19
-[test_givenDisabled_whenAdminAddsRegisteredAsset]: ./addAsset.t.sol#L24
-[test_givenReEnabled_whenAdminAddsRegisteredAsset]: ./addAsset.t.sol#L31
+[test_givenReEnabled_whenAdminAddsRegisteredAsset]: ./addAsset.t.sol#L33
+[test_givenRegistrationReadFails_whenAssetAdded_thenInsertionRollsBack]: ./addAsset.t.sol#L173
+[test_givenRegistrationReturnsMalformedBool_whenAssetAdded_thenInsertionRollsBack]: ./addAsset.t.sol#L184
+[test_givenRemovedAssetHadProgress_whenAddedAgain_thenAppendedWithClearCursors]: ./addAsset.t.sol#L197
+[test_whenAssetIsUnregistered_reverts]: ./addAsset.t.sol#L87
+[test_whenAssetIsZero_reverts]: ./addAsset.t.sol#L74
+[test_whenCallerIsUnauthorized_reverts]: ./addAsset.t.sol#L65
+[test_whenLifecycleStatesSeeded_thenRegisteredAssetAdded]: ./addAsset.t.sol#L119
+[test_whenUnregisteredAddressBoundaries_reverts]: ./addAsset.t.sol#L112

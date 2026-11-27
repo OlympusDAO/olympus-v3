@@ -29,7 +29,7 @@ Fixed for this table: Accounting / events: Unchanged.
 
 | ID | Caller | Cursor / gas / registry condition | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLLIQTASK-EXECUTION-GAS-P01 | Fuzz permitted role caller | gas=0 | InvalidExecutionGasLimit | Unchanged | Partial: [test][test_whenGasLimitZero_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-EXECUTION-GAS-P01 | Fuzz permitted role caller | gas=0 | InvalidExecutionGasLimit | Unchanged | Covered: [test][test_whenGasLimitZero_reverts] |
 | BLLIQTASK-EXECUTION-GAS-P02 | Fuzz permitted role caller | gas1..MAX32; changed value; seed1,MAX32 | Store exact budget; emit once | No immediate task work; too-small gas tested through execute | Covered: [test][test_givenPermittedCaller_whenGasLimitSet], [test][test_whenRoleAndNumericBoundariesSeeded] |
 
 Co-located API assertions: `executionGasLimit`. These must be asserted independently of the action return value.
@@ -40,7 +40,7 @@ Previously activated then Kernel-deactivated, retaining ROLES and valid caller a
 
 | ID | Caller | Local active | Local enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLLIQTASK-EXECUTION-GAS-P03 | Fuzz ADMIN_ROLE or BURNER_LOANS_ADMIN_ROLE holder | false | Fuzz false/true independently | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no body/token/module calls or committed logs | Partial: [test][test_givenInactiveTask_whenGasLimitSet_reverts]; other permitted caller partitions remain planned |
+| BLLIQTASK-EXECUTION-GAS-P03 | Fuzz ADMIN_ROLE or BURNER_LOANS_ADMIN_ROLE holder | false | Fuzz false/true independently | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no body/token/module calls or committed logs | Covered: [test][test_givenInactiveTask_whenGasLimitSet_reverts] |
 
 ## Test organization
 
@@ -50,7 +50,7 @@ Previously activated then Kernel-deactivated, retaining ROLES and valid caller a
 
 | ID | Caller | Proposed value | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLLIQTASK-EXECUTION-GAS-P04 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | Exact current budget over1..MAX32; seed1,MAX32; enabled/disabled/re-enabled | No-op after activity/authorization | No event or setter write; other state unchanged | Partial: [test][test_whenGasLimitUnchanged_thenNoEvent]; missing caller, range and lifecycle partitions |
+| BLLIQTASK-EXECUTION-GAS-P04 | Fuzz ADMIN-only, BL-admin-only and overlap; seed each | Exact current budget over1..MAX32; seed1,MAX32; enabled/disabled/re-enabled | No-op after activity/authorization | No event or setter write; other state unchanged | Covered: [test][test_whenGasLimitUnchanged_thenNoEvent]; [test][test_whenUnchangedBudgetBoundariesAndRolesSeeded] |
 
 ## Recovery and precedence
 
@@ -58,12 +58,15 @@ Gas is uint32; zero rejects and every nonzero value is accepted without promisin
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-EXECUTION-GAS-P05 | Fuzz permitted role family | Task re-enabled; budget1..MAX32; broken operational services | Exact changed getter/event without downstream reads; no work/cursor changes | Unmapped |
-| BLLIQTASK-EXECUTION-GAS-L01 | Fuzz unauthorized caller | Task Kernel-inactive; zero/unchanged budget and failed ROLES | PolicyNotActive(Task) before authorization/input/no-op | Unmapped |
+| BLLIQTASK-EXECUTION-GAS-P05 | Fuzz permitted role family | Task re-enabled; budget1..MAX32; broken operational services | Exact changed getter/event without downstream reads; no work/cursor changes | Covered: [test_givenReEnabledAndBrokenServices_whenPermittedCallerSetsBudget][test_givenReEnabledAndBrokenServices_whenPermittedCallerSetsBudget] |
+| BLLIQTASK-EXECUTION-GAS-L01 | Fuzz unauthorized caller | Task Kernel-inactive; zero/unchanged budget and failed ROLES | PolicyNotActive(Task) before authorization/input/no-op | Covered: [test_givenInactiveAndBrokenRoles_whenUnauthorizedCallerSetsBudget_reverts][test_givenInactiveAndBrokenRoles_whenUnauthorizedCallerSetsBudget_reverts] |
 
-[test_givenInactiveTask_whenGasLimitSet_reverts]: ./setExecutionGasLimit.t.sol#L83
+[test_givenInactiveAndBrokenRoles_whenUnauthorizedCallerSetsBudget_reverts]: ./setExecutionGasLimit.t.sol#L168
+[test_givenInactiveTask_whenGasLimitSet_reverts]: ./setExecutionGasLimit.t.sol#L110
 [test_givenPermittedCaller_whenGasLimitSet]: ./setExecutionGasLimit.t.sol#L19
+[test_givenReEnabledAndBrokenServices_whenPermittedCallerSetsBudget]: ./setExecutionGasLimit.t.sol#L144
 [test_whenCallerHasNeitherRole_whenGasLimitSet_reverts]: ./setExecutionGasLimit.t.sol#L50
-[test_whenGasLimitUnchanged_thenNoEvent]: ./setExecutionGasLimit.t.sol#L74
+[test_whenGasLimitUnchanged_thenNoEvent]: ./setExecutionGasLimit.t.sol#L82
 [test_whenGasLimitZero_reverts]: ./setExecutionGasLimit.t.sol#L65
 [test_whenRoleAndNumericBoundariesSeeded]: ./setExecutionGasLimit.t.sol#L39
+[test_whenUnchangedBudgetBoundariesAndRolesSeeded]: ./setExecutionGasLimit.t.sol#L95

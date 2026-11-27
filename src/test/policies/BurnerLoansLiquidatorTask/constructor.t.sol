@@ -15,7 +15,7 @@ import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 // Contracts
 import {MockLegacyBurnerLoansLens} from "./fixtures/MockLegacyBurnerLoansLens.sol";
 import {BurnerLoansLiquidatorTaskTest} from "./BurnerLoansLiquidatorTaskTest.sol";
-import {Actions} from "src/Kernel.sol";
+import {Actions, Kernel} from "src/Kernel.sol";
 import {BurnerLoansLiquidatorTask} from "src/policies/burnerloans/BurnerLoansLiquidatorTask.sol";
 
 // Boundary literals are independent constructor inputs.
@@ -469,6 +469,191 @@ contract BurnerLoansLiquidatorTaskConstructorTest is BurnerLoansLiquidatorTaskTe
         assertTrue(vm.revertToState(snapshot), "Restore disabled active Core");
         test_givenCoreLifecycle_whenConstructed(_ALICE, true, true);
         assertTrue(vm.revertToStateAndDelete(snapshot), "Restore enabled active Core");
+    }
+
+    // Scenarios: BLSZC-D12.
+    function test_whenLiquidateKernelReadReverts_rejectsDependency(address caller_) public {
+        vm.mockCallRevert(
+            address(_liquidation),
+            abi.encodeCall(_liquidation.kernel, ()),
+            abi.encodeWithSelector(BindingReadFailed.selector)
+        );
+        _expectInvalidLiquidateDependency();
+        vm.prank(caller_);
+        _newTask();
+    }
+
+    // Scenarios: BLSZC-D12.
+    function test_whenLiquidateKernelReadMalformed_rejectsDependency(
+        address caller_,
+        bool short_
+    ) public {
+        vm.mockCall(
+            address(_liquidation),
+            abi.encodeCall(_liquidation.kernel, ()),
+            _malformedAddress(short_)
+        );
+        _expectInvalidLiquidateDependency();
+        vm.prank(caller_);
+        _newTask();
+    }
+
+    // Scenarios: BLSZC-T02.
+    function test_whenLiquidateCoreBindingMalformed_reverts(address caller_, bool short_) public {
+        vm.mockCall(
+            address(_liquidation),
+            abi.encodeCall(IBurnerLoansCoreBound.core, ()),
+            _malformedAddress(short_)
+        );
+        // Solidity ABI decoding rejects malformed address returns without custom error data.
+        vm.expectRevert(bytes(""));
+        vm.prank(caller_);
+        _newTask();
+    }
+
+    // Scenarios: BLSZC-T03.
+    function test_whenLensCoreBindingMalformed_reverts(address caller_, bool short_) public {
+        vm.mockCall(
+            address(_lens),
+            abi.encodeCall(IBurnerLoansCoreBound.core, ()),
+            _malformedAddress(short_)
+        );
+        // Solidity ABI decoding rejects malformed address returns without custom error data.
+        vm.expectRevert(bytes(""));
+        vm.prank(caller_);
+        _newTask();
+    }
+
+    // Scenarios: BLSZC-I09.
+    function test_whenBothScanLimitsZero_reverts(address caller_) public {
+        _expectInvalidScanLimits(0, 0);
+        vm.prank(caller_);
+        new BurnerLoansLiquidatorTask(_kernel, _liquidation, _lens, 0, 0, 1);
+    }
+
+    // Scenarios: BLSZC-I10.
+    function test_whenScanLimitsInvalidAndGasZero_thenScanErrorWins(
+        address caller_,
+        uint16 checks_,
+        uint8 liquidate_
+    ) public {
+        vm.assume(checks_ == 0 || liquidate_ == 0 || liquidate_ > checks_);
+        _expectInvalidScanLimits(checks_, liquidate_);
+        vm.prank(caller_);
+        new BurnerLoansLiquidatorTask(_kernel, _liquidation, _lens, checks_, liquidate_, 0);
+    }
+
+    // Scenarios: BLSZC-I10.
+    function test_whenInvalidScanFamiliesAndGasZeroSeeded_reverts() public {
+        test_whenScanLimitsInvalidAndGasZero_thenScanErrorWins(_ALICE, 0, 0);
+        test_whenScanLimitsInvalidAndGasZero_thenScanErrorWins(_ALICE, 0, type(uint8).max);
+        test_whenScanLimitsInvalidAndGasZero_thenScanErrorWins(_ALICE, type(uint16).max, 0);
+        test_whenScanLimitsInvalidAndGasZero_thenScanErrorWins(_ALICE, 1, 2);
+    }
+
+    // Scenarios: BLSZC-D13.
+    function test_givenInactiveDisabledLiquidateAndForeignKernel_whenConstructed_reverts(
+        address caller_,
+        address otherKernel_
+    ) public {
+        vm.assume(otherKernel_ != address(_kernel));
+        _setPolicyActive(address(_liquidation), false);
+        _liquidation.disable("");
+        vm.mockCall(
+            address(_liquidation),
+            abi.encodeCall(_liquidation.kernel, ()),
+            abi.encode(otherKernel_)
+        );
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                PolicyDependency.PolicyDependency_KernelMismatch.selector,
+                address(_liquidation),
+                address(_kernel),
+                otherKernel_
+            )
+        );
+        vm.prank(caller_);
+        _newTask();
+    }
+
+    // Scenarios: BLSZC-D14.
+    function test_givenInvalidLiquidateInterfaceAndZeroLimits_whenConstructed_thenInterfaceErrorWins(
+        address caller_
+    ) public {
+        vm.mockCall(
+            address(_liquidation),
+            abi.encodeCall(IERC165.supportsInterface, (type(IBurnerLoansLiquidate).interfaceId)),
+            abi.encode(false)
+        );
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IBurnerLoansLiquidatorTask.BurnerLoansLiquidator_InvalidLiquidationAction.selector,
+                address(_liquidation)
+            )
+        );
+        vm.prank(caller_);
+        new BurnerLoansLiquidatorTask(_kernel, _liquidation, _lens, 0, 0, 0);
+    }
+
+    // Scenarios: BLSZC-P08.
+    function test_givenMatchingKernelHasNoCode_whenConstructed_thenStoresBinding(
+        address caller_,
+        address kernel_
+    ) public {
+        vm.assume(kernel_.code.length == 0);
+        vm.mockCall(
+            address(_liquidation),
+            abi.encodeCall(_liquidation.kernel, ()),
+            abi.encode(kernel_)
+        );
+        vm.prank(caller_);
+        BurnerLoansLiquidatorTask task = new BurnerLoansLiquidatorTask(
+            Kernel(kernel_),
+            _liquidation,
+            _lens,
+            1,
+            1,
+            1
+        );
+        assertEq(address(task.kernel()), kernel_, "Constructor stores the matching Kernel");
+        assertFalse(task.isEnabled(), "Construction alone does not enable the task");
+        assertEq(
+            address(task.ROLES()),
+            address(0),
+            "Construction performs no dependency resolution"
+        );
+    }
+
+    // Scenarios: BLSZC-P08.
+    function test_whenKernelAddressBoundariesSeeded() public {
+        test_givenMatchingKernelHasNoCode_whenConstructed_thenStoresBinding(_ALICE, address(0));
+        test_givenMatchingKernelHasNoCode_whenConstructed_thenStoresBinding(
+            _ALICE,
+            address(type(uint160).max)
+        );
+    }
+
+    function _expectInvalidLiquidateDependency() internal {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                PolicyDependency.PolicyDependency_InvalidDependency.selector,
+                address(_liquidation)
+            )
+        );
+    }
+
+    function _expectInvalidScanLimits(uint16 checks_, uint8 liquidate_) internal {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IBurnerLoansLiquidatorTask.BurnerLoansLiquidator_InvalidScanLimits.selector,
+                checks_,
+                liquidate_
+            )
+        );
+    }
+
+    function _malformedAddress(bool short_) internal pure returns (bytes memory) {
+        return short_ ? bytes(hex"01") : abi.encode(uint256(1) << 160);
     }
 }
 // forge-lint: disable-end(literal-instead-of-constant,unsafe-typecast)

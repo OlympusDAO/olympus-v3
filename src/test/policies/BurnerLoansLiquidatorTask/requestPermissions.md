@@ -16,12 +16,10 @@ Fixed for this table: Accounting / events: No extras, duplicates or mutation.
 
 | ID | Caller | Operation / pre-state | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-PERMISSIONS-P01 | Fuzz all callers | Before/after activation,disable,migration | Return an empty Permissions array, length zero; no module selectors requested | Unmapped |
+| BLLIQTASK-PERMISSIONS-P01 | Fuzz all callers | Before/after activation,disable,migration | Return an empty Permissions array, length zero; no module selectors requested | Covered: [test_whenPermissionsReadFromAnyLifecycle][test_whenPermissionsReadFromAnyLifecycle] |
 
 ## Shared assertions
 
 No pricing/custody/configuration permissions added to public actions.
 
-## Existing tests informing this plan
-
-No dedicated same-name legacy suite exists. Use related custody, arithmetic and lifecycle regression families in the suite index; this API needs new direct tests.
+[test_whenPermissionsReadFromAnyLifecycle]: ./requestPermissions.t.sol#L10

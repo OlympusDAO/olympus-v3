@@ -53,7 +53,7 @@ Previously activated then Kernel-deactivated, retaining ROLES and valid caller a
 
 | ID | Caller | Local active | Local enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLCTLGR-L03 | Fuzz ADMIN_ROLE holder | false | true | BurnerLoans_PolicyNotActive(BurnerLoansConfigTimelock) | Unchanged; no body/token/module calls or committed logs | Partial: [test_givenOwnPolicyInactive_whenPeriodSet_reverts][test_givenOwnPolicyInactive_whenPeriodSet_reverts]; test implemented; production error differs from the required lifecycle/operator error |
+| BLCTLGR-L03 | Fuzz ADMIN_ROLE holder | false | true | BurnerLoans_PolicyNotActive(BurnerLoansConfigTimelock) | Unchanged; no body/token/module calls or committed logs | Covered: [test_givenOwnPolicyInactive_whenPeriodSet_reverts][test_givenOwnPolicyInactive_whenPeriodSet_reverts] |
 
 ## Shared assertions
 
@@ -82,11 +82,11 @@ TL denotes this timelock. Unchanged includes the queue, lifecycle and custody fi
 [test_givenUnauthorizedCaller_whenPeriodOne_thenRoleError]: ./setGracePeriod.t.sol#L18
 [test_givenUnauthorizedCaller_whenPeriodZero_thenRoleError]: ./setGracePeriod.t.sol#L28
 [test_givenDisabled_whenPeriodOne_thenStateError]: ./setGracePeriod.t.sol#L38
-[test_givenDisabled_whenPeriodZero_thenStateError]: ./setGracePeriod.t.sol#L48
-[test_givenAdmin_whenFullWidthPeriodSet_thenOneEvent]: ./setGracePeriod.t.sol#L82
-[test_givenGraceN01Endpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./setGracePeriod.t.sol#L119
-[test_givenAdmin_whenPeriodZero_reverts]: ./setGracePeriod.t.sol#L58
-[test_givenOwnPolicyInactive_whenPeriodSet_reverts]: ./setGracePeriod.t.sol#L68
-[test_givenAdmin_whenSamePeriodSet_thenOneEvent]: ./setGracePeriod.t.sol#L100
-[test_givenGraceP01Endpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./setGracePeriod.t.sol#L130
-[test_givenPolicyInactive_givenBrokenRoles_whenGraceSet_reverts]: ./setGracePeriod.t.sol#L141
+[test_givenDisabled_whenPeriodZero_thenStateError]: ./setGracePeriod.t.sol#L49
+[test_givenAdmin_whenFullWidthPeriodSet_thenOneEvent]: ./setGracePeriod.t.sol#L122
+[test_givenGraceN01Endpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./setGracePeriod.t.sol#L160
+[test_givenAdmin_whenPeriodZero_reverts]: ./setGracePeriod.t.sol#L60
+[test_givenOwnPolicyInactive_whenPeriodSet_reverts]: ./setGracePeriod.t.sol#L70
+[test_givenAdmin_whenSamePeriodSet_thenOneEvent]: ./setGracePeriod.t.sol#L140
+[test_givenGraceP01Endpoints_whenBoundarySeedsRun_thenScenarioHolds]: ./setGracePeriod.t.sol#L171
+[test_givenPolicyInactive_givenBrokenRoles_whenGraceSet_reverts]: ./setGracePeriod.t.sol#L182

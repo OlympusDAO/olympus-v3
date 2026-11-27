@@ -34,8 +34,8 @@ Fixed for this table: Core active: true; Core enabled: true; Local enabled: fals
 
 | ID | Caller | Inputs / competing fault | Execution / return | Accounting / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLLIQTASK-ENABLE-A01 | ADMIN_ROLE holder | data empty; ROLES initialized; every dependency not varied by the selected table satisfies its concrete hook checks. | `Success` | isEnabled=true; lastTransitionAt=now; Enabled then Transition(caller,true,data,now) | Unmapped |
-| BLLIQTASK-ENABLE-A02 | Fuzz caller excluding every ADMIN_ROLE holder | data empty; hook dependencies ready | `ROLES_RequireRole(ADMIN_ROLE)` | Unchanged; no hook executed | Unmapped |
+| BLLIQTASK-ENABLE-A01 | ADMIN_ROLE holder | data empty; ROLES initialized; every dependency not varied by the selected table satisfies its concrete hook checks. | `Success` | isEnabled=true; lastTransitionAt=now; Enabled then Transition(caller,true,data,now) | Covered: [test_givenLiquidateReady_whenAdminEnables][test_givenLiquidateReady_whenAdminEnables] |
+| BLLIQTASK-ENABLE-A02 | Fuzz caller excluding every ADMIN_ROLE holder | data empty; hook dependencies ready | `ROLES_RequireRole(ADMIN_ROLE)` | Unchanged; no hook executed | Covered: [test_givenDisabled_whenUnauthorizedCallerEnables_reverts][test_givenDisabled_whenUnauthorizedCallerEnables_reverts] |
 
 ## Inputs
 
@@ -43,7 +43,7 @@ Fixed for this table: Core active: true; Core enabled: true; Local enabled: fals
 
 | ID | Caller | Payload | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-ENABLE-I01 | ADMIN_ROLE holder | data nonempty; fuzz length 1..256; seed 0x00, 0x01, ABI-encoded zero and 256 bytes; ROLES initialized; every dependency not varied by the selected table satisfies its concrete hook checks. | `BurnerLoans_InvalidEnablerData()` | Unmapped; new hook enforces this restriction |
+| BLLIQTASK-ENABLE-I01 | ADMIN_ROLE holder | data nonempty; fuzz length 1..256; seed 0x00, 0x01, ABI-encoded zero and 256 bytes; ROLES initialized; every dependency not varied by the selected table satisfies its concrete hook checks. | `BurnerLoans_InvalidEnablerData()` | Covered: [test_givenDisabled_whenAdminProvidesData_reverts][test_givenDisabled_whenAdminProvidesData_reverts]; [test_whenInvalidEnableDataBoundariesSeeded_reverts][test_whenInvalidEnableDataBoundariesSeeded_reverts] |
 
 ## Payload rejection and error precedence
 
@@ -51,8 +51,8 @@ Local enabled=false; initialized ROLES; dependencies compatible; outside settlem
 
 | ID | Caller | Payload / competing fault | Execution | Effects / events | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLLIQTASK-ENABLE-I02 | Fuzz all callers | Nonempty bytes; local enabled=true | `NotDisabled()` | Unchanged; local state rejects before caller/data | Unmapped |
-| BLLIQTASK-ENABLE-I03 | Fuzz callers excluding every ADMIN_ROLE holder | Nonempty bytes; local enabled=false | `ROLES_RequireRole(ADMIN_ROLE)` | Unchanged; authorization rejects before data | Unmapped |
+| BLLIQTASK-ENABLE-I02 | Fuzz all callers | Nonempty bytes; local enabled=true | `NotDisabled()` | Unchanged; local state rejects before caller/data | Covered: [test_givenAlreadyEnabled_whenAnyCallerEnables_reverts][test_givenAlreadyEnabled_whenAnyCallerEnables_reverts] |
+| BLLIQTASK-ENABLE-I03 | Fuzz callers excluding every ADMIN_ROLE holder | Nonempty bytes; local enabled=false | `ROLES_RequireRole(ADMIN_ROLE)` | Unchanged; authorization rejects before data | Covered: [test_givenDisabled_whenUnauthorizedCallerEnables_reverts][test_givenDisabled_whenUnauthorizedCallerEnables_reverts] |
 
 ## Shared assertions
 
@@ -64,7 +64,7 @@ Co-located API assertions: `isEnabled`, `lastTransitionAt`, `gracePeriod`. These
 
 | ID | Caller | Local active | Local enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLLIQTASK-ENABLE-L01 | Fuzz all callers | Fuzz false/true | true | NotDisabled() | Unchanged; local transition state rejects before caller, payload and hooks | Unmapped |
+| BLLIQTASK-ENABLE-L01 | Fuzz all callers | Fuzz false/true | true | NotDisabled() | Unchanged; local transition state rejects before caller, payload and hooks | Covered: [test_givenAlreadyEnabled_whenAnyCallerEnables_reverts][test_givenAlreadyEnabled_whenAnyCallerEnables_reverts] |
 
 ## Dependency lifecycle
 
@@ -97,7 +97,7 @@ Local enabled=false; data=0x; ROLES initialized. Liquidate must be active/enable
 
 | ID | Caller | Local active | Local enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLLIQTASK-ENABLE-L02 | ADMIN_ROLE holder | false | false | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no activation, timestamp change or committed logs | Unmapped |
+| BLLIQTASK-ENABLE-L02 | ADMIN_ROLE holder | false | false | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no activation, timestamp change or committed logs | Covered: [test_givenInactiveAndDisabled_whenAdminEnables_reverts][test_givenInactiveAndDisabled_whenAdminEnables_reverts] |
 
 ## Never-activated policy
 
@@ -105,7 +105,7 @@ Use the actual constructor and never call configureDependencies or Kernel Activa
 
 | ID | Caller | Local active | Local enabled | Cached ROLES | lastTransitionAt | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BLLIQTASK-ENABLE-L03 | Fuzz all callers | false | false | 0 | 0 | Empty revert data from the unset ROLES dependency call; no decoded role result | No lifecycle/accounting change or committed logs | Unmapped; fresh deployment, no dependency configuration |
+| BLLIQTASK-ENABLE-L03 | Fuzz all callers | false | false | 0 | 0 | Empty revert data from the unset ROLES dependency call; no decoded role result | No lifecycle/accounting change or committed logs | Covered: [test_givenNeverActivated_whenAnyCallerEnables_reverts][test_givenNeverActivated_whenAnyCallerEnables_reverts] |
 
 ## Test organization
 
@@ -128,13 +128,13 @@ Local active=true, initialized ROLES and disabled state; authorized ADMIN, empty
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-ENABLE-D15 | Authorized caller defined above | Liquidate kernel() reverts or returns malformed address data | PolicyDependency_InvalidDependency(Liquidate); no local transition | Unmapped |
-| BLLIQTASK-ENABLE-T01 | Authorized caller defined above | Liquidate.core() getter reverts with a fixed custom error | Exact dependency error; disabled state/timestamp/accounting unchanged | Unmapped |
-| BLLIQTASK-ENABLE-T02 | Authorized caller defined above | Lens.core() getter reverts with a fixed custom error | Exact dependency error; no transition | Unmapped |
-| BLLIQTASK-ENABLE-T03 | Authorized caller defined above | Liquidate active in intended Kernel; isEnabled() getter reverts | Exact dependency error; no transition | Unmapped |
-| BLLIQTASK-ENABLE-T04 | Authorized caller defined above | Liquidate inactive; isEnabled() configured to fail | PolicyDependency_NotActive(Liquidate); short-circuit avoids enabled getter | Unmapped |
-| BLLIQTASK-ENABLE-T05 | Authorized caller defined above | Direct core()/isEnabled() read returns short or noncanonical ABI data; vary one reached getter | ABI decode revert with empty data; no transition | Unmapped |
-| BLLIQTASK-ENABLE-D16 | Authorized caller defined above | Readable foreign Liquidate Kernel plus Liquidate inactive/disabled | KernelMismatch before readiness, with exact expected/reported addresses | Unmapped |
+| BLLIQTASK-ENABLE-D15 | Authorized caller defined above | Liquidate kernel() reverts or returns malformed address data | PolicyDependency_InvalidDependency(Liquidate); no local transition | Covered: [test_givenUnreadableLiquidateKernel_whenAdminEnables_reverts][test_givenUnreadableLiquidateKernel_whenAdminEnables_reverts] |
+| BLLIQTASK-ENABLE-T01 | Authorized caller defined above | Liquidate.core() getter reverts with a fixed custom error | Exact dependency error; disabled state/timestamp/accounting unchanged | Covered: [test_givenDependencyReadReverts_whenAdminEnables_thenExactErrorPropagates][test_givenDependencyReadReverts_whenAdminEnables_thenExactErrorPropagates] |
+| BLLIQTASK-ENABLE-T02 | Authorized caller defined above | Lens.core() getter reverts with a fixed custom error | Exact dependency error; no transition | Covered: [test_givenDependencyReadReverts_whenAdminEnables_thenExactErrorPropagates][test_givenDependencyReadReverts_whenAdminEnables_thenExactErrorPropagates] |
+| BLLIQTASK-ENABLE-T03 | Authorized caller defined above | Liquidate active in intended Kernel; isEnabled() getter reverts | Exact dependency error; no transition | Covered: [test_givenDependencyReadReverts_whenAdminEnables_thenExactErrorPropagates][test_givenDependencyReadReverts_whenAdminEnables_thenExactErrorPropagates] |
+| BLLIQTASK-ENABLE-T04 | Authorized caller defined above | Liquidate inactive; isEnabled() configured to fail | PolicyDependency_NotActive(Liquidate); short-circuit avoids enabled getter | Covered: [test_givenInactiveLiquidate_whenAdminEnables_thenEnabledGetterIsSkipped][test_givenInactiveLiquidate_whenAdminEnables_thenEnabledGetterIsSkipped] |
+| BLLIQTASK-ENABLE-T05 | Authorized caller defined above | Direct core()/isEnabled() read returns short or noncanonical ABI data; vary one reached getter | ABI decode revert with empty data; no transition | Covered: [test_givenMalformedDependencyResponse_whenAdminEnables_reverts][test_givenMalformedDependencyResponse_whenAdminEnables_reverts] |
+| BLLIQTASK-ENABLE-D16 | Authorized caller defined above | Readable foreign Liquidate Kernel plus Liquidate inactive/disabled | KernelMismatch before readiness, with exact expected/reported addresses | Covered: [test_givenLiquidateInactiveDisabledAndForeignKernel_whenAdminEnables_thenMismatchWins][test_givenLiquidateInactiveDisabledAndForeignKernel_whenAdminEnables_thenMismatchWins] |
 
 ## Payload precedence and unneeded Core reads
 
@@ -142,8 +142,8 @@ Own inactivity is checked inside the enable hook after payload validation. Earli
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-ENABLE-I04 | ADMIN | Task inactive and disabled; nonempty payload; initialized ROLES | InvalidEnablerData before own-activity/readiness checks | Unmapped |
-| BLLIQTASK-ENABLE-P11 | ADMIN | Task active and disabled; Liquidate ready; Core kernel()/isEnabled() getters fail | Enable succeeds without Core lifecycle reads; Core ERC165 still required | Unmapped |
+| BLLIQTASK-ENABLE-I04 | ADMIN | Task inactive and disabled; nonempty payload; initialized ROLES | InvalidEnablerData before own-activity/readiness checks | Covered: [test_givenInactiveAndDisabled_whenAdminSuppliesData_thenDataErrorWins][test_givenInactiveAndDisabled_whenAdminSuppliesData_thenDataErrorWins] |
+| BLLIQTASK-ENABLE-P11 | ADMIN | Task active and disabled; Liquidate ready; Core kernel()/isEnabled() getters fail | Enable succeeds without Core lifecycle reads; Core ERC165 still required | Covered: [test_givenCoreLifecycleUnreadable_whenEnabled_succeeds][test_givenCoreLifecycleUnreadable_whenEnabled_succeeds] |
 
 ## Required discovery capability
 
@@ -151,12 +151,26 @@ Own inactivity is checked inside the enable hook after payload validation. Earli
 | --- | --- | --- | --- |
 | BLLIQTASK-ENABLE-D17 | Current IBurnerLoansLens support becomes unavailable after construction | InvalidLens; remain paused with transition time and both cursors unchanged; restored support permits retry | Covered: [test][test_givenLensInterfaceUnavailable_whenActivated_reverts] |
 
-[test_givenKernelDrift_whenEnabled_reverts]: ./enable.t.sol#L23
-[test_givenLensCoreDrift_whenEnabled_reverts]: ./enable.t.sol#L50
-[test_givenLiquidateInactiveOrDisabled_whenEnabled_reverts]: ./enable.t.sol#L75
-[test_givenMissingCoreInterface_whenActivated_reverts]: ./enable.t.sol#L138
-[test_givenRevertingCoreInterface_whenActivated_reverts]: ./enable.t.sol#L164
-[test_givenMalformedCoreInterface_whenActivated_reverts]: ./enable.t.sol#L190
-[test_givenCoreLifecycle_whenActivated]: ./enable.t.sol#L216
-[test_whenCoreLifecycleStatesSeeded_thenActivated]: ./enable.t.sol#L229
-[test_givenLensInterfaceUnavailable_whenActivated_reverts]: enable.t.sol#L242
+[test_givenAlreadyEnabled_whenAnyCallerEnables_reverts]: ./enable.t.sol#L185
+[test_givenCoreLifecycleUnreadable_whenEnabled_succeeds]: ./enable.t.sol#L133
+[test_givenCoreLifecycle_whenActivated]: ./enable.t.sol#L440
+[test_givenDependencyReadReverts_whenAdminEnables_thenExactErrorPropagates]: ./enable.t.sol#L266
+[test_givenDisabled_whenAdminProvidesData_reverts]: ./enable.t.sol#L169
+[test_givenDisabled_whenUnauthorizedCallerEnables_reverts]: ./enable.t.sol#L156
+[test_givenInactiveAndDisabled_whenAdminEnables_reverts]: ./enable.t.sol#L196
+[test_givenInactiveAndDisabled_whenAdminSuppliesData_thenDataErrorWins]: ./enable.t.sol#L209
+[test_givenInactiveLiquidate_whenAdminEnables_thenEnabledGetterIsSkipped]: ./enable.t.sol#L283
+[test_givenKernelDrift_whenEnabled_reverts]: ./enable.t.sol#L28
+[test_givenLensCoreDrift_whenEnabled_reverts]: ./enable.t.sol#L55
+[test_givenLensInterfaceUnavailable_whenActivated_reverts]: ./enable.t.sol#L466
+[test_givenLiquidateInactiveDisabledAndForeignKernel_whenAdminEnables_thenMismatchWins]: ./enable.t.sol#L320
+[test_givenLiquidateInactiveOrDisabled_whenEnabled_reverts]: ./enable.t.sol#L80
+[test_givenLiquidateReady_whenAdminEnables]: ./enable.t.sol#L113
+[test_givenMalformedCoreInterface_whenActivated_reverts]: ./enable.t.sol#L414
+[test_givenMalformedDependencyResponse_whenAdminEnables_reverts]: ./enable.t.sol#L303
+[test_givenMissingCoreInterface_whenActivated_reverts]: ./enable.t.sol#L362
+[test_givenNeverActivated_whenAnyCallerEnables_reverts]: ./enable.t.sol#L218
+[test_givenRevertingCoreInterface_whenActivated_reverts]: ./enable.t.sol#L388
+[test_givenUnreadableLiquidateKernel_whenAdminEnables_reverts]: ./enable.t.sol#L238
+[test_whenCoreLifecycleStatesSeeded_thenActivated]: ./enable.t.sol#L453
+[test_whenInvalidEnableDataBoundariesSeeded_reverts]: ./enable.t.sol#L177

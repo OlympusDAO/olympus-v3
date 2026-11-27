@@ -1,6 +1,6 @@
 # BurnerLoansInventory.supportsInterface coverage plan
 
-Source: [supportsInterface](../../../policies/burnerloans/BurnerLoansInventory.sol#L503). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
+Source: [supportsInterface](../../../policies/burnerloans/BurnerLoansInventory.sol#L513). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
 
 ## Domains and notation
 
@@ -22,7 +22,7 @@ Use the [shared scenario guidance](../../../../.agents/skills/solidity-test-scen
 | BLINV-ERC165-P06 | Fuzz all callers | type(IReEnabler).interfaceId | true | No state, token, event or dependency changes | Covered: [test_givenLifecycle_whenReadByAnyCaller][test_givenLifecycle_whenReadByAnyCaller]; [test_whenReadLifecycleSeeds][test_whenReadLifecycleSeeds] |
 | BLINV-ERC165-P07 | Fuzz all callers | type(IGracePeriod).interfaceId | true | No state, token, event or dependency changes | Covered: [test_givenLifecycle_whenReadByAnyCaller][test_givenLifecycle_whenReadByAnyCaller]; [test_whenReadLifecycleSeeds][test_whenReadLifecycleSeeds] |
 | BLINV-ERC165-P11 | Fuzz all callers | type(IConfigOperator).interfaceId | true | No state, token, event or dependency changes | Covered: [test_givenLifecycle_whenReadByAnyCaller][test_givenLifecycle_whenReadByAnyCaller]; [test_whenReadLifecycleSeeds][test_whenReadLifecycleSeeds] |
-| BLINV-ERC165-P12 | Fuzz all callers | type(IBurnerLoansCoreBound).interfaceId | true | No state, token, event or dependency changes; concrete contract implements the shared core() binding interface | Unmapped |
+| BLINV-ERC165-P12 | Fuzz all callers | type(IBurnerLoansCoreBound).interfaceId | true | No state, token, event or dependency changes; concrete contract implements the shared core() binding interface | Covered: [test_givenLifecycle_whenReadByAnyCaller][test_givenLifecycle_whenReadByAnyCaller]; [test_whenReadLifecycleSeeds][test_whenReadLifecycleSeeds] |
 | BLINV-ERC165-P08 | Fuzz all callers | 0xffffffff | false | No state, token, event or dependency changes | Covered: [test_givenLifecycle_whenReadByAnyCaller][test_givenLifecycle_whenReadByAnyCaller]; [test_whenReadLifecycleSeeds][test_whenReadLifecycleSeeds] |
 | BLINV-ERC165-P09 | Fuzz all callers | 0x00000000 | false | No state, token, event or dependency changes | Covered: [test_givenLifecycle_whenReadByAnyCaller][test_givenLifecycle_whenReadByAnyCaller]; [test_whenReadLifecycleSeeds][test_whenReadLifecycleSeeds] |
 | BLINV-ERC165-P10 | Fuzz all callers | Fuzz bytes4 excluding the complete supported set listed above, zero and 0xffffffff | false | No state, token, event or dependency changes | Covered: [test_whenUnknownInterfaceQueried][test_whenUnknownInterfaceQueried] |
@@ -39,6 +39,6 @@ Compile the exact IDs listed above. Imported interfaces do not add advertised su
 
 The mapped tests run in the focused Inventory suite. [Shared fixtures](BurnerLoansInventoryTest.sol) isolate Core for unit tests; modular tests exercise real Core. The [stateful campaign](BurnerLoansInventory.invariant.t.sol) covers one provider and successful accounting/lifecycle sequences; token failures and multiple providers have focused tests. This is not a repository-wide validation claim.
 
-[test_givenLifecycle_whenReadByAnyCaller]: supportsInterface.t.sol#L43
-[test_whenReadLifecycleSeeds]: supportsInterface.t.sol#L80
-[test_whenUnknownInterfaceQueried]: supportsInterface.t.sol#L62
+[test_givenLifecycle_whenReadByAnyCaller]: ./supportsInterface.t.sol#L48
+[test_whenReadLifecycleSeeds]: ./supportsInterface.t.sol#L86
+[test_whenUnknownInterfaceQueried]: ./supportsInterface.t.sol#L67

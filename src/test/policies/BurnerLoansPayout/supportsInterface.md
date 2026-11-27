@@ -13,7 +13,7 @@ The planned standalone IBurnerLoansCoreBound generalizes the existing core-only 
 | ID | Caller | interfaceId input | Return | Effects | Test |
 | --- | --- | --- | --- | --- | --- |
 | BLCU-ERC165-P01 | Fuzz all callers | type(IBurnerLoansPayout).interfaceId | true | No state, token, event or dependency changes | Covered: [test_whenInterfacesRead_thenExactAdvertisedSet][test_whenInterfacesRead_thenExactAdvertisedSet] |
-| BLCU-ERC165-P02 | Fuzz all callers | type(IBurnerLoansCoreBound).interfaceId | true | No state, token, event or dependency changes | Partial: [test_whenInterfacesRead_thenExactAdvertisedSet][test_whenInterfacesRead_thenExactAdvertisedSet]; identical core() selector-ID support proved under the former interface name; concrete shared-interface declaration remains to be updated |
+| BLCU-ERC165-P02 | Fuzz all callers | type(IBurnerLoansCoreBound).interfaceId | true | No state, token, event or dependency changes | Covered: [test_whenInterfacesRead_thenExactAdvertisedSet][test_whenInterfacesRead_thenExactAdvertisedSet] |
 | BLCU-ERC165-P03 | Fuzz all callers | type(IERC165).interfaceId | true | No state, token, event or dependency changes | Covered: [test_whenInterfacesRead_thenExactAdvertisedSet][test_whenInterfacesRead_thenExactAdvertisedSet] |
 | BLCU-ERC165-P04 | Fuzz all callers | 0xffffffff | false | No state, token, event or dependency changes | Covered: [test_whenInterfacesRead_thenExactAdvertisedSet][test_whenInterfacesRead_thenExactAdvertisedSet] |
 | BLCU-ERC165-P05 | Fuzz all callers | 0x00000000 | false | No state, token, event or dependency changes | Covered: [test_whenInterfacesRead_thenExactAdvertisedSet][test_whenInterfacesRead_thenExactAdvertisedSet] |

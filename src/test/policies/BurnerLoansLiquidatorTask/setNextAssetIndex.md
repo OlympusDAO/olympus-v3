@@ -26,25 +26,28 @@ Own activity and permitted-role checks still apply before every no-op. No downst
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-ASSET-INDEX-P07 | ADMIN-only, BL-admin-only or both; seed each | nextAssetIndex0 in nonempty set; proposed0; services fail | Event-free no-op; no service reads or borrower-cursor changes | Unmapped |
-| BLLIQTASK-ASSET-INDEX-L02 | Fuzz unauthorized caller | Task inactive; proposedMAX256; cached ROLES fails | PolicyNotActive(Task) before authority/range checks | Unmapped |
+| BLLIQTASK-ASSET-INDEX-P07 | ADMIN-only, BL-admin-only or both; seed each | nextAssetIndex0 in nonempty set; proposed0; services fail | Event-free no-op; no service reads or borrower-cursor changes | Covered: [test_givenBrokenServices_whenPermittedCallerKeepsZeroIndex][test_givenBrokenServices_whenPermittedCallerKeepsZeroIndex]; [test_whenZeroIndexNoOpSeededForEveryRole][test_whenZeroIndexNoOpSeededForEveryRole] |
+| BLLIQTASK-ASSET-INDEX-L02 | Fuzz unauthorized caller | Task inactive; proposedMAX256; cached ROLES fails | PolicyNotActive(Task) before authority/range checks | Covered: [test_givenInactiveAndBrokenRoles_whenUnauthorizedCallerSetsMaxIndex_reverts][test_givenInactiveAndBrokenRoles_whenUnauthorizedCallerSetsMaxIndex_reverts] |
 
 [invariant_schedulerAndAccountingRemainConsistent]: ./integration/progress.invariant.t.sol#L49
-[test_givenDownstreamUnavailable_whenReset_thenNoDownstreamReads]: ./setNextAssetIndex.t.sol#L187
-[test_givenEmptyRegistry_whenNonzeroIndexSet_reverts]: ./setNextAssetIndex.t.sol#L119
-[test_givenEmptyRegistry_whenReset_thenEventFreeNoOp]: ./setNextAssetIndex.t.sol#L163
-[test_givenSingleAsset_whenIndexEqualsCount_reverts]: ./setNextAssetIndex.t.sol#L148
-[test_whenCallerHasNeitherRole_reverts]: ./setNextAssetIndex.t.sol#L92
-[test_whenIndexOutsideManagedSet_reverts]: ./setNextAssetIndex.t.sol#L104
-[test_whenIndexUnchanged_thenEventFreeNoOp]: ./setNextAssetIndex.t.sol#L176
-[test_whenInvalidIndexBoundariesSeeded_reverts]: ./setNextAssetIndex.t.sol#L138
-[test_whenSecondAssetSelected_thenNextExecutionScansIt]: ./setNextAssetIndex.t.sol#L235
-[test_givenEnabled_whenPermittedCallerChangesAssetIndex]: ./setNextAssetIndex.t.sol#L35
-[test_givenEnabled_whenRoleAndIndexBoundariesSeeded]: ./setNextAssetIndex.t.sol#L44
-[test_givenDisabled_whenPermittedCallerChangesAssetIndex]: ./setNextAssetIndex.t.sol#L54
-[test_givenDisabled_whenRoleAndIndexBoundariesSeeded]: ./setNextAssetIndex.t.sol#L63
-[test_givenReEnabled_whenPermittedCallerChangesAssetIndex]: ./setNextAssetIndex.t.sol#L73
-[test_givenReEnabled_whenRoleAndIndexBoundariesSeeded]: ./setNextAssetIndex.t.sol#L82
-[test_givenInactiveEnabledTask_whenAssetIndexSet_reverts]: ./setNextAssetIndex.t.sol#L212
-[test_givenInactiveDisabledTask_whenAssetIndexSet_reverts]: ./setNextAssetIndex.t.sol#L217
-[test_whenInactiveLifecycleAndIndexBoundariesSeeded_reverts]: ./setNextAssetIndex.t.sol#L224
+[test_givenBrokenServices_whenPermittedCallerKeepsZeroIndex]: ./setNextAssetIndex.t.sol#L35
+[test_givenDisabled_whenPermittedCallerChangesAssetIndex]: ./setNextAssetIndex.t.sol#L113
+[test_givenDisabled_whenRoleAndIndexBoundariesSeeded]: ./setNextAssetIndex.t.sol#L122
+[test_givenDownstreamUnavailable_whenReset_thenNoDownstreamReads]: ./setNextAssetIndex.t.sol#L246
+[test_givenEmptyRegistry_whenNonzeroIndexSet_reverts]: ./setNextAssetIndex.t.sol#L178
+[test_givenEmptyRegistry_whenReset_thenEventFreeNoOp]: ./setNextAssetIndex.t.sol#L222
+[test_givenEnabled_whenPermittedCallerChangesAssetIndex]: ./setNextAssetIndex.t.sol#L94
+[test_givenEnabled_whenRoleAndIndexBoundariesSeeded]: ./setNextAssetIndex.t.sol#L103
+[test_givenInactiveAndBrokenRoles_whenUnauthorizedCallerSetsMaxIndex_reverts]: ./setNextAssetIndex.t.sol#L62
+[test_givenInactiveDisabledTask_whenAssetIndexSet_reverts]: ./setNextAssetIndex.t.sol#L276
+[test_givenInactiveEnabledTask_whenAssetIndexSet_reverts]: ./setNextAssetIndex.t.sol#L271
+[test_givenReEnabled_whenPermittedCallerChangesAssetIndex]: ./setNextAssetIndex.t.sol#L132
+[test_givenReEnabled_whenRoleAndIndexBoundariesSeeded]: ./setNextAssetIndex.t.sol#L141
+[test_givenSingleAsset_whenIndexEqualsCount_reverts]: ./setNextAssetIndex.t.sol#L207
+[test_whenCallerHasNeitherRole_reverts]: ./setNextAssetIndex.t.sol#L151
+[test_whenInactiveLifecycleAndIndexBoundariesSeeded_reverts]: ./setNextAssetIndex.t.sol#L283
+[test_whenIndexOutsideManagedSet_reverts]: ./setNextAssetIndex.t.sol#L163
+[test_whenIndexUnchanged_thenEventFreeNoOp]: ./setNextAssetIndex.t.sol#L235
+[test_whenInvalidIndexBoundariesSeeded_reverts]: ./setNextAssetIndex.t.sol#L197
+[test_whenSecondAssetSelected_thenNextExecutionScansIt]: ./setNextAssetIndex.t.sol#L294
+[test_whenZeroIndexNoOpSeededForEveryRole]: ./setNextAssetIndex.t.sol#L50

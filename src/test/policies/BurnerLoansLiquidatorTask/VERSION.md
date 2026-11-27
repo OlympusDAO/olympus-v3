@@ -16,12 +16,10 @@ Fixed for this table: Accounting / events: No effects.
 
 | ID | Caller | Operation / pre-state | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-VERSION-P01 | Fuzz all callers | Any reachable state | Return(1,0) | Unmapped |
+| BLLIQTASK-VERSION-P01 | Fuzz all callers | Any reachable state | Return(1,0) | Covered: [test_whenVersionReadFromAnyLifecycle][test_whenVersionReadFromAnyLifecycle] |
 
 ## Shared assertions
 
 Assert both returned components directly: major=1 and minor=0. No dependency read, lifecycle change, event or token effect occurs.
 
-## Existing tests informing this plan
-
-No dedicated same-name legacy suite exists. Use related custody, arithmetic and lifecycle regression families in the suite index; this API needs new direct tests.
+[test_whenVersionReadFromAnyLifecycle]: ./VERSION.t.sol#L9

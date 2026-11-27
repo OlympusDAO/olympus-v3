@@ -67,17 +67,55 @@ contract BurnerLoansConfigTimelockSetGracePeriodTest is BurnerLoansConfigTimeloc
     }
 
     // Scenarios: BLCTLGR-L03.
-    function test_givenOwnPolicyInactive_whenPeriodSet_reverts(address caller_) public {
+    function test_givenOwnPolicyInactive_whenPeriodSet_reverts(
+        address caller_,
+        uint32 period_
+    ) public {
         _admin(caller_);
+        period_ = uint32(bound(period_, 1, type(uint32).max));
+        uint32 previousPeriod = _timelock.gracePeriod();
+        vm.assume(period_ != previousPeriod);
         _setPolicyLifecycle(_timelock, false, true);
-        _transitionReverts(
-            abi.encodeCall(_timelock.setGracePeriod, (uint32(1))),
-            caller_,
-            abi.encodeWithSelector(
-                IBurnerLoansErrors.BurnerLoans_PolicyNotActive.selector,
-                address(_timelock)
-            )
+        vm.mockCallRevert(
+            address(_roles),
+            bytes(""),
+            abi.encodeWithSelector(ROLESv1.ROLES_RequireRole.selector, ADMIN_ROLE)
         );
+        vm.recordLogs();
+        bytes memory inactiveError = abi.encodeWithSelector(
+            IBurnerLoansErrors.BurnerLoans_PolicyNotActive.selector,
+            address(_timelock)
+        );
+        _transitionReverts(
+            abi.encodeCall(_timelock.setGracePeriod, (period_)),
+            caller_,
+            inactiveError
+        );
+        _transitionReverts(
+            abi.encodeCall(_timelock.setGracePeriod, (previousPeriod)),
+            caller_,
+            inactiveError
+        );
+        assertEq(vm.getRecordedLogs().length, 0, "Inactive setter emits no logs");
+        vm.clearMockedCalls();
+        _restorePolicyLifecycle(_timelock, false, true);
+        uint48 transition = _timelock.lastTransitionAt();
+        bytes32 funds = _economicDigest();
+        vm.expectEmit(address(_timelock));
+        emit IGracePeriod.GracePeriodSet(period_);
+        vm.prank(caller_);
+        _timelock.setGracePeriod(period_);
+        assertEq(
+            _timelock.gracePeriod(),
+            period_,
+            "Reactivated setter stores the requested period"
+        );
+        assertEq(
+            _timelock.lastTransitionAt(),
+            transition,
+            "Setting grace preserves transition history"
+        );
+        assertEq(_economicDigest(), funds, "Setting grace preserves accounting");
     }
 
     // Scenarios: BLCTLGR-N01.

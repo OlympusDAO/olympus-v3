@@ -113,13 +113,13 @@ Order: Liquidate address/ERC165, Liquidate.core(), Liquidate Kernel metadata, Le
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSZC-D12 | Fuzz deployers | Liquidate kernel() reverts, returns short bytes or a noncanonical address; seed each shape | PolicyDependency_InvalidDependency(Liquidate); no deployment | Unmapped |
-| BLSZC-T02 | Fuzz deployers | Liquidate.core() returns short or noncanonical address data | ABI decode revert with empty data; no deployment | Unmapped |
-| BLSZC-T03 | Fuzz deployers | Lens.core() returns short or noncanonical address data | ABI decode revert with empty data; no deployment | Unmapped |
-| BLSZC-I09 | Fuzz deployers | check=0 and liquidate=0; gas otherwise valid | BurnerLoansLiquidator_InvalidScanLimits(0,0) | Unmapped |
-| BLSZC-I10 | Fuzz deployers | Invalid scan tuple plus gas0 | InvalidScanLimits(check,liquidate) before gas validation | Unmapped |
-| BLSZC-D13 | Fuzz deployers | Readable foreign Liquidate Kernel plus Liquidate inactive/disabled; all earlier checks pass | KernelMismatch(Liquidate,expected,reported), not a readiness failure | Unmapped |
-| BLSZC-D14 | Fuzz deployers | Invalid Liquidate interface plus zero scan/gas limits | InvalidLiquidate before numeric validation | Unmapped |
+| BLSZC-D12 | Fuzz deployers | Liquidate kernel() reverts, returns short bytes or a noncanonical address; seed each shape | PolicyDependency_InvalidDependency(Liquidate); no deployment | Covered: [test_whenLiquidateKernelReadMalformed_rejectsDependency][test_whenLiquidateKernelReadMalformed_rejectsDependency]; [test_whenLiquidateKernelReadReverts_rejectsDependency][test_whenLiquidateKernelReadReverts_rejectsDependency] |
+| BLSZC-T02 | Fuzz deployers | Liquidate.core() returns short or noncanonical address data | ABI decode revert with empty data; no deployment | Covered: [test_whenLiquidateCoreBindingMalformed_reverts][test_whenLiquidateCoreBindingMalformed_reverts] |
+| BLSZC-T03 | Fuzz deployers | Lens.core() returns short or noncanonical address data | ABI decode revert with empty data; no deployment | Covered: [test_whenLensCoreBindingMalformed_reverts][test_whenLensCoreBindingMalformed_reverts] |
+| BLSZC-I09 | Fuzz deployers | check=0 and liquidate=0; gas otherwise valid | BurnerLoansLiquidator_InvalidScanLimits(0,0) | Covered: [test_whenBothScanLimitsZero_reverts][test_whenBothScanLimitsZero_reverts] |
+| BLSZC-I10 | Fuzz deployers | Invalid scan tuple plus gas0 | InvalidScanLimits(check,liquidate) before gas validation | Covered: [test_whenInvalidScanFamiliesAndGasZeroSeeded_reverts][test_whenInvalidScanFamiliesAndGasZeroSeeded_reverts]; [test_whenScanLimitsInvalidAndGasZero_thenScanErrorWins][test_whenScanLimitsInvalidAndGasZero_thenScanErrorWins] |
+| BLSZC-D13 | Fuzz deployers | Readable foreign Liquidate Kernel plus Liquidate inactive/disabled; all earlier checks pass | KernelMismatch(Liquidate,expected,reported), not a readiness failure | Covered: [test_givenInactiveDisabledLiquidateAndForeignKernel_whenConstructed_reverts][test_givenInactiveDisabledLiquidateAndForeignKernel_whenConstructed_reverts] |
+| BLSZC-D14 | Fuzz deployers | Invalid Liquidate interface plus zero scan/gas limits | InvalidLiquidate before numeric validation | Covered: [test_givenInvalidLiquidateInterfaceAndZeroLimits_whenConstructed_thenInterfaceErrorWins][test_givenInvalidLiquidateInterfaceAndZeroLimits_whenConstructed_thenInterfaceErrorWins] |
 
 ## Trusted Kernel and scan capability boundaries
 
@@ -127,7 +127,7 @@ Kernel code is not independently validated by this constructor. Lens admission r
 
 | ID | Caller | Input boundary | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLSZC-P08 | Fuzz deployers | Kernel zero or EOA/MAX160; Liquidate test double reports that exact Kernel; other bindings valid | Constructor stores matching Kernel without a code/membership read; no promise of operational usability | Unmapped |
+| BLSZC-P08 | Fuzz deployers | Kernel zero or EOA/MAX160; Liquidate test double reports that exact Kernel; other bindings valid | Constructor stores matching Kernel without a code/membership read; no promise of operational usability | Covered: [test_givenMatchingKernelHasNoCode_whenConstructed_thenStoresBinding][test_givenMatchingKernelHasNoCode_whenConstructed_thenStoresBinding]; [test_whenKernelAddressBoundariesSeeded][test_whenKernelAddressBoundariesSeeded] |
 
 Retired BLSZC-P07 and BLSZC-P09: accepting a same-Core helper without the required discovery capability is
 replaced by D15-D18. Execution D23 retains isolation for a helper that falsely claims that capability.
@@ -141,31 +141,42 @@ replaced by D15-D18. Execution D23 retains isolation for a helper that falsely c
 | BLSZC-D17 | Fuzz deployer | Lens interface probe reverts | InvalidLens; no deployment or committed effects | Covered: [test][test_givenLensInterfaceProbeReverts_whenConstructed_reverts] |
 | BLSZC-D18 | Fuzz deployer | Lens interface probe returns short malformed data | InvalidLens; no deployment or committed effects | Covered: [test][test_givenLensInterfaceProbeMalformed_whenConstructed_reverts] |
 
+[test_givenCoreLifecycle_whenConstructed]: ./constructor.t.sol#L452
+[test_givenEoaCore_whenConstructed_reverts]: ./constructor.t.sol#L407
+[test_givenInactiveDisabledLiquidateAndForeignKernel_whenConstructed_reverts]: ./constructor.t.sol#L555
+[test_givenInvalidLiquidateInterfaceAndZeroLimits_whenConstructed_thenInterfaceErrorWins]: ./constructor.t.sol#L580
+[test_givenLensInterfaceProbeMalformed_whenConstructed_reverts]: ./constructor.t.sol#L352
+[test_givenLensInterfaceProbeReverts_whenConstructed_reverts]: ./constructor.t.sol#L340
+[test_givenLensRejectsCurrentInterface_whenConstructed_reverts]: ./constructor.t.sol#L328
 [test_givenLiquidateLifecycleState_whenDeployed_thenBindingStillSucceeds]: ./constructor.t.sol#L170
+[test_givenMalformedCoreInterface_whenConstructed_reverts]: ./constructor.t.sol#L440
+[test_givenMatchingKernelHasNoCode_whenConstructed_thenStoresBinding]: ./constructor.t.sol#L599
+[test_givenMissingCoreInterface_whenConstructed_reverts]: ./constructor.t.sol#L416
+[test_givenRevertingCoreInterface_whenConstructed_reverts]: ./constructor.t.sol#L428
+[test_givenSameCoreLegacyLens_whenConstructed_reverts]: ./constructor.t.sol#L308
+[test_givenZeroCore_whenConstructed_reverts]: ./constructor.t.sol#L399
 [test_whenBindingsMatch_thenCoreIsDerived]: ./constructor.t.sol#L27
+[test_whenBothScanLimitsZero_reverts]: ./constructor.t.sol#L528
 [test_whenConstructorBoundariesSeeded_thenAccepted]: ./constructor.t.sol#L269
 [test_whenConstructorGasLimitZero_reverts]: ./constructor.t.sol#L261
-[test_whenLiquidateInterfaceInvalid_reverts]: ./constructor.t.sol#L198
+[test_whenCoreLifecycleStatesSeeded_thenAccepted]: ./constructor.t.sol#L462
+[test_whenCoreLifecycleUnreadable_thenDeploymentUsesLiquidateBinding]: ./constructor.t.sol#L144
+[test_whenInvalidScanFamiliesAndGasZeroSeeded_reverts]: ./constructor.t.sol#L547
+[test_whenKernelAddressBoundariesSeeded]: ./constructor.t.sol#L628
+[test_whenLensCoreBindingMalformed_reverts]: ./constructor.t.sol#L515
 [test_whenLensCoreGetterReverts_thenErrorPropagates]: ./constructor.t.sol#L297
 [test_whenLensHasNoCode_reverts]: ./constructor.t.sol#L96
 [test_whenLensReportsDifferentCore_reverts]: ./constructor.t.sol#L108
 [test_whenLensZero_reverts]: ./constructor.t.sol#L281
-[test_whenScanLimitZero_reverts]: ./constructor.t.sol#L218
+[test_whenLiquidateCoreBindingMalformed_reverts]: ./constructor.t.sol#L502
 [test_whenLiquidateCoreGetterReverts_thenErrorPropagates]: ./constructor.t.sol#L286
 [test_whenLiquidateHasNoCode_reverts]: ./constructor.t.sol#L84
+[test_whenLiquidateInterfaceInvalid_reverts]: ./constructor.t.sol#L198
+[test_whenLiquidateKernelReadMalformed_rejectsDependency]: ./constructor.t.sol#L487
+[test_whenLiquidateKernelReadReverts_rejectsDependency]: ./constructor.t.sol#L475
 [test_whenLiquidateLimitExceedsScanLimit_reverts]: ./constructor.t.sol#L244
 [test_whenLiquidateLimitZero_reverts]: ./constructor.t.sol#L231
 [test_whenLiquidateReportsDifferentKernel_reverts]: ./constructor.t.sol#L125
 [test_whenLiquidateZero_reverts]: ./constructor.t.sol#L72
-[test_whenCoreLifecycleUnreadable_thenDeploymentUsesLiquidateBinding]: ./constructor.t.sol#L144
-[test_givenZeroCore_whenConstructed_reverts]: ./constructor.t.sol#L399
-[test_givenEoaCore_whenConstructed_reverts]: ./constructor.t.sol#L407
-[test_givenMissingCoreInterface_whenConstructed_reverts]: ./constructor.t.sol#L416
-[test_givenRevertingCoreInterface_whenConstructed_reverts]: ./constructor.t.sol#L428
-[test_givenMalformedCoreInterface_whenConstructed_reverts]: ./constructor.t.sol#L440
-[test_givenCoreLifecycle_whenConstructed]: ./constructor.t.sol#L452
-[test_whenCoreLifecycleStatesSeeded_thenAccepted]: ./constructor.t.sol#L462
-[test_givenSameCoreLegacyLens_whenConstructed_reverts]: constructor.t.sol#L308
-[test_givenLensRejectsCurrentInterface_whenConstructed_reverts]: constructor.t.sol#L328
-[test_givenLensInterfaceProbeReverts_whenConstructed_reverts]: constructor.t.sol#L340
-[test_givenLensInterfaceProbeMalformed_whenConstructed_reverts]: constructor.t.sol#L352
+[test_whenScanLimitZero_reverts]: ./constructor.t.sol#L218
+[test_whenScanLimitsInvalidAndGasZero_thenScanErrorWins]: ./constructor.t.sol#L535

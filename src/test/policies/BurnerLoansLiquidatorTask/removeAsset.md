@@ -18,7 +18,7 @@ Fixed for this table: Accounting / events: Unchanged.
 
 | ID | Caller | Inputs / competing fault | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-REMOVE-ASSET-A01 | Fuzz caller excluding every ADMIN holder, including BL-admin-only, HEART-only and zero | Any asset; own policy active | ROLES_RequireRole(ADMIN_ROLE) before membership validation | Unmapped |
+| BLLIQTASK-REMOVE-ASSET-A01 | Fuzz caller excluding every ADMIN holder, including BL-admin-only, HEART-only and zero | Any asset; own policy active | ROLES_RequireRole(ADMIN_ROLE) before membership validation | Covered: [test_whenUnauthorizedCallerClassesSeeded_reverts][test_whenUnauthorizedCallerClassesSeeded_reverts]; [test_whenUnauthorizedCallerRemovesAnyAsset_reverts][test_whenUnauthorizedCallerRemovesAnyAsset_reverts] |
 
 ## Invalid inputs
 
@@ -26,7 +26,7 @@ Fixed for this table: Accounting / events: Unchanged.
 
 | ID | Caller | Invalid parameter | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-REMOVE-ASSET-I01 | ADMIN_ROLE holder | Asset absent, including0 | AssetNotManaged(asset) | Unmapped |
+| BLLIQTASK-REMOVE-ASSET-I01 | ADMIN_ROLE holder | Asset absent, including0 | AssetNotManaged(asset) | Covered: [test_whenAbsentAssetRemoved_reverts][test_whenAbsentAssetRemoved_reverts]; [test_whenZeroAssetRemoved_reverts][test_whenZeroAssetRemoved_reverts] |
 
 ## Successful execution
 
@@ -34,7 +34,7 @@ Fixed for this table: Accounting / events: AssetRemoved; unrelated cursor remain
 
 | ID | Caller | Operation / pre-state | Execution / return | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-REMOVE-ASSET-P01 | Fuzz ADMIN holder | Remove sole managed asset with nonzero borrower cursor; enabled/disabled/re-enabled seeds | Empty set, nextAssetIndex0, selected cursor deleted; exact AssetRemoved(asset); principal/collateral unchanged | Unmapped |
+| BLLIQTASK-REMOVE-ASSET-P01 | Fuzz ADMIN holder | Remove sole managed asset with nonzero borrower cursor; enabled/disabled/re-enabled seeds | Empty set, nextAssetIndex0, selected cursor deleted; exact AssetRemoved(asset); principal/collateral unchanged | Covered: [test_whenRemovalLifecycleStatesSeeded][test_whenRemovalLifecycleStatesSeeded]; [test_whenSoleAssetRemovedInAnyLocalState][test_whenSoleAssetRemovedInAnyLocalState] |
 
 Co-located API assertions: `isAssetManaged`, `getAssets`, `expiredAssetCursor`, `unhealthyAssetCursor`, `nextAssetIndex`. These must be asserted independently of the action return value.
 
@@ -44,7 +44,7 @@ Previously activated then Kernel-deactivated, retaining ROLES and valid caller a
 
 | ID | Caller | Local active | Local enabled | Execution | Effects | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| BLLIQTASK-REMOVE-ASSET-P02 | Fuzz ADMIN_ROLE holder | false | Fuzz false/true independently | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) | Unchanged; no body/token/module calls or committed logs | Unmapped; required own-policy admission |
+| BLLIQTASK-REMOVE-ASSET-P02 | Fuzz ADMIN_ROLE holder | false, then reactivate | Fuzz false/true independently | BurnerLoans_PolicyNotActive(BurnerLoansLiquidatorTask) before role or operational reads; the same removal succeeds after reactivation | Rejection preserves the registry and emits no logs; retry removes the asset and cursors without changing local enablement | Covered: [test_givenInactiveTask_whenAdminRemovesAsset_reverts][test_givenInactiveTask_whenAdminRemovesAsset_reverts] |
 
 ## Test organization
 
@@ -56,10 +56,21 @@ Local active=true, initialized ROLES. Seed first/middle/last removal in a three-
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-REMOVE-ASSET-P03 | Fuzz ADMIN holder | Assets remain; saved nextAssetIndex < new count | Remove via swap-and-pop, retain next index, delete only removed asset cursor | Unmapped |
-| BLLIQTASK-REMOVE-ASSET-P04 | Fuzz ADMIN holder | Assets remain; saved nextAssetIndex >= new count | Store oldNext % newCount; include boundary oldNext=newCount and removal of pending asset | Unmapped |
-| BLLIQTASK-REMOVE-ASSET-P05 | Fuzz ADMIN holder | Enabled/disabled/re-enabled states; dependency calls all configured to fail | Removal still succeeds with exact set/cursor/event changes; no dependency calls | Unmapped |
-| BLLIQTASK-REMOVE-ASSET-P06 | Fuzz ADMIN holder | Remove then attempt removal again | First succeeds; second AssetNotManaged(asset), with no further changes/logs | Unmapped |
+| BLLIQTASK-REMOVE-ASSET-P03 | Fuzz ADMIN holder | Assets remain; saved nextAssetIndex < new count | Remove via swap-and-pop, retain next index, delete only removed asset cursor | Covered: [test_givenNextIndexStillInRange_whenAssetRemoved_thenIndexAndOtherCursorsSurvive][test_givenNextIndexStillInRange_whenAssetRemoved_thenIndexAndOtherCursorsSurvive]; [first, middle and last seeds][test_whenEachRemovalPositionSeeded_thenNextIndexAndOtherCursorsSurvive] |
+| BLLIQTASK-REMOVE-ASSET-P04 | Fuzz ADMIN holder | Assets remain; saved nextAssetIndex >= new count | Store oldNext % newCount; include boundary oldNext=newCount and removal of pending asset | Covered: [test_givenNextIndexFallsOutOfRange_whenAssetRemoved_thenWraps][test_givenNextIndexFallsOutOfRange_whenAssetRemoved_thenWraps] |
+| BLLIQTASK-REMOVE-ASSET-P05 | Fuzz ADMIN holder | Enabled/disabled/re-enabled states; dependency calls all configured to fail | Removal still succeeds with exact set/cursor/event changes; no dependency calls | Covered: [test_whenRemovalLifecycleStatesSeeded][test_whenRemovalLifecycleStatesSeeded]; [test_whenSoleAssetRemovedInAnyLocalState][test_whenSoleAssetRemovedInAnyLocalState] |
+| BLLIQTASK-REMOVE-ASSET-P06 | Fuzz ADMIN holder | Remove then attempt removal again | First succeeds; second AssetNotManaged(asset), with no further changes/logs | Covered: [test_whenAssetRemovedTwice_thenSecondCallReverts][test_whenAssetRemovedTwice_thenSecondCallReverts] |
 | BLLIQTASK-REMOVE-ASSET-P07 | ADMIN | Independent expiry2/unhealthy8 in the managed asset | Removing the asset clears both offsets | Covered: [test][test_givenUnequalCursors_whenAssetRemoved_thenBothCursorsAreCleared] |
 
-[test_givenUnequalCursors_whenAssetRemoved_thenBothCursorsAreCleared]: removeAsset.t.sol#L16
+[test_givenInactiveTask_whenAdminRemovesAsset_reverts]: ./removeAsset.t.sol#L73
+[test_givenNextIndexFallsOutOfRange_whenAssetRemoved_thenWraps]: ./removeAsset.t.sol#L159
+[test_givenNextIndexStillInRange_whenAssetRemoved_thenIndexAndOtherCursorsSurvive]: ./removeAsset.t.sol#L100
+[test_givenUnequalCursors_whenAssetRemoved_thenBothCursorsAreCleared]: ./removeAsset.t.sol#L266
+[test_whenAbsentAssetRemoved_reverts]: ./removeAsset.t.sol#L18
+[test_whenAssetRemovedTwice_thenSecondCallReverts]: ./removeAsset.t.sol#L176
+[test_whenEachRemovalPositionSeeded_thenNextIndexAndOtherCursorsSurvive]: ./removeAsset.t.sol#L112
+[test_whenRemovalLifecycleStatesSeeded]: ./removeAsset.t.sol#L57
+[test_whenSoleAssetRemovedInAnyLocalState]: ./removeAsset.t.sol#L49
+[test_whenUnauthorizedCallerClassesSeeded_reverts]: ./removeAsset.t.sol#L41
+[test_whenUnauthorizedCallerRemovesAnyAsset_reverts]: ./removeAsset.t.sol#L28
+[test_whenZeroAssetRemoved_reverts]: ./removeAsset.t.sol#L23

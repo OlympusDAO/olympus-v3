@@ -1,6 +1,6 @@
 # BurnerLoansLiquidatorTask.supportsInterface coverage plan
 
-Source: [supportsInterface](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L647). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.
+Source: [supportsInterface](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L671). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.
 
 ## Domains and notation
 
@@ -14,17 +14,17 @@ Use the [shared scenario guidance](../../../../.agents/skills/solidity-test-scen
 
 | ID | Caller | interfaceId input | Return | Effects | Test |
 | --- | --- | --- | --- | --- | --- |
-| BLLIQTASK-ERC165-P01 | Fuzz all callers | type(IBurnerLoansLiquidatorTask).interfaceId | true | No state, token, event or dependency changes | Unmapped |
-| BLLIQTASK-ERC165-P02 | Fuzz all callers | type(IPeriodicTask).interfaceId | true | No state, token, event or dependency changes | Unmapped |
-| BLLIQTASK-ERC165-P03 | Fuzz all callers | type(IVersioned).interfaceId | true | No state, token, event or dependency changes | Unmapped |
-| BLLIQTASK-ERC165-P04 | Fuzz all callers | type(IERC165).interfaceId | true | No state, token, event or dependency changes | Unmapped |
-| BLLIQTASK-ERC165-P05 | Fuzz all callers | type(IEnabler).interfaceId | true | No state, token, event or dependency changes | Unmapped |
-| BLLIQTASK-ERC165-P06 | Fuzz all callers | type(IEnablerV2).interfaceId | true | No state, token, event or dependency changes | Unmapped |
-| BLLIQTASK-ERC165-P07 | Fuzz all callers | type(IReEnabler).interfaceId | true | No state, token, event or dependency changes | Unmapped |
-| BLLIQTASK-ERC165-P08 | Fuzz all callers | type(IGracePeriod).interfaceId | true | No state, token, event or dependency changes | Unmapped |
-| BLLIQTASK-ERC165-P09 | Fuzz all callers | 0xffffffff | false | No state, token, event or dependency changes | Unmapped |
-| BLLIQTASK-ERC165-P10 | Fuzz all callers | 0x00000000 | false | No state, token, event or dependency changes | Unmapped |
-| BLLIQTASK-ERC165-P11 | Fuzz all callers | Fuzz bytes4 excluding the complete supported set listed above, zero and 0xffffffff | false | No state, token, event or dependency changes | Unmapped |
+| BLLIQTASK-ERC165-P01 | Fuzz all callers | type(IBurnerLoansLiquidatorTask).interfaceId | true | No state, token, event or dependency changes | Covered: [test_givenUnreadableDependencies_whenKnownInterfacesQueried][test_givenUnreadableDependencies_whenKnownInterfacesQueried] |
+| BLLIQTASK-ERC165-P02 | Fuzz all callers | type(IPeriodicTask).interfaceId | true | No state, token, event or dependency changes | Covered: [test_givenUnreadableDependencies_whenKnownInterfacesQueried][test_givenUnreadableDependencies_whenKnownInterfacesQueried] |
+| BLLIQTASK-ERC165-P03 | Fuzz all callers | type(IVersioned).interfaceId | true | No state, token, event or dependency changes | Covered: [test_givenUnreadableDependencies_whenKnownInterfacesQueried][test_givenUnreadableDependencies_whenKnownInterfacesQueried] |
+| BLLIQTASK-ERC165-P04 | Fuzz all callers | type(IERC165).interfaceId | true | No state, token, event or dependency changes | Covered: [test_givenUnreadableDependencies_whenKnownInterfacesQueried][test_givenUnreadableDependencies_whenKnownInterfacesQueried] |
+| BLLIQTASK-ERC165-P05 | Fuzz all callers | type(IEnabler).interfaceId | true | No state, token, event or dependency changes | Covered: [test_givenUnreadableDependencies_whenKnownInterfacesQueried][test_givenUnreadableDependencies_whenKnownInterfacesQueried] |
+| BLLIQTASK-ERC165-P06 | Fuzz all callers | type(IEnablerV2).interfaceId | true | No state, token, event or dependency changes | Covered: [test_givenUnreadableDependencies_whenKnownInterfacesQueried][test_givenUnreadableDependencies_whenKnownInterfacesQueried] |
+| BLLIQTASK-ERC165-P07 | Fuzz all callers | type(IReEnabler).interfaceId | true | No state, token, event or dependency changes | Covered: [test_givenUnreadableDependencies_whenKnownInterfacesQueried][test_givenUnreadableDependencies_whenKnownInterfacesQueried] |
+| BLLIQTASK-ERC165-P08 | Fuzz all callers | type(IGracePeriod).interfaceId | true | No state, token, event or dependency changes | Covered: [test_givenUnreadableDependencies_whenKnownInterfacesQueried][test_givenUnreadableDependencies_whenKnownInterfacesQueried] |
+| BLLIQTASK-ERC165-P09 | Fuzz all callers | 0xffffffff | false | No state, token, event or dependency changes | Covered: [test_givenUnreadableDependencies_whenKnownInterfacesQueried][test_givenUnreadableDependencies_whenKnownInterfacesQueried] |
+| BLLIQTASK-ERC165-P10 | Fuzz all callers | 0x00000000 | false | No state, token, event or dependency changes | Covered: [test_givenUnreadableDependencies_whenKnownInterfacesQueried][test_givenUnreadableDependencies_whenKnownInterfacesQueried] |
+| BLLIQTASK-ERC165-P11 | Fuzz all callers | Fuzz bytes4 excluding the complete supported set listed above, zero and 0xffffffff | false | No state, token, event or dependency changes | Covered: [test_givenUnreadableDependencies_whenUnknownInterfaceQueried][test_givenUnreadableDependencies_whenUnknownInterfaceQueried] |
 
 ## Shared assertions
 
@@ -40,4 +40,7 @@ Every existing P01-P11 identifier domain applies to fuzzed callers with local ac
 
 | ID | Caller | Condition / domain | Execution / effects | Test |
 | --- | --- | --- | --- | --- |
-| BLLIQTASK-ERC165-P12 | Fuzz all callers | Every supported identifier, zero,0xffffffff and unsupported fuzz domain; dependencies fail if read | Same true/false results as P01-P11, no dependency calls, logs or writes | Unmapped |
+| BLLIQTASK-ERC165-P12 | Fuzz all callers | Every supported identifier, zero,0xffffffff and unsupported fuzz domain; dependencies fail if read | Same true/false results as P01-P11, no dependency calls, logs or writes | Covered: [test_givenUnreadableDependencies_whenKnownInterfacesQueried][test_givenUnreadableDependencies_whenKnownInterfacesQueried]; [test_givenUnreadableDependencies_whenUnknownInterfaceQueried][test_givenUnreadableDependencies_whenUnknownInterfaceQueried] |
+
+[test_givenUnreadableDependencies_whenKnownInterfacesQueried]: ./supportsInterface.t.sol#L44
+[test_givenUnreadableDependencies_whenUnknownInterfaceQueried]: ./supportsInterface.t.sol#L60

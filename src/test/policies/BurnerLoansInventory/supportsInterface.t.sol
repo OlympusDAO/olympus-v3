@@ -11,6 +11,7 @@ import {IGracePeriod} from "src/bases/interfaces/IGracePeriod.sol";
 import {IReEnabler} from "src/bases/interfaces/IReEnabler.sol";
 import {IVersioned} from "src/interfaces/IVersioned.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
+import {IBurnerLoansCoreBound} from "src/policies/interfaces/burnerloans/IBurnerLoansCoreBound.sol";
 import {IBurnerLoansInventory} from "src/policies/interfaces/burnerloans/IBurnerLoansInventory.sol";
 import {IConfigOperator} from "src/policies/interfaces/utils/IConfigOperator.sol";
 
@@ -27,6 +28,10 @@ contract BurnerLoansInventorySupportsInterfaceTest is BurnerLoansInventoryTest {
         );
         assertTrue(inventory.supportsInterface(type(IVersioned).interfaceId), "versioned");
         assertTrue(
+            inventory.supportsInterface(type(IBurnerLoansCoreBound).interfaceId),
+            "Core binding"
+        );
+        assertTrue(
             inventory.supportsInterface(type(IConfigOperator).interfaceId),
             "config operator"
         );
@@ -39,7 +44,7 @@ contract BurnerLoansInventorySupportsInterfaceTest is BurnerLoansInventoryTest {
         assertFalse(inventory.supportsInterface(0xffffffff), "unknown interface");
     }
 
-    // Scenarios: BLINV-ERC165-P01, BLINV-ERC165-P02, BLINV-ERC165-P03, BLINV-ERC165-P04, BLINV-ERC165-P05, BLINV-ERC165-P06, BLINV-ERC165-P07, BLINV-ERC165-P08, BLINV-ERC165-P09, BLINV-ERC165-P11.
+    // Scenarios: BLINV-ERC165-P01, BLINV-ERC165-P02, BLINV-ERC165-P03, BLINV-ERC165-P04, BLINV-ERC165-P05, BLINV-ERC165-P06, BLINV-ERC165-P07, BLINV-ERC165-P08, BLINV-ERC165-P09, BLINV-ERC165-P11, BLINV-ERC165-P12.
     function test_givenLifecycle_whenReadByAnyCaller(
         address caller_,
         bool active_,
@@ -63,6 +68,7 @@ contract BurnerLoansInventorySupportsInterfaceTest is BurnerLoansInventoryTest {
         vm.assume(
             id_ != type(IConfigOperator).interfaceId &&
                 id_ != type(IBurnerLoansInventory).interfaceId &&
+                id_ != type(IBurnerLoansCoreBound).interfaceId &&
                 id_ != type(IVersioned).interfaceId &&
                 id_ != type(IEnabler).interfaceId &&
                 id_ != type(IEnablerV2).interfaceId &&
@@ -76,7 +82,7 @@ contract BurnerLoansInventorySupportsInterfaceTest is BurnerLoansInventoryTest {
         assertFalse(inventory.supportsInterface(id_), "Unsupported interface rejected");
     }
 
-    // Scenarios: BLINV-ERC165-P01, BLINV-ERC165-P02, BLINV-ERC165-P03, BLINV-ERC165-P04, BLINV-ERC165-P05, BLINV-ERC165-P06, BLINV-ERC165-P07, BLINV-ERC165-P08, BLINV-ERC165-P09, BLINV-ERC165-P11.
+    // Scenarios: BLINV-ERC165-P01, BLINV-ERC165-P02, BLINV-ERC165-P03, BLINV-ERC165-P04, BLINV-ERC165-P05, BLINV-ERC165-P06, BLINV-ERC165-P07, BLINV-ERC165-P08, BLINV-ERC165-P09, BLINV-ERC165-P11, BLINV-ERC165-P12.
     function test_whenReadLifecycleSeeds() public {
         for (uint8 flags; flags < 4; ++flags) {
             uint256 snapshot = vm.snapshotState();

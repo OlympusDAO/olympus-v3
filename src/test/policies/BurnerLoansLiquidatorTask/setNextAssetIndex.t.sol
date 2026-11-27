@@ -31,6 +31,65 @@ contract BurnerLoansLiquidatorTaskSetNextAssetIndexTest is BurnerLoansLiquidator
         _;
     }
 
+    // Scenarios: BLLIQTASK-ASSET-INDEX-P07.
+    function test_givenBrokenServices_whenPermittedCallerKeepsZeroIndex(
+        address caller_,
+        uint8 roleClass_
+    ) public givenBorrowerProgress {
+        _grantTaskAdmin(caller_, uint8(bound(roleClass_, 0, 2)));
+        _breakOperationalReads();
+        bytes32 original = _registryState();
+        vm.recordLogs();
+        vm.prank(caller_);
+        _task.setNextAssetIndex(0);
+        assertEq(_registryState(), original, "Index no-op preserves registry and borrower cursors");
+        assertEq(vm.getRecordedLogs().length, 0, "Index no-op emits no event");
+    }
+
+    // Scenarios: BLLIQTASK-ASSET-INDEX-P07.
+    function test_whenZeroIndexNoOpSeededForEveryRole() public {
+        uint256 checkpoint = vm.snapshotState();
+        // forge-lint: disable-start(calls-loop)
+        for (uint8 roleClass; roleClass < 3; ++roleClass) {
+            test_givenBrokenServices_whenPermittedCallerKeepsZeroIndex(_ALICE, roleClass);
+            vm.clearMockedCalls();
+            assertTrue(vm.revertToState(checkpoint), "Restore role and registry");
+        }
+        // forge-lint: disable-end(calls-loop)
+    }
+
+    // Scenarios: BLLIQTASK-ASSET-INDEX-L02.
+    function test_givenInactiveAndBrokenRoles_whenUnauthorizedCallerSetsMaxIndex_reverts(
+        address caller_
+    ) public {
+        vm.assume(
+            !_roles.hasRole(caller_, ADMIN_ROLE) &&
+                !_roles.hasRole(caller_, BURNER_LOANS_ADMIN_ROLE)
+        );
+        _setPolicyActive(address(_task), false);
+        vm.mockCallRevert(
+            address(_roles),
+            bytes(""),
+            abi.encodeWithSelector(UnexpectedOperationalRead.selector)
+        );
+        _assertInactiveAssetIndexRejectedForCaller(caller_, type(uint256).max);
+    }
+
+    function _assertInactiveAssetIndexRejectedForCaller(address caller_, uint256 index_) internal {
+        bytes32 original = _registryState();
+        vm.recordLogs();
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IBurnerLoansErrors.BurnerLoans_PolicyNotActive.selector,
+                address(_task)
+            )
+        );
+        vm.prank(caller_);
+        _task.setNextAssetIndex(index_);
+        assertEq(_registryState(), original, "Inactive setter preserves registry and indices");
+        assertEq(vm.getRecordedLogs().length, 0, "Inactive setter emits no event");
+    }
+
     // Scenarios: BLLIQTASK-ASSET-INDEX-P01.
     function test_givenEnabled_whenPermittedCallerChangesAssetIndex(
         address caller_,

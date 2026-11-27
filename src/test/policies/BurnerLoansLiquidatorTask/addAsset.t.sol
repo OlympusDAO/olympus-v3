@@ -3,6 +3,7 @@ pragma solidity >=0.8.24;
 
 // Interfaces
 import {IBurnerLoansCore} from "src/policies/interfaces/burnerloans/IBurnerLoansCore.sol";
+import {IBurnerLoansCoreBound} from "src/policies/interfaces/burnerloans/IBurnerLoansCoreBound.sol";
 import {IBurnerLoansErrors} from "src/policies/interfaces/burnerloans/IBurnerLoansErrors.sol";
 import {IBurnerLoansLiquidatorTask} from "src/policies/interfaces/burnerloans/IBurnerLoansLiquidatorTask.sol";
 
@@ -11,6 +12,7 @@ import {ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {BurnerLoansLiquidatorTaskTest} from "./BurnerLoansLiquidatorTaskTest.sol";
+import {MockLiquidatorTaskDependency} from "./fixtures/MockLiquidatorTaskDependency.sol";
 
 import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 
@@ -34,10 +36,11 @@ contract BurnerLoansLiquidatorTaskAddAssetTest is BurnerLoansLiquidatorTaskTest 
         _assertRegisteredAssetAdded(caller_, true);
     }
 
-    // Scenarios: BLLIQTASK-ADD-ASSET-P01.
+    // Scenarios: BLLIQTASK-ADD-ASSET-P01, BLLIQTASK-ADD-ASSET-D01.
     function test_givenDuplicateAsset_whenAdded_reverts() public {
         vm.prank(_liquidatorAdmin);
         _task.addAsset(address(_asset));
+        _breakOperationalReads();
         vm.expectCall(
             address(_core),
             abi.encodeCall(_core.isAssetRegistered, (address(_asset))),
@@ -153,6 +156,91 @@ contract BurnerLoansLiquidatorTaskAddAssetTest is BurnerLoansLiquidatorTaskTest 
         vm.prank(_liquidatorAdmin);
         _task.addAsset(address(_asset));
         assertTrue(_task.isAssetManaged(address(_asset)), "Admission recovers after reactivation");
+    }
+
+    // Scenarios: BLLIQTASK-ADD-ASSET-T01.
+    function test_givenActionCoreReadFails_whenAssetAdded_thenInsertionRollsBack() public {
+        bytes memory failure = abi.encodeWithSelector(UnexpectedOperationalRead.selector);
+        vm.mockCallRevert(
+            address(_liquidation),
+            abi.encodeCall(IBurnerLoansCoreBound.core, ()),
+            failure
+        );
+        _expectAdditionRollback(failure);
+    }
+
+    // Scenarios: BLLIQTASK-ADD-ASSET-T02.
+    function test_givenRegistrationReadFails_whenAssetAdded_thenInsertionRollsBack() public {
+        bytes memory failure = abi.encodeWithSelector(UnexpectedOperationalRead.selector);
+        vm.mockCallRevert(
+            address(_core),
+            abi.encodeCall(_core.isAssetRegistered, (address(_asset))),
+            failure
+        );
+        _expectAdditionRollback(failure);
+    }
+
+    // Scenarios: BLLIQTASK-ADD-ASSET-T03.
+    function test_givenRegistrationReturnsMalformedBool_whenAssetAdded_thenInsertionRollsBack()
+        public
+    {
+        vm.mockCall(
+            address(_core),
+            abi.encodeCall(_core.isAssetRegistered, (address(_asset))),
+            abi.encode(uint256(2))
+        );
+        // The Solidity ABI decoder reverts without a custom error on noncanonical bools.
+        _expectAdditionRollback(bytes(""));
+    }
+
+    // Scenarios: BLLIQTASK-ADD-ASSET-P05.
+    function test_givenRemovedAssetHadProgress_whenAddedAgain_thenAppendedWithClearCursors()
+        public
+    {
+        address asset = address(_asset);
+        address other = address(_otherAsset);
+        _mockCount(10);
+        MockLiquidatorTaskDependency(address(_lens)).setPopulation(other, 10);
+        vm.startPrank(_liquidatorAdmin);
+        _task.addAsset(asset);
+        _task.addAsset(other);
+        _task.setScanLimits(2, 1);
+        _task.setExpiredAssetCursor(asset, 2);
+        _task.setUnhealthyAssetCursor(asset, 4);
+        _task.setExpiredAssetCursor(other, 6);
+        _task.setUnhealthyAssetCursor(other, 8);
+        _task.removeAsset(asset);
+        uint256 next = _task.nextAssetIndex();
+        vm.expectEmit(true, false, false, true, address(_task));
+        emit IBurnerLoansLiquidatorTask.AssetAdded(asset);
+        _task.addAsset(asset);
+        vm.stopPrank();
+
+        assertEq(_task.getAssets(), _two(other, asset), "Asset appends once");
+        assertEq(_task.expiredAssetCursor(asset), 0, "Re-listed asset starts fresh in expiry lane");
+        assertEq(
+            _task.unhealthyAssetCursor(asset),
+            0,
+            "Re-listed asset starts fresh in health lane"
+        );
+        assertEq(_task.expiredAssetCursor(other), 6, "Other expiry cursor survives re-listing");
+        assertEq(_task.unhealthyAssetCursor(other), 8, "Other health cursor survives re-listing");
+        assertEq(_task.nextAssetIndex(), next, "Re-listing preserves the next asset");
+    }
+
+    function _expectAdditionRollback(bytes memory failure_) internal {
+        bytes32 original = _registryState();
+        vm.recordLogs();
+        vm.expectRevert(failure_);
+        vm.prank(_liquidatorAdmin);
+        _task.addAsset(address(_asset));
+        assertFalse(_task.isAssetManaged(address(_asset)), "Failed addition rolls back membership");
+        assertEq(
+            _registryState(),
+            original,
+            "Failed addition leaves registry and cursors unchanged"
+        );
+        assertEq(vm.getRecordedLogs().length, 0, "Failed addition emits no logs");
     }
 
     function _assertRegisteredAssetAdded(address caller_, bool enabled_) private {
