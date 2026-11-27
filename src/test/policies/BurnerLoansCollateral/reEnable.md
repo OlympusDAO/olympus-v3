@@ -119,20 +119,20 @@ Use the actual constructor and never call configureDependencies or Kernel Activa
 Constructor and lifecycle suites pass with solc 0.8.36, optimizer 400 and no via IR. This fixture uses real Kernel/ROLES and an existing enabled-policy mock for the Core identity. It does not prove real loan/custody preservation, settlement callbacks, or the full boundary/payload seed matrix. Deposit/withdrawal units and real-dependency integration remain pending.
 
 [test_givenCoreUnavailable_whenReEnabled_thenRejectAndRetry]: reEnable.t.sol#L80
-[test_givenDeadlineOverflow_reverts]: reEnable.t.sol#L165
+[test_givenDeadlineOverflow_reverts]: reEnable.t.sol#L166
 [test_givenDisabled_givenCoreKernelChanged_reverts]: reEnable.t.sol#L128
-[test_givenDisabled_givenExactDeadline_whenAdminOnly]: reEnable.t.sol#L210
+[test_givenDisabled_givenExactDeadline_whenAdminOnly]: reEnable.t.sol#L211
 [test_givenDisabled_givenGraceExpired_reverts]: reEnable.t.sol#L106
 [test_givenDisabled_givenPolicyInactive_reverts]: reEnable.t.sol#L63
-[test_givenDisabled_givenSettlementRoleRevoked_reverts]: reEnable.t.sol#L150
-[test_givenDisabled_givenValidGrace_whenPermittedCaller]: reEnable.t.sol#L190
-[test_givenDisabled_whenExactFuzzedDeadline_thenAllPermittedCallers]: reEnable.t.sol#L240
+[test_givenDisabled_givenSettlementRoleRevoked_reverts]: reEnable.t.sol#L151
+[test_givenDisabled_givenValidGrace_whenPermittedCaller]: reEnable.t.sol#L191
+[test_givenDisabled_whenExactFuzzedDeadline_thenAllPermittedCallers]: reEnable.t.sol#L241
 [test_givenDisabled_whenUnauthorizedCaller_reverts]: reEnable.t.sol#L52
-[test_givenEachCoreLifecycleFailure_whenReEnabled_thenRejectAndRetry]: reEnable.t.sol#L352
+[test_givenEachCoreLifecycleFailure_whenReEnabled_thenRejectAndRetry]: reEnable.t.sol#L355
 [test_givenEnabled_whenAnyCaller_reverts]: reEnable.t.sol#L40
-[test_givenEveryPermittedRole_whenDeadlineOverflowEndpoints_thenTypedError]: reEnable.t.sol#L309
-[test_givenEveryPermittedRole_whenExpiredEndpoints_thenExactDeadlineError]: reEnable.t.sol#L286
-[test_givenEveryPermittedRole_whenGraceBoundarySeedsUsed_thenEnabled]: reEnable.t.sol#L253
-[test_givenExpiredGraceAndUnavailableCore_whenUnauthorizedReEnables_thenAuthWins]: reEnable.t.sol#L338
-[test_givenNeverActivated_whenCalled_thenInitializationPrecedence]: reEnable.t.sol#L325
+[test_givenEveryPermittedRole_whenDeadlineOverflowEndpoints_thenTypedError]: reEnable.t.sol#L310
+[test_givenEveryPermittedRole_whenExpiredEndpoints_thenExactDeadlineError]: reEnable.t.sol#L287
+[test_givenEveryPermittedRole_whenGraceBoundarySeedsUsed_thenEnabled]: reEnable.t.sol#L254
+[test_givenExpiredGraceAndUnavailableCore_whenUnauthorizedReEnables_thenAuthWins]: reEnable.t.sol#L339
+[test_givenNeverActivated_whenCalled_thenInitializationPrecedence]: reEnable.t.sol#L326
 [test_givenNeverEnabled_whenAnyCaller_reverts]: reEnable.t.sol#L31

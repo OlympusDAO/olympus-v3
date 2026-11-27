@@ -82,14 +82,14 @@ Reuse first/middle gas-burning claim preserving earlier progress and resuming af
 [test_givenCursorOutOfRangeAfterRegistryShrink_normalizesTraversal]: execute.t.sol#L111
 [test_givenDisabled_isNoOpBeforeRegistryRead]: execute.t.sol#L142
 [test_givenDisabled_whenCallerWithoutHeartRole_reverts]: execute.t.sol#L216
-[test_givenFirstClaimReverts_whenLaterAssetIsClaimed]: executeIntegration.t.sol#L94
+[test_givenFirstClaimReverts_whenLaterAssetIsClaimed]: executeIntegration.t.sol#L97
 [test_givenGasBurnerAtLastAsset_whenRepeatedBeatsExecute]: execute.t.sol#L486
-[test_givenInsufficientPeriodicBudget_whenClaimedDirectly]: executeIntegration.t.sol#L38
+[test_givenInsufficientPeriodicBudget_whenClaimedDirectly]: executeIntegration.t.sol#L39
 [test_givenLaterAssetReadReverts_rollsBackEarlierClaimAndCursor]: execute.t.sol#L444
 [test_givenLaterClaimExhaustsGas_preservesProgressAndResumes]: execute.t.sol#L340
 [test_givenMinimumTaskGasLimit_reportsExecutionFailure]: execute.t.sol#L370
 [test_givenMultipleClaimsSucceed_claimsEveryAsset]: execute.t.sol#L71
-[test_givenMultipleYieldAssets_whenHeartExecutes]: executeIntegration.t.sol#L57
+[test_givenMultipleYieldAssets_whenHeartExecutes]: executeIntegration.t.sol#L59
 [test_givenSelectedCursor_executesInCircularOrder]: execute.t.sol#L92
 [test_givenSelfTaskLargeError_whenExecuted]: execute.t.sol#L473
 [test_givenSelfTaskShortError_whenExecuted]: execute.t.sol#L463

@@ -1,6 +1,6 @@
 # BurnerLoansInventory.setConfigOperator coverage plan
 
-Source: [setConfigOperator](../../../policies/burnerloans/BurnerLoansInventory.sol#L207).
+Source: [setConfigOperator](../../../policies/burnerloans/BurnerLoansInventory.sol#L211).
 
 Inventory reuses `ConfigOperatorSingleStep` for operator storage, rotation, revocation, events and the unchanged-selection error. Its concrete override retains ADMIN, own-activity and Inventory/Core settlement guards. The `BLINV-CONFIGURATOR` scenario IDs remain stable through this API rename.
 

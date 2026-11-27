@@ -1,6 +1,6 @@
 # BurnerLoansInventory.setGlobalDebtCap coverage plan
 
-Source: [setGlobalDebtCap](../../../policies/burnerloans/BurnerLoansInventory.sol#L185).
+Source: [setGlobalDebtCap](../../../policies/burnerloans/BurnerLoansInventory.sol#L189).
 
 ## Domains and notation
 
@@ -87,29 +87,29 @@ Authorized ADMIN callback; no Config forwarding is involved.
 
 The mapped tests run in the focused Inventory suite. [Shared fixtures](BurnerLoansInventoryTest.sol) isolate Core for unit tests; modular tests exercise real Core. The [stateful campaign](BurnerLoansInventory.invariant.t.sol) covers one provider and successful accounting/lifecycle sequences; token failures and multiple providers have focused tests. This is not a repository-wide validation claim.
 
-[test_givenAdmin_setsCapAndApproval]: setGlobalDebtCapIntegration.t.sol#L39
-[test_givenCapCallback_whenRejectionCaught_succeeds]: setGlobalDebtCapCallback.t.sol#L22
-[test_givenCapCallback_whenRejectionPropagates_reverts]: setGlobalDebtCapCallback.t.sol#L38
-[test_givenCoreControllerReplaced_whenCapUpdated_thenInventoryAuthorityIndependent]: setGlobalDebtCapIntegration.t.sol#L214
-[test_givenCoreLifecycle_whenCapSet]: setGlobalDebtCap.t.sol#L223
-[test_givenDecreaseFailure_revertsAndRollsBack]: setGlobalDebtCapIntegration.t.sol#L136
-[test_givenDonationAndIdle_whenCapLowered]: setGlobalDebtCap.t.sol#L205
-[test_givenFeeReceiptCallback_whenCapRejectionCaught_succeeds]: setGlobalDebtCapIntegration.t.sol#L232
-[test_givenFeeReceiptCallback_whenCapRejectionPropagates_reverts]: setGlobalDebtCapIntegration.t.sol#L245
-[test_givenGloballyDisabled_whenAdminSetsCap_reverts]: setGlobalDebtCapIntegration.t.sol#L161
-[test_givenIdleExceedsRoom_whenCapLowered]: setGlobalDebtCap.t.sol#L192
-[test_givenInactiveDisabledInventory_whenAdminSetsCap_reverts]: setGlobalDebtCapIntegration.t.sol#L174
-[test_givenInactiveEnabledInventory_whenAdminSetsCap_reverts]: setGlobalDebtCapIntegration.t.sol#L182
-[test_givenIncreaseFailure_revertsAndRollsBack]: setGlobalDebtCapIntegration.t.sol#L119
-[test_givenPrincipal_whenInvalidCap_reverts]: setGlobalDebtCap.t.sol#L30
-[test_givenPrincipal_whenValidCapSet]: setGlobalDebtCap.t.sol#L48
-[test_givenProviderIdle_whenExactPrincipalCapSet]: setGlobalDebtCap.t.sol#L257
-[test_givenRecoveryConfigurator_whenGlobalDebtCapSet_reverts]: setGlobalDebtCapIntegration.t.sol#L207
-[test_givenSameCapAndExcessApproval_whenSet_thenApprovalSynchronized]: setGlobalDebtCap.t.sol#L64
-[test_givenUnauthorizedCaller_reverts]: setGlobalDebtCapIntegration.t.sol#L153
-[test_givenZeroCap_succeeds]: setGlobalDebtCapIntegration.t.sol#L69
-[test_whenCapBoundarySeeds]: setGlobalDebtCap.t.sol#L233
-[test_whenCoreLifecycleSeeds]: setGlobalDebtCap.t.sol#L271
+[test_givenAdmin_setsCapAndApproval]: ./setGlobalDebtCapIntegration.t.sol#L39
+[test_givenCapCallback_whenRejectionCaught_succeeds]: ./setGlobalDebtCapCallback.t.sol#L22
+[test_givenCapCallback_whenRejectionPropagates_reverts]: ./setGlobalDebtCapCallback.t.sol#L38
+[test_givenCoreControllerReplaced_whenCapUpdated_thenInventoryAuthorityIndependent]: ./setGlobalDebtCapIntegration.t.sol#L226
+[test_givenCoreLifecycle_whenCapSet]: ./setGlobalDebtCap.t.sol#L223
+[test_givenDecreaseFailure_revertsAndRollsBack]: ./setGlobalDebtCapIntegration.t.sol#L144
+[test_givenDonationAndIdle_whenCapLowered]: ./setGlobalDebtCap.t.sol#L205
+[test_givenFeeReceiptCallback_whenCapRejectionCaught_succeeds]: ./setGlobalDebtCapIntegration.t.sol#L245
+[test_givenFeeReceiptCallback_whenCapRejectionPropagates_reverts]: ./setGlobalDebtCapIntegration.t.sol#L258
+[test_givenGloballyDisabled_whenAdminSetsCap_reverts]: ./setGlobalDebtCapIntegration.t.sol#L170
+[test_givenIdleExceedsRoom_whenCapLowered]: ./setGlobalDebtCap.t.sol#L192
+[test_givenInactiveDisabledInventory_whenAdminSetsCap_reverts]: ./setGlobalDebtCapIntegration.t.sol#L184
+[test_givenInactiveEnabledInventory_whenAdminSetsCap_reverts]: ./setGlobalDebtCapIntegration.t.sol#L193
+[test_givenIncreaseFailure_revertsAndRollsBack]: ./setGlobalDebtCapIntegration.t.sol#L126
+[test_givenPrincipal_whenInvalidCap_reverts]: ./setGlobalDebtCap.t.sol#L30
+[test_givenPrincipal_whenValidCapSet]: ./setGlobalDebtCap.t.sol#L48
+[test_givenProviderIdle_whenExactPrincipalCapSet]: ./setGlobalDebtCap.t.sol#L257
+[test_givenRecoveryConfigurator_whenGlobalDebtCapSet_reverts]: ./setGlobalDebtCapIntegration.t.sol#L219
+[test_givenSameCapAndExcessApproval_whenSet_thenApprovalSynchronized]: ./setGlobalDebtCap.t.sol#L64
+[test_givenUnauthorizedCaller_reverts]: ./setGlobalDebtCapIntegration.t.sol#L162
+[test_givenZeroCap_succeeds]: ./setGlobalDebtCapIntegration.t.sol#L72
+[test_whenCapBoundarySeeds]: ./setGlobalDebtCap.t.sol#L233
+[test_whenCoreLifecycleSeeds]: ./setGlobalDebtCap.t.sol#L271
 
 [test_givenSameCapAndInsufficientApproval_whenSet_thenApprovalSynchronized]: ./setGlobalDebtCap.t.sol#L87
 

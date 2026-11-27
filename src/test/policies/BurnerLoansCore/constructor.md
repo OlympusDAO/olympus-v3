@@ -63,16 +63,16 @@ Co-located API assertions: `ohm`, `depositManager`, `payout`. These must be asse
 - [x] Implement named Foundry tests and boundary seed drivers.
 - [x] Map each row to implemented tests.
 
-[test_givenDecimalsGetterReverts_whenDeployed_reverts]: constructor.t.sol#L228
-[test_givenEOADepositManager_whenDeployed_reverts]: constructor.t.sol#L106
-[test_givenKernelGetterReverts_whenDeployed_reverts]: constructor.t.sol#L207
-[test_givenMalformedERC165_whenDeployed_reverts]: constructor.t.sol#L163
-[test_givenMissingInterface_whenDeployed_reverts]: constructor.t.sol#L118
-[test_givenRevertingERC165_whenDeployed_reverts]: constructor.t.sol#L142
-[test_givenUnsupportedDecimals_whenDeployed_reverts]: constructor.t.sol#L246
-[test_givenWrongKernel_whenDeployed_reverts]: constructor.t.sol#L184
-[test_givenZeroDepositManager_whenDeployed_reverts]: constructor.t.sol#L94
-[test_givenZeroOhm_whenDeployed_reverts]: constructor.t.sol#L87
-[test_whenDecimalsBoundarySeeds]: constructor.t.sol#L70
-[test_whenDeployed]: constructor.t.sol#L30
-[test_whenUnsupportedDecimalSeeds_reverts]: constructor.t.sol#L260
+[test_givenDecimalsGetterReverts_whenDeployed_reverts]: constructor.t.sol#L225
+[test_givenEOADepositManager_whenDeployed_reverts]: constructor.t.sol#L103
+[test_givenKernelGetterReverts_whenDeployed_reverts]: constructor.t.sol#L204
+[test_givenMalformedERC165_whenDeployed_reverts]: constructor.t.sol#L160
+[test_givenMissingInterface_whenDeployed_reverts]: constructor.t.sol#L115
+[test_givenRevertingERC165_whenDeployed_reverts]: constructor.t.sol#L139
+[test_givenUnsupportedDecimals_whenDeployed_reverts]: constructor.t.sol#L243
+[test_givenWrongKernel_whenDeployed_reverts]: constructor.t.sol#L181
+[test_givenZeroDepositManager_whenDeployed_reverts]: constructor.t.sol#L91
+[test_givenZeroOhm_whenDeployed_reverts]: constructor.t.sol#L84
+[test_whenDecimalsBoundarySeeds]: constructor.t.sol#L67
+[test_whenDeployed]: constructor.t.sol#L28
+[test_whenUnsupportedDecimalSeeds_reverts]: constructor.t.sol#L257

@@ -117,24 +117,24 @@ Use the actual constructor and never call configureDependencies or Kernel Activa
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | BLDEBT-ENABLE-L04 | Fuzz all callers | false | false | 0 | 0 | Empty revert data from the unset ROLES dependency call; no decoded role result | No lifecycle/accounting change or committed logs | Covered: [test_givenNeverActivated_whenEnabled_thenInitializationPrecedence][test_givenNeverActivated_whenEnabled_thenInitializationPrecedence] |
 
-[test_givenCoreDisabled_whenEnabled_thenRejectAndRetry]: enable.t.sol#L110
-[test_givenCoreInactiveAndDisabled_whenEnabled_thenRejectAndRetry]: enable.t.sol#L123
-[test_givenCoreInactive_whenEnabled_thenRejectAndRetry]: enable.t.sol#L138
-[test_givenCoreReportedKernelChanges_whenEnabled_thenKernelMismatch]: enable.t.sol#L151
-[test_givenDisabled_whenAdminEnables_thenExactTransition]: enable.t.sol#L58
-[test_givenDisabled_whenUnauthorizedEnables_reverts]: enable.t.sol#L48
-[test_givenDisabled_whenUnauthorizedNonemptyEnable_thenAuthWins]: enable.t.sol#L98
+[test_givenCoreDisabled_whenEnabled_thenRejectAndRetry]: enable.t.sol#L116
+[test_givenCoreInactiveAndDisabled_whenEnabled_thenRejectAndRetry]: enable.t.sol#L134
+[test_givenCoreInactive_whenEnabled_thenRejectAndRetry]: enable.t.sol#L154
+[test_givenCoreReportedKernelChanges_whenEnabled_thenKernelMismatch]: enable.t.sol#L170
+[test_givenDisabled_whenAdminEnables_thenExactTransition]: enable.t.sol#L60
+[test_givenDisabled_whenUnauthorizedEnables_reverts]: enable.t.sol#L49
+[test_givenDisabled_whenUnauthorizedNonemptyEnable_thenAuthWins]: enable.t.sol#L103
 [test_givenEnabled_whenAnyCallerEnables_reverts]: enable.t.sol#L26
-[test_givenEnabled_whenNonemptyEnableData_thenStateWins]: enable.t.sol#L90
+[test_givenEnabled_whenNonemptyEnableData_thenStateWins]: enable.t.sol#L95
 [test_givenInactive_whenEnabled_reverts]: enable.t.sol#L35
-[test_givenInventoryDisabled_whenEnabled_thenRejectAndRetry]: enable.t.sol#L172
-[test_givenInventoryInactiveAndDisabled_whenEnabled_thenRejectAndRetry]: enable.t.sol#L186
-[test_givenInventoryInactive_whenEnabled_thenRejectAndRetry]: enable.t.sol#L202
-[test_givenNeverActivated_whenEnabled_thenInitializationPrecedence]: enable.t.sol#L247
-[test_givenSettlementRoleRevoked_whenEnabled_reverts]: enable.t.sol#L235
-[test_whenEncodedZeroPayload_reverts]: enable.t.sol#L270
-[test_whenMaximumPayloadPayload_reverts]: enable.t.sol#L275
-[test_whenNonemptyEnableData_reverts]: enable.t.sol#L80
-[test_whenNonzeroBytePayload_reverts]: enable.t.sol#L265
-[test_whenZeroBytePayload_reverts]: enable.t.sol#L260
-[test_givenExistingAdmin_whenEnables_thenExactTransition]: enable.t.sol#L75
+[test_givenInventoryDisabled_whenEnabled_thenRejectAndRetry]: enable.t.sol#L193
+[test_givenInventoryInactiveAndDisabled_whenEnabled_thenRejectAndRetry]: enable.t.sol#L212
+[test_givenInventoryInactive_whenEnabled_thenRejectAndRetry]: enable.t.sol#L233
+[test_givenNeverActivated_whenEnabled_thenInitializationPrecedence]: enable.t.sol#L286
+[test_givenSettlementRoleRevoked_whenEnabled_reverts]: enable.t.sol#L272
+[test_whenEncodedZeroPayload_reverts]: enable.t.sol#L309
+[test_whenMaximumPayloadPayload_reverts]: enable.t.sol#L314
+[test_whenNonemptyEnableData_reverts]: enable.t.sol#L83
+[test_whenNonzeroBytePayload_reverts]: enable.t.sol#L304
+[test_whenZeroBytePayload_reverts]: enable.t.sol#L299
+[test_givenExistingAdmin_whenEnables_thenExactTransition]: enable.t.sol#L78

@@ -60,22 +60,22 @@ Caller ADMIN or O; nonzero referrer identity is independent of caller, borrower,
 - [x] Review these expectations.
 - [x] Write tests before implementation and map passing evidence.
 
-[invariant_pendingKeysAndSettingsMatchIndependentModel]: ../BurnerLoansRiskConfigTimelock/executeQueuedAction.invariants.t.sol#L203
-[test_givenAdmin_whenMembershipChanges]: setReferrerAllowed.t.sol#L61
-[test_givenBlaOnly_whenSettingChanged_reverts]: setReferrerAllowed.t.sol#L163
-[test_givenDisabled_whenMembershipChanges_reverts]: setReferrerAllowed.t.sol#L116
-[test_givenEachAdminOperatorSelection_whenChanged]: setReferrerAllowed.t.sol#L152
-[test_givenEmergencyOnly_whenSettingChanged_reverts]: setReferrerAllowed.t.sol#L172
+[invariant_pendingKeysAndSettingsMatchIndependentModel]: ../BurnerLoansRiskConfigTimelock/executeQueuedAction.invariants.t.sol#L214
+[test_givenAdmin_whenMembershipChanges]: setReferrerAllowed.t.sol#L62
+[test_givenBlaOnly_whenSettingChanged_reverts]: setReferrerAllowed.t.sol#L172
+[test_givenDisabled_whenMembershipChanges_reverts]: setReferrerAllowed.t.sol#L125
+[test_givenEachAdminOperatorSelection_whenChanged]: setReferrerAllowed.t.sol#L161
+[test_givenEmergencyOnly_whenSettingChanged_reverts]: setReferrerAllowed.t.sol#L181
 [test_givenEveryIndependentUpstreamState_whenConfigured]: setReferrerAllowedIntegration.t.sol#L41
-[test_givenFormerOperator_whenSettingChanged_reverts]: setReferrerAllowed.t.sol#L183
-[test_givenInactive_whenMembershipChanges_reverts]: setReferrerAllowed.t.sol#L103
+[test_givenFormerOperator_whenSettingChanged_reverts]: setReferrerAllowed.t.sol#L192
+[test_givenInactive_whenMembershipChanges_reverts]: setReferrerAllowed.t.sol#L109
 [test_givenIndependentUpstreamLifecycle_whenConfigured]: setReferrerAllowedIntegration.t.sol#L12
-[test_givenOperator_whenMembershipChanges]: setReferrerAllowed.t.sol#L74
-[test_givenReEnabled_whenMembershipChanges]: setReferrerAllowed.t.sol#L125
-[test_givenUnreadableController_whenMembershipChanges]: setReferrerAllowed.t.sol#L133
-[test_whenIndependentReferrersChange]: setReferrerAllowed.t.sol#L91
-[test_whenSameMembership]: setReferrerAllowed.t.sol#L81
+[test_givenOperator_whenMembershipChanges]: setReferrerAllowed.t.sol#L78
+[test_givenReEnabled_whenMembershipChanges]: setReferrerAllowed.t.sol#L134
+[test_givenUnreadableController_whenMembershipChanges]: setReferrerAllowed.t.sol#L142
+[test_whenIndependentReferrersChange]: setReferrerAllowed.t.sol#L97
+[test_whenSameMembership]: setReferrerAllowed.t.sol#L85
 [test_whenUnauthorizedCaller_reverts]: setReferrerAllowed.t.sol#L30
 [test_whenUnauthorizedSameValue_reverts]: setReferrerAllowed.t.sol#L43
-[test_whenZeroReferrerBoundaries_reverts]: setReferrerAllowed.t.sol#L55
+[test_whenZeroReferrerBoundaries_reverts]: setReferrerAllowed.t.sol#L56
 [test_whenZeroReferrer_reverts]: setReferrerAllowed.t.sol#L48

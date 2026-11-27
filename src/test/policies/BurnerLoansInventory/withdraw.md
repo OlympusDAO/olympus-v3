@@ -1,6 +1,6 @@
 # BurnerLoansInventory.withdraw coverage plan
 
-Source: [withdraw](../../../policies/burnerloans/BurnerLoansInventory.sol#L261). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
+Source: [withdraw](../../../policies/burnerloans/BurnerLoansInventory.sol#L265). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
 
 ## Domains and notation
 

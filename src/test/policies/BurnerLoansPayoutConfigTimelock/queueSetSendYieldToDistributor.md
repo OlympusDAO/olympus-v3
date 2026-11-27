@@ -94,15 +94,15 @@ Core replacement does not retarget this immutable queue. The Payout setter plan 
 
 [test_givenActiveDisabled_whenQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L119
 [test_givenControllerReplaced_whenQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L170
-[test_givenDistributorKernelChanged_whenTrueQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L296
+[test_givenDistributorKernelChanged_whenTrueQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L300
 [test_givenInactiveDisabled_whenQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L134
 [test_givenInactiveEnabled_whenQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L152
-[test_givenKeyAlreadyOwned_whenQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L191
-[test_givenNoDistributor_whenTrueQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L246
+[test_givenKeyAlreadyOwned_whenQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L192
+[test_givenNoDistributor_whenTrueQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L248
 [test_givenPermittedProposer_whenQueued_thenExactPayloadAndGuards]: queueSetSendYieldToDistributor.t.sol#L22
 [test_givenUnauthorizedCaller_whenQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L103
-[test_givenUnavailableDistributor_whenTrueQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L272
-[test_givenValidatorRejects_whenTrueQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L319
-[test_whenFalseQueued_thenNoDistributorValidation]: queueSetSendYieldToDistributor.t.sol#L345
-[test_whenProposerAndLifecycleSeedsUsed_thenExactQueue]: queueSetSendYieldToDistributor.t.sol#L380
-[test_whenTrueQueued_thenDistributorRevalidated]: queueSetSendYieldToDistributor.t.sol#L220
+[test_givenUnavailableDistributor_whenTrueQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L275
+[test_givenValidatorRejects_whenTrueQueued_reverts]: queueSetSendYieldToDistributor.t.sol#L324
+[test_whenFalseQueued_thenNoDistributorValidation]: queueSetSendYieldToDistributor.t.sol#L351
+[test_whenProposerAndLifecycleSeedsUsed_thenExactQueue]: queueSetSendYieldToDistributor.t.sol#L387
+[test_whenTrueQueued_thenDistributorRevalidated]: queueSetSendYieldToDistributor.t.sol#L221

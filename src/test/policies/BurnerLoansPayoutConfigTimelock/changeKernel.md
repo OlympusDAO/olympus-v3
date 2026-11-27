@@ -32,8 +32,8 @@ The shared hook trusts its Kernel caller; it imposes no candidate-code or unchan
 
 - [x] Map focused framework and product-binding tests without inventing validation on the shared hook.
 
-[test_givenBothPoliciesMigrated_whenExecuted_thenOriginalTargetPays]: ./changeKernel.t.sol#L96
+[test_givenBothPoliciesMigrated_whenExecuted_thenOriginalTargetPays]: ./changeKernel.t.sol#L98
 [test_givenOnlyTimelockMigrated_whenUsed_thenBindingRejectedAndCancellationAvailable]: ./changeKernel.t.sol#L60
 [test_givenOtherCaller_whenKernelChanged_reverts]: ./changeKernel.t.sol#L43
 [test_whenCurrentKernelChangesPointer_thenOnlyPointerChanges]: ./changeKernel.t.sol#L21
-[test_whenPointerBoundarySeedsUsed_thenOnlyPointerChanges]: ./changeKernel.t.sol#L129
+[test_whenPointerBoundarySeedsUsed_thenOnlyPointerChanges]: ./changeKernel.t.sol#L139

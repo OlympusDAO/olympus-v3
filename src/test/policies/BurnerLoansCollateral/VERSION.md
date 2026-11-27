@@ -28,6 +28,6 @@ No VERSION API on four public action contracts.
 - [x] Implement named Foundry tests and boundary seed drivers.
 - [x] Map each row to passing tests.
 
-[test_givenZeroKernel_whenPointerChanged_thenPureViewsRemainAvailable]: changeKernel.t.sol#L59
+[test_givenZeroKernel_whenPointerChanged_thenPureViewsRemainAvailable]: changeKernel.t.sol#L60
 [test_whenReadAcrossAllLifecycleStates_thenStable]: VERSION.t.sol#L26
 [test_whenVersionRead_thenConstant]: VERSION.t.sol#L12

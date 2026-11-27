@@ -83,12 +83,12 @@ Use the actual constructor and never call configureDependencies or Kernel Activa
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | BLCORE-DISABLE-L05 | Fuzz all callers | false | false | 0 | 0 | `NotEnabled()` before authorization; no ROLES call | No lifecycle/accounting change or committed logs | Covered: [test][test_givenNeverConfigured_whenDisabled_reverts] |
 
-[test_givenAlreadyDisabled_whenDisabled_reverts]: disable.t.sol#L64
-[test_givenAuthorized_whenDisabled]: disable.t.sol#L34
-[test_givenBusyCore_whenAdminDisables_reverts]: disable.t.sol#L95
-[test_givenBusyCore_whenEmergencyDisables_reverts]: disable.t.sol#L110
-[test_givenBusyCore_whenPayloadDisables_reverts]: disable.t.sol#L127
+[test_givenAlreadyDisabled_whenDisabled_reverts]: disable.t.sol#L63
+[test_givenAuthorized_whenDisabled]: disable.t.sol#L33
+[test_givenBusyCore_whenAdminDisables_reverts]: disable.t.sol#L96
+[test_givenBusyCore_whenEmergencyDisables_reverts]: disable.t.sol#L112
+[test_givenBusyCore_whenPayloadDisables_reverts]: disable.t.sol#L130
 [test_givenNeverConfigured_whenDisabled_reverts]: disable.t.sol#L84
-[test_givenPayload_whenDisabled_reverts]: disable.t.sol#L76
-[test_givenUnauthorized_whenDisabled_reverts]: disable.t.sol#L55
-[test_whenDisablingRoleClassesSeeded]: disable.t.sol#L23
+[test_givenPayload_whenDisabled_reverts]: disable.t.sol#L75
+[test_givenUnauthorized_whenDisabled_reverts]: disable.t.sol#L54
+[test_whenDisablingRoleClassesSeeded]: disable.t.sol#L22

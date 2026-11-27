@@ -46,7 +46,7 @@ Co-located API assertions: `ROLES`. These must be asserted independently of the 
 - [x] Implement named Foundry tests and boundary seed drivers.
 - [x] Map each row to passing tests.
 
-[test_givenMissingRoles_whenConfigured_thenPreviousCachePreserved]: configureDependencies.t.sol#L69
+[test_givenMissingRoles_whenConfigured_thenPreviousCachePreserved]: configureDependencies.t.sol#L66
 [test_givenReplacementRoles_whenConfigured_thenCachedPointerRefreshes]: configureDependencies.t.sol#L19
-[test_givenUnvalidatedModuleMajor_whenFirstAndRepeatedConfiguration_thenNoVersionRead]: configureDependencies.t.sol#L41
-[test_whenDependenciesConfigured_thenRolesIsResolved]: configureDependencies.t.sol#L92
+[test_givenUnvalidatedModuleMajor_whenFirstAndRepeatedConfiguration_thenNoVersionRead]: configureDependencies.t.sol#L38
+[test_whenDependenciesConfigured_thenRolesIsResolved]: configureDependencies.t.sol#L90

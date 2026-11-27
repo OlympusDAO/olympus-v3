@@ -57,16 +57,16 @@ Timelock active/enabled; cancellation checks no target binding or current contro
 
 EMERGENCY cancellation requires this timelock Kernel-active, regardless of local enablement. Target activity, enablement, Kernel/status metadata and operator selection are not read. The notice period and expiry do not block cancellation of a still-pending action. Successful cancellation clears all payloads, commitments and reservations without target calls or custody/accounting changes; own Policy inactivity still rejects before role checks.
 
-[test_givenBrokenRetiredTarget_whenCancelled_thenNoTargetReads]: ./cancelQueuedAction.t.sol#L177
-[test_givenCancelled_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L161
-[test_givenActiveDisabled_whenCancelled_thenExactCleanup]: ./cancelQueuedAction.t.sol#L82
+[test_givenBrokenRetiredTarget_whenCancelled_thenNoTargetReads]: ./cancelQueuedAction.t.sol#L181
+[test_givenCancelled_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L163
+[test_givenActiveDisabled_whenCancelled_thenExactCleanup]: ./cancelQueuedAction.t.sol#L84
 [test_givenEmergencyCaller_whenCancelled_thenExactCleanup]: ./cancelQueuedAction.t.sol#L19
-[test_givenExecuted_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L147
-[test_givenInactiveEnabled_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L117
-[test_givenNoEmergencyRole_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L70
-[test_whenCancellationBoundarySeedsUsed]: ./cancelQueuedAction.t.sol#L193
-[test_whenUnknownIdCancelled_reverts]: ./cancelQueuedAction.t.sol#L132
-[test_givenInactiveDisabled_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L102
+[test_givenExecuted_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L149
+[test_givenInactiveEnabled_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L119
+[test_givenNoEmergencyRole_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L72
+[test_whenCancellationBoundarySeedsUsed]: ./cancelQueuedAction.t.sol#L198
+[test_whenUnknownIdCancelled_reverts]: ./cancelQueuedAction.t.sol#L134
+[test_givenInactiveDisabled_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L104
 
-[test_givenExistingAdmin_whenEmergencyCancels_thenExactCleanup]: cancelQueuedAction.t.sol#L229
-[test_givenRevokedProposer_whenProposerCancels]: ./cancelQueuedAction.t.sol#L211
+[test_givenExistingAdmin_whenEmergencyCancels_thenExactCleanup]: cancelQueuedAction.t.sol#L234
+[test_givenRevokedProposer_whenProposerCancels]: ./cancelQueuedAction.t.sol#L216

@@ -70,37 +70,37 @@ Constructor and activation share the same interface and Kernel validator. Interf
 | BLCU-REENABLE-K04 | Core migrates while old Kernel retains active membership; pause remains available | PolicyDependency_KernelMismatch(Core,expectedKernel,reportedKernel) | Paused state and history preserved; restoration permits retry | Covered: [test][test_givenCoreMigrated_whenActivated_revertsThenRestored] |
 
 [invariant_backingBucketsIndexesAndRoutes]: ./accounting.invariants.t.sol#L77
-[test_givenCoreBusyAndPolicyInactive_whenReEnabled_revertsThenRestored]: ./reEnable.t.sol#L306
-[test_givenEnabled_whenReEnabled_reverts]: ./reEnable.t.sol#L157
-[test_givenIncomingCallback_whenReEnableCaught]: ./reEnableCallback.t.sol#L72
-[test_givenIncomingCallback_whenReEnablePropagated_reverts]: ./reEnableCallback.t.sol#L92
-[test_givenNeverInitialized_whenReEnabled_reverts]: ./reEnable.t.sol#L184
-[test_givenOutgoingCallback_whenReEnableCaught]: ./reEnableCallback.t.sol#L25
-[test_givenOutgoingCallback_whenReEnablePropagated_reverts]: ./reEnableCallback.t.sol#L47
-[test_givenPermittedRole_whenReEnabled]: ./reEnable.t.sol#L102
-[test_givenPolicyInactive_whenReEnabled_revertsThenRestored]: ./reEnable.t.sol#L166
-[test_givenReEnabled_whenPausedAgain_thenWindowRestarts]: ./reEnable.t.sol#L292
-[test_givenUnauthorized_whenReEnabled_reverts]: ./reEnable.t.sol#L134
-[test_whenDeadlineOverflows_reverts]: ./reEnable.t.sol#L261
-[test_whenExclusiveRolesAndOverlapSeeded]: ./reEnable.t.sol#L122
-[test_whenExpiredBoundarySeeds_reverts]: ./reEnable.t.sol#L253
-[test_whenGraceExpired_reverts]: ./reEnable.t.sol#L229
-[test_whenInclusiveBoundarySeeds]: ./reEnable.t.sol#L213
-[test_whenLifecycleStateSeeds_reverts]: ./reEnable.t.sol#L327
-[test_whenOverflowBoundarySeeds_reverts]: ./reEnable.t.sol#L281
-[test_whenUnauthorizedClassesSeeded_reverts]: ./reEnable.t.sol#L146
-[test_whenWithinGrace]: ./reEnable.t.sol#L198
+[test_givenCoreBusyAndPolicyInactive_whenReEnabled_revertsThenRestored]: ./reEnable.t.sol#L319
+[test_givenEnabled_whenReEnabled_reverts]: ./reEnable.t.sol#L162
+[test_givenIncomingCallback_whenReEnableCaught]: ./reEnableCallback.t.sol#L75
+[test_givenIncomingCallback_whenReEnablePropagated_reverts]: ./reEnableCallback.t.sol#L95
+[test_givenNeverInitialized_whenReEnabled_reverts]: ./reEnable.t.sol#L189
+[test_givenOutgoingCallback_whenReEnableCaught]: ./reEnableCallback.t.sol#L26
+[test_givenOutgoingCallback_whenReEnablePropagated_reverts]: ./reEnableCallback.t.sol#L49
+[test_givenPermittedRole_whenReEnabled]: ./reEnable.t.sol#L105
+[test_givenPolicyInactive_whenReEnabled_revertsThenRestored]: ./reEnable.t.sol#L171
+[test_givenReEnabled_whenPausedAgain_thenWindowRestarts]: ./reEnable.t.sol#L304
+[test_givenUnauthorized_whenReEnabled_reverts]: ./reEnable.t.sol#L139
+[test_whenDeadlineOverflows_reverts]: ./reEnable.t.sol#L271
+[test_whenExclusiveRolesAndOverlapSeeded]: ./reEnable.t.sol#L127
+[test_whenExpiredBoundarySeeds_reverts]: ./reEnable.t.sol#L263
+[test_whenGraceExpired_reverts]: ./reEnable.t.sol#L236
+[test_whenInclusiveBoundarySeeds]: ./reEnable.t.sol#L220
+[test_whenLifecycleStateSeeds_reverts]: ./reEnable.t.sol#L340
+[test_whenOverflowBoundarySeeds_reverts]: ./reEnable.t.sol#L293
+[test_whenUnauthorizedClassesSeeded_reverts]: ./reEnable.t.sol#L151
+[test_whenWithinGrace]: ./reEnable.t.sol#L203
 
 [test_givenInvalidCoreInterface_whenReEnabled_revertsThenRestored]: ./reEnable.t.sol#L33
 [test_whenCoreInterfaceFailureSeeds_revertsThenRestored]: ./reEnable.t.sol#L62
 [test_givenUnreadableCoreReadiness_whenReEnabled]: ./reEnable.t.sol#L72
 
-[test_givenMalformedCoreKernel_whenActivated_revertsThenRestored]: reEnable.t.sol#L395
+[test_givenMalformedCoreKernel_whenActivated_revertsThenRestored]: reEnable.t.sol#L408
 
-[test_givenMalformedCoreKernelBoundaries_whenActivated_revertsThenRestored]: reEnable.t.sol#L413
+[test_givenMalformedCoreKernelBoundaries_whenActivated_revertsThenRestored]: reEnable.t.sol#L427
 
-[test_givenDifferentCoreKernel_whenActivated_revertsThenRestored]: reEnable.t.sol#L440
+[test_givenDifferentCoreKernel_whenActivated_revertsThenRestored]: reEnable.t.sol#L455
 
-[test_givenRevertingCoreKernel_whenActivated_revertsThenRestored]: reEnable.t.sol#L458
+[test_givenRevertingCoreKernel_whenActivated_revertsThenRestored]: reEnable.t.sol#L475
 
-[test_givenCoreMigrated_whenActivated_revertsThenRestored]: reEnable.t.sol#L475
+[test_givenCoreMigrated_whenActivated_revertsThenRestored]: reEnable.t.sol#L493

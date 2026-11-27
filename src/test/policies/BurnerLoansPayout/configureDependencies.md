@@ -33,7 +33,7 @@ Co-located treasury getter resolves the current TRSRY. Upgrade TRSRY with curren
 | BLCU-DEPENDENCIES-D02 | Fuzz all callers | Fuzz true/false | ROLES major !=1 | Policy_WrongModuleVersion(abi.encode([uint8(1)])) | No cache/balance/route change | Covered: [test_givenUnsupportedRolesVersion_whenConfigured_reverts][test_givenUnsupportedRolesVersion_whenConfigured_reverts] |
 
 [test_givenCachedRoles_whenAdminConfigures_thenNoKernelRolesLookup]: ./configureDependencies.t.sol#L110
-[test_givenNeverActivated_whenFirstConfigured_thenCacheInitialized]: ./configureDependencies.t.sol#L133
+[test_givenNeverActivated_whenFirstConfigured_thenCacheInitialized]: ./configureDependencies.t.sol#L134
 [test_givenNewRoles_whenConfigured_thenCacheReplaced]: ./configureDependencies.t.sol#L34
 [test_givenRolesMissing_whenConfigured_reverts]: ./configureDependencies.t.sol#L52
 [test_givenTreasuryMissing_whenConfigured_reverts]: ./configureDependencies.t.sol#L70

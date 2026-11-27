@@ -70,15 +70,15 @@ Caller is authorized and every prerequisite not varied below is valid. An incomp
 | BLINCT-ENABLE-D07 | true | Fuzz false/true | Reject each consumed interface advertisement; seed every interface | BurnerLoansInventoryTimelock_InvalidInventory(Inventory) | Unchanged | Covered: [test][test_givenMissingConsumedInterface_whenActivated_reverts] |
 
 [test_givenReadyTarget_whenActivated_thenExactTransition]: ./enable.t.sol#L30
-[test_givenUnauthorizedCaller_whenActivated_reverts]: ./enable.t.sol#L57
-[test_givenOwnPolicyInactive_whenActivated_reverts]: ./enable.t.sol#L69
-[test_givenAlreadyEnabled_whenActivated_reverts]: ./enable.t.sol#L81
-[test_givenInventoryDisabled_whenTimelockEnabled_thenRecoveryRemainsAvailable]: ./enable.t.sol#L158
-[test_givenInventoryInactive_whenActivated_reverts]: ./enable.t.sol#L90
-[test_givenAnotherController_whenActivated_reverts]: ./enable.t.sol#L105
-[test_givenClearedController_whenActivated_reverts]: ./enable.t.sol#L115
-[test_givenTargetKernelDrift_whenActivated_reverts]: ./enable.t.sol#L125
-[test_givenNonemptyData_whenEnabled_reverts]: ./enable.t.sol#L172
-[test_givenNonemptyPayloadBoundaries_whenCalled_reverts]: ./enable.t.sol#L187
+[test_givenUnauthorizedCaller_whenActivated_reverts]: ./enable.t.sol#L58
+[test_givenOwnPolicyInactive_whenActivated_reverts]: ./enable.t.sol#L71
+[test_givenAlreadyEnabled_whenActivated_reverts]: ./enable.t.sol#L83
+[test_givenInventoryDisabled_whenTimelockEnabled_thenRecoveryRemainsAvailable]: ./enable.t.sol#L167
+[test_givenInventoryInactive_whenActivated_reverts]: ./enable.t.sol#L92
+[test_givenAnotherController_whenActivated_reverts]: ./enable.t.sol#L108
+[test_givenClearedController_whenActivated_reverts]: ./enable.t.sol#L120
+[test_givenTargetKernelDrift_whenActivated_reverts]: ./enable.t.sol#L132
+[test_givenNonemptyData_whenEnabled_reverts]: ./enable.t.sol#L185
+[test_givenNonemptyPayloadBoundaries_whenCalled_reverts]: ./enable.t.sol#L202
 
-[test_givenMissingConsumedInterface_whenActivated_reverts]: enable.t.sol#L199
+[test_givenMissingConsumedInterface_whenActivated_reverts]: enable.t.sol#L214

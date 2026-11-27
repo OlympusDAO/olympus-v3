@@ -1,6 +1,6 @@
 # BurnerLoansInventory.VERSION coverage plan
 
-Source: [VERSION](../../../policies/burnerloans/BurnerLoansInventory.sol#L497). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
+Source: [VERSION](../../../policies/burnerloans/BurnerLoansInventory.sol#L507). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
 
 ## Domains and notation
 

@@ -50,10 +50,10 @@ Local enabled=true; own active/inactive both seeded with cached ROLES.
 - [x] Derive concrete acceptance criteria from the implemented call path.
 - [x] Implement focused tests and map exact domains/effects; execution results are tracked separately.
 
-[test_givenDisabled_whenDisabled_reverts]: ./disable.t.sol#L58
+[test_givenDisabled_whenDisabled_reverts]: ./disable.t.sol#L59
 [test_givenPermittedCaller_whenDisabled_thenExactTransition]: ./disable.t.sol#L17
-[test_givenUnauthorizedCaller_whenDisabled_reverts]: ./disable.t.sol#L45
-[test_whenNonemptyPayload_reverts]: ./disable.t.sol#L72
-[test_whenRoleAndPayloadSeedsUsed]: ./disable.t.sol#L90
+[test_givenUnauthorizedCaller_whenDisabled_reverts]: ./disable.t.sol#L46
+[test_whenNonemptyPayload_reverts]: ./disable.t.sol#L73
+[test_whenRoleAndPayloadSeedsUsed]: ./disable.t.sol#L91
 
-[test_givenExistingAdmin_whenNonemptyDisablePayload_reverts]: disable.t.sol#L124
+[test_givenExistingAdmin_whenNonemptyDisablePayload_reverts]: disable.t.sol#L125

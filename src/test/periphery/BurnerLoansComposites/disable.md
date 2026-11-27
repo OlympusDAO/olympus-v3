@@ -20,9 +20,9 @@ entry points.
 | BLREX-L09 | Owner from a refund callback | Yes, execution locked | Empty | `ReentrancyGuardReentrantCall()`. Unchanged. The propagated failure also rolls back batch funding and lending effects | Covered: [test][test_givenReusableGrant_whenOwnerPausesDuringRefund_reverts] |
 | BLREX-L10 | Prior and new owner after ownership acceptance | Yes | Empty | Prior owner receives `OwnableUnauthorizedAccount(priorOwner)`. New owner pauses successfully | Covered: [test][test_whenOwnershipIsAccepted] |
 
-[test_givenEnabled_givenCoreUnavailable_whenOwnerDisables]: ./executeLifecycle.t.sol#L77
+[test_givenEnabled_givenCoreUnavailable_whenOwnerDisables]: ./executeLifecycle.t.sol#L84
 [test_givenEnabled_whenNotOwnerDisables_reverts]: ./executeLifecycle.t.sol#L18
-[test_givenDisabled_whenOwnerDisablesAgain_reverts]: ./executeLifecycle.t.sol#L51
-[test_givenEnabled_whenDisableDataIsNonempty_reverts]: ./executeLifecycle.t.sol#L60
+[test_givenDisabled_whenOwnerDisablesAgain_reverts]: ./executeLifecycle.t.sol#L53
+[test_givenEnabled_whenDisableDataIsNonempty_reverts]: ./executeLifecycle.t.sol#L64
 [test_givenReusableGrant_whenOwnerPausesDuringRefund_reverts]: ./executeCallbacks.t.sol#L147
-[test_whenOwnershipIsAccepted]: ./executeLifecycle.t.sol#L246
+[test_whenOwnershipIsAccepted]: ./executeLifecycle.t.sol#L258

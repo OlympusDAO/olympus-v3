@@ -76,33 +76,33 @@ consumption, preserving governance repair while Risk is locally paused.
 | BLRISK-BACKING-ORACLE-D03 | ADMIN | Oracle kernel() reports 0xBAD instead of Risk Kernel | PolicyDependency_KernelMismatch(oracle,Risk Kernel,0xBAD) | Covered: [test][test_givenBackingForeignKernel_whenAdmitted_reverts] |
 | BLRISK-BACKING-ORACLE-D04 | ADMIN | Oracle kernel() returns uint256.max, a noncanonical address | PolicyDependency_InvalidDependency(oracle) | Covered: [test][test_givenBackingMalformedKernel_whenAdmitted_reverts] |
 
-[test_givenDisabled_whenDependencyChanges]: setBackingOracle.t.sol#L71
+[test_givenDisabled_whenDependencyChanges]: setBackingOracle.t.sol#L73
 
-[test_givenEnabled_whenDependencyChanges]: setBackingOracle.t.sol#L66
+[test_givenEnabled_whenDependencyChanges]: setBackingOracle.t.sol#L68
 
-[test_givenInactiveAndDisabled_whenDependencyChanges_reverts]: setBackingOracle.t.sol#L86
+[test_givenInactiveAndDisabled_whenDependencyChanges_reverts]: setBackingOracle.t.sol#L89
 
-[test_givenInactive_whenDependencyChanges_reverts]: setBackingOracle.t.sol#L78
+[test_givenInactive_whenDependencyChanges_reverts]: setBackingOracle.t.sol#L80
 
-[test_whenEoa_reverts]: setBackingOracle.t.sol#L107
+[test_whenEoa_reverts]: setBackingOracle.t.sol#L111
 
-[test_whenMalformedERC165_reverts]: setBackingOracle.t.sol#L139
+[test_whenMalformedERC165_reverts]: setBackingOracle.t.sol#L143
 
-[test_whenMissingInterface_reverts]: setBackingOracle.t.sol#L112
+[test_whenMissingInterface_reverts]: setBackingOracle.t.sol#L116
 
-[test_whenRevertingERC165_reverts]: setBackingOracle.t.sol#L128
+[test_whenRevertingERC165_reverts]: setBackingOracle.t.sol#L132
 
-[test_whenUnauthorizedCaller_reverts]: setBackingOracle.t.sol#L94
+[test_whenUnauthorizedCaller_reverts]: setBackingOracle.t.sol#L98
 
-[test_whenUnchanged_reverts]: setBackingOracle.t.sol#L150
+[test_whenUnchanged_reverts]: setBackingOracle.t.sol#L154
 
-[test_whenMissingEnabler_reverts]: setBackingOracle.t.sol#L117
+[test_whenMissingEnabler_reverts]: setBackingOracle.t.sol#L121
 
-[test_whenZeroBackingOracleSelected]: setBackingOracle.t.sol#L166
+[test_whenZeroBackingOracleSelected]: setBackingOracle.t.sol#L171
 
-[test_whenZero_reverts]: setBackingOracle.t.sol#L102
+[test_whenZero_reverts]: setBackingOracle.t.sol#L106
 [test_whenOnlyCurrentInterfaceSupported]: setBackingOracle.t.sol#L23
 
-[test_givenBackingForeignKernel_whenAdmitted_reverts]: ./setBackingOracle.t.sol#L177
+[test_givenBackingForeignKernel_whenAdmitted_reverts]: ./setBackingOracle.t.sol#L180
 
-[test_givenBackingMalformedKernel_whenAdmitted_reverts]: ./setBackingOracle.t.sol#L196
+[test_givenBackingMalformedKernel_whenAdmitted_reverts]: ./setBackingOracle.t.sol#L200

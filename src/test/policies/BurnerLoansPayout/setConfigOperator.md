@@ -44,11 +44,11 @@ Retired BLCU-CONFIGURATOR-A05 duplicated the unauthorized-caller family retained
 | BLCU-CONFIGURATOR-L01 | Fuzz unauthorized callers; excludes stored operator and ADMIN identities | false | Fuzz true/false | ROLES calls revert; otherwise valid action | BurnerLoans_PolicyNotActive(Payout) before caller/role reads | Unchanged; no committed logs | Covered: [test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins][test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins] |
 
 [test_givenCoreOrStoredOperator_whenInstallingSuccessor_reverts]: ./setConfigOperator.t.sol#L61
-[test_givenNonzeroOperator_whenCleared_thenDelegationRevoked]: ./setConfigOperator.t.sol#L77
-[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./setConfigOperator.t.sol#L120
-[test_givenPayoutInactive_whenCalled_reverts]: ./setConfigOperator.t.sol#L106
+[test_givenNonzeroOperator_whenCleared_thenDelegationRevoked]: ./setConfigOperator.t.sol#L78
+[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./setConfigOperator.t.sol#L123
+[test_givenPayoutInactive_whenCalled_reverts]: ./setConfigOperator.t.sol#L109
 [test_whenAdminInstallsController_thenNoReverseReads]: ./setConfigOperator.t.sol#L21
 [test_whenCallerLacksAdmin_reverts]: ./setConfigOperator.t.sol#L49
 [test_whenOperatorUnchanged_reverts]: ./setConfigOperator.t.sol#L69
 
-[test_givenExistingAdmin_whenControllerInstalled_thenNoReverseReads]: setConfigOperator.t.sol#L133
+[test_givenExistingAdmin_whenControllerInstalled_thenNoReverseReads]: setConfigOperator.t.sol#L136

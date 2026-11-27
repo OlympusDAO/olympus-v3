@@ -71,7 +71,7 @@ Retired IDs: BLCFG-CONFIG-OPERATOR-L02. Replacement cases isolate supported outc
 [test_whenCallerIsNotAdmin_reverts]: ./setConfigOperator.t.sol#L19
 [test_givenAdmin_whenOperatorChanged]: ./setConfigOperator.t.sol#L29
 [test_whenOperatorCleared]: ./setConfigOperator.t.sol#L42
-[test_whenSameOperatorSelected_reverts]: ./setConfigOperator.t.sol#L58
-[test_givenActiveDisabled_whenOperatorChanged_reverts]: ./setConfigOperator.t.sol#L73
-[test_givenInactiveEnabled_whenOperatorChanged_reverts]: ./setConfigOperator.t.sol#L85
-[test_givenInactiveDisabled_whenOperatorChanged_reverts]: ./setConfigOperator.t.sol#L97
+[test_whenSameOperatorSelected_reverts]: ./setConfigOperator.t.sol#L59
+[test_givenActiveDisabled_whenOperatorChanged_reverts]: ./setConfigOperator.t.sol#L75
+[test_givenInactiveEnabled_whenOperatorChanged_reverts]: ./setConfigOperator.t.sol#L87
+[test_givenInactiveDisabled_whenOperatorChanged_reverts]: ./setConfigOperator.t.sol#L99

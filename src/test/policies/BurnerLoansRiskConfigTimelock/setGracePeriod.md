@@ -32,8 +32,8 @@ Cached ROLES usable. New grace period does not change lastTransitionAt and does 
 - [x] Review these expectations.
 - [x] Write tests before implementation and map passing evidence.
 
-[test_givenDisabled_whenGraceSet_reverts]: setGracePeriod.t.sol#L58
-[test_givenInactive_whenGraceSet_reverts]: setGracePeriod.t.sol#L46
+[test_givenDisabled_whenGraceSet_reverts]: setGracePeriod.t.sol#L62
+[test_givenInactive_whenGraceSet_reverts]: setGracePeriod.t.sol#L49
 [test_whenGraceSet]: setGracePeriod.t.sol#L18
-[test_whenUnauthorized_reverts]: setGracePeriod.t.sol#L38
-[test_whenZeroGrace_reverts]: setGracePeriod.t.sol#L32
+[test_whenUnauthorized_reverts]: setGracePeriod.t.sol#L41
+[test_whenZeroGrace_reverts]: setGracePeriod.t.sol#L34

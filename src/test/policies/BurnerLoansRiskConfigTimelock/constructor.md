@@ -42,13 +42,13 @@ Use real Risk and new queue, with no ADMIN role granted to queue.
 - [x] Review these expectations.
 - [x] Write tests before implementation and map passing evidence.
 
-[test_givenDirtyErc165Bool_whenConstructed_reverts]: constructor.t.sol#L144
-[test_givenErc165PredicatesWrong_whenConstructed_reverts]: constructor.t.sol#L247
-[test_givenInterfaceBoolDirty_whenConstructed_reverts]: constructor.t.sol#L204
-[test_givenInterfaceGetterReverts_whenConstructed_reverts]: constructor.t.sol#L171
-[test_givenInterfaceLengthMalformed_whenConstructed_reverts]: constructor.t.sol#L187
-[test_givenInterfaceMetadataFaultSeeds_whenConstructed_reverts]: constructor.t.sol#L225
-[test_givenInvalidKernelMetadata_whenConstructed_reverts]: constructor.t.sol#L264
+[test_givenDirtyErc165Bool_whenConstructed_reverts]: constructor.t.sol#L148
+[test_givenErc165PredicatesWrong_whenConstructed_reverts]: constructor.t.sol#L251
+[test_givenInterfaceBoolDirty_whenConstructed_reverts]: constructor.t.sol#L208
+[test_givenInterfaceGetterReverts_whenConstructed_reverts]: constructor.t.sol#L175
+[test_givenInterfaceLengthMalformed_whenConstructed_reverts]: constructor.t.sol#L191
+[test_givenInterfaceMetadataFaultSeeds_whenConstructed_reverts]: constructor.t.sol#L229
+[test_givenInvalidKernelMetadata_whenConstructed_reverts]: constructor.t.sol#L268
 [test_givenRuntimeGettersFail_whenConstructed]: constructor.t.sol#L103
 [test_whenCompatibleTarget]: constructor.t.sol#L24
 [test_whenForeignKernel_reverts]: constructor.t.sol#L73

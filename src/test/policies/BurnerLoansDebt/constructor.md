@@ -41,7 +41,7 @@ Co-located API assertions: `core`. These must be asserted independently of the a
 [test_givenBrokenERC165_whenDeployed_reverts]: constructor.t.sol#L48
 [test_givenDifferentKernel_whenDeployed_reverts]: constructor.t.sol#L60
 [test_givenMissingCoreInterface_whenDeployed_reverts]: constructor.t.sol#L36
-[test_whenBoundToCore_thenDeploymentIndependentOfLifecycle]: constructor.t.sol#L74
+[test_whenBoundToCore_thenDeploymentIndependentOfLifecycle]: constructor.t.sol#L75
 [test_whenCoreEOA_reverts]: constructor.t.sol#L29
-[test_whenCoreLifecycleAxesSeeded_thenDeploymentStillBinds]: constructor.t.sol#L104
+[test_whenCoreLifecycleAxesSeeded_thenDeploymentStillBinds]: constructor.t.sol#L105
 [test_whenCoreZero_reverts]: constructor.t.sol#L23

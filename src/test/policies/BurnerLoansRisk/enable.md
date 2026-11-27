@@ -116,28 +116,28 @@ check requires IBackingOracle/IEnabler, without IVersioned.
 
 [test_givenMalformedCoreKernel_whenActivated_revertsThenRestored]: enable.t.sol#L283
 
-[test_givenMalformedCoreKernelBoundaries_whenActivated_revertsThenRestored]: enable.t.sol#L300
+[test_givenMalformedCoreKernelBoundaries_whenActivated_revertsThenRestored]: enable.t.sol#L301
 
-[test_givenDifferentCoreKernel_whenActivated_revertsThenRestored]: enable.t.sol#L326
+[test_givenDifferentCoreKernel_whenActivated_revertsThenRestored]: enable.t.sol#L328
 
-[test_givenRevertingCoreKernel_whenActivated_revertsThenRestored]: enable.t.sol#L343
+[test_givenRevertingCoreKernel_whenActivated_revertsThenRestored]: enable.t.sol#L347
 
-[test_givenMissingCoreInterface_whenActivated_revertsThenRestored]: enable.t.sol#L359
+[test_givenMissingCoreInterface_whenActivated_revertsThenRestored]: enable.t.sol#L364
 
-[test_givenRevertingCoreInterface_whenActivated_revertsThenRestored]: enable.t.sol#L378
+[test_givenRevertingCoreInterface_whenActivated_revertsThenRestored]: enable.t.sol#L384
 
-[test_givenMalformedCoreInterface_whenActivated_revertsThenRestored]: enable.t.sol#L400
+[test_givenMalformedCoreInterface_whenActivated_revertsThenRestored]: enable.t.sol#L407
 
-[test_givenCoreLifecycle_whenCompatible]: enable.t.sol#L434
+[test_givenCoreLifecycle_whenCompatible]: enable.t.sol#L443
 
-[test_whenCoreLifecycleSeeds]: enable.t.sol#L443
+[test_whenCoreLifecycleSeeds]: enable.t.sol#L452
 
-[test_givenBackingUnavailable_whenConsumed_reverts]: ./enable.t.sol#L453
+[test_givenBackingUnavailable_whenConsumed_reverts]: ./enable.t.sol#L462
 
-[test_givenBackingLifecycleBoundaries_whenConsumed_reverts]: ./enable.t.sol#L468
+[test_givenBackingLifecycleBoundaries_whenConsumed_reverts]: ./enable.t.sol#L479
 
-[test_givenBackingForeignKernel_whenAdmitted_reverts]: ./enable.t.sol#L478
+[test_givenBackingForeignKernel_whenAdmitted_reverts]: ./enable.t.sol#L489
 
-[test_givenBackingMalformedKernel_whenAdmitted_reverts]: ./enable.t.sol#L497
+[test_givenBackingMalformedKernel_whenAdmitted_reverts]: ./enable.t.sol#L510
 
-[test_givenBackingMissingEnabler_whenAdmitted_reverts]: ./enable.t.sol#L514
+[test_givenBackingMissingEnabler_whenAdmitted_reverts]: ./enable.t.sol#L529

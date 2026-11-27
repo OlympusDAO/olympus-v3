@@ -91,11 +91,11 @@ Constructor and lifecycle suites pass with solc 0.8.36, optimizer 400 and no via
 
 Retired duplicate caller IDs: BLCOL-DISABLE-A02, BLCOL-DISABLE-I02. Retained families include both exclusive classes and overlap seeds; the Test cells identify their proofs.
 
-[test_givenAnyCoreState_whenDisabled_thenDependenciesIgnored]: disable.t.sol#L210
-[test_givenCoreKernelViewBroken_whenDisabled_thenNoDependencyRead]: disable.t.sol#L176
+[test_givenAnyCoreState_whenDisabled_thenDependenciesIgnored]: disable.t.sol#L213
+[test_givenCoreKernelViewBroken_whenDisabled_thenNoDependencyRead]: disable.t.sol#L177
 [test_givenDisabled_whenAnyCallerDisables_reverts]: disable.t.sol#L153
 [test_givenDisabled_whenAnyCaller_reverts]: disable.t.sol#L25
-[test_givenDisabled_whenNonemptyDisableData_thenStateWins]: disable.t.sol#L188
+[test_givenDisabled_whenNonemptyDisableData_thenStateWins]: disable.t.sol#L190
 [test_givenEnabled_givenCoreUnavailable]: disable.t.sol#L70
 [test_givenEnabled_givenPolicyInactive]: disable.t.sol#L58
 [test_givenEnabled_whenAdminOnly]: disable.t.sol#L95
@@ -104,7 +104,7 @@ Retired duplicate caller IDs: BLCOL-DISABLE-A02, BLCOL-DISABLE-I02. Retained fam
 [test_givenEnabled_whenNonemptyPayload_reverts]: disable.t.sol#L44
 [test_givenEnabled_whenPermittedCaller]: disable.t.sol#L84
 [test_givenEnabled_whenUnauthorizedCaller_reverts]: disable.t.sol#L33
-[test_givenEnabled_whenUnauthorizedNonemptyDisable_thenAuthWins]: disable.t.sol#L199
+[test_givenEnabled_whenUnauthorizedNonemptyDisable_thenAuthWins]: disable.t.sol#L202
 [test_givenNeverActivated_whenCalled_thenInitializationPrecedence]: disable.t.sol#L140
 [test_givenSettlementRoleRevoked_whenDisabled_thenSucceeds]: disable.t.sol#L165
 [test_whenNonemptyPayloadBoundarySeedsUsed_thenExactError]: disable.t.sol#L122

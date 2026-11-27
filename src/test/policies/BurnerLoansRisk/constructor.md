@@ -123,10 +123,10 @@ deployment before oracle activation and initialization.
 | BLRISK-CONSTRUCTOR-D14 | Test deployer | Oracle kernel() returns uint256.max, a noncanonical address | PolicyDependency_InvalidDependency(oracle) | Covered: [test][test_givenBackingMalformedKernel_whenAdmitted_reverts] |
 | BLRISK-CONSTRUCTOR-D15 | Test deployer | Oracle advertises no IVersioned; IBackingOracle/IEnabler and Kernel match | Deployment succeeds; exact bindings and initially-disabled state | Covered: [test][test_givenUnversionedBacking_whenDeployed] |
 
-[test_givenCache00_whenDeployed]: constructor.t.sol#L486
-[test_givenCache01_whenDeployed]: constructor.t.sol#L470
-[test_givenCache10_whenDeployed]: constructor.t.sol#L454
-[test_givenCache11_whenDeployed]: constructor.t.sol#L502
+[test_givenCache00_whenDeployed]: constructor.t.sol#L487
+[test_givenCache01_whenDeployed]: constructor.t.sol#L471
+[test_givenCache10_whenDeployed]: constructor.t.sol#L455
+[test_givenCache11_whenDeployed]: constructor.t.sol#L503
 [test_givenVersionGetterReverts_whenDeployed]: constructor.t.sol#L303
 [test_whenCacheAgeEndpoints]: constructor.t.sol#L396
 [test_whenCacheAgeIsPositive]: constructor.t.sol#L385
@@ -139,14 +139,14 @@ deployment before oracle activation and initialization.
 [test_whenMissingOracleInterface_reverts]: constructor.t.sol#L202
 [test_whenNoCache]: constructor.t.sol#L365
 [test_whenNoCoreIsDeployed_reverts]: constructor.t.sol#L355
-[test_whenOhmDecimalsAreSupported]: constructor.t.sol#L441
+[test_whenOhmDecimalsAreSupported]: constructor.t.sol#L442
 [test_whenOhmDecimalsResponseBoundaries_reverts]: constructor.t.sol#L334
 [test_whenOhmDecimalsResponseIsNoncanonical_reverts]: constructor.t.sol#L341
 [test_whenOhmDecimalsResponseIsShort_reverts]: constructor.t.sol#L329
 [test_whenOhmDecimalsRevert_reverts]: constructor.t.sol#L164
 [test_whenOhmDecimalsWordBoundaries_reverts]: constructor.t.sol#L349
 [test_whenOhmPrecisionBoundaries_reverts]: constructor.t.sol#L158
-[test_whenOhmPrecisionEndpoints]: constructor.t.sol#L446
+[test_whenOhmPrecisionEndpoints]: constructor.t.sol#L447
 [test_whenOhmPrecisionIsUnsupported_reverts]: constructor.t.sol#L153
 [test_whenRevertingOracleERC165_reverts]: constructor.t.sol#L213
 [test_whenMissingOracleEnabler_reverts]: constructor.t.sol#L245
@@ -158,28 +158,28 @@ deployment before oracle activation and initialization.
 [test_whenInitialPricingBindingsUseBoundaryValues_thenEventsEmit]: constructor.t.sol#L47
 [test_whenOhmDecimalsResponseIsOversized_reverts]: constructor.t.sol#L53
 [test_whenOhmDecimalsOversizedResponseBoundaries_reverts]: constructor.t.sol#L62
-[test_whenReferralStateInitiallyEmpty]: constructor.t.sol#L518
+[test_whenReferralStateInitiallyEmpty]: constructor.t.sol#L519
 
-[test_givenMalformedCoreKernel_whenDeployed_reverts]: constructor.t.sol#L525
+[test_givenMalformedCoreKernel_whenDeployed_reverts]: constructor.t.sol#L526
 
-[test_givenMalformedCoreKernelBoundaries_whenDeployed_reverts]: constructor.t.sol#L541
+[test_givenMalformedCoreKernelBoundaries_whenDeployed_reverts]: constructor.t.sol#L542
 
-[test_givenDifferentCoreKernel_whenDeployed_reverts]: constructor.t.sol#L565
+[test_givenDifferentCoreKernel_whenDeployed_reverts]: constructor.t.sol#L566
 
-[test_givenRevertingCoreKernel_whenDeployed_reverts]: constructor.t.sol#L580
+[test_givenRevertingCoreKernel_whenDeployed_reverts]: constructor.t.sol#L582
 
-[test_givenMissingCoreInterface_whenDeployed_reverts]: constructor.t.sol#L595
+[test_givenMissingCoreInterface_whenDeployed_reverts]: constructor.t.sol#L597
 
-[test_givenRevertingCoreInterface_whenDeployed_reverts]: constructor.t.sol#L612
+[test_givenRevertingCoreInterface_whenDeployed_reverts]: constructor.t.sol#L614
 
-[test_givenMalformedCoreInterface_whenDeployed_reverts]: constructor.t.sol#L632
+[test_givenMalformedCoreInterface_whenDeployed_reverts]: constructor.t.sol#L634
 
-[test_givenCoreLifecycle_whenCompatible]: constructor.t.sol#L648
+[test_givenCoreLifecycle_whenCompatible]: constructor.t.sol#L650
 
-[test_whenCoreLifecycleSeeds]: constructor.t.sol#L659
+[test_whenCoreLifecycleSeeds]: constructor.t.sol#L661
 
-[test_givenBackingForeignKernel_whenAdmitted_reverts]: ./constructor.t.sol#L669
+[test_givenBackingForeignKernel_whenAdmitted_reverts]: ./constructor.t.sol#L671
 
-[test_givenBackingMalformedKernel_whenAdmitted_reverts]: ./constructor.t.sol#L687
+[test_givenBackingMalformedKernel_whenAdmitted_reverts]: ./constructor.t.sol#L689
 
-[test_givenUnversionedBacking_whenDeployed]: ./constructor.t.sol#L703
+[test_givenUnversionedBacking_whenDeployed]: ./constructor.t.sol#L705

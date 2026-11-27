@@ -137,34 +137,34 @@ The same compatibility predicate runs at construction, enable and reEnable. The 
 | BLCT-ENABLE-D16 | Config.facility() returns short data | BurnerLoansConfigTimelock_InvalidBurnerLoansConfig(Config) | Remain paused; timestamp unchanged; restoring the binding permits retry | Covered: [test][test_givenMalformedCoreBinding_whenActivated_reverts] |
 | BLCT-ENABLE-P10 | Compatible Core; active/enabled flags independently false/true; all four seeded | Success | Consumer becomes enabled | Covered: [test][test_givenCoreLifecycle_whenActivated]; [seeds][test_whenCoreLifecycleStatesSeeded_thenActivated] |
 
-[test_givenAdmin_whenEnabled_thenExactTransition]: enable.t.sol#L128
-[test_givenNonAdmin_whenEnabled_reverts]: enable.t.sol#L141
-[test_givenAdmin_whenNonemptyData_reverts]: enable.t.sol#L152
-[test_givenEnableI01Payloads_whenBoundarySeedsRun_thenScenarioHolds]: enable.t.sol#L213
-[test_givenEnabled_whenNonemptyEnableData_thenStateError]: enable.t.sol#L164
-[test_givenEnableI02Payloads_whenBoundarySeedsRun_thenScenarioHolds]: enable.t.sol#L226
-[test_givenNonAdmin_whenNonemptyData_thenRoleError]: enable.t.sol#L177
-[test_givenEnableI03Payloads_whenBoundarySeedsRun_thenScenarioHolds]: enable.t.sol#L242
-[test_givenAlreadyEnabled_whenEnableCalled_thenStateError]: enable.t.sol#L192
+[test_givenAdmin_whenEnabled_thenExactTransition]: enable.t.sol#L135
+[test_givenNonAdmin_whenEnabled_reverts]: enable.t.sol#L149
+[test_givenAdmin_whenNonemptyData_reverts]: enable.t.sol#L161
+[test_givenEnableI01Payloads_whenBoundarySeedsRun_thenScenarioHolds]: enable.t.sol#L224
+[test_givenEnabled_whenNonemptyEnableData_thenStateError]: enable.t.sol#L174
+[test_givenEnableI02Payloads_whenBoundarySeedsRun_thenScenarioHolds]: enable.t.sol#L237
+[test_givenNonAdmin_whenNonemptyData_thenRoleError]: enable.t.sol#L187
+[test_givenEnableI03Payloads_whenBoundarySeedsRun_thenScenarioHolds]: enable.t.sol#L253
+[test_givenAlreadyEnabled_whenEnableCalled_thenStateError]: enable.t.sol#L203
 [test_givenConfigActiveFalse_givenConfigEnabledTrue_whenEnable_reverts]: enable.t.sol#L28
-[test_givenConfigActiveTrue_givenConfigEnabledFalse_whenEnable_thenEnabled]: enable.t.sol#L45
-[test_givenConfigActiveFalse_givenConfigEnabledFalse_whenEnable_reverts]: enable.t.sol#L61
-[test_givenForeignConfigKernel_whenEnable_reverts]: enable.t.sol#L78
-[test_givenOwnPolicyInactive_whenEnable_reverts]: enable.t.sol#L100
-[test_givenNeverActivated_whenEnabled_thenUnsetRolesCallReverts]: enable.t.sol#L205
-[test_givenRiskOperatorIndependent_whenEnable_thenEnabled]: enable.t.sol#L114
+[test_givenConfigActiveTrue_givenConfigEnabledFalse_whenEnable_thenEnabled]: enable.t.sol#L46
+[test_givenConfigActiveFalse_givenConfigEnabledFalse_whenEnable_reverts]: enable.t.sol#L63
+[test_givenForeignConfigKernel_whenEnable_reverts]: enable.t.sol#L81
+[test_givenOwnPolicyInactive_whenEnable_reverts]: enable.t.sol#L105
+[test_givenNeverActivated_whenEnabled_thenUnsetRolesCallReverts]: enable.t.sol#L216
+[test_givenRiskOperatorIndependent_whenEnable_thenEnabled]: enable.t.sol#L119
 
-[test_givenMissingConsumedInterface_whenActivated_reverts]: enable.t.sol#L255
+[test_givenMissingConsumedInterface_whenActivated_reverts]: enable.t.sol#L266
 
-[test_givenMissingCoreInterface_whenActivated_reverts]: ./enable.t.sol#L288
+[test_givenMissingCoreInterface_whenActivated_reverts]: ./enable.t.sol#L301
 
-[test_givenRevertingCoreInterface_whenActivated_reverts]: ./enable.t.sol#L311
+[test_givenRevertingCoreInterface_whenActivated_reverts]: ./enable.t.sol#L327
 
-[test_givenMalformedCoreInterface_whenActivated_reverts]: ./enable.t.sol#L338
+[test_givenMalformedCoreInterface_whenActivated_reverts]: ./enable.t.sol#L357
 
-[test_givenRevertingCoreBinding_whenActivated_reverts]: ./enable.t.sol#L361
+[test_givenRevertingCoreBinding_whenActivated_reverts]: ./enable.t.sol#L383
 
-[test_givenMalformedCoreBinding_whenActivated_reverts]: ./enable.t.sol#L387
+[test_givenMalformedCoreBinding_whenActivated_reverts]: ./enable.t.sol#L412
 
-[test_givenCoreLifecycle_whenActivated]: ./enable.t.sol#L409
-[test_whenCoreLifecycleStatesSeeded_thenActivated]: ./enable.t.sol#L420
+[test_givenCoreLifecycle_whenActivated]: ./enable.t.sol#L437
+[test_whenCoreLifecycleStatesSeeded_thenActivated]: ./enable.t.sol#L450

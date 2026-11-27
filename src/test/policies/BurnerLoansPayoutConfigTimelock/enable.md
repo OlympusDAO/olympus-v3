@@ -73,18 +73,18 @@ Caller is authorized and every prerequisite not varied below is valid. An incomp
 | BLCUCT-ENABLE-D06 | true | false | None; Core may be inactive/paused or select another Payout | Success | Exact local transition; preserve target and queue | Covered: [test][test_givenReadyBinding_whenActivated_thenExactTransition] |
 | BLCUCT-ENABLE-D07 | true | Fuzz false/true | Reject each consumed interface advertisement; seed every interface | BurnerLoansPayoutTimelock_InvalidPayout(Payout) | Unchanged | Covered: [test][test_givenMissingConsumedInterface_whenActivated_reverts] |
 
-[test_givenAlreadyEnabled_whenActivated_reverts]: ./enable.t.sol#L66
-[test_givenControllerChanged_whenActivated_reverts]: ./enable.t.sol#L116
-[test_givenInactivePolicy_whenActivated_reverts]: ./enable.t.sol#L79
-[test_givenKernelGetterReverts_whenActivated_reverts]: ./enable.t.sol#L132
+[test_givenAlreadyEnabled_whenActivated_reverts]: ./enable.t.sol#L68
+[test_givenControllerChanged_whenActivated_reverts]: ./enable.t.sol#L119
+[test_givenInactivePolicy_whenActivated_reverts]: ./enable.t.sol#L81
+[test_givenKernelGetterReverts_whenActivated_reverts]: ./enable.t.sol#L137
 [test_givenReadyBinding_whenActivated_thenExactTransition]: ./enable.t.sol#L24
-[test_givenUnauthorizedCaller_whenActivated_reverts]: ./enable.t.sol#L53
-[test_givenWrongKernel_whenActivated_reverts]: ./enable.t.sol#L95
-[test_whenNonemptyPayload_reverts]: ./enable.t.sol#L170
-[test_whenPayloadBoundarySeeds_reverts]: ./enable.t.sol#L185
+[test_givenUnauthorizedCaller_whenActivated_reverts]: ./enable.t.sol#L54
+[test_givenWrongKernel_whenActivated_reverts]: ./enable.t.sol#L97
+[test_whenNonemptyPayload_reverts]: ./enable.t.sol#L177
+[test_whenPayloadBoundarySeeds_reverts]: ./enable.t.sol#L193
 
-[test_givenControllerGetterReverts_whenActivated_reverts]: ./enable.t.sol#L149
+[test_givenControllerGetterReverts_whenActivated_reverts]: ./enable.t.sol#L155
 
-[test_givenInactivePayout_whenActivated_reverts]: enable.t.sol#L196
+[test_givenInactivePayout_whenActivated_reverts]: enable.t.sol#L204
 
-[test_givenMissingConsumedInterface_whenActivated_reverts]: enable.t.sol#L212
+[test_givenMissingConsumedInterface_whenActivated_reverts]: enable.t.sol#L221

@@ -59,25 +59,25 @@ ADMIN caller, idle guards; positive pending obligations may already exist. Routi
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | BLCRD-L05 | Fuzz unauthorized callers; excludes stored operator and ADMIN identities | false | Fuzz true/false | ROLES calls revert; otherwise valid action | BurnerLoans_PolicyNotActive(Payout) before caller/role reads | Unchanged; no committed logs | Covered: [test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins][test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins] |
 
-[test_givenActivePaused_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L309
-[test_givenBothFlagsFalse_whenDistributorCleared_thenOnlyPointerChanges]: ./setRevenueDistributor.t.sol#L138
-[test_givenBothRoutes_whenDistributorCleared_reverts]: ./setRevenueDistributor.t.sol#L167
-[test_givenCurrentAndFormerOperators_whenSelectingDistributor_reverts]: ./setRevenueDistributor.t.sol#L97
-[test_givenCurrentDistributor_whenSelected_revertsBeforeReadiness]: ./setRevenueDistributor.t.sol#L115
-[test_givenFeeRouting_whenDistributorCleared_reverts]: ./setRevenueDistributor.t.sol#L154
-[test_givenFeeRouting_whenDistributorReplaced]: ./setRevenueDistributor.t.sol#L54
-[test_givenInactiveEnabled_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L293
-[test_givenInactivePaused_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L322
-[test_givenMalformedInterface_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L259
-[test_givenMissingInterface_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L225
-[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./setRevenueDistributor.t.sol#L352
-[test_givenPayoutInactive_whenCalled_reverts]: ./setRevenueDistributor.t.sol#L338
-[test_givenRevertingInterface_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L242
-[test_givenUnsetDistributor_whenZeroSelected_revertsAsUnchanged]: ./setRevenueDistributor.t.sol#L174
+[test_givenActivePaused_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L319
+[test_givenBothFlagsFalse_whenDistributorCleared_thenOnlyPointerChanges]: ./setRevenueDistributor.t.sol#L143
+[test_givenBothRoutes_whenDistributorCleared_reverts]: ./setRevenueDistributor.t.sol#L174
+[test_givenCurrentAndFormerOperators_whenSelectingDistributor_reverts]: ./setRevenueDistributor.t.sol#L99
+[test_givenCurrentDistributor_whenSelected_revertsBeforeReadiness]: ./setRevenueDistributor.t.sol#L118
+[test_givenFeeRouting_whenDistributorCleared_reverts]: ./setRevenueDistributor.t.sol#L160
+[test_givenFeeRouting_whenDistributorReplaced]: ./setRevenueDistributor.t.sol#L56
+[test_givenInactiveEnabled_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L303
+[test_givenInactivePaused_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L333
+[test_givenMalformedInterface_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L268
+[test_givenMissingInterface_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L234
+[test_givenPayoutInactiveAndBrokenRoles_whenUnauthorizedCallerActs_thenActivityWins]: ./setRevenueDistributor.t.sol#L363
+[test_givenPayoutInactive_whenCalled_reverts]: ./setRevenueDistributor.t.sol#L349
+[test_givenRevertingInterface_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L251
+[test_givenUnsetDistributor_whenZeroSelected_revertsAsUnchanged]: ./setRevenueDistributor.t.sol#L182
 [test_givenValidDistributor_whenSelected_thenOnlyPointerChanges]: ./setRevenueDistributor.t.sol#L24
-[test_givenWrongKernel_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L276
-[test_givenYieldRouting_whenDistributorCleared_reverts]: ./setRevenueDistributor.t.sol#L160
-[test_whenCallerLacksAdmin_thenSetterRejectsAndValidatorPermits]: ./setRevenueDistributor.t.sol#L81
-[test_whenDistributorEoa_reverts]: ./setRevenueDistributor.t.sol#L109
+[test_givenWrongKernel_whenValidatedAndSelected_reverts]: ./setRevenueDistributor.t.sol#L285
+[test_givenYieldRouting_whenDistributorCleared_reverts]: ./setRevenueDistributor.t.sol#L166
+[test_whenCallerLacksAdmin_thenSetterRejectsAndValidatorPermits]: ./setRevenueDistributor.t.sol#L83
+[test_whenDistributorEoa_reverts]: ./setRevenueDistributor.t.sol#L112
 
-[test_givenExistingAdmin_whenDistributorSelected_thenOnlyPointerChanges]: setRevenueDistributor.t.sol#L365
+[test_givenExistingAdmin_whenDistributorSelected_thenOnlyPointerChanges]: setRevenueDistributor.t.sol#L376

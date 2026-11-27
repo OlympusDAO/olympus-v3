@@ -100,4 +100,4 @@ Use the actual constructor and never call configureDependencies or Kernel Activa
 [test_whenPauseDataIsNonempty_reverts]: ./disable.t.sol#L81
 [test_givenFreshUnconfiguredPolicy_whenDisabled_reverts]: ./disable.t.sol#L97
 [test_givenUnavailableBindings_whenPaused]: ./disable.t.sol#L107
-[test_whenNonemptyPayloadBoundariesSeeded_reverts]: ./disable.t.sol#L126
+[test_whenNonemptyPayloadBoundariesSeeded_reverts]: ./disable.t.sol#L127

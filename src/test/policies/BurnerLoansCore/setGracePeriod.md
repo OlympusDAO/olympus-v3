@@ -76,11 +76,11 @@ Co-located API assertions: `isEnabled`, `lastTransitionAt`, `gracePeriod`. These
 | BLCOREGR-P01 | Fuzz ADMIN_ROLE holder | period equals stored gracePeriod; fuzz 1..MAX32; seed 1,MAX32 | Success | GracePeriodSet(period) once; stored period unchanged; isEnabled and lastTransitionAt unchanged; positions/obligations/balances unchanged | Covered: [test][test_givenSamePeriod_whenGraceSet] |
 
 [test_givenAdmin_whenGraceSet]: setGracePeriod.t.sol#L20
-[test_givenBusyCore_whenGraceSet_reverts]: setGracePeriod.t.sol#L91
+[test_givenBusyCore_whenGraceSet_reverts]: setGracePeriod.t.sol#L96
 [test_givenSamePeriod_whenGraceSet]: setGracePeriod.t.sol#L42
-[test_givenUnauthorized_whenGraceSet_reverts]: setGracePeriod.t.sol#L58
-[test_givenUnavailableCore_whenGraceSet_reverts]: setGracePeriod.t.sol#L66
+[test_givenUnauthorized_whenGraceSet_reverts]: setGracePeriod.t.sol#L60
+[test_givenUnavailableCore_whenGraceSet_reverts]: setGracePeriod.t.sol#L68
 [test_whenGracePeriodBoundarySeeds]: setGracePeriod.t.sol#L35
-[test_whenZeroGraceSet_reverts]: setGracePeriod.t.sol#L85
+[test_whenZeroGraceSet_reverts]: setGracePeriod.t.sol#L89
 
-[test_givenActiveDisabled_whenGraceSet_reverts]: setGracePeriod.t.sol#L78
+[test_givenActiveDisabled_whenGraceSet_reverts]: setGracePeriod.t.sol#L81

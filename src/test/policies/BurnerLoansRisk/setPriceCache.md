@@ -74,48 +74,48 @@ ADMIN-only code-address selection: submitting the current address must revert, i
 | --- | --- | --- | --- | --- | --- |
 | BLRISK-PRICE-CACHE-P09 | Fuzz ADMIN_ROLE holder | Optional cache is already unset; candidate=0 | BurnerLoans_UnchangedAddress(0) | Unchanged; no downstream validation or events | Covered: [test][test_givenNoCache_whenUnchanged_reverts] |
 
-[test_givenCache00_whenSelected]: setPriceCache.t.sol#L238
+[test_givenCache00_whenSelected]: setPriceCache.t.sol#L247
 
-[test_givenCache01_whenSelected]: setPriceCache.t.sol#L227
+[test_givenCache01_whenSelected]: setPriceCache.t.sol#L236
 
-[test_givenCache10_whenSelected]: setPriceCache.t.sol#L216
+[test_givenCache10_whenSelected]: setPriceCache.t.sol#L225
 
-[test_givenCache11_whenSelected]: setPriceCache.t.sol#L205
+[test_givenCache11_whenSelected]: setPriceCache.t.sol#L214
 
-[test_givenCache_whenUnchanged_reverts]: setPriceCache.t.sol#L249
+[test_givenCache_whenUnchanged_reverts]: setPriceCache.t.sol#L258
 
-[test_givenDisabled_whenDependencyChanges]: setPriceCache.t.sol#L52
+[test_givenDisabled_whenDependencyChanges]: setPriceCache.t.sol#L55
 
-[test_givenEnabled_whenDependencyChanges]: setPriceCache.t.sol#L47
+[test_givenEnabled_whenDependencyChanges]: setPriceCache.t.sol#L50
 
-[test_givenInactiveAndDisabled_whenDependencyChanges_reverts]: setPriceCache.t.sol#L67
+[test_givenInactiveAndDisabled_whenDependencyChanges_reverts]: setPriceCache.t.sol#L71
 
-[test_givenInactive_whenDependencyChanges_reverts]: setPriceCache.t.sol#L59
+[test_givenInactive_whenDependencyChanges_reverts]: setPriceCache.t.sol#L62
 
-[test_givenNoCache_whenUnchanged_reverts]: setPriceCache.t.sol#L267
+[test_givenNoCache_whenUnchanged_reverts]: setPriceCache.t.sol#L277
 
-[test_givenVersionGetterReverts_whenSelected]: setPriceCache.t.sol#L95
+[test_givenVersionGetterReverts_whenSelected]: setPriceCache.t.sol#L100
 
-[test_whenCleared]: setPriceCache.t.sol#L182
+[test_whenCleared]: setPriceCache.t.sol#L190
 
-[test_whenEoa_reverts]: setPriceCache.t.sol#L177
+[test_whenEoa_reverts]: setPriceCache.t.sol#L185
 
-[test_whenKernelMismatches_reverts]: setPriceCache.t.sol#L187
+[test_whenKernelMismatches_reverts]: setPriceCache.t.sol#L195
 
-[test_whenMalformedERC165_reverts]: setPriceCache.t.sol#L123
+[test_whenMalformedERC165_reverts]: setPriceCache.t.sol#L128
 
-[test_whenMalformedKernel_reverts]: setPriceCache.t.sol#L149
+[test_whenMalformedKernel_reverts]: setPriceCache.t.sol#L155
 
-[test_whenMissingCacheInterface_reverts]: setPriceCache.t.sol#L83
+[test_whenMissingCacheInterface_reverts]: setPriceCache.t.sol#L88
 
-[test_whenMissingEnabler_reverts]: setPriceCache.t.sol#L89
+[test_whenMissingEnabler_reverts]: setPriceCache.t.sol#L94
 
-[test_whenMissingVersionInterface_reverts]: setPriceCache.t.sol#L107
+[test_whenMissingVersionInterface_reverts]: setPriceCache.t.sol#L112
 
-[test_whenNoncanonicalKernel_reverts]: setPriceCache.t.sol#L161
+[test_whenNoncanonicalKernel_reverts]: setPriceCache.t.sol#L168
 
-[test_whenRevertingERC165_reverts]: setPriceCache.t.sol#L113
+[test_whenRevertingERC165_reverts]: setPriceCache.t.sol#L118
 
-[test_whenRevertingKernel_reverts]: setPriceCache.t.sol#L133
+[test_whenRevertingKernel_reverts]: setPriceCache.t.sol#L138
 
-[test_whenUnauthorizedCaller_reverts]: setPriceCache.t.sol#L75
+[test_whenUnauthorizedCaller_reverts]: setPriceCache.t.sol#L80

@@ -58,18 +58,18 @@ All market and Core handoff prerequisites pass. Retired BLCORE-CONFIGURATOR-P03 
 | BLCORE-CONFIGURATOR-P04 | Fuzz ADMIN_ROLE holder | Risk operator zero or distinct from both outgoing and incoming Config; guarantee both classes | Success | Every registered market manager and Core pointer move to next Config; Risk operator/cache/oracle/age and Inventory/Payout operators unchanged | Covered: [test][test_givenIndependentRiskAuthority_whenConfigOperatorSet], [test][test_whenIndependentRiskAuthoritySeeds] |
 | BLCORE-CONFIGURATOR-D05 | Fuzz ADMIN_ROLE holder | Risk authority getters/setters revert if called; independently fuzz Risk active/enabled true/false | Success | No Risk introspection or mutation; market handoff remains atomic | Covered: [test][test_givenRiskMetadataUnavailable_whenConfigOperatorSet] |
 
-[test_givenCandidateGettersRevert_whenConfigOperatorSet]: setConfigOperator.t.sol#L137
-[test_givenCandidateLifecycleIndependent_whenConfigOperatorSet]: setConfigOperator.t.sol#L122
-[test_givenCompatibleAuthority_whenConfigOperatorSet]: setConfigOperator.t.sol#L89
+[test_givenCandidateGettersRevert_whenConfigOperatorSet]: setConfigOperator.t.sol#L140
+[test_givenCandidateLifecycleIndependent_whenConfigOperatorSet]: setConfigOperator.t.sol#L124
+[test_givenCompatibleAuthority_whenConfigOperatorSet]: setConfigOperator.t.sol#L91
 [test_givenCoreInactive_whenConfigOperatorSet_reverts]: setConfigOperator.t.sol#L44
-[test_givenIndependentRiskAuthority_whenConfigOperatorSet]: setConfigOperator.t.sol#L149
-[test_givenLateManagerFailure_whenConfigOperatorSet_reverts]: setConfigOperator.t.sol#L212
-[test_givenMultipleMarkets_whenConfigOperatorSelected]: setConfigOperator.t.sol#L261
-[test_givenNoMarkets_whenConfigOperatorSelected]: setConfigOperator.t.sol#L241
-[test_givenRiskMetadataUnavailable_whenConfigOperatorSet]: setConfigOperator.t.sol#L180
-[test_givenSameConfigOperator_whenSelected_reverts]: setConfigOperator.t.sol#L67
+[test_givenIndependentRiskAuthority_whenConfigOperatorSet]: setConfigOperator.t.sol#L153
+[test_givenLateManagerFailure_whenConfigOperatorSet_reverts]: setConfigOperator.t.sol#L219
+[test_givenMultipleMarkets_whenConfigOperatorSelected]: setConfigOperator.t.sol#L270
+[test_givenNoMarkets_whenConfigOperatorSelected]: setConfigOperator.t.sol#L249
+[test_givenRiskMetadataUnavailable_whenConfigOperatorSet]: setConfigOperator.t.sol#L186
+[test_givenSameConfigOperator_whenSelected_reverts]: setConfigOperator.t.sol#L68
 [test_givenUnauthorized_whenConfigOperatorSet_reverts]: setConfigOperator.t.sol#L24
-[test_whenIndependentRiskAuthoritySeeds]: setConfigOperator.t.sol#L204
+[test_whenIndependentRiskAuthoritySeeds]: setConfigOperator.t.sol#L211
 [test_whenZeroConfigOperatorSet_reverts]: setConfigOperator.t.sol#L61
 
-[test_givenInactive_whenUnauthorizedAndInvalid_reverts]: setConfigOperator.t.sol#L276
+[test_givenInactive_whenUnauthorizedAndInvalid_reverts]: setConfigOperator.t.sol#L286

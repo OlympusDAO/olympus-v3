@@ -81,21 +81,21 @@ Caller is authorized and every prerequisite not varied below is valid. An incomp
 | BLCUCT-REENABLE-D06 | true | false | None; Core may be inactive/paused or select another Payout | Success | Exact local transition; preserve target and queue | Covered: [test][test_givenReadyBinding_whenActivated_thenExactTransition] |
 | BLCUCT-REENABLE-D07 | true | Fuzz false/true | Reject each consumed interface advertisement; seed every interface | BurnerLoansPayoutTimelock_InvalidPayout(Payout) | Unchanged | Covered: [test][test_givenMissingConsumedInterface_whenActivated_reverts] |
 
-[test_givenAlreadyEnabled_whenActivated_reverts]: ./reEnable.t.sol#L72
-[test_givenControllerChanged_whenActivated_reverts]: ./reEnable.t.sol#L126
-[test_givenExpiredGrace_whenReEnabled_reverts]: ./reEnable.t.sol#L230
-[test_givenGraceOverflow_whenReEnabled_reverts]: ./reEnable.t.sol#L255
-[test_givenInactivePolicy_whenActivated_reverts]: ./reEnable.t.sol#L85
-[test_givenKernelGetterReverts_whenActivated_reverts]: ./reEnable.t.sol#L144
-[test_givenNeverEnabled_whenReEnabled_reverts]: ./reEnable.t.sol#L186
+[test_givenAlreadyEnabled_whenActivated_reverts]: ./reEnable.t.sol#L74
+[test_givenControllerChanged_whenActivated_reverts]: ./reEnable.t.sol#L129
+[test_givenExpiredGrace_whenReEnabled_reverts]: ./reEnable.t.sol#L239
+[test_givenGraceOverflow_whenReEnabled_reverts]: ./reEnable.t.sol#L266
+[test_givenInactivePolicy_whenActivated_reverts]: ./reEnable.t.sol#L87
+[test_givenKernelGetterReverts_whenActivated_reverts]: ./reEnable.t.sol#L149
+[test_givenNeverEnabled_whenReEnabled_reverts]: ./reEnable.t.sol#L193
 [test_givenReadyBinding_whenActivated_thenExactTransition]: ./reEnable.t.sol#L28
-[test_givenUnauthorizedCaller_whenActivated_reverts]: ./reEnable.t.sol#L59
-[test_givenWithinGrace_whenReEnabled_thenExactTransition]: ./reEnable.t.sol#L200
-[test_givenWrongKernel_whenActivated_reverts]: ./reEnable.t.sol#L103
-[test_whenGraceBoundarySeedsUsed]: ./reEnable.t.sol#L280
+[test_givenUnauthorizedCaller_whenActivated_reverts]: ./reEnable.t.sol#L60
+[test_givenWithinGrace_whenReEnabled_thenExactTransition]: ./reEnable.t.sol#L207
+[test_givenWrongKernel_whenActivated_reverts]: ./reEnable.t.sol#L105
+[test_whenGraceBoundarySeedsUsed]: ./reEnable.t.sol#L293
 
-[test_givenControllerGetterReverts_whenActivated_reverts]: ./reEnable.t.sol#L163
+[test_givenControllerGetterReverts_whenActivated_reverts]: ./reEnable.t.sol#L169
 
-[test_givenInactivePayout_whenActivated_reverts]: reEnable.t.sol#L331
+[test_givenInactivePayout_whenActivated_reverts]: reEnable.t.sol#L344
 
-[test_givenMissingConsumedInterface_whenActivated_reverts]: reEnable.t.sol#L347
+[test_givenMissingConsumedInterface_whenActivated_reverts]: reEnable.t.sol#L361

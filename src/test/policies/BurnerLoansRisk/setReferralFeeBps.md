@@ -56,23 +56,23 @@ Caller ADMIN or O. Values different from current state except the explicit no-op
 - [x] Review these expectations.
 - [x] Write tests before implementation and map passing evidence.
 
-[invariant_pendingKeysAndSettingsMatchIndependentModel]: ../BurnerLoansRiskConfigTimelock/executeQueuedAction.invariants.t.sol#L203
-[test_givenAdmin_whenPercentageChanges]: setReferralFeeBps.t.sol#L65
-[test_givenBlaOnly_whenSettingChanged_reverts]: setReferralFeeBps.t.sol#L159
-[test_givenDisabled_whenPercentageChanges_reverts]: setReferralFeeBps.t.sol#L112
-[test_givenEachAdminOperatorSelection_whenChanged]: setReferralFeeBps.t.sol#L148
-[test_givenEmergencyOnly_whenSettingChanged_reverts]: setReferralFeeBps.t.sol#L168
+[invariant_pendingKeysAndSettingsMatchIndependentModel]: ../BurnerLoansRiskConfigTimelock/executeQueuedAction.invariants.t.sol#L214
+[test_givenAdmin_whenPercentageChanges]: setReferralFeeBps.t.sol#L66
+[test_givenBlaOnly_whenSettingChanged_reverts]: setReferralFeeBps.t.sol#L168
+[test_givenDisabled_whenPercentageChanges_reverts]: setReferralFeeBps.t.sol#L121
+[test_givenEachAdminOperatorSelection_whenChanged]: setReferralFeeBps.t.sol#L157
+[test_givenEmergencyOnly_whenSettingChanged_reverts]: setReferralFeeBps.t.sol#L177
 [test_givenEveryIndependentUpstreamState_whenConfigured]: setReferralFeeBpsIntegration.t.sol#L41
-[test_givenFormerOperator_whenSettingChanged_reverts]: setReferralFeeBps.t.sol#L177
-[test_givenInactive_whenPercentageChanges_reverts]: setReferralFeeBps.t.sol#L99
+[test_givenFormerOperator_whenSettingChanged_reverts]: setReferralFeeBps.t.sol#L186
+[test_givenInactive_whenPercentageChanges_reverts]: setReferralFeeBps.t.sol#L105
 [test_givenIndependentUpstreamLifecycle_whenConfigured]: setReferralFeeBpsIntegration.t.sol#L12
-[test_givenOperator_whenPercentageChanges]: setReferralFeeBps.t.sol#L84
-[test_givenReEnabled_whenPercentageChanges]: setReferralFeeBps.t.sol#L121
-[test_givenSharedReferralPercentage_whenDifferentMarketsAndTermsQuoted]: feeIntegration.t.sol#L338
-[test_givenUnreadableController_whenPercentageChanges]: setReferralFeeBps.t.sol#L129
-[test_whenInvalidPercentageBoundaries_reverts]: setReferralFeeBps.t.sol#L59
+[test_givenOperator_whenPercentageChanges]: setReferralFeeBps.t.sol#L88
+[test_givenReEnabled_whenPercentageChanges]: setReferralFeeBps.t.sol#L130
+[test_givenSharedReferralPercentage_whenDifferentMarketsAndTermsQuoted]: feeIntegration.t.sol#L347
+[test_givenUnreadableController_whenPercentageChanges]: setReferralFeeBps.t.sol#L138
+[test_whenInvalidPercentageBoundaries_reverts]: setReferralFeeBps.t.sol#L60
 [test_whenInvalidPercentage_reverts]: setReferralFeeBps.t.sol#L46
-[test_whenPercentageBoundaryTransitions]: setReferralFeeBps.t.sol#L76
-[test_whenSamePercentage]: setReferralFeeBps.t.sol#L89
+[test_whenPercentageBoundaryTransitions]: setReferralFeeBps.t.sol#L80
+[test_whenSamePercentage]: setReferralFeeBps.t.sol#L93
 [test_whenUnauthorizedCaller_reverts]: setReferralFeeBps.t.sol#L29
 [test_whenUnauthorizedSameValue_reverts]: setReferralFeeBps.t.sol#L41

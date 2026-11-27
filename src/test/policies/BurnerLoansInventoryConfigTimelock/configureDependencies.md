@@ -20,6 +20,6 @@ Framework hook resolves ROLES without ordinary action admission.
 - [x] Complete passing test mappings.
 
 [test_whenDependenciesConfigured_thenExactRolesCache]: ./configureDependencies.t.sol#L20
-[test_givenKernelMigration_whenConfigured_thenFreshRolesResolved]: ./configureDependencies.t.sol#L88
+[test_givenKernelMigration_whenConfigured_thenFreshRolesResolved]: ./configureDependencies.t.sol#L89
 [test_givenRolesAbsent_whenConfigured_reverts]: ./configureDependencies.t.sol#L46
-[test_givenUnsupportedRolesVersion_whenConfigured_reverts]: ./configureDependencies.t.sol#L64
+[test_givenUnsupportedRolesVersion_whenConfigured_reverts]: ./configureDependencies.t.sol#L65

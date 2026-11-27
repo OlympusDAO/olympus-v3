@@ -162,6 +162,6 @@ permits consumption again. Local Risk disablement retains its own guard.
 [test_givenFreshCache_whenBackingPaused_thenRestored]: ./snapshot.t.sol#L496
 [test_givenBackingMalformedEnabled_whenConsumed_reverts]: ./snapshot.t.sol#L515
 [test_givenMigratedOracle_whenOldKernelMembershipRemains_reverts]: ./snapshot.t.sol#L531
-[test_givenKernelMigration_whenOracleReactivated_thenPricingRestored]: ./snapshot.t.sol#L548
+[test_givenKernelMigration_whenOracleReactivated_thenPricingRestored]: ./snapshot.t.sol#L549
 
-[invariant_backingConsumptionRequiresReadiness]: ./setConfigOperator.invariant.t.sol#L50
+[invariant_backingConsumptionRequiresReadiness]: ./setConfigOperator.invariant.t.sol#L48

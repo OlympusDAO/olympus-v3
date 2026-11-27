@@ -49,13 +49,13 @@ Use ADMIN, local enabled; pending work exists. No Inventory view should be calle
 - [x] Complete passing test mappings.
 
 [test_givenPermittedCaller_whenDisabled_thenExactTransition]: ./disable.t.sol#L23
-[test_givenEachPermittedRole_whenDisabled_thenExactTransition]: ./disable.t.sol#L145
+[test_givenEachPermittedRole_whenDisabled_thenExactTransition]: ./disable.t.sol#L147
 [test_givenUnauthorizedCaller_whenDisabled_reverts]: ./disable.t.sol#L48
-[test_givenBurnerLoansAdminOnly_whenDisabled_reverts]: ./disable.t.sol#L173
+[test_givenBurnerLoansAdminOnly_whenDisabled_reverts]: ./disable.t.sol#L175
 [test_givenAlreadyDisabled_whenDisabled_reverts]: ./disable.t.sol#L60
 [test_givenNonemptyData_whenDisabled_reverts]: ./disable.t.sol#L69
-[test_givenNonemptyPayloadBoundaries_whenCalled_reverts]: ./disable.t.sol#L133
+[test_givenNonemptyPayloadBoundaries_whenCalled_reverts]: ./disable.t.sol#L135
 [test_givenInactiveInventory_whenDisabled_thenNoDependencyRead]: ./disable.t.sol#L97
 [test_givenPausedInventory_whenDisabled_thenNoDependencyRead]: ./disable.t.sol#L106
-[test_givenInventoryKernelMismatch_whenDisabled_thenNoDependencyRead]: ./disable.t.sol#L115
-[test_givenControllerReplaced_whenDisabled_thenNoDependencyRead]: ./disable.t.sol#L124
+[test_givenInventoryKernelMismatch_whenDisabled_thenNoDependencyRead]: ./disable.t.sol#L116
+[test_givenControllerReplaced_whenDisabled_thenNoDependencyRead]: ./disable.t.sol#L125

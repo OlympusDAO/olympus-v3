@@ -94,15 +94,15 @@ Core replacement does not retarget this immutable queue. The Payout setter plan 
 
 [test_givenActiveDisabled_whenQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L116
 [test_givenControllerReplaced_whenQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L167
-[test_givenDistributorKernelChanged_whenTrueQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L290
+[test_givenDistributorKernelChanged_whenTrueQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L294
 [test_givenInactiveDisabled_whenQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L131
 [test_givenInactiveEnabled_whenQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L149
-[test_givenKeyAlreadyOwned_whenQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L188
-[test_givenNoDistributor_whenTrueQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L240
+[test_givenKeyAlreadyOwned_whenQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L189
+[test_givenNoDistributor_whenTrueQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L242
 [test_givenPermittedProposer_whenQueued_thenExactPayloadAndGuards]: queueSetSendFeesToDistributor.t.sol#L22
 [test_givenUnauthorizedCaller_whenQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L100
-[test_givenUnavailableDistributor_whenTrueQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L266
-[test_givenValidatorRejects_whenTrueQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L313
-[test_whenFalseQueued_thenNoDistributorValidation]: queueSetSendFeesToDistributor.t.sol#L339
-[test_whenProposerAndLifecycleSeedsUsed_thenExactQueue]: queueSetSendFeesToDistributor.t.sol#L374
-[test_whenTrueQueued_thenDistributorRevalidated]: queueSetSendFeesToDistributor.t.sol#L214
+[test_givenUnavailableDistributor_whenTrueQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L269
+[test_givenValidatorRejects_whenTrueQueued_reverts]: queueSetSendFeesToDistributor.t.sol#L318
+[test_whenFalseQueued_thenNoDistributorValidation]: queueSetSendFeesToDistributor.t.sol#L345
+[test_whenProposerAndLifecycleSeedsUsed_thenExactQueue]: queueSetSendFeesToDistributor.t.sol#L381
+[test_whenTrueQueued_thenDistributorRevalidated]: queueSetSendFeesToDistributor.t.sol#L215

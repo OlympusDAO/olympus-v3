@@ -105,24 +105,24 @@ Arm callbacks only after setup. Fund and authorize each nested route so it passe
 | BLCORE-SETTLE-YIELD-C01 | Selected same-Kernel active action with the matching settlement role | DM/vault redemption and direct output delivery to Treasury or RevenueDistributor; no Custody yield balance | Otherwise-valid authorized public action reaching guarded Core settlement; callback catches the guard rejection | Nested call rejects ReentrancyGuardReentrantCall(); outer operation succeeds | Claim delivers once to current yield route; no new Custody pending-yield obligation; collateral liabilities unchanged | Covered: [test][test_givenVaultCallback_whenCaught] |
 | BLCORE-SETTLE-YIELD-C02 | Selected same-Kernel active action with the matching settlement role | DM/vault redemption and direct output delivery to Treasury or RevenueDistributor; no Custody yield balance | Otherwise-valid authorized public action reaching guarded Core settlement; token propagates the guard rejection | Exact propagated token/dependency error rejects outer operation | Full pre-call rollback of affected positions, debt, claims, token/receipt balances, allowances, reserves, indexes, approvals and committed logs, including earlier subcalls | Covered: [test][test_givenVaultCallback_whenPropagated] |
 
-[test_givenActualVaultYield_whenSettled]: settleYield.t.sol#L240
-[test_givenAdmittedAction_whenLocalPauseAndCoreBindingDiffer]: settleYield.t.sol#L116
-[test_givenCallerInactive_whenSettled]: settleYield.t.sol#L103
-[test_givenCoreDisabled_whenSettled_reverts]: settleYield.t.sol#L78
-[test_givenCoreInactive_whenSettled_reverts]: settleYield.t.sol#L88
-[test_givenCustodianRecipient_whenYieldSettled_reverts]: settleYield.t.sol#L185
-[test_givenDepositManagerPaused_whenYieldSettled_reverts]: settleYield.t.sol#L150
-[test_givenIndependentDependencyOutput_whenSettled]: settleYield.t.sol#L208
-[test_givenInsolventWithdrawal_whenYieldSettled_reverts]: settleYield.t.sol#L278
-[test_givenNoOperatorRole_whenYieldSettled_reverts]: settleYield.t.sol#L138
+[test_givenActualVaultYield_whenSettled]: settleYield.t.sol#L243
+[test_givenAdmittedAction_whenLocalPauseAndCoreBindingDiffer]: settleYield.t.sol#L118
+[test_givenCallerInactive_whenSettled]: settleYield.t.sol#L105
+[test_givenCoreDisabled_whenSettled_reverts]: settleYield.t.sol#L79
+[test_givenCoreInactive_whenSettled_reverts]: settleYield.t.sol#L90
+[test_givenCustodianRecipient_whenYieldSettled_reverts]: settleYield.t.sol#L188
+[test_givenDepositManagerPaused_whenYieldSettled_reverts]: settleYield.t.sol#L152
+[test_givenIndependentDependencyOutput_whenSettled]: settleYield.t.sol#L211
+[test_givenInsolventWithdrawal_whenYieldSettled_reverts]: settleYield.t.sol#L281
+[test_givenNoOperatorRole_whenYieldSettled_reverts]: settleYield.t.sol#L140
 [test_givenOnlySiblingRole_whenSettled_reverts]: settleYield.t.sol#L53
-[test_givenRoleHoldingEOA_whenSettled]: settleYield.t.sol#L109
-[test_givenSubShareYield_whenSettled]: settleYield.t.sol#L260
-[test_givenUnregisteredAsset_whenYieldSettled_reverts]: settleYield.t.sol#L160
-[test_givenVaultCallback_whenCaught]: settleYield.t.sol#L317
-[test_givenVaultCallback_whenPropagated]: settleYield.t.sol#L349
+[test_givenRoleHoldingEOA_whenSettled]: settleYield.t.sol#L111
+[test_givenSubShareYield_whenSettled]: settleYield.t.sol#L263
+[test_givenUnregisteredAsset_whenYieldSettled_reverts]: settleYield.t.sol#L163
+[test_givenVaultCallback_whenCaught]: settleYield.t.sol#L320
+[test_givenVaultCallback_whenPropagated]: settleYield.t.sol#L352
 [test_givenWrongKernelCaller_whenSettled]: settleYield.t.sol#L64
-[test_givenYieldDeliveryFailure_whenSettled_reverts]: settleYield.t.sol#L300
-[test_givenZeroAmount_whenYieldSettled_reverts]: settleYield.t.sol#L199
-[test_givenZeroRecipient_whenYieldSettled_reverts]: settleYield.t.sol#L174
+[test_givenYieldDeliveryFailure_whenSettled_reverts]: settleYield.t.sol#L303
+[test_givenZeroAmount_whenYieldSettled_reverts]: settleYield.t.sol#L202
+[test_givenZeroRecipient_whenYieldSettled_reverts]: settleYield.t.sol#L177
 [test_whenCallerLacksSettlementRole_reverts]: settleYield.t.sol#L41

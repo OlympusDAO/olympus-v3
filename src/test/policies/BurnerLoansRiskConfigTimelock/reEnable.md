@@ -59,24 +59,24 @@ Caller is authorized and every prerequisite not varied below is valid. An incomp
 | --- | --- | --- | --- | --- | --- | --- |
 | BLRCT-REENABLE-D08 | true | Fuzz false/true | Reject each consumed interface advertisement; seed every interface | BurnerLoansRiskTimelock_InvalidRisk(Risk) | Unchanged | Covered: [test][test_givenMissingConsumedInterface_whenActivated_reverts] |
 
-[test_givenMissingConsumedInterface_whenActivated_reverts]: reEnable.t.sol#L275
+[test_givenMissingConsumedInterface_whenActivated_reverts]: reEnable.t.sol#L310
 
-[test_givenAfterGrace_whenReEnabled_reverts]: reEnable.t.sol#L64
-[test_givenDeadlineOverflow_whenReEnabled_reverts]: reEnable.t.sol#L75
-[test_givenDirtyKernelWords_whenTransition_reverts]: reEnable.t.sol#L230
-[test_givenDirtyOperatorRead_whenTransition_reverts]: reEnable.t.sol#L202
+[test_givenAfterGrace_whenReEnabled_reverts]: reEnable.t.sol#L66
+[test_givenDeadlineOverflow_whenReEnabled_reverts]: reEnable.t.sol#L79
+[test_givenDirtyKernelWords_whenTransition_reverts]: reEnable.t.sol#L259
+[test_givenDirtyOperatorRead_whenTransition_reverts]: reEnable.t.sol#L227
 [test_givenEnabled_whenReEnabled_reverts]: reEnable.t.sol#L33
-[test_givenFailedKernelRead_whenTransition_reverts]: reEnable.t.sol#L154
-[test_givenFailedOperatorRead_whenTransition_reverts]: reEnable.t.sol#L185
-[test_givenForeignKernel_whenTransition_reverts]: reEnable.t.sol#L137
-[test_givenInactive_whenReEnabled_reverts]: reEnable.t.sol#L113
-[test_givenInvalidOperatorMetadata_whenTransition_reverts]: reEnable.t.sol#L247
-[test_givenMalformedKernelRead_whenTransition_reverts]: reEnable.t.sol#L169
-[test_givenMaximumDeadline_whenReEnabled]: reEnable.t.sol#L90
+[test_givenFailedKernelRead_whenTransition_reverts]: reEnable.t.sol#L173
+[test_givenFailedOperatorRead_whenTransition_reverts]: reEnable.t.sol#L208
+[test_givenForeignKernel_whenTransition_reverts]: reEnable.t.sol#L154
+[test_givenInactive_whenReEnabled_reverts]: reEnable.t.sol#L125
+[test_givenInvalidOperatorMetadata_whenTransition_reverts]: reEnable.t.sol#L278
+[test_givenMalformedKernelRead_whenTransition_reverts]: reEnable.t.sol#L190
+[test_givenMaximumDeadline_whenReEnabled]: reEnable.t.sol#L97
 [test_givenNeverEnabled_whenReEnabled_reverts]: reEnable.t.sol#L25
-[test_givenPausedRisk_whenActivated]: reEnable.t.sol#L266
-[test_givenRiskUnavailable_whenReEnabled_reverts]: reEnable.t.sol#L100
-[test_givenUpstreamPaused_whenTransition]: reEnable.t.sol#L219
-[test_givenWithinGrace_whenReEnabled]: reEnable.t.sol#L49
-[test_givenWrongOperator_whenReEnabled_reverts]: reEnable.t.sol#L126
+[test_givenPausedRisk_whenActivated]: reEnable.t.sol#L299
+[test_givenRiskUnavailable_whenReEnabled_reverts]: reEnable.t.sol#L110
+[test_givenUpstreamPaused_whenTransition]: reEnable.t.sol#L246
+[test_givenWithinGrace_whenReEnabled]: reEnable.t.sol#L50
+[test_givenWrongOperator_whenReEnabled_reverts]: reEnable.t.sol#L140
 [test_whenUnauthorized_reverts]: reEnable.t.sol#L40

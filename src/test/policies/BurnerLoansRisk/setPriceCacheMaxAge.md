@@ -72,13 +72,13 @@ Retired IDs BLRISK-CACHE-AGE-A04/A05/A06 expected reverse lifecycle checks that 
 
 [test_givenAdmin_whenAgeChanges]: setPriceCacheMaxAge.t.sol#L28
 
-[test_givenControllerActiveAndDisabled_whenAgeChanges]: setPriceCacheMaxAge.t.sol#L184
+[test_givenControllerActiveAndDisabled_whenAgeChanges]: setPriceCacheMaxAge.t.sol#L187
 
-[test_givenControllerActiveAndEnabled_whenAgeChanges]: setPriceCacheMaxAge.t.sol#L161
+[test_givenControllerActiveAndEnabled_whenAgeChanges]: setPriceCacheMaxAge.t.sol#L163
 
-[test_givenControllerInactiveAndDisabled_whenAgeChanges]: setPriceCacheMaxAge.t.sol#L230
+[test_givenControllerInactiveAndDisabled_whenAgeChanges]: setPriceCacheMaxAge.t.sol#L235
 
-[test_givenControllerInactiveAndEnabled_whenAgeChanges]: setPriceCacheMaxAge.t.sol#L207
+[test_givenControllerInactiveAndEnabled_whenAgeChanges]: setPriceCacheMaxAge.t.sol#L211
 
 [test_givenDisabled_whenAdminChangesAge_reverts]: setPriceCacheMaxAge.t.sol#L66
 
@@ -98,6 +98,6 @@ Retired IDs BLRISK-CACHE-AGE-A04/A05/A06 expected reverse lifecycle checks that 
 
 [test_givenOperator_whenReplaced_reverts]: setPriceCacheMaxAge.t.sol#L144
 
-[test_whenAgeIsUnchanged]: setPriceCacheMaxAge.t.sol#L153
+[test_whenAgeIsUnchanged]: setPriceCacheMaxAge.t.sol#L154
 
 [test_whenUnauthorizedCallerChangesAge_reverts]: setPriceCacheMaxAge.t.sol#L132

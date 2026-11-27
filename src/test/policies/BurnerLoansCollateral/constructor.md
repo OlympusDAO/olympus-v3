@@ -45,9 +45,9 @@ Constructor and lifecycle suites pass with solc 0.8.36, optimizer 400 and no via
 [test_whenCoreEOA_reverts]: constructor.t.sol#L32
 [test_whenCoreInterfaceMissing_reverts]: constructor.t.sol#L40
 [test_whenCoreKernelDiffers_reverts]: constructor.t.sol#L86
-[test_whenCoreLifecycleSeedsUsed_thenInitializationIsIndependent]: constructor.t.sol#L146
+[test_whenCoreLifecycleSeedsUsed_thenInitializationIsIndependent]: constructor.t.sol#L147
 [test_whenCoreZero_reverts]: constructor.t.sol#L25
 [test_whenERC165Malformed_reverts]: constructor.t.sol#L71
 [test_whenERC165Reverts_reverts]: constructor.t.sol#L56
 [test_whenEnablerInterfaceMissing_reverts]: constructor.t.sol#L48
-[test_whenValidCoreBinding]: constructor.t.sol#L101
+[test_whenValidCoreBinding]: constructor.t.sol#L102

@@ -30,5 +30,5 @@ Local lifecycle does not gate this framework hook. newKernel is a Kernel address
 - [x] Review these expectations.
 - [x] Write tests before implementation and map passing evidence.
 
-[test_givenCompatibleKernelMigration_whenPendingIntentExecuted]: changeKernel.t.sol#L46
+[test_givenCompatibleKernelMigration_whenPendingIntentExecuted]: changeKernel.t.sol#L48
 [test_givenQueueMigratesAlone_whenPendingIntentExecuted_reverts]: changeKernel.t.sol#L13

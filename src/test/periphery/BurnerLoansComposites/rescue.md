@@ -17,11 +17,11 @@ enabled or disabled and shares the execution reentrancy lock. Amounts are in raw
 | BLCRSC-C02 | Owner in funding callback | Rescue attempted during execution | Reject via the shared lock | Deposit and refund succeed, and the starting balance stays intact | Covered: [test][test_givenReusableGrant_whenOwnerTriesRescueDuringExecution] |
 
 [test_givenBalance_whenOwnerRescues]: ./rescue.t.sol#L19
-[test_givenDisabled_whenOwnerRescues]: ./rescue.t.sol#L33
-[test_givenNewOwner_whenRescuing]: ./rescue.t.sol#L45
-[test_givenEmptyBalance_whenOwnerRescues]: ./rescue.t.sol#L63
-[test_whenCallerIsNotOwner_reverts]: ./rescue.t.sol#L70
-[test_whenTokenHasNoCode_reverts]: ./rescue.t.sol#L84
-[test_whenTransferFails_reverts]: ./rescue.t.sol#L93
-[test_whenTransferCallsOwnerDuringRescue_reverts]: ./rescue.t.sol#L108
-[test_givenReusableGrant_whenOwnerTriesRescueDuringExecution]: ./rescue.t.sol#L127
+[test_givenDisabled_whenOwnerRescues]: ./rescue.t.sol#L34
+[test_givenNewOwner_whenRescuing]: ./rescue.t.sol#L48
+[test_givenEmptyBalance_whenOwnerRescues]: ./rescue.t.sol#L68
+[test_whenCallerIsNotOwner_reverts]: ./rescue.t.sol#L76
+[test_whenTokenHasNoCode_reverts]: ./rescue.t.sol#L90
+[test_whenTransferFails_reverts]: ./rescue.t.sol#L100
+[test_whenTransferCallsOwnerDuringRescue_reverts]: ./rescue.t.sol#L116
+[test_givenReusableGrant_whenOwnerTriesRescueDuringExecution]: ./rescue.t.sol#L136

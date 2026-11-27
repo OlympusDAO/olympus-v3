@@ -96,24 +96,24 @@ Config active/enabled; permitted ADMIN/configOperator caller; changed valid inpu
 | --- | --- | --- | --- | --- |
 | BLCFG-WITHDRAW-SHARES-D01 | Fuzz permitted configuration caller | FLOAN.setMarketConfigData for withdrawal mode, then Core.registerMarket with the same market ID and requested mode; reject every other FLOAN setter and every Core mutator except this registry synchronization if called | Success; exact canonical getter/event; preserve Other packed data, risk/fee/cap/originations, borrower positions and Inventory/Payout ledgers | Covered: [test][test_whenModeChanged] |
 
-[test_givenAuthorizedCaller_whenSharesEnabled]: ./setAssetWithdrawAsShares.t.sol#L70
-[test_whenCallerIsUnauthorized_reverts]: ./setAssetWithdrawAsShares.t.sol#L80
-[test_givenCoreDisabled_whenSharesChanged_reverts]: ./setAssetWithdrawAsShares.t.sol#L90
-[test_givenCoreInactive_whenSharesChanged_reverts]: ./setAssetWithdrawAsShares.t.sol#L104
-[test_givenConfigActiveDisabled_whenSharesChanged_reverts]: ./setAssetWithdrawAsShares.t.sol#L120
-[test_givenConfigInactiveEnabled_whenSharesChanged_reverts]: ./setAssetWithdrawAsShares.t.sol#L137
-[test_givenConfigInactiveDisabled_whenSharesChanged_reverts]: ./setAssetWithdrawAsShares.t.sol#L154
-[test_givenDirectCustody_whenSharesRequested_reverts]: ./setAssetWithdrawAsShares.t.sol#L172
-[test_givenSynchronousVaultInShareMode_whenUnderlyingRequested]: ./setAssetWithdrawAsShares.t.sol#L188
-[test_givenExplicitShareRequirement_whenSharesEnabled]: ./setAssetWithdrawAsShares.t.sol#L198
-[test_givenExplicitShareRequirement_whenUnderlyingRequested_reverts]: ./setAssetWithdrawAsShares.t.sol#L210
-[test_givenVaultBecomesAsynchronous_whenSharesRequested]: ./setAssetWithdrawAsShares.t.sol#L235
-[test_givenAsyncShareMode_whenUnderlyingRequested_reverts]: ./setAssetWithdrawAsShares.t.sol#L253
-[test_givenAsyncVaultBecomesSynchronous_whenUnderlyingRequested]: ./setAssetWithdrawAsShares.t.sol#L272
-[test_givenDepositManagerAssetRemoved_whenModeChanged_reverts]: ./setAssetWithdrawAsShares.t.sol#L289
-[test_givenBrokenDepositManagerAndSameUnderlying_whenModeSet]: ./setAssetWithdrawAsShares.t.sol#L311
-[test_givenBrokenDepositManagerAndSameShares_whenModeSet]: ./setAssetWithdrawAsShares.t.sol#L334
-[test_whenAssetUnregistered_reverts]: ./setAssetWithdrawAsShares.t.sol#L358
-[test_givenRegistryWriteFails_whenModeChanged]: ./setAssetWithdrawAsShares.t.sol#L374
-[test_whenModeChanged]: ./setAssetWithdrawAsShares.t.sol#L399
-[test_whenPermittedCallerClassesSeeded]: ./setAssetWithdrawAsShares.t.sol#L428
+[test_givenAuthorizedCaller_whenSharesEnabled]: ./setAssetWithdrawAsShares.t.sol#L71
+[test_whenCallerIsUnauthorized_reverts]: ./setAssetWithdrawAsShares.t.sol#L81
+[test_givenCoreDisabled_whenSharesChanged_reverts]: ./setAssetWithdrawAsShares.t.sol#L91
+[test_givenCoreInactive_whenSharesChanged_reverts]: ./setAssetWithdrawAsShares.t.sol#L106
+[test_givenConfigActiveDisabled_whenSharesChanged_reverts]: ./setAssetWithdrawAsShares.t.sol#L121
+[test_givenConfigInactiveEnabled_whenSharesChanged_reverts]: ./setAssetWithdrawAsShares.t.sol#L139
+[test_givenConfigInactiveDisabled_whenSharesChanged_reverts]: ./setAssetWithdrawAsShares.t.sol#L156
+[test_givenDirectCustody_whenSharesRequested_reverts]: ./setAssetWithdrawAsShares.t.sol#L175
+[test_givenSynchronousVaultInShareMode_whenUnderlyingRequested]: ./setAssetWithdrawAsShares.t.sol#L191
+[test_givenExplicitShareRequirement_whenSharesEnabled]: ./setAssetWithdrawAsShares.t.sol#L201
+[test_givenExplicitShareRequirement_whenUnderlyingRequested_reverts]: ./setAssetWithdrawAsShares.t.sol#L214
+[test_givenVaultBecomesAsynchronous_whenSharesRequested]: ./setAssetWithdrawAsShares.t.sol#L240
+[test_givenAsyncShareMode_whenUnderlyingRequested_reverts]: ./setAssetWithdrawAsShares.t.sol#L259
+[test_givenAsyncVaultBecomesSynchronous_whenUnderlyingRequested]: ./setAssetWithdrawAsShares.t.sol#L279
+[test_givenDepositManagerAssetRemoved_whenModeChanged_reverts]: ./setAssetWithdrawAsShares.t.sol#L297
+[test_givenBrokenDepositManagerAndSameUnderlying_whenModeSet]: ./setAssetWithdrawAsShares.t.sol#L319
+[test_givenBrokenDepositManagerAndSameShares_whenModeSet]: ./setAssetWithdrawAsShares.t.sol#L342
+[test_whenAssetUnregistered_reverts]: ./setAssetWithdrawAsShares.t.sol#L366
+[test_givenRegistryWriteFails_whenModeChanged]: ./setAssetWithdrawAsShares.t.sol#L382
+[test_whenModeChanged]: ./setAssetWithdrawAsShares.t.sol#L407
+[test_whenPermittedCallerClassesSeeded]: ./setAssetWithdrawAsShares.t.sol#L436

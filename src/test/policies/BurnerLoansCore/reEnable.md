@@ -160,34 +160,34 @@ Core is active and paused; all other services are ready. A selected provider ret
 | BLCORE-REENABLE-D36 | Payout | PolicyDependency_InvalidDependency(Payout) | Covered: [test][test_givenPayoutMalformedStatus_whenEnabled_reverts] |
 | BLCORE-REENABLE-D37 | Risk | PolicyDependency_InvalidDependency(Risk) | Covered: [test][test_givenRiskMalformedStatus_whenEnabled_reverts] |
 
-[test_givenAlreadyEnabled_whenEnabled_reverts]: reEnable.t.sol#L64
-[test_givenBusyCoreAndExpiredGrace_whenReEnabled_reverts]: reEnable.t.sol#L645
-[test_givenBusyCore_whenCaughtEnable_reverts]: reEnable.t.sol#L508
-[test_givenBusyCore_whenPropagatedEnable_reverts]: reEnable.t.sol#L524
-[test_givenConfigUnavailable_whenEnabled]: reEnable.t.sol#L483
-[test_givenCoreInactive_whenEnabled_reverts]: reEnable.t.sol#L72
-[test_givenDeadlineOverflow_whenReEnabled_reverts]: reEnable.t.sol#L619
-[test_givenDepositManagerUnavailable_whenEnabled_reverts]: reEnable.t.sol#L92
-[test_givenDepositManagerWrongKernel_whenEnabled_reverts]: reEnable.t.sol#L126
-[test_givenExpiredGrace_whenReEnabled_reverts]: reEnable.t.sol#L592
-[test_givenInclusiveGrace_whenReEnabled]: reEnable.t.sol#L564
-[test_givenInventoryUnavailable_whenEnabled_reverts]: reEnable.t.sol#L146
-[test_givenInventoryUnset_whenEnabled_reverts]: reEnable.t.sol#L439
-[test_givenInventoryWrongKernel_whenEnabled_reverts]: reEnable.t.sol#L180
-[test_givenNeverEnabled_whenReEnabled_reverts]: reEnable.t.sol#L536
-[test_givenPayoutUnavailable_whenEnabled_reverts]: reEnable.t.sol#L237
-[test_givenPayoutUnset_whenEnabled_reverts]: reEnable.t.sol#L461
-[test_givenPayoutWrongKernel_whenEnabled_reverts]: reEnable.t.sol#L271
+[test_givenAlreadyEnabled_whenEnabled_reverts]: reEnable.t.sol#L66
+[test_givenBusyCoreAndExpiredGrace_whenReEnabled_reverts]: reEnable.t.sol#L674
+[test_givenBusyCore_whenCaughtEnable_reverts]: reEnable.t.sol#L525
+[test_givenBusyCore_whenPropagatedEnable_reverts]: reEnable.t.sol#L543
+[test_givenConfigUnavailable_whenEnabled]: reEnable.t.sol#L500
+[test_givenCoreInactive_whenEnabled_reverts]: reEnable.t.sol#L74
+[test_givenDeadlineOverflow_whenReEnabled_reverts]: reEnable.t.sol#L646
+[test_givenDepositManagerUnavailable_whenEnabled_reverts]: reEnable.t.sol#L94
+[test_givenDepositManagerWrongKernel_whenEnabled_reverts]: reEnable.t.sol#L127
+[test_givenExpiredGrace_whenReEnabled_reverts]: reEnable.t.sol#L617
+[test_givenInclusiveGrace_whenReEnabled]: reEnable.t.sol#L587
+[test_givenInventoryUnavailable_whenEnabled_reverts]: reEnable.t.sol#L148
+[test_givenInventoryUnset_whenEnabled_reverts]: reEnable.t.sol#L454
+[test_givenInventoryWrongKernel_whenEnabled_reverts]: reEnable.t.sol#L181
+[test_givenNeverEnabled_whenReEnabled_reverts]: reEnable.t.sol#L557
+[test_givenPayoutUnavailable_whenEnabled_reverts]: reEnable.t.sol#L243
+[test_givenPayoutUnset_whenEnabled_reverts]: reEnable.t.sol#L477
+[test_givenPayoutWrongKernel_whenEnabled_reverts]: reEnable.t.sol#L276
 [test_givenReadyGraph_whenEnabled]: reEnable.t.sol#L32
-[test_givenRiskUnavailable_whenEnabled_reverts]: reEnable.t.sol#L328
-[test_givenRiskUnset_whenEnabled_reverts]: reEnable.t.sol#L419
-[test_givenRiskWrongKernel_whenEnabled_reverts]: reEnable.t.sol#L362
-[test_givenUnauthorizedAndExpiredGrace_whenReEnabled_reverts]: reEnable.t.sol#L550
-[test_givenUnauthorized_whenEnabled_reverts]: reEnable.t.sol#L50
-[test_whenGraceBoundarySeeds]: reEnable.t.sol#L658
+[test_givenRiskUnavailable_whenEnabled_reverts]: reEnable.t.sol#L338
+[test_givenRiskUnset_whenEnabled_reverts]: reEnable.t.sol#L433
+[test_givenRiskWrongKernel_whenEnabled_reverts]: reEnable.t.sol#L371
+[test_givenUnauthorizedAndExpiredGrace_whenReEnabled_reverts]: reEnable.t.sol#L571
+[test_givenUnauthorized_whenEnabled_reverts]: reEnable.t.sol#L51
+[test_whenGraceBoundarySeeds]: reEnable.t.sol#L689
 
-[test_givenInventoryMalformedStatus_whenEnabled_reverts]: reEnable.t.sol#L209
+[test_givenInventoryMalformedStatus_whenEnabled_reverts]: reEnable.t.sol#L212
 
-[test_givenPayoutMalformedStatus_whenEnabled_reverts]: reEnable.t.sol#L300
+[test_givenPayoutMalformedStatus_whenEnabled_reverts]: reEnable.t.sol#L307
 
-[test_givenRiskMalformedStatus_whenEnabled_reverts]: reEnable.t.sol#L391
+[test_givenRiskMalformedStatus_whenEnabled_reverts]: reEnable.t.sol#L402

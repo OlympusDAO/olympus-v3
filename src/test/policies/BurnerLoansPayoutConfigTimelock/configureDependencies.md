@@ -23,7 +23,7 @@ Fuzz Local active/enabled independently; target getters reject unexpected calls.
 - [x] Derive concrete acceptance criteria from the implemented call path.
 - [x] Implement focused tests and map exact domains/effects; execution results are tracked separately.
 
-[test_givenKernelMigration_whenConfigured_thenFreshRolesResolved]: ./configureDependencies.t.sol#L87
+[test_givenKernelMigration_whenConfigured_thenFreshRolesResolved]: ./configureDependencies.t.sol#L88
 [test_givenRolesAbsent_whenConfigured_reverts]: ./configureDependencies.t.sol#L45
-[test_givenUnsupportedRolesVersion_whenConfigured_reverts]: ./configureDependencies.t.sol#L63
+[test_givenUnsupportedRolesVersion_whenConfigured_reverts]: ./configureDependencies.t.sol#L64
 [test_whenDependenciesConfigured_thenExactRolesCache]: ./configureDependencies.t.sol#L19

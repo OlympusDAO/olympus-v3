@@ -109,98 +109,98 @@ same Kernel, active membership and local enablement. No IVersioned is required.
 
 [test_givenAdminOracleInterface_whenTransition_reverts]: reEnable.t.sol#L99
 
-[test_givenAdmin_whenAfterDeadline_reverts]: reEnable.t.sol#L326
+[test_givenAdmin_whenAfterDeadline_reverts]: reEnable.t.sol#L330
 
-[test_givenAdmin_whenAtDeadline]: reEnable.t.sol#L301
+[test_givenAdmin_whenAtDeadline]: reEnable.t.sol#L304
 
-[test_givenAdmin_whenAtDisable]: reEnable.t.sol#L292
+[test_givenAdmin_whenAtDisable]: reEnable.t.sol#L294
 
-[test_givenAdmin_whenDeadlineOverflows_reverts]: reEnable.t.sol#L352
+[test_givenAdmin_whenDeadlineOverflows_reverts]: reEnable.t.sol#L356
 
 [test_givenAdmin_whenDependencyRestored]: reEnable.t.sol#L237
 
-[test_givenAdmin_whenGraceExpired_reverts]: reEnable.t.sol#L310
+[test_givenAdmin_whenGraceExpired_reverts]: reEnable.t.sol#L314
 
-[test_givenAdmin_whenMaxTimestamp_reverts]: reEnable.t.sol#L339
+[test_givenAdmin_whenMaxTimestamp_reverts]: reEnable.t.sol#L343
 
-[test_givenAdmin_whenOverflowEnd_reverts]: reEnable.t.sol#L394
+[test_givenAdmin_whenOverflowEnd_reverts]: reEnable.t.sol#L401
 
-[test_givenAdmin_whenOverflowStart_reverts]: reEnable.t.sol#L376
+[test_givenAdmin_whenOverflowStart_reverts]: reEnable.t.sol#L382
 
 [test_givenAdmin_whenTransition]: reEnable.t.sol#L61
 
 [test_givenAdmin_whenWithinGrace]: reEnable.t.sol#L274
 
-[test_givenLoanAdminActive_whenAlreadyEnabled_reverts]: reEnable.t.sol#L419
+[test_givenLoanAdminActive_whenAlreadyEnabled_reverts]: reEnable.t.sol#L427
 
-[test_givenLoanAdminCache00_whenTransition]: reEnable.t.sol#L573
+[test_givenLoanAdminCache00_whenTransition]: reEnable.t.sol#L581
 
-[test_givenLoanAdminCache01_whenTransition]: reEnable.t.sol#L558
+[test_givenLoanAdminCache01_whenTransition]: reEnable.t.sol#L566
 
-[test_givenLoanAdminCache10_whenTransition]: reEnable.t.sol#L543
+[test_givenLoanAdminCache10_whenTransition]: reEnable.t.sol#L551
 
-[test_givenLoanAdminCache11_whenTransition]: reEnable.t.sol#L528
+[test_givenLoanAdminCache11_whenTransition]: reEnable.t.sol#L536
 
-[test_givenLoanAdminCacheInterface_whenTransition_reverts]: reEnable.t.sol#L474
+[test_givenLoanAdminCacheInterface_whenTransition_reverts]: reEnable.t.sol#L482
 
-[test_givenLoanAdminCacheKernel_whenTransition_reverts]: reEnable.t.sol#L502
+[test_givenLoanAdminCacheKernel_whenTransition_reverts]: reEnable.t.sol#L510
 
-[test_givenLoanAdminInactive_whenAlreadyEnabled_reverts]: reEnable.t.sol#L428
+[test_givenLoanAdminInactive_whenAlreadyEnabled_reverts]: reEnable.t.sol#L436
 
-[test_givenLoanAdminInactive_whenTransition_reverts]: reEnable.t.sol#L439
+[test_givenLoanAdminInactive_whenTransition_reverts]: reEnable.t.sol#L447
 
-[test_givenLoanAdminNeverEnabled_whenReEnabled_reverts]: reEnable.t.sol#L607
+[test_givenLoanAdminNeverEnabled_whenReEnabled_reverts]: reEnable.t.sol#L615
 
-[test_givenLoanAdminOracleInterface_whenTransition_reverts]: reEnable.t.sol#L450
+[test_givenLoanAdminOracleInterface_whenTransition_reverts]: reEnable.t.sol#L458
 
-[test_givenLoanAdmin_whenAfterDeadline_reverts]: reEnable.t.sol#L677
+[test_givenLoanAdmin_whenAfterDeadline_reverts]: reEnable.t.sol#L689
 
-[test_givenLoanAdmin_whenAtDeadline]: reEnable.t.sol#L652
+[test_givenLoanAdmin_whenAtDeadline]: reEnable.t.sol#L663
 
-[test_givenLoanAdmin_whenAtDisable]: reEnable.t.sol#L643
+[test_givenLoanAdmin_whenAtDisable]: reEnable.t.sol#L653
 
-[test_givenLoanAdmin_whenDeadlineOverflows_reverts]: reEnable.t.sol#L703
+[test_givenLoanAdmin_whenDeadlineOverflows_reverts]: reEnable.t.sol#L715
 
-[test_givenLoanAdmin_whenDependencyRestored]: reEnable.t.sol#L588
+[test_givenLoanAdmin_whenDependencyRestored]: reEnable.t.sol#L596
 
-[test_givenLoanAdmin_whenGraceExpired_reverts]: reEnable.t.sol#L661
+[test_givenLoanAdmin_whenGraceExpired_reverts]: reEnable.t.sol#L673
 
-[test_givenLoanAdmin_whenMaxTimestamp_reverts]: reEnable.t.sol#L690
+[test_givenLoanAdmin_whenMaxTimestamp_reverts]: reEnable.t.sol#L702
 
-[test_givenLoanAdmin_whenOverflowEnd_reverts]: reEnable.t.sol#L745
+[test_givenLoanAdmin_whenOverflowEnd_reverts]: reEnable.t.sol#L760
 
-[test_givenLoanAdmin_whenOverflowStart_reverts]: reEnable.t.sol#L727
+[test_givenLoanAdmin_whenOverflowStart_reverts]: reEnable.t.sol#L741
 
-[test_givenLoanAdmin_whenTransition]: reEnable.t.sol#L412
+[test_givenLoanAdmin_whenTransition]: reEnable.t.sol#L420
 
-[test_givenLoanAdmin_whenWithinGrace]: reEnable.t.sol#L625
+[test_givenLoanAdmin_whenWithinGrace]: reEnable.t.sol#L633
 
 [test_whenUnauthorizedCaller_reverts]: reEnable.t.sol#L50
 
-[test_givenMalformedCoreKernel_whenActivated_revertsThenRestored]: reEnable.t.sol#L763
+[test_givenMalformedCoreKernel_whenActivated_revertsThenRestored]: reEnable.t.sol#L779
 
-[test_givenMalformedCoreKernelBoundaries_whenActivated_revertsThenRestored]: reEnable.t.sol#L780
+[test_givenMalformedCoreKernelBoundaries_whenActivated_revertsThenRestored]: reEnable.t.sol#L797
 
-[test_givenDifferentCoreKernel_whenActivated_revertsThenRestored]: reEnable.t.sol#L806
+[test_givenDifferentCoreKernel_whenActivated_revertsThenRestored]: reEnable.t.sol#L824
 
-[test_givenRevertingCoreKernel_whenActivated_revertsThenRestored]: reEnable.t.sol#L823
+[test_givenRevertingCoreKernel_whenActivated_revertsThenRestored]: reEnable.t.sol#L843
 
-[test_givenMissingCoreInterface_whenActivated_revertsThenRestored]: reEnable.t.sol#L839
+[test_givenMissingCoreInterface_whenActivated_revertsThenRestored]: reEnable.t.sol#L860
 
-[test_givenRevertingCoreInterface_whenActivated_revertsThenRestored]: reEnable.t.sol#L858
+[test_givenRevertingCoreInterface_whenActivated_revertsThenRestored]: reEnable.t.sol#L880
 
-[test_givenMalformedCoreInterface_whenActivated_revertsThenRestored]: reEnable.t.sol#L880
+[test_givenMalformedCoreInterface_whenActivated_revertsThenRestored]: reEnable.t.sol#L903
 
-[test_givenCoreLifecycle_whenCompatible]: reEnable.t.sol#L914
+[test_givenCoreLifecycle_whenCompatible]: reEnable.t.sol#L939
 
-[test_whenCoreLifecycleSeeds]: reEnable.t.sol#L923
+[test_whenCoreLifecycleSeeds]: reEnable.t.sol#L948
 
-[test_givenBackingUnavailable_whenConsumed_reverts]: ./reEnable.t.sol#L933
+[test_givenBackingUnavailable_whenConsumed_reverts]: ./reEnable.t.sol#L958
 
-[test_givenBackingLifecycleBoundaries_whenConsumed_reverts]: ./reEnable.t.sol#L948
+[test_givenBackingLifecycleBoundaries_whenConsumed_reverts]: ./reEnable.t.sol#L975
 
-[test_givenBackingForeignKernel_whenAdmitted_reverts]: ./reEnable.t.sol#L958
+[test_givenBackingForeignKernel_whenAdmitted_reverts]: ./reEnable.t.sol#L985
 
-[test_givenBackingMalformedKernel_whenAdmitted_reverts]: ./reEnable.t.sol#L977
+[test_givenBackingMalformedKernel_whenAdmitted_reverts]: ./reEnable.t.sol#L1006
 
-[test_givenBackingMissingEnabler_whenAdmitted_reverts]: ./reEnable.t.sol#L994
+[test_givenBackingMissingEnabler_whenAdmitted_reverts]: ./reEnable.t.sol#L1025

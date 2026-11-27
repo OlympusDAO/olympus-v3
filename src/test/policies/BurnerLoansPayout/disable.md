@@ -37,9 +37,9 @@ Data is empty. Other dependencies do not gate a pause; enable requires own Kerne
 [test_givenAlreadyPaused_whenDisabled_reverts]: ./disable.t.sol#L56
 [test_givenCoreBusy_whenDisabled_reverts]: ./disable.t.sol#L122
 [test_givenEachPauseRole_whenDisabled_thenExactTransition]: ./disable.t.sol#L94
-[test_givenEachPauseRole_whenIncomingCallbackTransitions_thenRejected]: ./disableCallback.t.sol#L65
-[test_givenEachPauseRole_whenOutgoingCallbackTransitions_thenRejected]: ./disableCallback.t.sol#L55
-[test_givenIncomingCallback_whenAuthorizedTokenTransitions_thenCoreGuardRejects]: ./disableCallback.t.sol#L37
+[test_givenEachPauseRole_whenIncomingCallbackTransitions_thenRejected]: ./disableCallback.t.sol#L66
+[test_givenEachPauseRole_whenOutgoingCallbackTransitions_thenRejected]: ./disableCallback.t.sol#L56
+[test_givenIncomingCallback_whenAuthorizedTokenTransitions_thenCoreGuardRejects]: ./disableCallback.t.sol#L38
 [test_givenOutgoingCallback_whenAuthorizedTokenTransitions_thenGuardRejects]: ./disableCallback.t.sol#L16
 [test_givenPermittedCaller_whenDisabled_thenExactTransition]: ./disable.t.sol#L23
 [test_whenCallerLacksPauseRoles_reverts]: ./disable.t.sol#L46

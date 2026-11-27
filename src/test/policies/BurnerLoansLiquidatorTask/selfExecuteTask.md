@@ -2,7 +2,7 @@
 
 Implemented scan binding: read the constructor-bound Lens directly. Core owns no Lens pointer. Lens has no local enabled state or Kernel membership prerequisite; Liquidate is the direct operational Policy dependency. Core is derived from Liquidate and must match Lens.
 
-Source: [selfExecuteTask](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L336). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.
+Source: [selfExecuteTask](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L339). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.
 
 ## Domains and notation
 

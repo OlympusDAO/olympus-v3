@@ -39,4 +39,4 @@ Co-located API assertions: `ROLES`. These must be asserted independently of the 
 - [x] Map every row to its scenario test and boundary seeds; retain production-blocked rows as Partial.
 
 [test_givenMissingOrUnsupportedRoles_whenDependenciesConfigured_reverts]: configureDependencies.t.sol#L14
-[test_givenCompatibleRoles_whenDependenciesRefreshed_thenExactKeyAndPointer]: configureDependencies.t.sol#L49
+[test_givenCompatibleRoles_whenDependenciesRefreshed_thenExactKeyAndPointer]: configureDependencies.t.sol#L50

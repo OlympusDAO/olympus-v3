@@ -138,32 +138,32 @@ Core is active and paused; all other services are ready. A selected provider ret
 | BLCORE-ENABLE-D36 | Payout | PolicyDependency_InvalidDependency(Payout) | Covered: [test][test_givenPayoutMalformedStatus_whenEnabled_reverts] |
 | BLCORE-ENABLE-D37 | Risk | PolicyDependency_InvalidDependency(Risk) | Covered: [test][test_givenRiskMalformedStatus_whenEnabled_reverts] |
 
-[test_givenAlreadyEnabled_whenEnabled_reverts]: enable.t.sol#L58
-[test_givenBusyCoreAndPayload_whenEnabled_reverts]: enable.t.sol#L518
-[test_givenBusyCore_whenCaughtEnable_reverts]: enable.t.sol#L460
-[test_givenBusyCore_whenPropagatedEnable_reverts]: enable.t.sol#L479
-[test_givenConfigUnavailable_whenEnabled]: enable.t.sol#L437
-[test_givenCoreInactive_whenEnabled_reverts]: enable.t.sol#L66
-[test_givenDepositManagerUnavailable_whenEnabled_reverts]: enable.t.sol#L82
-[test_givenDepositManagerWrongKernel_whenEnabled_reverts]: enable.t.sol#L114
-[test_givenEnabledCoreAndPayload_whenEnabled_reverts]: enable.t.sol#L503
-[test_givenInventoryUnavailable_whenEnabled_reverts]: enable.t.sol#L130
-[test_givenInventoryUnset_whenEnabled_reverts]: enable.t.sol#L401
-[test_givenInventoryWrongKernel_whenEnabled_reverts]: enable.t.sol#L162
-[test_givenNeverConfigured_whenEnabled_reverts]: enable.t.sol#L533
-[test_givenPayload_whenEnabled_reverts]: enable.t.sol#L494
-[test_givenPayoutUnavailable_whenEnabled_reverts]: enable.t.sol#L215
-[test_givenPayoutUnset_whenEnabled_reverts]: enable.t.sol#L419
-[test_givenPayoutWrongKernel_whenEnabled_reverts]: enable.t.sol#L247
+[test_givenAlreadyEnabled_whenEnabled_reverts]: enable.t.sol#L60
+[test_givenBusyCoreAndPayload_whenEnabled_reverts]: enable.t.sol#L543
+[test_givenBusyCore_whenCaughtEnable_reverts]: enable.t.sol#L477
+[test_givenBusyCore_whenPropagatedEnable_reverts]: enable.t.sol#L498
+[test_givenConfigUnavailable_whenEnabled]: enable.t.sol#L454
+[test_givenCoreInactive_whenEnabled_reverts]: enable.t.sol#L68
+[test_givenDepositManagerUnavailable_whenEnabled_reverts]: enable.t.sol#L84
+[test_givenDepositManagerWrongKernel_whenEnabled_reverts]: enable.t.sol#L115
+[test_givenEnabledCoreAndPayload_whenEnabled_reverts]: enable.t.sol#L526
+[test_givenInventoryUnavailable_whenEnabled_reverts]: enable.t.sol#L132
+[test_givenInventoryUnset_whenEnabled_reverts]: enable.t.sol#L416
+[test_givenInventoryWrongKernel_whenEnabled_reverts]: enable.t.sol#L163
+[test_givenNeverConfigured_whenEnabled_reverts]: enable.t.sol#L560
+[test_givenPayload_whenEnabled_reverts]: enable.t.sol#L515
+[test_givenPayoutUnavailable_whenEnabled_reverts]: enable.t.sol#L221
+[test_givenPayoutUnset_whenEnabled_reverts]: enable.t.sol#L435
+[test_givenPayoutWrongKernel_whenEnabled_reverts]: enable.t.sol#L252
 [test_givenReadyGraph_whenEnabled]: enable.t.sol#L29
-[test_givenRiskUnavailable_whenEnabled_reverts]: enable.t.sol#L300
-[test_givenRiskUnset_whenEnabled_reverts]: enable.t.sol#L385
-[test_givenRiskWrongKernel_whenEnabled_reverts]: enable.t.sol#L332
-[test_givenUnauthorizedAndPayload_whenEnabled_reverts]: enable.t.sol#L509
-[test_givenUnauthorized_whenEnabled_reverts]: enable.t.sol#L47
+[test_givenRiskUnavailable_whenEnabled_reverts]: enable.t.sol#L310
+[test_givenRiskUnset_whenEnabled_reverts]: enable.t.sol#L399
+[test_givenRiskWrongKernel_whenEnabled_reverts]: enable.t.sol#L341
+[test_givenUnauthorizedAndPayload_whenEnabled_reverts]: enable.t.sol#L533
+[test_givenUnauthorized_whenEnabled_reverts]: enable.t.sol#L48
 
-[test_givenInventoryMalformedStatus_whenEnabled_reverts]: enable.t.sol#L187
+[test_givenInventoryMalformedStatus_whenEnabled_reverts]: enable.t.sol#L190
 
-[test_givenPayoutMalformedStatus_whenEnabled_reverts]: enable.t.sol#L272
+[test_givenPayoutMalformedStatus_whenEnabled_reverts]: enable.t.sol#L279
 
-[test_givenRiskMalformedStatus_whenEnabled_reverts]: enable.t.sol#L357
+[test_givenRiskMalformedStatus_whenEnabled_reverts]: enable.t.sol#L368

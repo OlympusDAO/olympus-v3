@@ -29,22 +29,22 @@ Scenario scope: `BLRISK-GRACE`. ADMIN-only, Risk active; local enablement is req
 
 - [x] Complete focused tests and exact mappings.
 
-[test_givenDisabled_whenGraceChanges_reverts]: setGracePeriod.t.sol#L25
+[test_givenDisabled_whenGraceChanges_reverts]: setGracePeriod.t.sol#L26
 
-[test_givenInactiveAndDisabled_whenGraceChanges_reverts]: setGracePeriod.t.sol#L37
+[test_givenInactiveAndDisabled_whenGraceChanges_reverts]: setGracePeriod.t.sol#L40
 
-[test_givenInactive_whenGraceChanges_reverts]: setGracePeriod.t.sol#L31
+[test_givenInactive_whenGraceChanges_reverts]: setGracePeriod.t.sol#L33
 
 [test_givenOperational_whenGraceChanges]: setGracePeriod.t.sol#L19
 
-[test_whenGraceEndpoints]: setGracePeriod.t.sol#L81
+[test_whenGraceEndpoints]: setGracePeriod.t.sol#L87
 
-[test_whenGraceIsUnchanged]: setGracePeriod.t.sol#L87
+[test_whenGraceIsUnchanged]: setGracePeriod.t.sol#L93
 
-[test_whenGraceIsValid]: setGracePeriod.t.sol#L76
+[test_whenGraceIsValid]: setGracePeriod.t.sol#L82
 
-[test_whenGraceIsZero_reverts]: setGracePeriod.t.sol#L58
+[test_whenGraceIsZero_reverts]: setGracePeriod.t.sol#L62
 
-[test_whenUnauthorizedCallerChangesGrace_reverts]: setGracePeriod.t.sol#L47
+[test_whenUnauthorizedCallerChangesGrace_reverts]: setGracePeriod.t.sol#L51
 
-[test_givenInactive_whenUnauthorizedAndInvalid_reverts]: setGracePeriod.t.sol#L92
+[test_givenInactive_whenUnauthorizedAndInvalid_reverts]: setGracePeriod.t.sol#L98

@@ -31,8 +31,8 @@ Guarantee ADMIN-only, EMERGENCY-only and overlap for accepted callers. T metadat
 - [x] Review these expectations.
 - [x] Write tests before implementation and map passing evidence.
 
-[test_givenDisabled_whenDisabledAgain_reverts]: disable.t.sol#L48
-[test_givenDisabled_whenPendingCancelled]: disable.t.sol#L63
+[test_givenDisabled_whenDisabledAgain_reverts]: disable.t.sol#L49
+[test_givenDisabled_whenPendingCancelled]: disable.t.sol#L66
 [test_whenAdminOrEmergencyDisables]: disable.t.sol#L19
-[test_whenNonemptyPayload_reverts]: disable.t.sol#L56
-[test_whenUnauthorized_reverts]: disable.t.sol#L40
+[test_whenNonemptyPayload_reverts]: disable.t.sol#L58
+[test_whenUnauthorized_reverts]: disable.t.sol#L41

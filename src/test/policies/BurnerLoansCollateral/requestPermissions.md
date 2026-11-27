@@ -28,6 +28,6 @@ No pricing/custody/configuration permissions added to public actions.
 - [x] Implement named Foundry tests and boundary seed drivers.
 - [x] Map each row to passing tests.
 
-[test_givenZeroKernel_whenPointerChanged_thenPureViewsRemainAvailable]: changeKernel.t.sol#L59
+[test_givenZeroKernel_whenPointerChanged_thenPureViewsRemainAvailable]: changeKernel.t.sol#L60
 [test_whenPermissionsRequested_thenEmpty]: requestPermissions.t.sol#L13
 [test_whenReadAcrossAllLifecycleStates_thenStable]: requestPermissions.t.sol#L26

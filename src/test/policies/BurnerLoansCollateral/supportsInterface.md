@@ -38,7 +38,7 @@ Use the exact ABI IDs listed above. The shared-binding test derives the ID from 
 - [x] Implement named Foundry tests and boundary seed drivers.
 - [x] Map each row to passing tests.
 
-[test_givenZeroKernel_whenPointerChanged_thenPureViewsRemainAvailable]: changeKernel.t.sol#L59
+[test_givenZeroKernel_whenPointerChanged_thenPureViewsRemainAvailable]: changeKernel.t.sol#L60
 [test_whenCoreBindingInterfaceQueried_thenExactAbiIdSupported]: supportsInterface.t.sol#L22
 [test_whenInterfacesQueried_thenOnlyAdvertisedSet]: supportsInterface.t.sol#L44
 [test_whenReadAcrossAllLifecycleStates_thenStable]: supportsInterface.t.sol#L79

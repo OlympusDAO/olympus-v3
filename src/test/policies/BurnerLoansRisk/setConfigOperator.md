@@ -56,33 +56,33 @@ Risk stays Kernel-active. The handler interleaves operator replacement/revocatio
 
 The [integration tests](setConfigOperatorIntegration.t.sol) retain the Core-without-ADMIN and fuzzed unauthorized-caller regressions for the current selector.
 
-[invariant_selectedAuthorityAndAgeFollowAuthorizedActions]: setConfigOperator.invariant.t.sol#L30
+[invariant_selectedAuthorityAndAgeFollowAuthorizedActions]: setConfigOperator.invariant.t.sol#L31
 
 [test_givenCoreWithoutAdmin_whenRiskOperatorIsChanged_reverts]: setConfigOperatorIntegration.t.sol#L13
 
-[test_givenDisabled_whenAdminSelectsOperator]: setConfigOperator.t.sol#L64
+[test_givenDisabled_whenAdminSelectsOperator]: setConfigOperator.t.sol#L65
 
-[test_givenEnabled_whenAdminSelectsOperator]: setConfigOperator.t.sol#L52
+[test_givenEnabled_whenAdminSelectsOperator]: setConfigOperator.t.sol#L53
 
-[test_givenInactiveAndDisabled_whenOperatorChanges_reverts]: setConfigOperator.t.sol#L86
+[test_givenInactiveAndDisabled_whenOperatorChanges_reverts]: setConfigOperator.t.sol#L88
 
-[test_givenInactive_whenOperatorChanges_reverts]: setConfigOperator.t.sol#L79
+[test_givenInactive_whenOperatorChanges_reverts]: setConfigOperator.t.sol#L80
 
 [test_givenNoOperator_whenUnauthorizedCallerRequestsZero_reverts]: setConfigOperator.t.sol#L28
 
-[test_givenOperator_whenReplaced]: setConfigOperator.t.sol#L147
+[test_givenOperator_whenReplaced]: setConfigOperator.t.sol#L155
 
-[test_givenOperator_whenRevoked]: setConfigOperator.t.sol#L134
+[test_givenOperator_whenRevoked]: setConfigOperator.t.sol#L140
 
 [test_givenOperator_whenUnauthorizedCallerRequestsSameOperator_reverts]: setConfigOperator.t.sol#L17
 
-[test_givenSelected_whenUnchanged_reverts]: setConfigOperator.t.sol#L114
+[test_givenSelected_whenUnchanged_reverts]: setConfigOperator.t.sol#L118
 
-[test_givenZero_whenUnchanged_reverts]: setConfigOperator.t.sol#L106
+[test_givenZero_whenUnchanged_reverts]: setConfigOperator.t.sol#L109
 
-[test_whenControllerGettersRevert]: setConfigOperator.t.sol#L122
+[test_whenControllerGettersRevert]: setConfigOperator.t.sol#L127
 
-[test_whenNonAdminChangesOperator_reverts]: setConfigOperator.t.sol#L97
+[test_whenNonAdminChangesOperator_reverts]: setConfigOperator.t.sol#L100
 
 [test_whenNonAdminChangesRiskOperator_reverts]: setConfigOperatorIntegration.t.sol#L20
 

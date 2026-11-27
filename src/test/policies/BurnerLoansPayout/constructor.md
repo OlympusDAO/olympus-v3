@@ -62,8 +62,8 @@ Constructor and activation share the same interface and Kernel validator. Interf
 [test_whenCoreIsZero_reverts]: ./constructor.t.sol#L19
 [test_whenPayoutDeployed_thenDisabledWithEmptyObligations]: ./constructor.t.sol#L48
 
-[test_givenUnreadableCoreMetadata_whenDeployed_reverts]: ./constructor.t.sol#L151
+[test_givenUnreadableCoreMetadata_whenDeployed_reverts]: ./constructor.t.sol#L152
 
-[test_givenMalformedCoreKernel_whenDeployed_reverts]: constructor.t.sol#L167
+[test_givenMalformedCoreKernel_whenDeployed_reverts]: constructor.t.sol#L168
 
-[test_givenMalformedCoreKernelBoundaries_whenDeployed_reverts]: constructor.t.sol#L184
+[test_givenMalformedCoreKernelBoundaries_whenDeployed_reverts]: constructor.t.sol#L185

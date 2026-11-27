@@ -85,20 +85,20 @@ Disable does not check own Kernel membership. Previously activated, then deactiv
 
 Retired duplicate caller IDs: BLDEBT-DISABLE-A02, BLDEBT-DISABLE-I02. Retained families include both exclusive classes and overlap seeds; the Test cells identify their proofs.
 
-[test_givenAnyCoreState_whenDisabled_thenDependenciesIgnored]: disable.t.sol#L117
-[test_givenCoreKernelViewBroken_whenDisabled_thenNoDependencyRead]: disable.t.sol#L88
+[test_givenAnyCoreState_whenDisabled_thenDependenciesIgnored]: disable.t.sol#L121
+[test_givenCoreKernelViewBroken_whenDisabled_thenNoDependencyRead]: disable.t.sol#L90
 [test_givenDisabled_whenAnyCallerDisables_reverts]: disable.t.sol#L59
-[test_givenDisabled_whenNonemptyDisableData_thenStateWins]: disable.t.sol#L97
-[test_givenEachPermittedRole_whenDisabled_thenExactTransition]: disable.t.sol#L164
+[test_givenDisabled_whenNonemptyDisableData_thenStateWins]: disable.t.sol#L100
+[test_givenEachPermittedRole_whenDisabled_thenExactTransition]: disable.t.sol#L169
 [test_givenEnabled_whenPermittedCallerDisables_thenExactTransition]: disable.t.sol#L23
 [test_givenEnabled_whenUnauthorizedDisables_reverts]: disable.t.sol#L47
-[test_givenEnabled_whenUnauthorizedNonemptyDisable_thenAuthWins]: disable.t.sol#L106
-[test_givenNeverActivated_whenDisabled_thenInitializationPrecedence]: disable.t.sol#L132
-[test_givenSettlementRoleRevoked_whenDisabled_thenSucceeds]: disable.t.sol#L80
-[test_whenEncodedZeroPayload_reverts]: disable.t.sol#L154
-[test_whenMaximumPayloadPayload_reverts]: disable.t.sol#L159
+[test_givenEnabled_whenUnauthorizedNonemptyDisable_thenAuthWins]: disable.t.sol#L110
+[test_givenNeverActivated_whenDisabled_thenInitializationPrecedence]: disable.t.sol#L137
+[test_givenSettlementRoleRevoked_whenDisabled_thenSucceeds]: disable.t.sol#L81
+[test_whenEncodedZeroPayload_reverts]: disable.t.sol#L159
+[test_whenMaximumPayloadPayload_reverts]: disable.t.sol#L164
 [test_whenNonemptyDisableData_reverts]: disable.t.sol#L71
-[test_whenNonzeroBytePayload_reverts]: disable.t.sol#L149
-[test_whenZeroBytePayload_reverts]: disable.t.sol#L144
+[test_whenNonzeroBytePayload_reverts]: disable.t.sol#L154
+[test_whenZeroBytePayload_reverts]: disable.t.sol#L149
 
-[test_givenExistingAdmin_whenDisabled_thenExactTransition]: disable.t.sol#L189
+[test_givenExistingAdmin_whenDisabled_thenExactTransition]: disable.t.sol#L194

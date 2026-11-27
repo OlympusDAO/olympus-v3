@@ -74,20 +74,20 @@ A pending action is cancellable without waiting for notice or meeting the execut
 EMERGENCY cancellation requires this timelock Kernel-active, regardless of local enablement. Target activity, enablement, Kernel/status metadata and operator selection are not read. The notice period and expiry do not block cancellation of a still-pending action. Successful cancellation clears all payloads, commitments and reservations without target calls or custody/accounting changes; own Policy inactivity still rejects before role checks.
 
 [test_givenPendingAction_whenEmergencyCancels_thenExactCleanup]: ./cancelQueuedAction.t.sol#L27
-[test_givenNoticePeriod_whenCancelled_thenExactCleanup]: ./cancelQueuedAction.t.sol#L225
-[test_givenExpiredWindow_whenCancelled_thenExactCleanup]: ./cancelQueuedAction.t.sol#L236
-[test_givenCancellationTimeEndpointSeeds_whenCancelled_thenExactCleanup]: ./cancelQueuedAction.t.sol#L247
+[test_givenNoticePeriod_whenCancelled_thenExactCleanup]: ./cancelQueuedAction.t.sol#L231
+[test_givenExpiredWindow_whenCancelled_thenExactCleanup]: ./cancelQueuedAction.t.sol#L242
+[test_givenCancellationTimeEndpointSeeds_whenCancelled_thenExactCleanup]: ./cancelQueuedAction.t.sol#L253
 [test_whenCallerLacksEmergency_reverts]: ./cancelQueuedAction.t.sol#L55
-[test_givenOtherAdministrativeRoles_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L284
+[test_givenOtherAdministrativeRoles_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L290
 [test_givenActiveDisabledTimelock_whenCancelled_thenExactCleanup]: ./cancelQueuedAction.t.sol#L61
 [test_givenInactiveTimelock_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L92
-[test_givenInactiveInventory_whenCancelled_thenNoReadinessCalls]: ./cancelQueuedAction.t.sol#L130
-[test_givenPausedInventory_whenCancelled_thenNoReadinessCalls]: ./cancelQueuedAction.t.sol#L139
-[test_givenInventoryKernelMismatch_whenCancelled_thenNoReadinessCalls]: ./cancelQueuedAction.t.sol#L148
-[test_givenControllerReplaced_whenCancelled_thenNoReadinessCalls]: ./cancelQueuedAction.t.sol#L157
-[test_whenActionUnknown_revertsBeforeAuthorization]: ./cancelQueuedAction.t.sol#L166
-[test_whenUnknownIdAtTypeBounds_reverts]: ./cancelQueuedAction.t.sol#L276
-[test_givenExecutedAction_whenCalled_revertsBeforeAuthorization]: ./cancelQueuedAction.t.sol#L187
-[test_givenCancelledAction_whenCalled_revertsBeforeAuthorization]: ./cancelQueuedAction.t.sol#L206
+[test_givenInactiveInventory_whenCancelled_thenNoReadinessCalls]: ./cancelQueuedAction.t.sol#L132
+[test_givenPausedInventory_whenCancelled_thenNoReadinessCalls]: ./cancelQueuedAction.t.sol#L141
+[test_givenInventoryKernelMismatch_whenCancelled_thenNoReadinessCalls]: ./cancelQueuedAction.t.sol#L151
+[test_givenControllerReplaced_whenCancelled_thenNoReadinessCalls]: ./cancelQueuedAction.t.sol#L160
+[test_whenActionUnknown_revertsBeforeAuthorization]: ./cancelQueuedAction.t.sol#L170
+[test_whenUnknownIdAtTypeBounds_reverts]: ./cancelQueuedAction.t.sol#L282
+[test_givenExecutedAction_whenCalled_revertsBeforeAuthorization]: ./cancelQueuedAction.t.sol#L191
+[test_givenCancelledAction_whenCalled_revertsBeforeAuthorization]: ./cancelQueuedAction.t.sol#L210
 [test_givenCancelledAction_whenRecoveryRequeued_thenFreshIdOwnsKey]: ./cancelQueuedAction.t.sol#L105
 [test_givenInactiveDisabledTimelock_whenCancelled_reverts]: ./cancelQueuedAction.t.sol#L76

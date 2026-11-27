@@ -35,12 +35,12 @@ Existing pending action; independent target metadata may revert. Keep old hashes
 - [x] Review these expectations.
 - [x] Write tests before implementation and map passing evidence.
 
-[test_givenCancelled_whenRepeated_reverts]: cancelQueuedAction.t.sol#L122
-[test_givenExecuted_whenCancelled_reverts]: cancelQueuedAction.t.sol#L108
-[test_givenExpired_whenCancelledAndRequeued]: cancelQueuedAction.t.sol#L136
-[test_givenInactive_whenCancelled_reverts]: cancelQueuedAction.t.sol#L50
+[test_givenCancelled_whenRepeated_reverts]: cancelQueuedAction.t.sol#L128
+[test_givenExecuted_whenCancelled_reverts]: cancelQueuedAction.t.sol#L112
+[test_givenExpired_whenCancelledAndRequeued]: cancelQueuedAction.t.sol#L146
+[test_givenInactive_whenCancelled_reverts]: cancelQueuedAction.t.sol#L52
 [test_givenPending_whenEmergencyCancels]: cancelQueuedAction.t.sol#L17
-[test_whenUnauthorized_reverts]: cancelQueuedAction.t.sol#L38
-[test_whenUnknownID_reverts]: cancelQueuedAction.t.sol#L96
-[test_givenPending_whenProposerCancels]: ./cancelQueuedAction.t.sol#L68
-[test_givenRevokedProposer_whenProposerCancels]: ./cancelQueuedAction.t.sol#L73
+[test_whenUnauthorized_reverts]: cancelQueuedAction.t.sol#L39
+[test_whenUnknownID_reverts]: cancelQueuedAction.t.sol#L100
+[test_givenPending_whenProposerCancels]: ./cancelQueuedAction.t.sol#L72
+[test_givenRevokedProposer_whenProposerCancels]: ./cancelQueuedAction.t.sol#L77

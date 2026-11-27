@@ -112,14 +112,14 @@ Constructor and lifecycle suites pass with solc 0.8.36, optimizer 400 and no via
 
 [test_givenCoreKernelChanged_reverts]: enable.t.sol#L84
 [test_givenCoreUnavailable_whenEnabled_thenRejectAndRetry]: enable.t.sol#L61
-[test_givenDisabled_whenUnauthorizedNonemptyEnable_thenAuthWins]: enable.t.sol#L176
-[test_givenEachCoreLifecycleFailure_whenEnabled_thenRejectAndRetry]: enable.t.sol#L188
+[test_givenDisabled_whenUnauthorizedNonemptyEnable_thenAuthWins]: enable.t.sol#L177
+[test_givenEachCoreLifecycleFailure_whenEnabled_thenRejectAndRetry]: enable.t.sol#L190
 [test_givenEnabled_whenAnyCaller_reverts]: enable.t.sol#L27
-[test_givenEnabled_whenNonemptyEnableData_thenStateWins]: enable.t.sol#L166
-[test_givenNeverActivated_whenCalled_thenInitializationPrecedence]: enable.t.sol#L151
+[test_givenEnabled_whenNonemptyEnableData_thenStateWins]: enable.t.sol#L167
+[test_givenNeverActivated_whenCalled_thenInitializationPrecedence]: enable.t.sol#L152
 [test_givenPolicyInactive_reverts]: enable.t.sol#L48
-[test_givenSettlementRoleRevoked_reverts]: enable.t.sol#L102
-[test_whenAdminCaller]: enable.t.sol#L123
-[test_whenNonemptyPayloadBoundarySeedsUsed_thenExactError]: enable.t.sol#L133
-[test_whenNonemptyPayload_reverts]: enable.t.sol#L113
+[test_givenSettlementRoleRevoked_reverts]: enable.t.sol#L103
+[test_whenAdminCaller]: enable.t.sol#L124
+[test_whenNonemptyPayloadBoundarySeedsUsed_thenExactError]: enable.t.sol#L134
+[test_whenNonemptyPayload_reverts]: enable.t.sol#L114
 [test_whenUnauthorizedCaller_reverts]: enable.t.sol#L39

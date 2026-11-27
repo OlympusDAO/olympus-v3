@@ -56,21 +56,21 @@ Caller is authorized and every prerequisite not varied below is valid. An incomp
 | --- | --- | --- | --- | --- | --- | --- |
 | BLRCT-ENABLE-D08 | true | Fuzz false/true | Reject each consumed interface advertisement; seed every interface | BurnerLoansRiskTimelock_InvalidRisk(Risk) | Unchanged | Covered: [test][test_givenMissingConsumedInterface_whenActivated_reverts] |
 
-[test_givenMissingConsumedInterface_whenActivated_reverts]: enable.t.sol#L241
+[test_givenMissingConsumedInterface_whenActivated_reverts]: enable.t.sol#L272
 
-[test_givenDirtyKernelWords_whenTransition_reverts]: enable.t.sol#L196
-[test_givenDirtyOperatorRead_whenTransition_reverts]: enable.t.sol#L168
-[test_givenEnabled_whenEnabledAgain_reverts]: enable.t.sol#L34
-[test_givenFailedKernelRead_whenTransition_reverts]: enable.t.sol#L120
-[test_givenFailedOperatorRead_whenTransition_reverts]: enable.t.sol#L151
-[test_givenForeignKernel_whenTransition_reverts]: enable.t.sol#L103
-[test_givenInactive_whenEnabled_reverts]: enable.t.sol#L66
-[test_givenInvalidOperatorMetadata_whenTransition_reverts]: enable.t.sol#L213
-[test_givenMalformedKernelRead_whenTransition_reverts]: enable.t.sol#L135
-[test_givenPausedRisk_whenActivated]: enable.t.sol#L232
-[test_givenReady_whenEnabled]: enable.t.sol#L50
-[test_givenRiskUnavailable_whenEnabled_reverts]: enable.t.sol#L79
-[test_givenUpstreamPaused_whenTransition]: enable.t.sol#L185
-[test_givenWrongOperator_whenEnabled_reverts]: enable.t.sol#L92
+[test_givenDirtyKernelWords_whenTransition_reverts]: enable.t.sol#L221
+[test_givenDirtyOperatorRead_whenTransition_reverts]: enable.t.sol#L189
+[test_givenEnabled_whenEnabledAgain_reverts]: enable.t.sol#L35
+[test_givenFailedKernelRead_whenTransition_reverts]: enable.t.sol#L135
+[test_givenFailedOperatorRead_whenTransition_reverts]: enable.t.sol#L170
+[test_givenForeignKernel_whenTransition_reverts]: enable.t.sol#L116
+[test_givenInactive_whenEnabled_reverts]: enable.t.sol#L72
+[test_givenInvalidOperatorMetadata_whenTransition_reverts]: enable.t.sol#L240
+[test_givenMalformedKernelRead_whenTransition_reverts]: enable.t.sol#L152
+[test_givenPausedRisk_whenActivated]: enable.t.sol#L261
+[test_givenReady_whenEnabled]: enable.t.sol#L53
+[test_givenRiskUnavailable_whenEnabled_reverts]: enable.t.sol#L87
+[test_givenUpstreamPaused_whenTransition]: enable.t.sol#L208
+[test_givenWrongOperator_whenEnabled_reverts]: enable.t.sol#L102
 [test_whenNonAdmin_reverts]: enable.t.sol#L24
-[test_whenNonemptyPayload_reverts]: enable.t.sol#L42
+[test_whenNonemptyPayload_reverts]: enable.t.sol#L43

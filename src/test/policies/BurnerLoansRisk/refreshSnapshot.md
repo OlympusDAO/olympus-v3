@@ -149,9 +149,9 @@ Rejection preserves authoritative accounting, custody and emitted logs.
 [test_whenBackingUses6PriceDecimals]: refreshSnapshot.t.sol#L292
 [test_whenPriceScaleCannotFit_reverts]: refreshSnapshot.t.sol#L435
 [test_whenUnsupportedScaleBoundaries_reverts]: refreshSnapshot.t.sol#L440
-[test_givenBackingUnavailable_whenConsumed_reverts]: ./refreshSnapshot.t.sol#L566
-[test_givenBackingLifecycleBoundaries_whenConsumed_reverts]: ./refreshSnapshot.t.sol#L580
-[test_givenFreshCache_whenBackingPaused_thenRestored]: ./refreshSnapshot.t.sol#L590
-[test_givenBackingMalformedEnabled_whenConsumed_reverts]: ./refreshSnapshot.t.sol#L609
+[test_givenBackingUnavailable_whenConsumed_reverts]: ./refreshSnapshot.t.sol#L567
+[test_givenBackingLifecycleBoundaries_whenConsumed_reverts]: ./refreshSnapshot.t.sol#L581
+[test_givenFreshCache_whenBackingPaused_thenRestored]: ./refreshSnapshot.t.sol#L591
+[test_givenBackingMalformedEnabled_whenConsumed_reverts]: ./refreshSnapshot.t.sol#L610
 
-[test_givenCacheCallbackPausesBacking_whenRefreshed_revertsAndRollsBack]: ./refreshSnapshot.t.sol#L625
+[test_givenCacheCallbackPausesBacking_whenRefreshed_revertsAndRollsBack]: ./refreshSnapshot.t.sol#L626

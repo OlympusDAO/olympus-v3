@@ -71,13 +71,13 @@ Co-located API assertions: `isEnabled`, `lastTransitionAt`, `gracePeriod`. These
 | --- | --- | --- | --- | --- |--- |
 | BLDEBTGR-P01 | Fuzz ADMIN_ROLE holder | period equals stored gracePeriod; fuzz 1..MAX32; seed 1,MAX32 | Success | GracePeriodSet(period) once; stored period unchanged; isEnabled and lastTransitionAt unchanged; positions/obligations/balances unchanged | Covered: [test_whenGraceSetToSameValue_thenStillEmits][test_whenGraceSetToSameValue_thenStillEmits], [test_whenPeriodIsOne_thenStoredAndEmitted][test_whenPeriodIsOne_thenStoredAndEmitted], [test_whenPeriodIsMaximum_thenStoredAndEmitted][test_whenPeriodIsMaximum_thenStoredAndEmitted] |
 
-[test_givenInactiveAndDisabled_whenAnyCallerSetsGrace_reverts]: setGracePeriod.t.sol#L104
+[test_givenInactiveAndDisabled_whenAnyCallerSetsGrace_reverts]: setGracePeriod.t.sol#L110
 
-[test_givenCoreState_whenGraceSet_thenControllerIndependent]: setGracePeriod.t.sol#L64
-[test_givenDisabled_whenGraceSet_thenPauseWins]: setGracePeriod.t.sol#L55
-[test_givenInactiveSubject_whenGraceSet_reverts]: setGracePeriod.t.sol#L81
-[test_whenGraceIsZero_reverts]: setGracePeriod.t.sol#L36
+[test_givenCoreState_whenGraceSet_thenControllerIndependent]: setGracePeriod.t.sol#L68
+[test_givenDisabled_whenGraceSet_thenPauseWins]: setGracePeriod.t.sol#L58
+[test_givenInactiveSubject_whenGraceSet_reverts]: setGracePeriod.t.sol#L86
+[test_whenGraceIsZero_reverts]: setGracePeriod.t.sol#L38
 [test_whenGraceSetToSameValue_thenStillEmits]: setGracePeriod.t.sol#L23
-[test_whenPeriodIsMaximum_thenStoredAndEmitted]: setGracePeriod.t.sol#L99
-[test_whenPeriodIsOne_thenStoredAndEmitted]: setGracePeriod.t.sol#L94
-[test_whenUnauthorizedGraceSetter_revertsBeforeInput]: setGracePeriod.t.sol#L43
+[test_whenPeriodIsMaximum_thenStoredAndEmitted]: setGracePeriod.t.sol#L105
+[test_whenPeriodIsOne_thenStoredAndEmitted]: setGracePeriod.t.sol#L100
+[test_whenUnauthorizedGraceSetter_revertsBeforeInput]: setGracePeriod.t.sol#L46

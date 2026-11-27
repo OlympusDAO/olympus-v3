@@ -61,13 +61,13 @@ Integration through production Config proves facility/manager/schema pairing. Tr
 
 No dedicated same-name legacy suite exists. Use related custody, arithmetic and lifecycle regression families in the suite index; this API needs new direct tests.
 
-[test_givenConfigUnavailable_whenRegistered]: registerMarket.t.sol#L78
-[test_givenCoreDisabled_whenRegistered_reverts]: registerMarket.t.sol#L150
-[test_givenCoreInactive_whenRegistered_reverts]: registerMarket.t.sol#L65
-[test_givenExistingAssetAndDisabledCore_whenModeUpdated_reverts]: registerMarket.t.sol#L170
-[test_givenExistingAsset_whenMarketIdChanges_reverts]: registerMarket.t.sol#L92
-[test_givenExistingAsset_whenModeUpdated]: registerMarket.t.sol#L113
-[test_givenNewAsset_whenRegistered]: registerMarket.t.sol#L40
-[test_givenUnauthorized_whenRegistered_reverts]: registerMarket.t.sol#L19
-[test_givenAdminWithoutConfigOperatorAuthority_whenRegistered_reverts]: registerMarket.t.sol#L34
-[test_whenMarketIdBoundarySeeds]: registerMarket.t.sol#L54
+[test_givenConfigUnavailable_whenRegistered]: registerMarket.t.sol#L77
+[test_givenCoreDisabled_whenRegistered_reverts]: registerMarket.t.sol#L148
+[test_givenCoreInactive_whenRegistered_reverts]: registerMarket.t.sol#L64
+[test_givenExistingAssetAndDisabledCore_whenModeUpdated_reverts]: registerMarket.t.sol#L169
+[test_givenExistingAsset_whenMarketIdChanges_reverts]: registerMarket.t.sol#L90
+[test_givenExistingAsset_whenModeUpdated]: registerMarket.t.sol#L111
+[test_givenNewAsset_whenRegistered]: registerMarket.t.sol#L39
+[test_givenUnauthorized_whenRegistered_reverts]: registerMarket.t.sol#L18
+[test_givenAdminWithoutConfigOperatorAuthority_whenRegistered_reverts]: registerMarket.t.sol#L33
+[test_whenMarketIdBoundarySeeds]: registerMarket.t.sol#L53

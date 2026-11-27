@@ -145,37 +145,37 @@ The same compatibility predicate runs at construction, enable and reEnable. The 
 | BLCT-REENABLE-D16 | Config.facility() returns short data | BurnerLoansConfigTimelock_InvalidBurnerLoansConfig(Config) | Remain paused; timestamp unchanged; restoring the binding permits retry | Covered: [test][test_givenMalformedCoreBinding_whenActivated_reverts] |
 | BLCT-REENABLE-P10 | Compatible Core; active/enabled flags independently false/true; all four seeded | Success | Consumer becomes enabled | Covered: [test][test_givenCoreLifecycle_whenActivated]; [seeds][test_whenCoreLifecycleStatesSeeded_thenActivated] |
 
-[test_givenUnauthorizedWithinGrace_whenReEnabled_thenAuthorizationFirst]: reEnable.t.sol#L137
-[test_givenUnauthorizedExpiredGraceWithUnavailableConfig_whenReEnabled_thenAuthorizationFirst]: reEnable.t.sol#L150
-[test_givenOverflowDeadline_whenReEnabled_reverts]: reEnable.t.sol#L271
-[test_givenGraceN01RoleAndTimeEndpoints_whenBoundarySeedsRun_thenScenarioHolds]: reEnable.t.sol#L380
-[test_givenAlreadyEnabled_whenReEnabled_thenStateError]: reEnable.t.sol#L165
-[test_givenNeverEnabledActivated_whenReEnabled_thenNeverEnabledFirst]: reEnable.t.sol#L178
-[test_givenBeforeDeadline_whenReEnabled_thenExactTransition]: reEnable.t.sol#L203
-[test_givenGraceP01RoleAndTimeEndpoints_whenBoundarySeedsRun_thenScenarioHolds]: reEnable.t.sol#L296
-[test_givenAtDeadline_whenReEnabled_thenExactTransition]: reEnable.t.sol#L226
-[test_givenGraceP02RoleAndTimeEndpoints_whenBoundarySeedsRun_thenScenarioHolds]: reEnable.t.sol#L327
-[test_givenAfterDeadline_whenReEnabled_reverts]: reEnable.t.sol#L248
-[test_givenGraceP03RoleAndTimeEndpoints_whenBoundarySeedsRun_thenScenarioHolds]: reEnable.t.sol#L349
+[test_givenUnauthorizedWithinGrace_whenReEnabled_thenAuthorizationFirst]: reEnable.t.sol#L144
+[test_givenUnauthorizedExpiredGraceWithUnavailableConfig_whenReEnabled_thenAuthorizationFirst]: reEnable.t.sol#L158
+[test_givenOverflowDeadline_whenReEnabled_reverts]: reEnable.t.sol#L286
+[test_givenGraceN01RoleAndTimeEndpoints_whenBoundarySeedsRun_thenScenarioHolds]: reEnable.t.sol#L397
+[test_givenAlreadyEnabled_whenReEnabled_thenStateError]: reEnable.t.sol#L174
+[test_givenNeverEnabledActivated_whenReEnabled_thenNeverEnabledFirst]: reEnable.t.sol#L187
+[test_givenBeforeDeadline_whenReEnabled_thenExactTransition]: reEnable.t.sol#L212
+[test_givenGraceP01RoleAndTimeEndpoints_whenBoundarySeedsRun_thenScenarioHolds]: reEnable.t.sol#L313
+[test_givenAtDeadline_whenReEnabled_thenExactTransition]: reEnable.t.sol#L237
+[test_givenGraceP02RoleAndTimeEndpoints_whenBoundarySeedsRun_thenScenarioHolds]: reEnable.t.sol#L344
+[test_givenAfterDeadline_whenReEnabled_reverts]: reEnable.t.sol#L261
+[test_givenGraceP03RoleAndTimeEndpoints_whenBoundarySeedsRun_thenScenarioHolds]: reEnable.t.sol#L366
 [test_givenConfigActiveFalse_givenConfigEnabledTrue_whenReenable_reverts]: reEnable.t.sol#L30
-[test_givenConfigActiveTrue_givenConfigEnabledFalse_whenReenable_thenEnabled]: reEnable.t.sol#L48
-[test_givenConfigActiveFalse_givenConfigEnabledFalse_whenReenable_reverts]: reEnable.t.sol#L65
-[test_givenForeignConfigKernel_whenReenable_reverts]: reEnable.t.sol#L83
-[test_givenOwnPolicyInactive_whenReenable_reverts]: reEnable.t.sol#L108
-[test_givenNeverEnabledUninitialized_whenReEnabled_thenNeverEnabledFirst]: reEnable.t.sol#L191
-[test_givenRiskOperatorIndependent_whenReenable_thenEnabled]: reEnable.t.sol#L122
+[test_givenConfigActiveTrue_givenConfigEnabledFalse_whenReenable_thenEnabled]: reEnable.t.sol#L49
+[test_givenConfigActiveFalse_givenConfigEnabledFalse_whenReenable_reverts]: reEnable.t.sol#L67
+[test_givenForeignConfigKernel_whenReenable_reverts]: reEnable.t.sol#L86
+[test_givenOwnPolicyInactive_whenReenable_reverts]: reEnable.t.sol#L113
+[test_givenNeverEnabledUninitialized_whenReEnabled_thenNeverEnabledFirst]: reEnable.t.sol#L200
+[test_givenRiskOperatorIndependent_whenReenable_thenEnabled]: reEnable.t.sol#L127
 
-[test_givenMissingConsumedInterface_whenActivated_reverts]: reEnable.t.sol#L402
+[test_givenMissingConsumedInterface_whenActivated_reverts]: reEnable.t.sol#L419
 
-[test_givenMissingCoreInterface_whenActivated_reverts]: ./reEnable.t.sol#L435
+[test_givenMissingCoreInterface_whenActivated_reverts]: ./reEnable.t.sol#L454
 
-[test_givenRevertingCoreInterface_whenActivated_reverts]: ./reEnable.t.sol#L458
+[test_givenRevertingCoreInterface_whenActivated_reverts]: ./reEnable.t.sol#L480
 
-[test_givenMalformedCoreInterface_whenActivated_reverts]: ./reEnable.t.sol#L485
+[test_givenMalformedCoreInterface_whenActivated_reverts]: ./reEnable.t.sol#L510
 
-[test_givenRevertingCoreBinding_whenActivated_reverts]: ./reEnable.t.sol#L508
+[test_givenRevertingCoreBinding_whenActivated_reverts]: ./reEnable.t.sol#L536
 
-[test_givenMalformedCoreBinding_whenActivated_reverts]: ./reEnable.t.sol#L534
+[test_givenMalformedCoreBinding_whenActivated_reverts]: ./reEnable.t.sol#L565
 
-[test_givenCoreLifecycle_whenActivated]: ./reEnable.t.sol#L556
-[test_whenCoreLifecycleStatesSeeded_thenActivated]: ./reEnable.t.sol#L567
+[test_givenCoreLifecycle_whenActivated]: ./reEnable.t.sol#L590
+[test_whenCoreLifecycleStatesSeeded_thenActivated]: ./reEnable.t.sol#L603

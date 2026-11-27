@@ -78,8 +78,8 @@ of each route token.
 
 [test_whenValidPath]: ./swap.t.sol#L77
 [test_whenCallerIsZero_reverts]: ./swap.t.sol#L111
-[test_whenRealExactInputUsesUsdcRoute]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L114
-[test_whenRealExactInputUsesWethRoute]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L119
+[test_whenRealExactInputUsesUsdcRoute]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L121
+[test_whenRealExactInputUsesWethRoute]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L126
 [test_whenPathEndpointDiffers_reverts]: ./swap.t.sol#L173
 [test_whenRouterReportsOutputAboveReceipt_reverts]: ./swap.t.sol#L186
 [test_whenDeadlineHasPassed_reverts]: ./swap.t.sol#L289
@@ -88,8 +88,8 @@ of each route token.
 [test_whenReadingRouteIntermediates]: ./swap.t.sol#L55
 [test_whenOutputTransferFeeReducesCallerReceiptBelowMinimum_reverts]: ./swap.t.sol#L203
 [test_whenRouterAttemptsNestedSwap]: ./swap.t.sol#L303
-[test_whenUsdcRouteCannotMeetMinimum_reverts]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L135
-[test_whenWethRouteCannotMeetMinimum_reverts]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L140
+[test_whenUsdcRouteCannotMeetMinimum_reverts]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L142
+[test_whenWethRouteCannotMeetMinimum_reverts]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L147
 [test_whenEndpointIsZero_reverts]: ./swap.t.sol#L353
 [test_whenEndpointsAreIdentical_reverts]: ./swap.t.sol#L361
 [test_whenInputIsZero_reverts]: ./swap.t.sol#L368
@@ -116,8 +116,8 @@ of each route token.
 [test_whenExactOutputReceiptIsShort_reverts]: ./swap.t.sol#L631
 [test_whenExactOutputIncludesZeroAmount_reverts]: ./swap.t.sol#L646
 [test_whenExactOutputUsesMaximumAmounts]: ./swap.t.sol#L657
-[test_whenRealExactOutputUsesUsdcRoute]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L171
-[test_whenRealExactOutputUsesWethRoute]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L176
-[test_whenUsdcRouteExceedsInputCap_reverts]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L205
-[test_whenWethRouteExceedsInputCap_reverts]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L210
+[test_whenRealExactOutputUsesUsdcRoute]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L178
+[test_whenRealExactOutputUsesWethRoute]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L183
+[test_whenUsdcRouteExceedsInputCap_reverts]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L212
+[test_whenWethRouteExceedsInputCap_reverts]: ../BurnerLoansComposites/externalRoutesFork.t.sol#L217
 [test_whenExactOutputSpendsProtectedInput_reverts]: ./swap.t.sol#L674

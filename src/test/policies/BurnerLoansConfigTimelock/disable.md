@@ -72,16 +72,16 @@ Use the actual constructor and never call configureDependencies or Kernel Activa
 | BLCT-DISABLE-L05 | Fuzz all callers | false | false | 0 | 0 | `NotEnabled()` before authorization; no ROLES call | No lifecycle/accounting change or committed logs | Covered: [test_givenUninitialized_whenDisabled_thenStateError][test_givenUninitialized_whenDisabled_thenStateError] |
 
 [test_givenAdminOrEmergency_whenDisabled_thenExactTransition]: disable.t.sol#L16
-[test_givenEachPauseRole_whenBoundarySeedsRun_thenScenarioHolds]: disable.t.sol#L134
+[test_givenEachPauseRole_whenBoundarySeedsRun_thenScenarioHolds]: disable.t.sol#L135
 [test_givenUnauthorizedCaller_whenDisabled_reverts]: disable.t.sol#L29
 [test_givenDisabledActiveTrue_whenDisabledAgain_thenStateError]: disable.t.sol#L39
 [test_givenDisabledActiveFalse_whenDisabledAgain_thenStateError]: disable.t.sol#L49
 [test_givenConfigInactive_whenDisabled_thenSuccess]: disable.t.sol#L61
 [test_givenOwnPolicyInactive_whenDisabled_thenSuccess]: disable.t.sol#L71
 [test_givenAuthorizedCaller_whenNonemptyPauseData_reverts]: disable.t.sol#L81
-[test_givenDisableI01Payloads_whenBoundarySeedsRun_thenScenarioHolds]: disable.t.sol#L145
+[test_givenDisableI01Payloads_whenBoundarySeedsRun_thenScenarioHolds]: disable.t.sol#L146
 [test_givenDisabled_whenNonemptyPauseData_thenStateError]: disable.t.sol#L96
-[test_givenDisableI03Payloads_whenBoundarySeedsRun_thenScenarioHolds]: disable.t.sol#L174
-[test_givenUnauthorizedCaller_whenNonemptyPauseData_thenAuthorizationFirst]: disable.t.sol#L110
-[test_givenDisableI04Payloads_whenBoundarySeedsRun_thenScenarioHolds]: disable.t.sol#L190
-[test_givenUninitialized_whenDisabled_thenStateError]: disable.t.sol#L124
+[test_givenDisableI03Payloads_whenBoundarySeedsRun_thenScenarioHolds]: disable.t.sol#L175
+[test_givenUnauthorizedCaller_whenNonemptyPauseData_thenAuthorizationFirst]: disable.t.sol#L111
+[test_givenDisableI04Payloads_whenBoundarySeedsRun_thenScenarioHolds]: disable.t.sol#L191
+[test_givenUninitialized_whenDisabled_thenStateError]: disable.t.sol#L125

@@ -24,10 +24,10 @@ Local and Core settlement guards precede own activity, enabled state, authority 
 [test_givenDisabled_whenPeriodSet_reverts]: ./setGracePeriod.t.sol#L107
 [test_givenIncomingCallback_whenGraceSet_thenCoreGuardRejects]: ./setGracePeriodCallback.t.sol#L38
 [test_givenOutgoingCallback_whenGraceSet_thenGuardRejects]: ./setGracePeriodCallback.t.sol#L18
-[test_givenPolicyInactive_givenBrokenRoles_whenPeriodSet_reverts]: ./setGracePeriod.t.sol#L116
-[test_givenPolicyReactivated_givenReEnabled_whenPeriodSet]: ./setGracePeriod.t.sol#L134
+[test_givenPolicyInactive_givenBrokenRoles_whenPeriodSet_reverts]: ./setGracePeriod.t.sol#L117
+[test_givenPolicyReactivated_givenReEnabled_whenPeriodSet]: ./setGracePeriod.t.sol#L135
 [test_givenUnauthorized_whenPeriodSet_reverts]: ./setGracePeriod.t.sol#L71
-[test_whenLifecycleStateSeeds_reverts]: ./setGracePeriod.t.sol#L149
+[test_whenLifecycleStateSeeds_reverts]: ./setGracePeriod.t.sol#L155
 [test_whenPeriodBoundarySeeds]: ./setGracePeriod.t.sol#L56
 [test_whenPeriodSet_thenExactStorageAndSameValueEvent]: ./setGracePeriod.t.sol#L22
 [test_whenPeriodZero_reverts]: ./setGracePeriod.t.sol#L98

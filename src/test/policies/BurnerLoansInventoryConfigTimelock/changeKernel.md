@@ -47,13 +47,13 @@ Pending recovery exists before migration; time and local admission otherwise pas
 - [x] Complete passing test mappings.
 
 [test_whenCallerIsNotCurrentKernel_reverts]: ./changeKernel.t.sol#L30
-[test_givenAdminOrEmergency_whenKernelChanged_reverts]: ./changeKernel.t.sol#L214
-[test_whenCurrentKernelChangesPointer_thenOnlyPointerChanges]: ./changeKernel.t.sol#L46
-[test_givenEachLifecyclePair_whenMigrated_thenOnlyPointerChanges]: ./changeKernel.t.sol#L177
-[test_givenKernelChanged_whenFormerKernelCalls_reverts]: ./changeKernel.t.sol#L78
-[test_whenNextKernelZero_thenOnlyPointerChanges]: ./changeKernel.t.sol#L193
-[test_whenNextKernelEOA_thenOnlyPointerChanges]: ./changeKernel.t.sol#L201
-[test_whenNextKernelUnchanged_thenNoOtherEffects]: ./changeKernel.t.sol#L209
-[test_givenNewKernelNotActivated_whenExecuted_reverts]: ./changeKernel.t.sol#L96
-[test_givenOnlyTimelockMigrated_whenExecuted_reverts]: ./changeKernel.t.sol#L117
-[test_givenBothPoliciesMigrated_whenExecuted_thenOriginalRecoverySucceeds]: ./changeKernel.t.sol#L141
+[test_givenAdminOrEmergency_whenKernelChanged_reverts]: ./changeKernel.t.sol#L227
+[test_whenCurrentKernelChangesPointer_thenOnlyPointerChanges]: ./changeKernel.t.sol#L47
+[test_givenEachLifecyclePair_whenMigrated_thenOnlyPointerChanges]: ./changeKernel.t.sol#L189
+[test_givenKernelChanged_whenFormerKernelCalls_reverts]: ./changeKernel.t.sol#L79
+[test_whenNextKernelZero_thenOnlyPointerChanges]: ./changeKernel.t.sol#L206
+[test_whenNextKernelEOA_thenOnlyPointerChanges]: ./changeKernel.t.sol#L214
+[test_whenNextKernelUnchanged_thenNoOtherEffects]: ./changeKernel.t.sol#L222
+[test_givenNewKernelNotActivated_whenExecuted_reverts]: ./changeKernel.t.sol#L98
+[test_givenOnlyTimelockMigrated_whenExecuted_reverts]: ./changeKernel.t.sol#L120
+[test_givenBothPoliciesMigrated_whenExecuted_thenOriginalRecoverySucceeds]: ./changeKernel.t.sol#L144

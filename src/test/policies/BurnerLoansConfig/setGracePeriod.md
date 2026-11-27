@@ -74,7 +74,7 @@ Co-located API assertions: `isEnabled`, `lastTransitionAt`, `gracePeriod`. These
 [test_givenInactiveEnabled_whenGraceChanged_reverts]: ./setGracePeriod.t.sol#L59
 [test_whenGraceIsZero_reverts]: ./setGracePeriod.t.sol#L72
 [test_givenActiveEnabled_whenValidGraceSet]: ./setGracePeriod.t.sol#L81
-[test_whenSameGraceSet]: ./setGracePeriod.t.sol#L104
-[test_whenGraceBoundariesAreSeeded]: ./setGracePeriod.t.sol#L119
+[test_whenSameGraceSet]: ./setGracePeriod.t.sol#L105
+[test_whenGraceBoundariesAreSeeded]: ./setGracePeriod.t.sol#L120
 
 [test_givenInactiveDisabled_whenGraceChanged_reverts]: setGracePeriod.t.sol#L44

@@ -1,6 +1,6 @@
 # BurnerLoansInventory.rescueSurplus coverage plan
 
-Source: [rescueSurplus](../../../policies/burnerloans/BurnerLoansInventory.sol#L405). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
+Source: [rescueSurplus](../../../policies/burnerloans/BurnerLoansInventory.sol#L409). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
 
 ## Domains and notation
 
@@ -92,24 +92,24 @@ The mapped tests run in the focused Inventory suite. [Shared fixtures](BurnerLoa
 | --- | --- | --- | --- | --- |
 | BLINV-RESCUE-SURPLUS-L05 | Unauthorized caller | Inventory inactive; fuzz local enablement | BurnerLoans_PolicyNotActive(Inventory) before caller and no-op checks | Covered: [test][test_givenInactive_whenUnauthorizedAndInvalid_reverts] |
 
-[test_givenActiveDisabledInventory_whenSurplusRescued_thenIdleRemainsBacked]: rescueSurplusIntegration.t.sol#L49
-[test_givenActiveEnabledInventory_whenSurplusRescued_thenIdleRemainsBacked]: rescueSurplusIntegration.t.sol#L44
-[test_givenConfiguratorCleared_whenZeroAddressRescues_reverts]: rescueSurplusIntegration.t.sol#L114
-[test_givenConfiguratorReplaced_whenPreviousConfigRescues_reverts]: rescueSurplusIntegration.t.sol#L106
-[test_givenDisabledInventory_whenSelectedConfigRescues_thenIdleRemainsBacked]: rescueSurplusIntegration.t.sol#L82
-[test_givenEmptyInventory_whenRescued_noOp]: rescueSurplus.t.sol#L75
-[test_givenFullyBackedIdle_whenRescued_noOp]: rescueSurplus.t.sol#L80
-[test_givenIdle_whenSurplusRescued]: rescueSurplus.t.sol#L45
-[test_givenInactiveDisabledInventory_whenSurplusRescued_reverts]: rescueSurplusIntegration.t.sol#L56
-[test_givenInactiveEnabledInventory_whenSurplusRescued_reverts]: rescueSurplusIntegration.t.sol#L64
-[test_givenLostBacking_whenRescued_noOp]: rescueSurplus.t.sol#L86
-[test_givenReEnabledInventory_whenSurplusRescued]: rescueSurplus.t.sol#L108
-[test_givenRescueCallback_whenRejectionCaught_succeeds]: rescueSurplusCallback.t.sol#L18
-[test_givenRescueCallback_whenRejectionPropagates_reverts]: rescueSurplusCallback.t.sol#L31
-[test_givenSelectedConfigWithAdmin_whenSurplusRescued_thenTransferredOnce]: rescueSurplusIntegration.t.sol#L89
-[test_givenSelectedConfigWithoutAdmin_whenSurplusRescued_thenIdleRemainsBacked]: rescueSurplusIntegration.t.sol#L71
-[test_givenTransferFailure_revertsWithoutChangingSurplus]: rescueSurplusIntegration.t.sol#L150
-[test_givenTreasuryUpgrade_whenSurplusRescued]: rescueSurplus.t.sol#L94
-[test_whenCallerIsNeitherConfigNorAdmin_reverts]: rescueSurplusIntegration.t.sol#L95
-[test_whenRescueBoundarySeeds]: rescueSurplus.t.sol#L123
-[test_givenInactive_whenUnauthorizedAndInvalid_reverts]: rescueSurplus.t.sol#L23
+[test_givenActiveDisabledInventory_whenSurplusRescued_thenIdleRemainsBacked]: ./rescueSurplusIntegration.t.sol#L49
+[test_givenActiveEnabledInventory_whenSurplusRescued_thenIdleRemainsBacked]: ./rescueSurplusIntegration.t.sol#L44
+[test_givenConfiguratorCleared_whenZeroAddressRescues_reverts]: ./rescueSurplusIntegration.t.sol#L117
+[test_givenConfiguratorReplaced_whenPreviousConfigRescues_reverts]: ./rescueSurplusIntegration.t.sol#L108
+[test_givenDisabledInventory_whenSelectedConfigRescues_thenIdleRemainsBacked]: ./rescueSurplusIntegration.t.sol#L84
+[test_givenEmptyInventory_whenRescued_noOp]: ./rescueSurplus.t.sol#L75
+[test_givenFullyBackedIdle_whenRescued_noOp]: ./rescueSurplus.t.sol#L80
+[test_givenIdle_whenSurplusRescued]: ./rescueSurplus.t.sol#L45
+[test_givenInactiveDisabledInventory_whenSurplusRescued_reverts]: ./rescueSurplusIntegration.t.sol#L56
+[test_givenInactiveEnabledInventory_whenSurplusRescued_reverts]: ./rescueSurplusIntegration.t.sol#L65
+[test_givenLostBacking_whenRescued_noOp]: ./rescueSurplus.t.sol#L86
+[test_givenReEnabledInventory_whenSurplusRescued]: ./rescueSurplus.t.sol#L108
+[test_givenRescueCallback_whenRejectionCaught_succeeds]: ./rescueSurplusCallback.t.sol#L18
+[test_givenRescueCallback_whenRejectionPropagates_reverts]: ./rescueSurplusCallback.t.sol#L31
+[test_givenSelectedConfigWithAdmin_whenSurplusRescued_thenTransferredOnce]: ./rescueSurplusIntegration.t.sol#L91
+[test_givenSelectedConfigWithoutAdmin_whenSurplusRescued_thenIdleRemainsBacked]: ./rescueSurplusIntegration.t.sol#L73
+[test_givenTransferFailure_revertsWithoutChangingSurplus]: ./rescueSurplusIntegration.t.sol#L157
+[test_givenTreasuryUpgrade_whenSurplusRescued]: ./rescueSurplus.t.sol#L94
+[test_whenCallerIsNeitherConfigNorAdmin_reverts]: ./rescueSurplusIntegration.t.sol#L97
+[test_whenRescueBoundarySeeds]: ./rescueSurplus.t.sol#L123
+[test_givenInactive_whenUnauthorizedAndInvalid_reverts]: ./rescueSurplus.t.sol#L23

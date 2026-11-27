@@ -1,6 +1,6 @@
 # BurnerLoansInventory.configureDependencies coverage plan
 
-Source: [configureDependencies](../../../policies/burnerloans/BurnerLoansInventory.sol#L120). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
+Source: [configureDependencies](../../../policies/burnerloans/BurnerLoansInventory.sol#L124). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
 
 ## Domains and notation
 

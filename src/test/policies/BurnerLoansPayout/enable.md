@@ -69,32 +69,32 @@ Constructor and activation share the same interface and Kernel validator. Interf
 | BLCU-ENABLE-K02 | Core Kernel getter reverts | PolicyDependency_InvalidDependency(Core) | Paused state and history preserved; restoration permits retry | Covered: [test][test_givenRevertingCoreKernel_whenActivated_revertsThenRestored] |
 | BLCU-ENABLE-K04 | Core migrates while old Kernel retains active membership; pause remains available | PolicyDependency_KernelMismatch(Core,expectedKernel,reportedKernel) | Paused state and history preserved; restoration permits retry | Covered: [test][test_givenCoreMigrated_whenActivated_revertsThenRestored] |
 
-[test_givenAlreadyEnabled_whenEnabled_reverts]: ./enable.t.sol#L100
-[test_givenCoreBusy_whenEnabled_reverts]: ./enable.t.sol#L131
-[test_givenInactiveDisabled_whenEnabled_reverts]: ./enable.t.sol#L87
-[test_givenIncomingCallback_whenAuthorizedTokenTransitions_thenCoreGuardRejects]: ./enableCallback.t.sol#L40
+[test_givenAlreadyEnabled_whenEnabled_reverts]: ./enable.t.sol#L106
+[test_givenCoreBusy_whenEnabled_reverts]: ./enable.t.sol#L138
+[test_givenInactiveDisabled_whenEnabled_reverts]: ./enable.t.sol#L93
+[test_givenIncomingCallback_whenAuthorizedTokenTransitions_thenCoreGuardRejects]: ./enableCallback.t.sol#L42
 [test_givenOutgoingCallback_whenAuthorizedTokenTransitions_thenGuardRejects]: ./enableCallback.t.sol#L19
 [test_givenPaused_whenEnabled_thenExactTransition]: ./enable.t.sol#L29
-[test_givenUnauthorized_whenEnabled_reverts]: ./enable.t.sol#L74
-[test_whenNonemptyDataAtBoundaries_reverts]: ./enable.t.sol#L121
-[test_whenNonemptyData_reverts]: ./enable.t.sol#L110
+[test_givenUnauthorized_whenEnabled_reverts]: ./enable.t.sol#L79
+[test_whenNonemptyDataAtBoundaries_reverts]: ./enable.t.sol#L128
+[test_whenNonemptyData_reverts]: ./enable.t.sol#L116
 
-[test_givenUnreadableCoreReadiness_whenEnabled]: ./enable.t.sol#L52
+[test_givenUnreadableCoreReadiness_whenEnabled]: ./enable.t.sol#L53
 
-[test_givenMissingCoreInterface_whenActivated_reverts]: ./enable.t.sol#L162
+[test_givenMissingCoreInterface_whenActivated_reverts]: ./enable.t.sol#L170
 
-[test_givenRevertingCoreInterface_whenActivated_reverts]: ./enable.t.sol#L188
+[test_givenRevertingCoreInterface_whenActivated_reverts]: ./enable.t.sol#L197
 
-[test_givenMalformedCoreInterface_whenActivated_reverts]: ./enable.t.sol#L217
+[test_givenMalformedCoreInterface_whenActivated_reverts]: ./enable.t.sol#L227
 
-[test_givenMalformedCoreKernel_whenActivated_revertsThenRestored]: enable.t.sol#L242
+[test_givenMalformedCoreKernel_whenActivated_revertsThenRestored]: enable.t.sol#L253
 
-[test_givenMalformedCoreKernelBoundaries_whenActivated_revertsThenRestored]: enable.t.sol#L262
+[test_givenMalformedCoreKernelBoundaries_whenActivated_revertsThenRestored]: enable.t.sol#L275
 
-[test_givenDifferentCoreKernel_whenActivated_revertsThenRestored]: enable.t.sol#L291
+[test_givenDifferentCoreKernel_whenActivated_revertsThenRestored]: enable.t.sol#L306
 
-[test_givenRevertingCoreKernel_whenActivated_revertsThenRestored]: enable.t.sol#L311
+[test_givenRevertingCoreKernel_whenActivated_revertsThenRestored]: enable.t.sol#L329
 
-[test_givenCoreMigrated_whenActivated_revertsThenRestored]: enable.t.sol#L330
+[test_givenCoreMigrated_whenActivated_revertsThenRestored]: enable.t.sol#L350
 
-[test_givenExistingAdmin_whenEnabled_thenExactTransition]: enable.t.sol#L353
+[test_givenExistingAdmin_whenEnabled_thenExactTransition]: enable.t.sol#L376

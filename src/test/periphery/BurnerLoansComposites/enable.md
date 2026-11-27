@@ -18,9 +18,9 @@ event commits. A successful transition emits `Enabled()` followed by
 | BLREX-L03 | Owner | Yes | Empty | `NotDisabled()`. Unchanged | Covered: [test][test_givenEnabled_whenOwnerEnablesAgain_reverts] |
 | BLREX-L04 | Owner | No | One byte | `BurnerLoansComposites_InvalidEnablerData()`. Unchanged | Covered: [test][test_givenDisabled_whenEnableDataIsNonempty_reverts] |
 
-[test_whenDeployed]: ./executeLifecycle.t.sol#L208
-[test_givenReusableGrant_whenOwnerPausesAndResumes]: ./executeLifecycle.t.sol#L87
-[test_givenSignedGrant_whenOwnerPausesAndResumes]: ./executeLifecycle.t.sol#L125
+[test_whenDeployed]: ./executeLifecycle.t.sol#L220
+[test_givenReusableGrant_whenOwnerPausesAndResumes]: ./executeLifecycle.t.sol#L95
+[test_givenSignedGrant_whenOwnerPausesAndResumes]: ./executeLifecycle.t.sol#L135
 [test_givenDisabled_whenNotOwnerEnables_reverts]: ./executeLifecycle.t.sol#L30
-[test_givenEnabled_whenOwnerEnablesAgain_reverts]: ./executeLifecycle.t.sol#L43
-[test_givenDisabled_whenEnableDataIsNonempty_reverts]: ./executeLifecycle.t.sol#L68
+[test_givenEnabled_whenOwnerEnablesAgain_reverts]: ./executeLifecycle.t.sol#L44
+[test_givenDisabled_whenEnableDataIsNonempty_reverts]: ./executeLifecycle.t.sol#L73

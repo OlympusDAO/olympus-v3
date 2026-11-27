@@ -1,6 +1,6 @@
 # BurnerLoansInventory.settleDefault coverage plan
 
-Source: [settleDefault](../../../policies/burnerloans/BurnerLoansInventory.sol#L357). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
+Source: [settleDefault](../../../policies/burnerloans/BurnerLoansInventory.sol#L361). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.
 
 ## Domains and notation
 

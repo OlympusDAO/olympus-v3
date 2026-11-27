@@ -110,35 +110,35 @@ TL denotes this timelock. Unchanged includes the queue, lifecycle and custody fi
 | BLCUCT-BATCH-D03 | ADMIN proposer; fuzz identity | true | true | Payout inactive; fuzz Payout local enabled state | BurnerLoans_PolicyNotActive(Payout) | No queue or custody changes | Covered: [test][test_givenInactivePayout_whenRescueBatchQueued_reverts] |
 | BLCUCT-BATCH-D04 | Fuzz ADMIN-only, BL-admin-only and overlap | true | true | Payout inactive; target enabled/disabled; both routing flags requested false/true | BurnerLoans_PolicyNotActive(Payout) | No ID, either key, payload, target-state, custody or committed event changes | Covered: [test][test_givenInactivePayout_whenRoutingBatchQueued_reverts] |
 
-[test_givenPolicyInactive_givenBrokenRoles_whenQueueRequested_reverts]: ./queueBatch.t.sol#L710
-[test_givenActiveDisabled_givenBrokenRoles_whenQueueRequested_reverts]: ./queueBatch.t.sol#L736
-[test_givenUnauthorizedCaller_givenBrokenTarget_whenQueueRequested_reverts]: ./queueBatch.t.sol#L756
-[test_givenInactivePayout_whenRescueBatchQueued_reverts]: ./queueBatch.t.sol#L783
+[test_givenPolicyInactive_givenBrokenRoles_whenQueueRequested_reverts]: ./queueBatch.t.sol#L720
+[test_givenActiveDisabled_givenBrokenRoles_whenQueueRequested_reverts]: ./queueBatch.t.sol#L746
+[test_givenUnauthorizedCaller_givenBrokenTarget_whenQueueRequested_reverts]: ./queueBatch.t.sol#L766
+[test_givenInactivePayout_whenRescueBatchQueued_reverts]: ./queueBatch.t.sol#L793
 
-[test_givenInactivePayout_whenRoutingBatchQueued_reverts]: ./queueBatch.t.sol#L57
+[test_givenInactivePayout_whenRoutingBatchQueued_reverts]: ./queueBatch.t.sol#L61
 
-[test_givenActiveDisabled_whenBatchQueued_reverts]: queueBatch.t.sol#L237
-[test_givenDeselectedActiveTarget_whenBatchQueued_thenOriginalTarget]: queueBatch.t.sol#L323
-[test_givenExhaustedId_whenQueued_reverts]: queueBatch.t.sol#L631
-[test_givenExistingKey_whenBatchQueued_reverts]: queueBatch.t.sol#L493
-[test_givenFinalUsableId_whenQueued_thenNoWrap]: queueBatch.t.sol#L616
-[test_givenInactiveDisabled_whenBatchQueued_reverts]: queueBatch.t.sol#L247
-[test_givenInactive_whenBatchQueued_reverts]: queueBatch.t.sol#L260
-[test_givenOtherController_whenBatchQueued_reverts]: queueBatch.t.sol#L288
-[test_givenOtherKernel_whenBatchQueued_reverts]: queueBatch.t.sol#L303
-[test_givenTimestampOverflow_whenQueued_reverts]: queueBatch.t.sol#L642
-[test_givenUnauthorized_whenBatchQueued_reverts]: queueBatch.t.sol#L273
-[test_whenAddressWordNoncanonical_reverts]: queueBatch.t.sol#L415
-[test_whenBatchBoundarySeedsUsed]: queueBatch.t.sol#L658
-[test_whenBatchEmpty_reverts]: queueBatch.t.sol#L95
-[test_whenBatchOversized_reverts]: queueBatch.t.sol#L105
-[test_whenBooleanNoncanonical_reverts]: queueBatch.t.sol#L396
-[test_whenDisableFlagsQueuedInEitherOrder_thenIndependentKeys]: queueBatch.t.sol#L552
-[test_whenDuplicateKeysInBatch_reverts]: queueBatch.t.sol#L470
-[test_whenEachPayloadLengthInvalid_reverts]: queueBatch.t.sol#L375
+[test_givenActiveDisabled_whenBatchQueued_reverts]: queueBatch.t.sol#L241
+[test_givenDeselectedActiveTarget_whenBatchQueued_thenOriginalTarget]: queueBatch.t.sol#L328
+[test_givenExhaustedId_whenQueued_reverts]: queueBatch.t.sol#L641
+[test_givenExistingKey_whenBatchQueued_reverts]: queueBatch.t.sol#L500
+[test_givenFinalUsableId_whenQueued_thenNoWrap]: queueBatch.t.sol#L626
+[test_givenInactiveDisabled_whenBatchQueued_reverts]: queueBatch.t.sol#L251
+[test_givenInactive_whenBatchQueued_reverts]: queueBatch.t.sol#L264
+[test_givenOtherController_whenBatchQueued_reverts]: queueBatch.t.sol#L292
+[test_givenOtherKernel_whenBatchQueued_reverts]: queueBatch.t.sol#L308
+[test_givenTimestampOverflow_whenQueued_reverts]: queueBatch.t.sol#L652
+[test_givenUnauthorized_whenBatchQueued_reverts]: queueBatch.t.sol#L277
+[test_whenAddressWordNoncanonical_reverts]: queueBatch.t.sol#L422
+[test_whenBatchBoundarySeedsUsed]: queueBatch.t.sol#L668
+[test_whenBatchEmpty_reverts]: queueBatch.t.sol#L99
+[test_whenBatchOversized_reverts]: queueBatch.t.sol#L109
+[test_whenBooleanNoncanonical_reverts]: queueBatch.t.sol#L403
+[test_whenDisableFlagsQueuedInEitherOrder_thenIndependentKeys]: queueBatch.t.sol#L560
+[test_whenDuplicateKeysInBatch_reverts]: queueBatch.t.sol#L477
+[test_whenEachPayloadLengthInvalid_reverts]: queueBatch.t.sol#L382
 [test_whenFeeAndYieldFlagsAreDisabledInOneBatch_thenKeysAreIndependent]: queueBatch.t.sol#L26
-[test_whenFlagDisableThenDistributorClearBatched_reverts]: queueBatch.t.sol#L580
-[test_whenMixedRecoveryAndFlagsQueued_thenIndependentKeys]: queueBatch.t.sol#L516
-[test_whenSelectorNotAllowed_reverts]: queueBatch.t.sol#L358
-[test_whenValidBatchQueued_thenExactState]: queueBatch.t.sol#L123
-[test_whenWrongTarget_reverts]: queueBatch.t.sol#L344
+[test_whenFlagDisableThenDistributorClearBatched_reverts]: queueBatch.t.sol#L590
+[test_whenMixedRecoveryAndFlagsQueued_thenIndependentKeys]: queueBatch.t.sol#L524
+[test_whenSelectorNotAllowed_reverts]: queueBatch.t.sol#L365
+[test_whenValidBatchQueued_thenExactState]: queueBatch.t.sol#L127
+[test_whenWrongTarget_reverts]: queueBatch.t.sol#L351

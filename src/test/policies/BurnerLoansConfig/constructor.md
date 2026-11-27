@@ -53,8 +53,8 @@ Assert immutable core() (the shared binding getter, replacing facility()), deriv
 [test_givenRevertingOhm_whenDeployed_reverts]: ./constructor.t.sol#L152
 [test_givenCoreActiveEnabled_whenDeployed]: ./constructor.t.sol#L197
 [test_givenCoreActiveDisabled_whenDeployed]: ./constructor.t.sol#L207
-[test_givenCoreInactiveEnabled_whenDeployed]: ./constructor.t.sol#L218
-[test_givenCoreInactiveDisabled_whenDeployed]: ./constructor.t.sol#L229
+[test_givenCoreInactiveEnabled_whenDeployed]: ./constructor.t.sol#L219
+[test_givenCoreInactiveDisabled_whenDeployed]: ./constructor.t.sol#L230
 
 [test_givenMalformedCoreKernel_whenDeployed_reverts]: ./constructor.t.sol#L165
 

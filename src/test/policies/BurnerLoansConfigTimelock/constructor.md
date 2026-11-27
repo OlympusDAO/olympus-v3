@@ -84,28 +84,28 @@ Config otherwise satisfies its existing interface and Kernel checks. Read Config
 [test_givenMissingIConfigOperator_whenConstructed_reverts]: constructor.t.sol#L66
 [test_givenInterfaceProbeReverts_whenConstructed_reverts]: constructor.t.sol#L117
 [test_givenMalformedInterfaceProbe_whenConstructed_reverts]: constructor.t.sol#L136
-[test_givenKernelGetterReverts_whenConstructed_reverts]: constructor.t.sol#L175
-[test_givenConfigActiveTrue_givenConfigEnabledTrue_whenConstructed_thenDisabledDefaults]: constructor.t.sol#L188
-[test_givenConfigActiveTrue_givenConfigEnabledFalse_whenConstructed_thenDisabledDefaults]: constructor.t.sol#L205
-[test_givenConfigActiveFalse_givenConfigEnabledTrue_whenConstructed_thenDisabledDefaults]: constructor.t.sol#L222
-[test_givenConfigActiveFalse_givenConfigEnabledFalse_whenConstructed_thenDisabledDefaults]: constructor.t.sol#L239
-[test_givenRuntimeReadinessGettersRevert_whenConstructed]: ./constructor.t.sol#L256
+[test_givenKernelGetterReverts_whenConstructed_reverts]: constructor.t.sol#L176
+[test_givenConfigActiveTrue_givenConfigEnabledTrue_whenConstructed_thenDisabledDefaults]: constructor.t.sol#L189
+[test_givenConfigActiveTrue_givenConfigEnabledFalse_whenConstructed_thenDisabledDefaults]: constructor.t.sol#L206
+[test_givenConfigActiveFalse_givenConfigEnabledTrue_whenConstructed_thenDisabledDefaults]: constructor.t.sol#L223
+[test_givenConfigActiveFalse_givenConfigEnabledFalse_whenConstructed_thenDisabledDefaults]: constructor.t.sol#L240
+[test_givenRuntimeReadinessGettersRevert_whenConstructed]: ./constructor.t.sol#L257
 
-[test_givenZeroCore_whenConstructed_reverts]: constructor.t.sol#L295
+[test_givenZeroCore_whenConstructed_reverts]: constructor.t.sol#L296
 
-[test_givenEoaCore_whenConstructed_reverts]: constructor.t.sol#L307
+[test_givenEoaCore_whenConstructed_reverts]: constructor.t.sol#L308
 
-[test_givenMissingCoreInterface_whenConstructed_reverts]: constructor.t.sol#L320
+[test_givenMissingCoreInterface_whenConstructed_reverts]: constructor.t.sol#L321
 
-[test_givenRevertingCoreInterface_whenConstructed_reverts]: constructor.t.sol#L332
+[test_givenRevertingCoreInterface_whenConstructed_reverts]: constructor.t.sol#L333
 
-[test_givenMalformedCoreInterface_whenConstructed_reverts]: constructor.t.sol#L348
+[test_givenMalformedCoreInterface_whenConstructed_reverts]: constructor.t.sol#L349
 
-[test_givenRevertingCoreBinding_whenConstructed_reverts]: constructor.t.sol#L360
+[test_givenRevertingCoreBinding_whenConstructed_reverts]: constructor.t.sol#L361
 
-[test_givenMalformedCoreBinding_whenConstructed_reverts]: constructor.t.sol#L372
+[test_givenMalformedCoreBinding_whenConstructed_reverts]: constructor.t.sol#L373
 
-[test_givenNoncanonicalCoreBinding_whenConstructed_reverts]: constructor.t.sol#L384
-[test_givenCoreLifecycle_whenConstructed]: constructor.t.sol#L396
-[test_whenCoreLifecycleStatesSeeded_thenAccepted]: constructor.t.sol#L411
-[test_givenUnreadableCoreLifecycle_whenConstructed]: constructor.t.sol#L424
+[test_givenNoncanonicalCoreBinding_whenConstructed_reverts]: constructor.t.sol#L385
+[test_givenCoreLifecycle_whenConstructed]: constructor.t.sol#L397
+[test_whenCoreLifecycleStatesSeeded_thenAccepted]: constructor.t.sol#L412
+[test_givenUnreadableCoreLifecycle_whenConstructed]: constructor.t.sol#L425

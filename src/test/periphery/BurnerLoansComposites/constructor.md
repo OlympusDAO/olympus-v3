@@ -30,10 +30,10 @@ Address getters use SafeCallDecoder with at most 33 copied bytes; only an exact 
 | BLREX-L07 | Deployer | Explicit nonzero owner | Deploy | Designated owner reported, starts disabled with zero transition timestamp, advertises IEnabler and IEnablerV2 | Covered: [test][test_whenDeployed] |
 | BLREX-L08 | Deployer | Owner is zero | `OwnableInvalidOwner(0)` | No deployment | Covered: [test][test_whenOwnerIsZero_reverts] |
 
-[test_whenCollateralHasWrongCore_reverts]: ./constructor.t.sol#L254
-[test_whenDebtCoreGetterIsOversized_reverts]: ./constructor.t.sol#L288
-[test_whenCoreOhmGetterFails_reverts]: ./constructor.t.sol#L300
-[test_whenConstructed]: ./constructor.t.sol#L265
+[test_whenCollateralHasWrongCore_reverts]: ./constructor.t.sol#L262
+[test_whenDebtCoreGetterIsOversized_reverts]: ./constructor.t.sol#L296
+[test_whenCoreOhmGetterFails_reverts]: ./constructor.t.sol#L308
+[test_whenConstructed]: ./constructor.t.sol#L273
 [test_whenCoreDoesNotAdvertiseItsInterface_reverts]: ./constructor.t.sol#L113
 [test_whenCoreOhmGetterIsMalformed_reverts]: ./constructor.t.sol#L124
 [test_whenCoreOhmHasNoCode_reverts]: ./constructor.t.sol#L131
@@ -52,5 +52,5 @@ Address getters use SafeCallDecoder with at most 33 copied bytes; only an exact 
 [test_whenLenderHasNoCode_reverts]: ./constructor.t.sol#L72
 [test_whenAnyIntegrationIsZero_reverts]: ./constructor.t.sol#L80
 [test_whenAdapterDoesNotSupportSwapInterface_reverts]: ./constructor.t.sol#L64
-[test_whenDeployed]: ./executeLifecycle.t.sol#L208
-[test_whenOwnerIsZero_reverts]: ./executeLifecycle.t.sol#L229
+[test_whenDeployed]: ./executeLifecycle.t.sol#L220
+[test_whenOwnerIsZero_reverts]: ./executeLifecycle.t.sol#L241

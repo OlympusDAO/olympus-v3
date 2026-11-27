@@ -31,7 +31,7 @@ Co-located API assertions: `kernel`, `isActive`. These must be asserted independ
 
 [test_givenNewKernel_whenActionEnabled_thenCoreBindingMustAgree]: changeKernel.t.sol#L44
 [test_givenNewKernel_whenPointerChanged_thenMembershipMustBeEstablished]: changeKernel.t.sol#L20
-[test_givenZeroKernel_whenPointerChanged_thenPureViewsRemainAvailable]: changeKernel.t.sol#L59
-[test_whenKernelChanges_thenOnlyPointerChanges]: changeKernel.t.sol#L96
-[test_whenKernelIsZeroSameOrDistinct_thenOnlyPointerChanges]: changeKernel.t.sol#L135
-[test_whenNonKernelChangesKernel_reverts]: changeKernel.t.sol#L116
+[test_givenZeroKernel_whenPointerChanged_thenPureViewsRemainAvailable]: changeKernel.t.sol#L60
+[test_whenKernelChanges_thenOnlyPointerChanges]: changeKernel.t.sol#L98
+[test_whenKernelIsZeroSameOrDistinct_thenOnlyPointerChanges]: changeKernel.t.sol#L137
+[test_whenNonKernelChangesKernel_reverts]: changeKernel.t.sol#L118

@@ -68,23 +68,23 @@ Core preview is permissionless and validates lifecycle, settlement-busy, token a
 | BLCORE-RESCUE-A02 | Fuzz all addresses | true | true | Full uint256 direct token balance; seeds 0,1,MAX256 | Exact balance quote without authority or writes; unauthorized rescue still rejects | Covered: [test][test_whenAnyViewerQuotesRecovery], [test][test_whenRecoveryQuoteBalanceBoundaries] |
 | BLCORE-RESCUE-A03 | Fuzz unrelated addresses | true | false | Positive direct balance | Quote and authorized recovery remain available while Core is paused | Covered: [test][test_givenPausedCore_whenAnyViewerQuotesRecovery] |
 
-[test_givenAuthorizedCallback_whenCaughtRescue]: rescue.t.sol#L248
-[test_givenAuthorizedCallback_whenPropagatedRescue]: rescue.t.sol#L263
+[test_givenAuthorizedCallback_whenCaughtRescue]: rescue.t.sol#L257
+[test_givenAuthorizedCallback_whenPropagatedRescue]: rescue.t.sol#L273
 [test_givenAuthorized_whenRescued]: rescue.t.sol#L45
-[test_givenBusyCore_whenPreviewed_reverts]: rescue.t.sol#L274
+[test_givenBusyCore_whenPreviewed_reverts]: rescue.t.sol#L285
 [test_givenConfigAlsoAdmin_whenRescued]: rescue.t.sol#L87
-[test_givenConfigDestination_whenRescued_reverts]: rescue.t.sol#L183
-[test_givenCoreDestination_whenRescued_reverts]: rescue.t.sol#L129
+[test_givenConfigDestination_whenRescued_reverts]: rescue.t.sol#L188
+[test_givenCoreDestination_whenRescued_reverts]: rescue.t.sol#L131
 [test_givenCoreInactive_whenRescued_reverts]: rescue.t.sol#L92
-[test_givenKernelDestination_whenRescued_reverts]: rescue.t.sol#L201
-[test_givenPayoutDestination_whenRescued_reverts]: rescue.t.sol#L165
-[test_givenTokenDestination_whenRescued_reverts]: rescue.t.sol#L147
-[test_givenTokenWithoutCode_whenRescued_reverts]: rescue.t.sol#L219
-[test_givenTransferFailure_whenRescued_reverts]: rescue.t.sol#L232
+[test_givenKernelDestination_whenRescued_reverts]: rescue.t.sol#L207
+[test_givenPayoutDestination_whenRescued_reverts]: rescue.t.sol#L169
+[test_givenTokenDestination_whenRescued_reverts]: rescue.t.sol#L150
+[test_givenTokenWithoutCode_whenRescued_reverts]: rescue.t.sol#L226
+[test_givenTransferFailure_whenRescued_reverts]: rescue.t.sol#L240
 [test_givenUnauthorized_whenPreviewed]: rescue.t.sol#L28
 [test_givenUnauthorized_whenRescued_reverts]: rescue.t.sol#L20
-[test_givenZeroDestination_whenRescued_reverts]: rescue.t.sol#L111
+[test_givenZeroDestination_whenRescued_reverts]: rescue.t.sol#L112
 [test_whenSurplusBoundarySeeds]: rescue.t.sol#L80
-[test_whenAnyViewerQuotesRecovery]: ./rescue.t.sol#L288
-[test_whenRecoveryQuoteBalanceBoundaries]: ./rescue.t.sol#L305
-[test_givenPausedCore_whenAnyViewerQuotesRecovery]: ./rescue.t.sol#L312
+[test_whenAnyViewerQuotesRecovery]: ./rescue.t.sol#L300
+[test_whenRecoveryQuoteBalanceBoundaries]: ./rescue.t.sol#L317
+[test_givenPausedCore_whenAnyViewerQuotesRecovery]: ./rescue.t.sol#L324

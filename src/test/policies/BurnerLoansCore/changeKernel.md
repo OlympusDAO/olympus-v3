@@ -34,9 +34,9 @@ Co-located API assertions: `kernel`, `isActive`. These must be asserted independ
 
 No dedicated same-name legacy suite exists. Use related custody, arithmetic and lifecycle regression families in the suite index; this API needs new direct tests.
 
-[test_givenCurrentKernel_whenChanged]: changeKernel.t.sol#L97
-[test_givenNewKernel_whenChanged_thenMembershipIsIndependent]: changeKernel.t.sol#L138
-[test_givenOtherCaller_whenChanged_reverts]: changeKernel.t.sol#L117
-[test_whenKernelBoundarySeeds]: changeKernel.t.sol#L132
+[test_givenCurrentKernel_whenChanged]: changeKernel.t.sol#L101
+[test_givenNewKernel_whenChanged_thenMembershipIsIndependent]: changeKernel.t.sol#L142
+[test_givenOtherCaller_whenChanged_reverts]: changeKernel.t.sol#L121
+[test_whenKernelBoundarySeeds]: changeKernel.t.sol#L136
 
 [test_givenKernelMigration_whenAuthReplaced_newKernelAdmitsGrants]: ./changeKernel.t.sol#L23

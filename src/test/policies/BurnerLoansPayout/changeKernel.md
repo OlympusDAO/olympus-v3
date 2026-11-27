@@ -20,6 +20,6 @@ Co-located getters: kernel,isActive. Standard Kernel migration updates active Pa
 - [x] Review expectations before production test implementation.
 - [x] Adapt existing Framework/recovery tests and map passing proofs.
 
-[test_whenCallerIsNotCurrentKernel_reverts]: ./changeKernel.t.sol#L27
+[test_whenCallerIsNotCurrentKernel_reverts]: ./changeKernel.t.sol#L28
 [test_whenCurrentKernelChangesPointer_thenOnlyPointerChanges]: ./changeKernel.t.sol#L10
-[test_whenKernelZero_thenInheritedInputAccepted]: ./changeKernel.t.sol#L19
+[test_whenKernelZero_thenInheritedInputAccepted]: ./changeKernel.t.sol#L20

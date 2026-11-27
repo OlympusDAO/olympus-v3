@@ -16,6 +16,6 @@ and the complete engine input matrix.
 
 [test_whenPairCancelled]: ./cancelGrantCoreIntegration.t.sol#L11
 [test_whenCancelledWhileDisabled]: ./cancelGrantCoreIntegration.t.sol#L25
-[test_whenCancellationEpochExhausted_reverts]: ./cancelGrantCoreIntegration.t.sol#L39
-[test_whenLastPairEpochCancelled]: ./cancelGrantCoreIntegration.t.sol#L47
-[test_whenUnrelatedAccountCancels]: ./cancelGrantCoreIntegration.t.sol#L59
+[test_whenCancellationEpochExhausted_reverts]: ./cancelGrantCoreIntegration.t.sol#L41
+[test_whenLastPairEpochCancelled]: ./cancelGrantCoreIntegration.t.sol#L49
+[test_whenUnrelatedAccountCancels]: ./cancelGrantCoreIntegration.t.sol#L61
