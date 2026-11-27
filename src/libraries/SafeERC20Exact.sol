@@ -34,10 +34,16 @@ library SafeERC20Exact {
         address to_,
         uint256 amount_
     ) internal returns (uint256 recipientBalanceBefore) {
+        // Each transfer needs its own starting balance, including transfers in a funding batch.
+        // forge-lint: disable-next-line(calls-loop)
         recipientBalanceBefore = token_.balanceOf(to_);
         SafeERC20.safeTransferFrom(token_, from_, to_, amount_);
+        // The ending balance measures the amount actually credited by this transfer.
+        // forge-lint: disable-next-line(calls-loop)
         uint256 recipientBalanceAfter = token_.balanceOf(to_);
         if (recipientBalanceAfter < recipientBalanceBefore) {
+            // A balance decrease invalidates the transfer and must revert the batch.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             revert SafeERC20Exact_InexactTransferFrom(address(token_), to_, amount_, 0);
         }
         uint256 receivedAmount;
@@ -45,12 +51,15 @@ library SafeERC20Exact {
             receivedAmount = recipientBalanceAfter - recipientBalanceBefore;
         }
         if (receivedAmount != amount_) {
+            // An inexact receipt must revert the batch, including earlier transfers.
+            // forge-lint: disable-start(require-revert-in-loop)
             revert SafeERC20Exact_InexactTransferFrom(
                 address(token_),
                 to_,
                 amount_,
                 receivedAmount
             );
+            // forge-lint: disable-end(require-revert-in-loop)
         }
     }
 }
