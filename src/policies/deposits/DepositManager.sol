@@ -13,7 +13,6 @@ import {IReceiptTokenManager} from "src/policies/interfaces/deposits/IReceiptTok
 import {IConfigOperator} from "src/policies/interfaces/utils/IConfigOperator.sol";
 
 // Libraries
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {ERC20} from "@openzeppelin-5.7.0/token/ERC20/ERC20.sol";
 import {EnumerableSet} from "@openzeppelin-5.7.0/utils/structs/EnumerableSet.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin-5.7.0/utils/ReentrancyGuardTransient.sol";
@@ -1390,15 +1389,6 @@ contract DepositManager is
     function _beforeReEnable() internal override {
         super._beforeReEnable();
         _requireOwnPolicyActive();
-    }
-
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev Reverts if:
-    ///      - The widened deadline exceeds uint48 (SafeCastOverflowedUintDowncast).
-    ///      - The current timestamp exceeds the inclusive deadline (GracePeriod_Expired).
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
     }
 }
 /// forge-lint: disable-end(asm-keccak256, mixed-case-function)

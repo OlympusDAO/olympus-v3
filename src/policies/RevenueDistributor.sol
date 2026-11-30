@@ -12,7 +12,6 @@ import {IConfigOperator} from "src/policies/interfaces/utils/IConfigOperator.sol
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
 import {Math} from "@openzeppelin-5.7.0/utils/math/Math.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {EnumerableSet} from "@openzeppelin-5.7.0/utils/structs/EnumerableSet.sol";
 import {FullMath} from "src/libraries/FullMath.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
@@ -887,14 +886,5 @@ contract RevenueDistributor is
     function _beforeReEnable() internal override {
         super._beforeReEnable();
         _requirePolicyActive();
-    }
-
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev Reverts if:
-    ///      - The grace deadline does not fit uint48 (SafeCastOverflowedUintDowncast).
-    ///      - The inclusive grace window has expired (GracePeriod_Expired).
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
     }
 }

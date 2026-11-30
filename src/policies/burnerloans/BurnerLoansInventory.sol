@@ -645,12 +645,4 @@ contract BurnerLoansInventory is
         if (data_.length != 0) revert IBurnerLoansErrors.BurnerLoans_InvalidEnablerData();
         if (_reentrancyGuardEntered()) revert ReentrancyGuardReentrantCall();
     }
-
-    /// @notice Checks the widened product-local grace deadline.
-    /// @dev Reverts if:
-    ///      - There is uint48 overflow or expiry; shared ReEnabler remains unchanged.
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
-    }
 }

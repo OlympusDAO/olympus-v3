@@ -17,7 +17,6 @@ import {IConfigOperator} from "src/policies/interfaces/utils/IConfigOperator.sol
 
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 import {SafeCallDecoder} from "src/libraries/SafeCallDecoder.sol";
 import {LoanMarket} from "src/policies/burnerloans/libraries/LoanMarket.sol";
@@ -953,13 +952,5 @@ contract BurnerLoansConfig is
     ///      - The lifecycle data is nonempty.
     function _beforeDisable(bytes calldata data_) internal pure override {
         if (data_.length != 0) revert IBurnerLoansErrors.BurnerLoans_InvalidEnablerData();
-    }
-
-    /// @notice Checks grace overflow locally, preserving shared ReEnabler behavior.
-    /// @dev Reverts if:
-    ///      - There is uint48 overflow or an expired inclusive grace deadline.
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
     }
 }

@@ -11,7 +11,6 @@ import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQ
 
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 
 // Contracts
@@ -330,16 +329,6 @@ contract BackingOracleConfigTimelock is
     /// @dev	Reverts if:
     ///      - The caller does not hold ADMIN.
     function _authorizeSetGracePeriod() internal view override onlyAdminRole {}
-
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev	Widen before narrowing to report informative deadline overflow.
-    /// @dev	Reverts if:
-    ///      - The grace deadline exceeds uint48.
-    ///      - The inclusive grace deadline has expired.
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
-    }
 
     /// @inheritdoc EnablerV2
     /// @dev	Own inactivity or a broken target does not prevent pausing.

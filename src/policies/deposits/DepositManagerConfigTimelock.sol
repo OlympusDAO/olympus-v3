@@ -16,7 +16,6 @@ import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQ
 // Libraries
 import {Address} from "@openzeppelin-5.7.0/utils/Address.sol";
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 import {SafeCallDecoder} from "src/libraries/SafeCallDecoder.sol";
 import {ADMIN_ROLE, DEPOSIT_MANAGER_ADMIN_ROLE, DEPOSIT_OPERATOR_ROLE} from "src/policies/utils/RoleDefinitions.sol";
@@ -849,14 +848,5 @@ contract DepositManagerConfigTimelock is
     function _beforeReEnable() internal override {
         super._beforeReEnable();
         _requireActivationReady();
-    }
-
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev Reverts if:
-    ///      - The widened deadline exceeds uint48 (SafeCastOverflowedUintDowncast).
-    ///      - The current timestamp exceeds the inclusive deadline (GracePeriod_Expired).
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
     }
 }

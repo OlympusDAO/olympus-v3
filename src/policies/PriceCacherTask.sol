@@ -10,7 +10,6 @@ import {IPriceCacherTask} from "src/policies/interfaces/IPriceCacherTask.sol";
 
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 import {SafeCall} from "src/libraries/SafeCall.sol";
 import {ADMIN_ROLE, HEART_ROLE, PRICE_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
@@ -428,14 +427,5 @@ contract PriceCacherTask is
         super._beforeReEnable();
         _requireOwnPolicyActive();
         _requireCacheReady();
-    }
-
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev Reverts if:
-    ///      - The widened deadline exceeds uint48 (SafeCastOverflowedUintDowncast).
-    ///      - The current timestamp exceeds the inclusive deadline (GracePeriod_Expired).
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
     }
 }

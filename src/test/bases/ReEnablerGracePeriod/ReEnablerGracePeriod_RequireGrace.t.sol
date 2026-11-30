@@ -7,6 +7,9 @@ import {ReEnablerGracePeriodHarness} from "src/test/bases/ReEnablerGracePeriod/R
 // Interfaces
 import {IGracePeriod} from "src/bases/interfaces/IGracePeriod.sol";
 
+// Libraries
+import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
+
 /// @dev Tests for `ReEnablerGracePeriod._requireGrace`. The deadline is computed as
 ///      `lastTransitionAt + gracePeriod`. The check passes when `block.timestamp <= deadline`
 ///      and reverts when `block.timestamp >  deadline`.
@@ -113,6 +116,23 @@ contract ReEnablerGracePeriodTests_RequireGrace is ReEnablerGracePeriodTestBase 
     }
 
     // ========== REVERTS ========== //
+
+    function test_givenDeadlineExceedsUint48Max_whenReEnabled_reverts() external {
+        _enable();
+        // Disable one second after the latest timestamp that yields a representable deadline.
+        vm.warp(uint256(UINT48_MAX) - DEFAULT_GRACE + 1);
+        _disable();
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                SafeCast.SafeCastOverflowedUintDowncast.selector,
+                uint8(48),
+                uint256(UINT48_MAX) + 1
+            )
+        );
+        vm.prank(caller);
+        harness.reEnable();
+    }
 
     function test_requireGrace_revertsIfPastDeadlineBeforeAnyTransition() external {
         vm.warp(uint256(DEFAULT_GRACE) + 1);

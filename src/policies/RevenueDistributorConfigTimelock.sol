@@ -12,7 +12,6 @@ import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQ
 
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 import {SafeCallDecoder} from "src/libraries/SafeCallDecoder.sol";
 
@@ -544,14 +543,5 @@ contract RevenueDistributorConfigTimelock is
     function _beforeReEnable() internal override {
         super._beforeReEnable();
         _requireActivationReady();
-    }
-
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev Reverts if:
-    ///      - The grace deadline does not fit uint48 (SafeCastOverflowedUintDowncast).
-    ///      - The inclusive grace window has expired (GracePeriod_Expired).
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
     }
 }

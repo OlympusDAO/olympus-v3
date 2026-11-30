@@ -4,6 +4,9 @@ pragma solidity ^0.8.24;
 // Interfaces
 import {IGracePeriod} from "src/bases/interfaces/IGracePeriod.sol";
 
+// Libraries
+import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
+
 // Contracts
 import {ReEnabler} from "src/bases/ReEnabler.sol";
 
@@ -101,15 +104,17 @@ abstract contract ReEnablerGracePeriod is ReEnabler, IGracePeriod {
 
     /// @notice Asserts that the grace window measured from `lastTransitionAt` has not
     ///         yet elapsed.
-    /// @dev The deadline is computed as `lastTransitionAt + gracePeriod`, and the check
-    ///      passes when the current timestamp is less than or equal to that deadline.
+    /// @dev The deadline is computed as `lastTransitionAt + gracePeriod` in uint256
+    ///      and checked when narrowed to uint48. The check passes when the current
+    ///      timestamp is less than or equal to that deadline.
     ///      The function is virtual so that an inheriting contract can extend or replace
     ///      the deadline calculation.
     ///
     ///      Reverts if:
-    ///      - The current timestamp is strictly greater than the computed deadline.
+    ///      - The computed deadline exceeds uint48 max (`SafeCastOverflowedUintDowncast`).
+    ///      - The current timestamp is strictly greater than the computed deadline (`GracePeriod_Expired`).
     function _requireGrace() internal view virtual {
-        uint48 deadline = lastTransitionAt + gracePeriod;
+        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
         if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
     }
 

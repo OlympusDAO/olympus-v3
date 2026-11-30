@@ -970,13 +970,4 @@ contract BurnerLoansConfigTimelock is
     function _beforeDisable(bytes calldata data_) internal pure override {
         if (data_.length != 0) revert IBurnerLoansErrors.BurnerLoans_InvalidEnablerData();
     }
-
-    /// @notice Checks grace overflow without altering the shared ReEnabler.
-    /// @dev Reverts if:
-    ///      - The inclusive grace deadline exceeds uint48.
-    ///      - The current timestamp exceeds the inclusive grace deadline.
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
-    }
 }

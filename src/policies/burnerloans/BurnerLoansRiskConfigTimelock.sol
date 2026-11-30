@@ -552,14 +552,6 @@ contract BurnerLoansRiskConfigTimelock is
     ///      Unchanged periods still emit the inherited event.
     function _authorizeSetGracePeriod() internal view override onlyAdminRole {}
 
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev Reverts if:
-    ///      - There is uint48 deadline overflow or an expired inclusive grace window.
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
-    }
-
     /// @inheritdoc TimelockBatchQueue
     /// @dev Reverts if:
     ///      - The delay is outside the supported notice interval.
