@@ -18,7 +18,9 @@ For example:
 ## Signing and proposing Safe batches
 
 Use `--multisig true` and choose one signer: `--ledger` or `--account`.
-The script simulates and validates the batch before signing it.
+The script simulates the batch and runs any custom post-batch validation before signing it.
+`BatchScriptV2` also validates the Olympus Heart heartbeat on Ethereum mainnet and Sepolia by
+default. It logs an automatic heartbeat skip on all other chains.
 Add `--broadcast true` to sign and submit the proposal to the Safe transaction service.
 Other Safe owners then approve and execute the transaction in Safe.
 
@@ -54,8 +56,7 @@ Without `--multisig true`, EOA transactions continue to use Forge's selected wal
 Each `safeBatchV2.sh` invocation calls only the entry point selected by `--contract` and `--function`.
 Pass `--args path/to/args.json` with a `functions` array. Each entry point reads the `args` object
 whose `name` matches `--function`. A file can hold entries for separate runs. Keep one entry per
-function name. The scripts simulate the target calls in order and run the standard heartbeat
-validation before any submission.
+function name. The scripts simulate the target calls in order before any submission.
 
 ### Kernel membership
 
