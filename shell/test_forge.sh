@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 
 # Pin the compiler used by repository commands that record snapshots.
 compiler_args=()

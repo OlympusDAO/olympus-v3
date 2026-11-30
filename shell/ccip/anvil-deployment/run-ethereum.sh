@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 # End-to-end Ethereum (canonical) rollout of the CCIP config policies on a
 # mainnet Anvil fork.
 #

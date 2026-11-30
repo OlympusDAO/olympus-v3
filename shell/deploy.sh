@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: Contributors to Olympus
+# SPDX-License-Identifier: Unlicense
 
 # Deploys a sequence of contracts.
 #

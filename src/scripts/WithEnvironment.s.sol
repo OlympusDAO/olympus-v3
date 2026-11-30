@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.15;
 
 // Scripting libraries

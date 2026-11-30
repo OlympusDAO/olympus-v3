@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 set -euo pipefail
 
 source "$(dirname "$0")/lib/repo.sh"

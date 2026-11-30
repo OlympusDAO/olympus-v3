@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 
 # Activates a policy in the kernel
 #

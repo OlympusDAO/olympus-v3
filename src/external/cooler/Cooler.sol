@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.15;
 
+// Interfaces
+import {IDelegate} from "src/interfaces/IDelegate.sol";
+
 import {SafeTransferLib} from "solmate/utils/SafeTransferLib.sol";
 import {ERC20} from "solmate/tokens/ERC20.sol";
 import {Clone} from "clones/Clone.sol";
 
 import {CoolerFactory} from "./CoolerFactory.sol";
 import {CoolerCallback} from "./CoolerCallback.sol";
-
-// Function sig taken from gOHM contract
-interface IDelegate {
-    function delegate(address to_) external;
-}
 
 /// @title  Cooler Loans.
 /// @notice A Cooler is a smart contract escrow that facilitates fixed-duration, peer-to-peer

@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.24;
 
 // Shared values are constants of the suite; scenario-specific literals stay inline for auditability

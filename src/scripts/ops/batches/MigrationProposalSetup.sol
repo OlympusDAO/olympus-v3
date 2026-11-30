@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Unlicense
 // Preserve the validation messages operators see in the legacy migration batches.
 /// forge-lint: disable-start(mixed-case-function,mixed-case-variable,custom-errors)
 pragma solidity ^0.8.15;

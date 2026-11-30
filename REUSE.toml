@@ -1,0 +1,436 @@
+version = 1
+
+[[annotations]]
+path = ["src/*.sol", "src/**/*.sol", "src/**/*.sol.x"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Olympus Association"
+
+[[annotations]]
+path = ["src/external/bridge/ICCIPClient.sol", "src/interfaces/AggregatorV2V3Interface.sol"]
+precedence = "override"
+SPDX-FileCopyrightText = "2023 SmartContract Chainlink Limited SEZC"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/external/clones/CloneERC20.sol"
+precedence = "override"
+SPDX-FileCopyrightText = [
+    "Contributors to Axis Protocol",
+    "Contributors to Solmate",
+    "Contributors to Uniswap V2",
+]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "src/external/governance/**/*.sol"
+precedence = "override"
+SPDX-FileCopyrightText = ["2020 Compound Labs, Inc.", "Olympus Association"]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = [
+    "src/interfaces/IBond*.sol",
+    "src/test/lib/bonds/interfaces/*.sol",
+    "src/test/lib/bonds/lib/ERC1155.sol",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Bond Labs"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = [
+    "src/test/lib/bonds/BondAggregator.sol",
+    "src/test/lib/bonds/BondFixedTermSDA.sol",
+    "src/test/lib/bonds/BondFixedTermTeller.sol",
+    "src/test/lib/bonds/bases/*.sol",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Bond Labs"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = "src/test/lib/bonds/lib/ERC1155.sol"
+precedence = "override"
+SPDX-FileCopyrightText = ["Bond Labs", "Contributors to Solmate"]
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "src/test/lib/bonds/bases/BondBaseTeller.sol"
+precedence = "override"
+SPDX-FileCopyrightText = [
+    "Bond Labs",
+    "2018-2019 BokkyPooBah / Bok Consulting Pty Ltd",
+    "2015-2016 Oraclize SRL",
+    "2016-2019 Oraclize LTD",
+    "2019-2020 Provable Things Limited",
+]
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = "src/interfaces/IPyth.sol"
+precedence = "override"
+SPDX-FileCopyrightText = "Pyth Data Association"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "src/interfaces/IEasyAuction.sol"
+precedence = "override"
+SPDX-FileCopyrightText = ["Contributors to Gnosis EasyAuction", "Olympus Association"]
+SPDX-License-Identifier = "LGPL-3.0-only"
+
+[[annotations]]
+path = "src/interfaces/Uniswap/*.sol"
+precedence = "override"
+SPDX-FileCopyrightText = "Contributors to Uniswap V2"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = "src/interfaces/maker-dao/*.sol"
+precedence = "override"
+SPDX-FileCopyrightText = "2023 Dai Foundation"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = "src/interfaces/morpho/IOracle.sol"
+precedence = "override"
+SPDX-FileCopyrightText = "Morpho Labs"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+    "src/libraries/Balancer/contracts/BalancerErrors.sol",
+    "src/libraries/Balancer/contracts/VaultReentrancyLib.sol",
+    "src/libraries/Balancer/interfaces/*.sol",
+    "src/libraries/Balancer/math/FixedPoint.sol",
+    "src/libraries/Balancer/math/StableMath.sol",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Contributors to Balancer V2"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "src/libraries/Balancer/contracts/BalancerReentrancyGuard.sol",
+    "src/libraries/Balancer/math/LogExpMath.sol",
+    "src/libraries/Balancer/math/Math.sol",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Contributors to Balancer V2"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/libraries/Balancer/contracts/BalancerReentrancyGuard.sol"
+precedence = "override"
+SPDX-FileCopyrightText = ["Contributors to Balancer V2", "Contributors to OpenZeppelin Contracts"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/libraries/FullMath.sol"
+precedence = "override"
+SPDX-FileCopyrightText = "2021 Remco Bloemen"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/libraries/QuickSort.sol"
+precedence = "override"
+SPDX-FileCopyrightText = "Amxx"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/libraries/Timestamp.sol"
+precedence = "override"
+SPDX-FileCopyrightText = "2018-2019 BokkyPooBah / Bok Consulting Pty Ltd"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/libraries/SafeCall.sol"
+precedence = "override"
+SPDX-FileCopyrightText = ["Illusory Systems Inc.", "LayerZero Labs Ltd."]
+SPDX-License-Identifier = "MIT OR Apache-2.0"
+
+[[annotations]]
+path = "src/scripts/ops/lib/BatchScript.sol"
+precedence = "override"
+SPDX-FileCopyrightText = ["Contributors to forge-safe", "Olympus Association"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/policies/BoostedLiquidity/interfaces/IAura.sol"
+precedence = "override"
+SPDX-FileCopyrightText = "Contributors to Aura Finance"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/policies/BoostedLiquidity/interfaces/IBalancer.sol"
+precedence = "override"
+SPDX-FileCopyrightText = "Contributors to Balancer V2"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "src/policies/interfaces/price/IERC7726Oracle.sol",
+    "src/policies/interfaces/price/IPriceOracle.sol",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Euler Labs"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = "src/test/lib/solady/DynamicBufferLib.sol"
+precedence = "override"
+SPDX-FileCopyrightText = ["Contributors to Solady", "Contributors to cozyco"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/test/lib/zuniswapv2/**/*.sol"
+precedence = "override"
+SPDX-FileCopyrightText = "Ivan Kuznetsov"
+SPDX-License-Identifier = "Unlicense"
+
+[[annotations]]
+path = [
+    ".coderabbit.yaml",
+    ".codex/environments/environment.toml",
+    ".env.L2.example",
+    ".env.deploy.example",
+    ".github/actions/bootstrap/action.yml",
+    ".github/actions/foundry-cache/action.yml",
+    ".github/workflows/audit.yml",
+    ".github/workflows/build.yml",
+    ".github/workflows/gas.yml",
+    ".github/workflows/lint.yml",
+    ".github/workflows/size.yml",
+    ".github/workflows/validate-emergency-config.yml",
+    ".markdownlint.json",
+    ".markdownlintignore",
+    ".mcp.json",
+    ".node-version",
+    ".nvmrc",
+    ".vscode/extensions.json",
+    "CDPOS_NFT.svg",
+    "biome.json",
+    "conductor.json",
+    "documentation/convertible_deposits/architecture.mmd",
+    "documentation/emergency/abis/bond_manager.json",
+    "documentation/emergency/abis/cooler_v2.json",
+    "documentation/emergency/abis/cross_chain_bridge.json",
+    "documentation/emergency/abis/emergency.json",
+    "documentation/emergency/abis/emission_manager.json",
+    "documentation/emergency/abis/heart.json",
+    "documentation/emergency/abis/periphery_enabler.json",
+    "documentation/emergency/abis/reserve_migrator.json",
+    "documentation/emergency/abis/yield_repurchase_facility.json",
+    "documentation/emergency/emergency-abis.json",
+    "documentation/emergency/emergency-config.json",
+    "documentation/emergency/emergency-config.schema.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "soldeer.lock",
+    "src/proposals/addresses.json",
+    "src/proposals/proposal-timeline-diagram.svg",
+    "src/scripts/deploy/savedDeployments/bondManager_deploy.json",
+    "src/scripts/deploy/savedDeployments/ccip_bridge_mainnet.json",
+    "src/scripts/deploy/savedDeployments/ccip_bridge_not_mainnet.json",
+    "src/scripts/deploy/savedDeployments/ccip_config_mainnet.json",
+    "src/scripts/deploy/savedDeployments/ccip_config_not_mainnet.json",
+    "src/scripts/deploy/savedDeployments/ccip_full_not_mainnet.json",
+    "src/scripts/deploy/savedDeployments/claimTransfer.json",
+    "src/scripts/deploy/savedDeployments/clearinghouse.json",
+    "src/scripts/deploy/savedDeployments/clearinghouse_registry.json",
+    "src/scripts/deploy/savedDeployments/contract_registry.json",
+    "src/scripts/deploy/savedDeployments/convertible_deposit.json",
+    "src/scripts/deploy/savedDeployments/convertible_deposit_limit_orders.json",
+    "src/scripts/deploy/savedDeployments/convertible_deposit_limit_orders_sepolia.json",
+    "src/scripts/deploy/savedDeployments/cooler_loan_consolidator.json",
+    "src/scripts/deploy/savedDeployments/cooler_v2.json",
+    "src/scripts/deploy/savedDeployments/cooler_v2_periphery.json",
+    "src/scripts/deploy/savedDeployments/deploy_BLV_LUSD.json",
+    "src/scripts/deploy/savedDeployments/deploy_BLV_Lido.json",
+    "src/scripts/deploy/savedDeployments/deploy_poly.json",
+    "src/scripts/deploy/savedDeployments/deploy_zero_distributor.json",
+    "src/scripts/deploy/savedDeployments/full_deploy.json",
+    "src/scripts/deploy/savedDeployments/goerli/deploy_BLV.json",
+    "src/scripts/deploy/savedDeployments/goerli/deploy_CHREG.json",
+    "src/scripts/deploy/savedDeployments/goerli/deploy_Clearinghouse.json",
+    "src/scripts/deploy/savedDeployments/governorBravoDelegateV2.json",
+    "src/scripts/deploy/savedDeployments/heart_auction.json",
+    "src/scripts/deploy/savedDeployments/l2_bridge_deploy.json",
+    "src/scripts/deploy/savedDeployments/l2_trsry_emergency.json",
+    "src/scripts/deploy/savedDeployments/legacyBurner_deploy.json",
+    "src/scripts/deploy/savedDeployments/lz_bridge_canonical.json",
+    "src/scripts/deploy/savedDeployments/lz_bridge_noncanonical.json",
+    "src/scripts/deploy/savedDeployments/mock_price_feeds.json",
+    "src/scripts/deploy/savedDeployments/oracle_factories_deploy.json",
+    "src/scripts/deploy/savedDeployments/price_deploy.json",
+    "src/scripts/deploy/savedDeployments/price_v1_2_deploy.json",
+    "src/scripts/deploy/savedDeployments/rbs_v1_3.json",
+    "src/scripts/deploy/savedDeployments/rbs_v1_4.json",
+    "src/scripts/deploy/savedDeployments/rbs_v1_4_goerli.json",
+    "src/scripts/deploy/savedDeployments/reserve_wrapper.json",
+    "src/scripts/deploy/savedDeployments/usds_migration.json",
+    "src/scripts/deploy/savedDeployments/v1_migrator.json",
+    "src/scripts/deploy/savedDeployments/yieldRepo.json",
+    "src/scripts/deploy/savedDeployments/yieldRepo_v1_2.json",
+    "src/scripts/env.json",
+    "src/scripts/lz-bridge-testnet/deployments/arbitrum-sepolia.json",
+    "src/scripts/lz-bridge-testnet/deployments/base-sepolia.json",
+    "src/scripts/lz-bridge-testnet/deployments/sepolia.json",
+    "src/scripts/ops/batches/args/CCIPRouteReconcileBatch_cancelQueuedAction.json",
+    "src/scripts/ops/batches/args/CCIPRouteReconcileBatch_executeReadyActions.json",
+    "src/scripts/ops/batches/args/CCIPRouteReconcileBatch_reconcileRoutes_restoreContained.json",
+    "src/scripts/ops/batches/args/CCIPRouteReconcileBatch_reconcileRoutes_restoreContained_mainnet.json",
+    "src/scripts/ops/batches/args/CCIPTokenPoolBatch_fundPool.json",
+    "src/scripts/ops/batches/args/CCIPTokenPoolBatch_setRateLimits_mainnet_solana.json",
+    "src/scripts/ops/batches/args/CCIPTokenPoolConfigBatch_disableChain.json",
+    "src/scripts/ops/batches/args/CCIPTokenPoolConfigBatch_disableChain_mainnet.json",
+    "src/scripts/ops/batches/args/ConfigureConvertibleDepositFacility.json",
+    "src/scripts/ops/batches/args/ConfigureDepositParameters_202512.json",
+    "src/scripts/ops/batches/args/ConfigureDepositRedemptionVaultAsset.json",
+    "src/scripts/ops/batches/args/ConfigurePriceV1_2.json",
+    "src/scripts/ops/batches/args/ConfigureUSDS.json",
+    "src/scripts/ops/batches/args/ConfigureUSDSDepositPeriod.json",
+    "src/scripts/ops/batches/args/ConvertibleDepositLimitOrders.json",
+    "src/scripts/ops/batches/args/DeployOracles_OHM_USDS.json",
+    "src/scripts/ops/batches/args/LZBridgeGatewayBatch_initBridgedSupply.json",
+    "src/scripts/ops/batches/args/MigrationProposalSetup_OHMv1ToMigrate.json",
+    "src/scripts/ops/batches/args/MockPriceFeedConfig_DAI_ETH.json",
+    "src/scripts/ops/batches/args/MockPriceFeedConfig_OHM_ETH.json",
+    "src/scripts/ops/batches/args/V1MigratorConfig_setMerkleRoot.json",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Olympus Association"
+SPDX-License-Identifier = "Unlicense"
+
+[[annotations]]
+path = [
+    "audit/**/*.png",
+    "audit/*/scopefile.txt",
+    "broadcast/**/*.json",
+    "deployments/*.json",
+    "snapshots/*.json",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Olympus Association"
+SPDX-License-Identifier = "Unlicense"
+
+# Generated reports embed tooling with its own notices. See THIRD_PARTY_NOTICES.md.
+[[annotations]]
+path = "audit/*/solidity-metrics.html"
+precedence = "aggregate"
+SPDX-FileCopyrightText = [
+    "Olympus Association",
+    "2017 Chris Patuzzo",
+    "2014-2018 Michael Daines",
+    "1998-2000 Thai Open Source Software Center and Clark Cooper",
+    "2001-2006 Expat maintainers",
+    "1995-2013 Jean-loup Gailly and Mark Adler",
+]
+SPDX-License-Identifier = "Unlicense AND MIT AND EPL-1.0 AND Zlib"
+
+# Metadata for Olympus configuration files first added before 2022-11-01.
+[[annotations]]
+path = [
+    ".env.example",
+    ".gitignore",
+    ".prettierignore",
+    ".solhintignore",
+    ".vscode/settings.json",
+    "foundry.toml",
+    "package.json",
+    "remappings.txt",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Contributors to Olympus"
+SPDX-License-Identifier = "Unlicense"
+
+# Copyright fallback for Olympus Solidity files first added before 2022-11-01.
+[[annotations]]
+path = [
+    "src/Kernel.sol",
+    "src/external/OlympusAuthority.sol",
+    "src/external/OlympusERC20.sol",
+    "src/interfaces/IERC20.sol",
+    "src/interfaces/IERC4626.sol",
+    "src/interfaces/IStaking.sol",
+    "src/interfaces/IWETH9.sol",
+    "src/libraries/TransferHelper.sol",
+    "src/modules/INSTR/INSTR.v1.sol",
+    "src/modules/INSTR/OlympusInstructions.sol",
+    "src/modules/MINTR/MINTR.v1.sol",
+    "src/modules/PRICE/OlympusPrice.sol",
+    "src/modules/PRICE/PRICE.v1.sol",
+    "src/modules/RANGE/OlympusRange.sol",
+    "src/modules/RANGE/RANGE.v1.sol",
+    "src/modules/RANGE/RANGE.v2.sol",
+    "src/modules/ROLES/OlympusRoles.sol",
+    "src/modules/ROLES/ROLES.v1.sol",
+    "src/modules/TRSRY/OlympusTreasury.sol",
+    "src/modules/TRSRY/TRSRY.v1.sol",
+    "src/modules/VOTES/OlympusVotes.sol",
+    "src/modules/VOTES/VOTES.v1.sol",
+    "src/policies/BondCallback.sol",
+    "src/policies/Distributor/Distributor.sol",
+    "src/policies/Heart.sol",
+    "src/policies/Minter.sol",
+    "src/policies/Operator.sol",
+    "src/policies/Parthenon.sol",
+    "src/policies/RolesAdmin.sol",
+    "src/policies/TreasuryCustodian.sol",
+    "src/policies/VohmVault.sol",
+    "src/policies/interfaces/IHeart.sol",
+    "src/policies/interfaces/IHeart_v1_6.sol",
+    "src/policies/interfaces/IOperator.sol",
+    "src/policies/price/PriceConfig.sol",
+    "src/scripts/deploy/GovernanceDeploy.sol",
+    "src/test/Kernel.t.sol",
+    "src/test/lib/ModuleTestFixtureGenerator.sol",
+    "src/test/lib/UserFactory.sol",
+    "src/test/mocks/KernelTestMocks.sol",
+    "src/test/mocks/MockInvalidModule.sol",
+    "src/test/mocks/MockModuleWriter.sol",
+    "src/test/mocks/MockOhm.sol",
+    "src/test/mocks/MockPrice.sol",
+    "src/test/mocks/MockPriceFeed.sol",
+    "src/test/mocks/MockPriceFeedOwned.sol",
+    "src/test/mocks/MockValidModule.sol",
+    "src/test/mocks/MockValidUpgradedModule.sol",
+    "src/test/mocks/OlympusMocks.sol",
+    "src/test/modules/INSTR.t.sol",
+    "src/test/modules/MINTR.t.sol",
+    "src/test/modules/PRICE.t.sol",
+    "src/test/modules/RANGE.t.sol",
+    "src/test/modules/ROLES.t.sol",
+    "src/test/modules/TRSRY.t.sol",
+    "src/test/modules/VOTES.t.sol",
+    "src/test/policies/BondCallback.t.sol",
+    "src/test/policies/Distributor.t.sol",
+    "src/test/policies/Heart.t.sol",
+    "src/test/policies/Operator.t.sol",
+    "src/test/policies/Parthenon.t.sol",
+    "src/test/policies/RolesAdmin.t.sol",
+    "src/test/policies/TreasuryCustodian.t.sol",
+    "src/test/policies/VohmVault.t.sol",
+    "src/test/policies/price/PriceConfig.t.sol",
+    "src/test/sim/RangeSim.sol",
+    "src/test/sim/SimTemplate.sol.x",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Contributors to Olympus"
+
+# Core Cooler V2 contracts, interfaces, and delegation contracts developed by Origami Finance.
+[[annotations]]
+path = [
+    "src/external/cooler/DelegateEscrow.sol",
+    "src/external/cooler/DelegateEscrowFactory.sol",
+    "src/modules/DLGTE/DLGTE.v1.sol",
+    "src/modules/DLGTE/IDLGTE.v1.sol",
+    "src/modules/DLGTE/OlympusGovDelegation.sol",
+    "src/policies/cooler/CoolerLtvOracle.sol",
+    "src/policies/cooler/CoolerTreasuryBorrower.sol",
+    "src/policies/cooler/MonoCooler.sol",
+    "src/policies/interfaces/cooler/ICoolerLtvOracle.sol",
+    "src/policies/interfaces/cooler/ICoolerTreasuryBorrower.sol",
+    "src/policies/interfaces/cooler/IMonoCooler.sol",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Origami Finance"

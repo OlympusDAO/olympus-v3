@@ -4,12 +4,10 @@ pragma solidity ^0.8.24;
 // The words of each mocked return are written inline, so that a layout reads at a glance
 // forge-lint: disable-start(literal-instead-of-constant)
 
-import {
-    ICCIPFeeOnRampConfig,
-    ICCIPFeeQuoter20,
-    ICCIPFeeRouter,
-    ICCIPFeeTypeAndVersion
-} from "src/scripts/ops/lib/CCIPFeeBudgetLib.sol";
+import {ICCIPFeeOnRampConfig} from "src/scripts/ops/interfaces/ICCIPFeeOnRampConfig.sol";
+import {ICCIPFeeQuoter20} from "src/scripts/ops/interfaces/ICCIPFeeQuoter20.sol";
+import {ICCIPFeeRouter} from "src/scripts/ops/interfaces/ICCIPFeeRouter.sol";
+import {ICCIPFeeTypeAndVersion} from "src/scripts/ops/interfaces/ICCIPFeeTypeAndVersion.sol";
 import {CCIPFeeBudgetLibTest} from "src/test/scripts/ops/lib/CCIPFeeBudgetLib/CCIPFeeBudgetLibTest.sol";
 
 contract CCIPFeeBudgetLibTests_readOhmDestGasOverhead is CCIPFeeBudgetLibTest {

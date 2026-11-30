@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Unlicense
 // Preserve the revert messages surfaced by this historical install script.
 /// forge-lint: disable-start(mixed-case-function,mixed-case-variable,custom-errors)
 pragma solidity ^0.8.15;

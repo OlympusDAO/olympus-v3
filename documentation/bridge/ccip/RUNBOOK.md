@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # CCIP Bridging Infrastructure
 
 This document describes how the Olympus CCIP bridging infrastructure is deployed, configured and operated: the Chainlink token pools, the `CCIPTokenPoolConfig` policy that owns the local pool, the `CCIPTokenPoolConfigTimelock` policy through which route changes are queued, the OHM entry in the Chainlink `TokenAdminRegistry`, and the `CCIPCrossChainBridge` periphery.

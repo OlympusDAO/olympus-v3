@@ -1,13 +1,10 @@
-// SPDX-License-Identifier: AGPL-3.0
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.0;
 
+// Interfaces
+import {IDelegate} from "src/test/mocks/interfaces/IDelegate.sol";
+
 import {MockERC20} from "solmate/test/utils/mocks/MockERC20.sol";
-
-interface IDelegate {
-    function delegate(address) external;
-
-    function delegates(address) external view returns (address);
-}
 
 /// @title MockGohm
 /// @notice Mock gOHM token for testing the V1Migrator conversion

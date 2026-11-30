@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 set -euo pipefail
 
 # The `coverage` profile inherits Solar and trims the fuzz and invariant budgets. See foundry.toml.

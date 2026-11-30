@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 # =====================================================================
 # LZ Bridge Migration: Retry Failed Messages
 # =====================================================================

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Config Timelock Batch Queue
 
 `ConfigTimelockBatchQueue` is a base contract for configuration timelocks. It adds conflict

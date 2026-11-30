@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Contributors to Olympus -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Deployment Instructions - Mainnet
 
 The deployment wrappers select the `deploy` profile (Solc 0.8.36, Prague, optimizer on at 400 runs).

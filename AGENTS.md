@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # AGENTS.md
 
 This file provides guidance to LLM tools when working with code in this repository.
@@ -228,6 +231,9 @@ Claude skills are located in `.claude/skills/` and can be invoked by name:
 | `/lint-fix`   | Linter note resolution (deployed vs in-development contracts, suppression templates) |
 
 Invoke a skill by name, e.g., `/test-write` for test writing guidance.
+
+For SPDX defaults and license reviews of Solidity files, test fixtures, interfaces, templates and
+generators, use [`licensing`](.agents/skills/licensing/SKILL.md).
 
 ### MCP Servers
 
