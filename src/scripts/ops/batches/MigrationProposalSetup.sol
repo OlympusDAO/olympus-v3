@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
-/// forge-lint: disable-start(mixed-case-function,mixed-case-variable)
+// Preserve the validation messages operators see in the legacy migration batches.
+/// forge-lint: disable-start(mixed-case-function,mixed-case-variable,custom-errors)
 pragma solidity ^0.8.15;
 
 import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
@@ -103,7 +104,7 @@ contract MigrationProposalSetup is BatchScriptV2 {
         // Get addresses from environment
         address legacyTreasury = _envAddressNotZero("olympus.legacy.TreasuryV2");
         address migrationProposalHelper = _envAddressNotZero(
-            "olympus.periphery.MigrationProposalHelper"
+            "olympus.proposals.MigrationProposalHelper"
         );
         address tempOHM = _envAddressNotZero("external.tokens.TempOHM");
 
@@ -161,7 +162,7 @@ contract MigrationProposalSetup is BatchScriptV2 {
     function _validateQueueEnablePostBatch() external view {
         address legacyTreasury = _envAddressNotZero("olympus.legacy.TreasuryV2");
         address migrationProposalHelper = _envAddressNotZero(
-            "olympus.periphery.MigrationProposalHelper"
+            "olympus.proposals.MigrationProposalHelper"
         );
         address tempOHM = _envAddressNotZero("external.tokens.TempOHM");
 
@@ -199,7 +200,7 @@ contract MigrationProposalSetup is BatchScriptV2 {
         // Get addresses from environment
         address legacyTreasury = _envAddressNotZero("olympus.legacy.TreasuryV2");
         address migrationProposalHelper = _envAddressNotZero(
-            "olympus.periphery.MigrationProposalHelper"
+            "olympus.proposals.MigrationProposalHelper"
         );
         address tempOHM = _envAddressNotZero("external.tokens.TempOHM");
 
@@ -247,7 +248,7 @@ contract MigrationProposalSetup is BatchScriptV2 {
     function _validateToggleEnablePostBatch() external view {
         address legacyTreasury = _envAddressNotZero("olympus.legacy.TreasuryV2");
         address migrationProposalHelper = _envAddressNotZero(
-            "olympus.periphery.MigrationProposalHelper"
+            "olympus.proposals.MigrationProposalHelper"
         );
         address tempOHM = _envAddressNotZero("external.tokens.TempOHM");
 
@@ -281,7 +282,7 @@ contract MigrationProposalSetup is BatchScriptV2 {
         address legacyTreasury = _envAddressNotZero("olympus.legacy.TreasuryV2");
         address tempOHM = _envAddressNotZero("external.tokens.TempOHM");
         address migrationProposalHelper = _envAddressNotZero(
-            "olympus.periphery.MigrationProposalHelper"
+            "olympus.proposals.MigrationProposalHelper"
         );
 
         console2.log("=== Queueing Removal of tempOHM and MigrationProposalHelper ===");
@@ -329,7 +330,7 @@ contract MigrationProposalSetup is BatchScriptV2 {
         address legacyTreasury = _envAddressNotZero("olympus.legacy.TreasuryV2");
         address tempOHM = _envAddressNotZero("external.tokens.TempOHM");
         address migrationProposalHelper = _envAddressNotZero(
-            "olympus.periphery.MigrationProposalHelper"
+            "olympus.proposals.MigrationProposalHelper"
         );
 
         console2.log("\n Validating disable Post-Batch State ");
@@ -366,7 +367,7 @@ contract MigrationProposalSetup is BatchScriptV2 {
         address tempOHM = _envAddressNotZero("external.tokens.TempOHM");
         address timelock = _envAddressNotZero("olympus.governance.Timelock");
         address migrationProposalHelper = _envAddressNotZero(
-            "olympus.periphery.MigrationProposalHelper"
+            "olympus.proposals.MigrationProposalHelper"
         );
 
         console2.log("=== Minting tempOHM ===");
@@ -376,6 +377,7 @@ contract MigrationProposalSetup is BatchScriptV2 {
         console2.log("MigrationProposalHelper:", migrationProposalHelper);
 
         // Validate tempOHM valuation
+        // forge-lint: disable-next-line(literal-instead-of-constant)
         if (IOlympusTreasury(legacyTreasury).valueOf(address(tempOHM), 1e18) != 1e9) {
             revert("OHM valuation of tempOHM should be 1:1 in OHM decimals");
         }
@@ -445,7 +447,7 @@ contract MigrationProposalSetup is BatchScriptV2 {
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
         // Get addresses from environment
         address migrationProposalHelper = _envAddressNotZero(
-            "olympus.periphery.MigrationProposalHelper"
+            "olympus.proposals.MigrationProposalHelper"
         );
 
         console2.log("=== Setting OHM v1 to Migrate on MigrationProposalHelper ===");
@@ -480,7 +482,7 @@ contract MigrationProposalSetup is BatchScriptV2 {
     /// @dev    Validates that OHMv1ToMigrate has been updated correctly
     function _validateSetOHMv1ToMigratePostBatch() external view {
         address migrationProposalHelper = _envAddressNotZero(
-            "olympus.periphery.MigrationProposalHelper"
+            "olympus.proposals.MigrationProposalHelper"
         );
 
         console2.log("\n Validating setOHMv1ToMigrate Post-Batch State ");
@@ -504,6 +506,8 @@ contract MigrationProposalSetup is BatchScriptV2 {
         // Validate getTempOHMToDeposit returns correct value
         uint256 tempOHMToDeposit = MigrationProposalHelper(migrationProposalHelper)
             .getTempOHMToDeposit();
+        // Convert the 9-decimal OHM amount to 18-decimal tempOHM units.
+        // forge-lint: disable-next-line(literal-instead-of-constant)
         uint256 expectedTempOHM = _expectedOHMv1ToMigrateAmount * 1e9;
         if (tempOHMToDeposit != expectedTempOHM) {
             revert(
@@ -520,4 +524,4 @@ contract MigrationProposalSetup is BatchScriptV2 {
         console2.log("setOHMv1ToMigrate post-batch validation passed");
     }
 }
-/// forge-lint: disable-end(mixed-case-function,mixed-case-variable)
+/// forge-lint: disable-end(mixed-case-function,mixed-case-variable,custom-errors)
