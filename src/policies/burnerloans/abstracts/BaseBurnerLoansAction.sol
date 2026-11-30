@@ -11,7 +11,6 @@ import {IBurnerLoansErrors} from "src/policies/interfaces/burnerloans/IBurnerLoa
 
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 import {LoanParameters} from "src/policies/burnerloans/libraries/LoanParameters.sol";
 import {BURNER_LOANS_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
@@ -160,15 +159,6 @@ abstract contract BaseBurnerLoansAction is
     function _beforeReEnable() internal override {
         super._beforeReEnable();
         _validateActivation();
-    }
-
-    /// @notice Checks the inclusive grace deadline using checked uint48 narrowing.
-    /// @dev Reverts if:
-    ///      - The widened deadline cannot be represented as uint48.
-    ///      - The current timestamp is strictly after that deadline.
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
     }
 
     /// @notice Restricts fast re-enablement to ADMIN or the Burner Loans admin role.

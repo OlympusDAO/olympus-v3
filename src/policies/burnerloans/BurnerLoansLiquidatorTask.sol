@@ -14,7 +14,6 @@ import {IBurnerLoansLiquidatorTask} from "src/policies/interfaces/burnerloans/IB
 
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {EnumerableSet} from "@openzeppelin-5.7.0/utils/structs/EnumerableSet.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 import {SafeCall} from "src/libraries/SafeCall.sol";
@@ -726,14 +725,6 @@ contract BurnerLoansLiquidatorTask is
     ///      - Data is nonempty; Kernel inactivity does not prevent disable.
     function _beforeDisable(bytes calldata data_) internal pure override {
         if (data_.length != 0) revert IBurnerLoansErrors.BurnerLoans_InvalidEnablerData();
-    }
-
-    /// @notice Applies checked narrowing to the product's inclusive grace deadline.
-    /// @dev Reverts if:
-    ///      - The deadline overflows uint48 or the grace window has expired.
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
     }
 
     /// @notice Checks this policy's own Kernel membership before mutation/activation.

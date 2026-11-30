@@ -738,14 +738,5 @@ contract PriceCache is Policy, ReEnablerGracePeriod, PolicyEnablerV2, IPriceCach
         super._beforeReEnable();
         if (!kernel.isPolicyActive(this)) revert PriceCache_PolicyInactive();
     }
-
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev Reverts if:
-    ///      - The widened deadline exceeds uint48 (SafeCastOverflowedUintDowncast).
-    ///      - The current timestamp exceeds the inclusive deadline (GracePeriod_Expired).
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
-    }
 }
 /// forge-lint: disable-end(mixed-case-function,mixed-case-variable)

@@ -20,7 +20,6 @@ import {IPolicyAdmin} from "src/policies/interfaces/utils/IPolicyAdmin.sol";
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
 import {Math} from "@openzeppelin-5.7.0/utils/math/Math.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 import {LoanMarket} from "src/policies/burnerloans/libraries/LoanMarket.sol";
 import {LoanMath} from "src/policies/burnerloans/libraries/LoanMath.sol";
@@ -898,14 +897,6 @@ contract BurnerLoansRisk is
     /// @dev Reverts if:
     ///      - The caller lacks ADMIN.
     function _authorizeSetGracePeriod() internal view override onlyAdminRole {}
-
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev Reverts if:
-    ///      - The widened deadline cannot fit uint48 (SafeCast overflow).
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
-    }
 
     /// @inheritdoc IVersioned
     function VERSION() external pure override returns (uint8, uint8) {

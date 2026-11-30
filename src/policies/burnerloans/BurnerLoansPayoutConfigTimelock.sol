@@ -13,7 +13,6 @@ import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQ
 // Libraries
 import {Address} from "@openzeppelin-5.7.0/utils/Address.sol";
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 import {SafeCall} from "src/libraries/SafeCall.sol";
 import {SafeCallDecoder} from "src/libraries/SafeCallDecoder.sol";
@@ -533,14 +532,6 @@ contract BurnerLoansPayoutConfigTimelock is
     ///      - This policy is inactive.
     ///      Unchanged periods still emit the inherited event.
     function _authorizeSetGracePeriod() internal view override onlyAdminRole {}
-
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev Reverts if:
-    ///      - There is uint48 deadline overflow or an expired inclusive grace window.
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
-    }
 
     /// @inheritdoc TimelockBatchQueue
     /// @dev Reverts if:

@@ -10,7 +10,6 @@ import {IRevenueDistributorTask} from "src/policies/interfaces/IRevenueDistribut
 
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 import {SafeCall} from "src/libraries/SafeCall.sol";
 
@@ -277,13 +276,6 @@ contract RevenueDistributorTask is
     /// @dev Pausing does not require operational dependencies.
     function _beforeDisable(bytes calldata data_) internal pure override {
         if (data_.length != 0) revert RevenueDistributorTask_InvalidData();
-    }
-
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev Widen the inclusive deadline before checked uint48 narrowing.
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
     }
 
     /// @dev Reverts if:

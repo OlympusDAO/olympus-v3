@@ -1326,14 +1326,6 @@ contract BurnerLoansCore is
         }
     }
 
-    /// @notice Uses widened deadline arithmetic without changing the shared ReEnabler.
-    /// @dev Reverts if:
-    ///      - The deadline overflows uint48 or the inclusive grace window expired.
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
-    }
-
     /// @inheritdoc IBurnerLoansCore
     /// @dev Reverts if:
     ///      - Core is settling.
