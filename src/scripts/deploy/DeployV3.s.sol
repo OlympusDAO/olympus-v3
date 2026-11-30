@@ -167,8 +167,6 @@ contract DeployV3 is WithEnvironment {
         }
     }
 
-    // Sequence entries depend on prior deployments and must execute in order, aborting on failure.
-    // forge-lint: disable-next-item(calls-loop,require-revert-in-loop)
     function deploy(string calldata deployFilePath_) external {
         // Setup
         _setUp(deployFilePath_);
@@ -194,12 +192,14 @@ contract DeployV3 is WithEnvironment {
             // forge-lint: disable-next-line(unsafe-typecast)
             bytes4 selector = bytes4(keccak256(bytes(string.concat("deploy", name, "()"))));
 
-            // The sequence selects a handler by name at runtime. Each handler returns an address and key prefix.
-            // forge-lint: disable-start(low-level-calls)
+            // Dispatch each handler by name in deployment order.
+            // forge-lint: disable-start(calls-loop,low-level-calls)
             (bool success, bytes memory data) = address(this).call(
                 abi.encodeWithSelector(selector)
             );
-            // forge-lint: disable-end(low-level-calls)
+            // forge-lint: disable-end(calls-loop,low-level-calls)
+            // Later deployments can depend on this address.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             require(success, string.concat("Failed to deploy ", deployments[i]));
 
             // Store the deployed contract address for logging
@@ -225,8 +225,6 @@ contract DeployV3 is WithEnvironment {
         _saveDeployment(chain);
     }
 
-    // Off-chain persistence iterates saved results; cheatcode/FFI stdout is intentionally unused.
-    // forge-lint: disable-next-item(calls-loop,unused-return)
     function _saveDeployment(string memory chain_) internal {
         // Skip if broadcast is not enabled
         if (!vm.isContext(VmSafe.ForgeContext.ScriptBroadcast)) {
@@ -242,7 +240,8 @@ contract DeployV3 is WithEnvironment {
             inputs[0] = "mkdir";
             inputs[1] = "deployments";
 
-            /// forge-lint: disable-next-line(unsafe-cheatcode)
+            // mkdir is called for its filesystem effect.
+            /// forge-lint: disable-next-line(unsafe-cheatcode,unused-return)
             vm.ffi(inputs);
         }
 
@@ -267,6 +266,8 @@ contract DeployV3 is WithEnvironment {
         // Iterate through the contracts that were deployed and write their addresses to the file
         uint256 len = deployedToKeys.length;
         for (uint256 i; i < len - 1; ++i) {
+            // Format and write one deployment entry per iteration.
+            // forge-lint: disable-start(calls-loop)
             /// forge-lint: disable-next-line(unsafe-cheatcode)
             vm.writeLine(
                 file,
@@ -278,6 +279,7 @@ contract DeployV3 is WithEnvironment {
                     '",'
                 )
             );
+            // forge-lint: disable-end(calls-loop)
         }
         // Write last deployment without a comma
         /// forge-lint: disable-next-line(unsafe-cheatcode)
@@ -306,9 +308,12 @@ contract DeployV3 is WithEnvironment {
             string[] memory inputs = new string[](3);
             inputs[0] = "./src/scripts/deploy/write_deployment.sh";
             inputs[1] = string.concat("current", ".", chain_, ".", key);
+            // Format each deployed address for the environment writer.
+            // forge-lint: disable-next-line(calls-loop)
             inputs[2] = vm.toString(value);
 
-            /// forge-lint: disable-next-line(unsafe-cheatcode)
+            // The writer persists one entry and the script has no use for its stdout.
+            /// forge-lint: disable-next-line(calls-loop,unsafe-cheatcode,unused-return)
             vm.ffi(inputs);
         }
     }
