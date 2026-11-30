@@ -6,7 +6,7 @@ pragma solidity ^0.8.20;
 import {ReentrancyGuard} from "@solmate-6.2.0/utils/ReentrancyGuard.sol";
 import {FixedPointMathLib} from "@solmate-6.2.0/utils/FixedPointMathLib.sol";
 import {FullMath} from "src/libraries/FullMath.sol";
-import {EnumerableSet} from "@openzeppelin-5.3.0/utils/structs/EnumerableSet.sol";
+import {EnumerableSet} from "@openzeppelin-5.7.0/utils/structs/EnumerableSet.sol";
 
 // Interfaces
 import {IERC20} from "src/interfaces/IERC20.sol";

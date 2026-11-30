@@ -4,7 +4,7 @@ pragma solidity ^0.8.15;
 
 // ============  INTERFACES ============ //
 
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IERC20BurnableMintable} from "src/interfaces/IERC20BurnableMintable.sol";
 import {IV1Migrator} from "src/policies/interfaces/IV1Migrator.sol";
@@ -13,7 +13,7 @@ import {IgOHM} from "src/interfaces/IgOHM.sol";
 
 // ============  LIBRARIES ============ //
 
-import {MerkleProof} from "@openzeppelin-5.3.0/utils/cryptography/MerkleProof.sol";
+import {MerkleProof} from "@openzeppelin-5.7.0/utils/cryptography/MerkleProof.sol";
 import {SafeTransferLib} from "@solmate-6.2.0/utils/SafeTransferLib.sol";
 import {ERC20} from "@solmate-6.2.0/tokens/ERC20.sol";
 

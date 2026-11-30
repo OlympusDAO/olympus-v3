@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.15;
 
-import {IVotes} from "openzeppelin/governance/utils/IVotes.sol";
+import {IVotes} from "@openzeppelin-5.7.0/governance/utils/IVotes.sol";
 import {ERC20} from "solmate/tokens/ERC20.sol";
 import {SafeTransferLib} from "solmate/utils/SafeTransferLib.sol";
 import {Clone} from "clones/Clone.sol";

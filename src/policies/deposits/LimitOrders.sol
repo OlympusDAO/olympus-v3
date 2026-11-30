@@ -6,18 +6,18 @@ pragma solidity ^0.8.24;
 import {IConvertibleDepositAuctioneer} from "../interfaces/deposits/IConvertibleDepositAuctioneer.sol";
 import {ILimitOrders} from "../interfaces/deposits/ILimitOrders.sol";
 import {IVersioned} from "../../interfaces/IVersioned.sol";
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
-import {IERC721Receiver} from "@openzeppelin-5.3.0/token/ERC721/IERC721Receiver.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
+import {IERC721Receiver} from "@openzeppelin-5.7.0/token/ERC721/IERC721Receiver.sol";
 
 // Libraries
-import {ReentrancyGuardTransient} from "@openzeppelin-5.3.0/utils/ReentrancyGuardTransient.sol";
-import {SafeERC20} from "@openzeppelin-5.3.0/token/ERC20/utils/SafeERC20.sol";
-import {Ownable} from "@openzeppelin-5.3.0/access/Ownable.sol";
-import {ERC20} from "@openzeppelin-5.3.0/token/ERC20/ERC20.sol";
-import {ERC721} from "@openzeppelin-5.3.0/token/ERC721/ERC721.sol";
-import {ERC4626} from "@openzeppelin-5.3.0/token/ERC20/extensions/ERC4626.sol";
-import {ERC721Utils} from "@openzeppelin-5.3.0/token/ERC721/utils/ERC721Utils.sol";
-import {Math} from "@openzeppelin-5.3.0/utils/math/Math.sol";
+import {ReentrancyGuardTransient} from "@openzeppelin-5.7.0/utils/ReentrancyGuardTransient.sol";
+import {SafeERC20} from "@openzeppelin-5.7.0/token/ERC20/utils/SafeERC20.sol";
+import {Ownable} from "@openzeppelin-5.7.0/access/Ownable.sol";
+import {ERC20} from "@openzeppelin-5.7.0/token/ERC20/ERC20.sol";
+import {ERC721} from "@openzeppelin-5.7.0/token/ERC721/ERC721.sol";
+import {ERC4626} from "@openzeppelin-5.7.0/token/ERC20/extensions/ERC4626.sol";
+import {ERC721Utils} from "@openzeppelin-5.7.0/token/ERC721/utils/ERC721Utils.sol";
+import {Math} from "@openzeppelin-5.7.0/utils/math/Math.sol";
 import {PeripheryEnabler} from "src/periphery/PeripheryEnabler.sol";
 
 /// @title  CDAuctioneer Limit Orders

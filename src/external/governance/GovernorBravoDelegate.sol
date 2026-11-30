@@ -2,7 +2,7 @@
 pragma solidity ^0.8.15;
 
 import {ContractUtils} from "src/external/governance/lib/ContractUtils.sol";
-import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import {ECDSA} from "@openzeppelin-5.7.0/utils/cryptography/ECDSA.sol";
 
 import {IgOHM} from "src/interfaces/IgOHM.sol";
 import {ITimelock} from "./interfaces/ITimelock.sol";

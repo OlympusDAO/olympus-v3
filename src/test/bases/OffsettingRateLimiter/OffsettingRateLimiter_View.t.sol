@@ -4,7 +4,7 @@ pragma solidity ^0.8.18;
 import {OffsettingRateLimiterTestBase} from "src/test/bases/OffsettingRateLimiter/OffsettingRateLimiterTestBase.sol";
 
 // Libraries
-import {Math} from "@openzeppelin-5.3.0/utils/math/Math.sol";
+import {Math} from "@openzeppelin-5.7.0/utils/math/Math.sol";
 
 /// @dev Tests for the public view functions `sendable` / `receivable`, the
 ///      internal helper `_currentState` (exposed via the harness),

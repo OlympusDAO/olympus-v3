@@ -6,7 +6,7 @@ pragma solidity ^0.8.20;
 import {Owned} from "@solmate-6.2.0/auth/Owned.sol";
 import {ERC20} from "@solmate-6.2.0/tokens/ERC20.sol";
 import {SafeTransferLib} from "@solmate-6.2.0/utils/SafeTransferLib.sol";
-import {ERC20Burnable} from "@openzeppelin-5.3.0/token/ERC20/extensions/ERC20Burnable.sol";
+import {ERC20Burnable} from "@openzeppelin-5.7.0/token/ERC20/extensions/ERC20Burnable.sol";
 
 // Interfaces
 import {IERC20} from "src/interfaces/IERC20.sol";

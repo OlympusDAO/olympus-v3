@@ -16,7 +16,7 @@ import {ISimplePriceFeedStrategy} from "src/modules/PRICE/submodules/strategies/
 // Libraries
 import {FullMath} from "src/libraries/FullMath.sol";
 import {SafeCast} from "src/libraries/SafeCast.sol";
-import {Strings} from "@openzeppelin-4.8.0/utils/Strings.sol";
+import {Strings} from "@openzeppelin-5.7.0/utils/Strings.sol";
 
 // Bophades
 import {Kernel, Actions, toKeycode} from "src/Kernel.sol";

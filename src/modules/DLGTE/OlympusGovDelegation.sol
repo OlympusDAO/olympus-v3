@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity ^0.8.15;
 
-import {EnumerableMap} from "openzeppelin/utils/structs/EnumerableMap.sol";
+import {EnumerableMap} from "@openzeppelin-5.7.0/utils/structs/EnumerableMap.sol";
 import {SafeTransferLib} from "solmate/utils/SafeTransferLib.sol";
 import {ERC20} from "solmate/tokens/ERC20.sol";
 

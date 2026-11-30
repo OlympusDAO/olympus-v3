@@ -6,7 +6,7 @@ import {IDepositPositionManager} from "src/modules/DEPOS/IDepositPositionManager
 
 // Libraries
 import {ERC721} from "@solmate-6.2.0/tokens/ERC721.sol";
-import {EnumerableSet} from "@openzeppelin-5.3.0/utils/structs/EnumerableSet.sol";
+import {EnumerableSet} from "@openzeppelin-5.7.0/utils/structs/EnumerableSet.sol";
 
 // Bophades
 import {Module} from "src/Kernel.sol";

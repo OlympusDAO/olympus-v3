@@ -5,7 +5,7 @@ pragma solidity ^0.8.18;
 import {IOffsettingRateLimiter} from "src/bases/interfaces/IOffsettingRateLimiter.sol";
 
 // Libraries
-import {Math} from "@openzeppelin-5.3.0/utils/math/Math.sol";
+import {Math} from "@openzeppelin-5.7.0/utils/math/Math.sol";
 
 /// @title OffsettingRateLimiter
 /// @notice An abstract rate limiter that maintains independent outbound and inbound

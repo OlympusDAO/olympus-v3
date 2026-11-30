@@ -4,7 +4,7 @@ pragma solidity ^0.8.15;
 
 // ============  INTERFACES ============ //
 
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IVersioned} from "src/interfaces/IVersioned.sol";
 
 // =========== LIBRARIES ===========

@@ -8,7 +8,7 @@ import {IMonoCooler} from "src/policies/interfaces/cooler/IMonoCooler.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
 
 // Libraries
-import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import {MessageHashUtils} from "@openzeppelin-5.7.0/utils/cryptography/MessageHashUtils.sol";
 
 import {CoolerComposites} from "src/periphery/CoolerComposites.sol";
 import {MonoCoolerBaseTest} from "../policies/cooler/MonoCoolerBase.t.sol";
@@ -74,7 +74,7 @@ abstract contract CoolerCompositesTest is MonoCoolerBaseTest {
             signatureDeadline: signatureDeadline
         });
         bytes32 structHash = keccak256(abi.encode(AUTHORIZATION_TYPEHASH, auth));
-        bytes32 typedDataHash = ECDSA.toTypedDataHash(domainSeparator, structHash);
+        bytes32 typedDataHash = MessageHashUtils.toTypedDataHash(domainSeparator, structHash);
         (sig.v, sig.r, sig.s) = vm.sign(accountPk, typedDataHash);
     }
 

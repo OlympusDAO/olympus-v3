@@ -5,7 +5,8 @@ import {IERC20} from "src/interfaces/IERC20.sol";
 import {ERC20} from "solmate/tokens/ERC20.sol";
 import {SafeTransferLib} from "solmate/utils/SafeTransferLib.sol";
 import {FixedPointMathLib} from "solmate/utils/FixedPointMathLib.sol";
-import {ECDSA} from "openzeppelin/utils/cryptography/ECDSA.sol";
+import {ECDSA} from "@openzeppelin-5.7.0/utils/cryptography/ECDSA.sol";
+import {MessageHashUtils} from "@openzeppelin-5.7.0/utils/cryptography/MessageHashUtils.sol";
 
 import {IStaking} from "interfaces/IStaking.sol";
 
@@ -244,7 +245,7 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
 
         bytes32 structHash = keccak256(abi.encode(_AUTHORIZATION_TYPEHASH, authorization));
         address signer = ECDSA.recover(
-            ECDSA.toTypedDataHash(DOMAIN_SEPARATOR, structHash),
+            MessageHashUtils.toTypedDataHash(DOMAIN_SEPARATOR, structHash),
             signature.v,
             signature.r,
             signature.s

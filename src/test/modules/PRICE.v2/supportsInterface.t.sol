@@ -6,7 +6,7 @@ import {PriceV2BaseTest} from "./PriceV2BaseTest.sol";
 import {ERC165Helper} from "src/test/lib/ERC165.sol";
 
 // Interfaces
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IVersioned} from "src/interfaces/IVersioned.sol";
 import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
 

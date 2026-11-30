@@ -5,7 +5,7 @@ pragma solidity ^0.8.15;
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IERC20BurnableMintable} from "src/interfaces/IERC20BurnableMintable.sol";
 import {IDepositReceiptToken} from "src/interfaces/IDepositReceiptToken.sol";
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 
 // Libraries
 import {CloneERC20} from "src/external/clones/CloneERC20.sol";

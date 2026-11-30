@@ -18,7 +18,7 @@ test/lib=src/test/lib
 dependencies/chainlink-local-0.3.1/:@chainlink/contracts-ccip/contracts/=dependencies/chainlink-contracts-ccip-2.0.0/chains/evm/contracts/
 dependencies/chainlink-local-0.3.1/:@chainlink/contracts/=dependencies/chainlink-ccip-1.6.0/contracts/
 dependencies/chainlink-local-0.3.1/:@openzeppelin/contracts@4.8.3/=dependencies/chainlink-ccip-1.6.0/contracts/src/v0.8/vendor/openzeppelin-solidity/v4.8.3/contracts/
-dependencies/chainlink-local-0.3.1/:@openzeppelin/contracts@5.3.0/=dependencies/openzeppelin-new-5.3.0/contracts/
+dependencies/chainlink-local-0.3.1/:@openzeppelin/contracts@5.3.0/=dependencies/openzeppelin-5-7-5.7.0/contracts/
 
 @forge-std-1.16.2/=dependencies/forge-std-1.16.2/src/
 forge-std/=dependencies/forge-std-1.16.2/src/
@@ -35,14 +35,14 @@ clones/=dependencies/clones-with-immutable-args-1.1.2/src/
 @lz-evm-messagelib-v2-3.0.162/=dependencies/@layerzerolabs-lz-evm-messagelib-v2-3.0.162/contracts/
 @lz-oapp-evm-0.4.1/=dependencies/@layerzerolabs-oapp-evm-0.4.1/contracts/
 @lz-test-devtools-8.0.1/=dependencies/@layerzerolabs-test-devtools-evm-foundry-8.0.1/contracts/
-dependencies/@layerzerolabs-lz-evm-protocol-v2-3.0.162/:@openzeppelin/contracts/=dependencies/openzeppelin-new-5.3.0/contracts/
-dependencies/@layerzerolabs-lz-evm-messagelib-v2-3.0.162/:@openzeppelin/contracts/=dependencies/openzeppelin-new-5.3.0/contracts/
-dependencies/@layerzerolabs-test-devtools-evm-foundry-8.0.1/:@openzeppelin/contracts/=dependencies/openzeppelin-new-5.3.0/contracts/
+dependencies/@layerzerolabs-lz-evm-protocol-v2-3.0.162/:@openzeppelin/contracts/=dependencies/openzeppelin-5-7-5.7.0/contracts/
+dependencies/@layerzerolabs-lz-evm-messagelib-v2-3.0.162/:@openzeppelin/contracts/=dependencies/openzeppelin-5-7-5.7.0/contracts/
+dependencies/@layerzerolabs-test-devtools-evm-foundry-8.0.1/:@openzeppelin/contracts/=dependencies/openzeppelin-5-7-5.7.0/contracts/
 dependencies/@layerzerolabs-test-devtools-evm-foundry-8.0.1/:@layerzerolabs/lz-evm-protocol-v2/contracts/=dependencies/@layerzerolabs-lz-evm-protocol-v2-3.0.162/contracts/
 dependencies/@layerzerolabs-test-devtools-evm-foundry-8.0.1/:@layerzerolabs/lz-evm-messagelib-v2/contracts/=dependencies/@layerzerolabs-lz-evm-messagelib-v2-3.0.162/contracts/
 dependencies/@layerzerolabs-oapp-evm-0.4.1/:@layerzerolabs/lz-evm-protocol-v2/contracts/=dependencies/@layerzerolabs-lz-evm-protocol-v2-3.0.162/contracts/
 dependencies/@layerzerolabs-oapp-evm-0.4.1/:@layerzerolabs/lz-evm-messagelib-v2/contracts/=dependencies/@layerzerolabs-lz-evm-messagelib-v2-3.0.162/contracts/
-dependencies/@layerzerolabs-oapp-evm-0.4.1/:@openzeppelin/contracts/=dependencies/openzeppelin-new-5.3.0/contracts/
+dependencies/@layerzerolabs-oapp-evm-0.4.1/:@openzeppelin/contracts/=dependencies/openzeppelin-5-7-5.7.0/contracts/
 dependencies/@layerzerolabs-lz-evm-messagelib-v2-3.0.162/:@layerzerolabs/lz-evm-protocol-v2/contracts/=dependencies/@layerzerolabs-lz-evm-protocol-v2-3.0.162/contracts/
 dependencies/@layerzerolabs-lz-evm-messagelib-v2-3.0.162/:@layerzerolabs/lz-evm-v1-0.7/contracts/=dependencies/@layerzerolabs-lz-evm-v1-0-7-3.0.162/contracts/
 dependencies/@layerzerolabs-lz-evm-messagelib-v2-3.0.162/:solidity-bytes-utils/contracts/=dependencies/layer-zero-endpoint-v1-110-1.1.0/contracts/libraries/
@@ -53,13 +53,10 @@ dependencies/@layerzerolabs-oapp-evm-0.4.1/:solidity-bytes-utils/contracts/=depe
 @solmate-6.2.0/=dependencies/solmate-6.2.0/src/
 solmate/=dependencies/solmate-6.2.0/src/
 
-@openzeppelin-4.8.0/=dependencies/openzeppelin-4.8.0/contracts/
-@openzeppelin/contracts/=dependencies/openzeppelin-4.8.0/contracts/
-openzeppelin/=dependencies/openzeppelin-4.8.0/contracts/
-
-@openzeppelin-5.3.0/=dependencies/openzeppelin-new-5.3.0/contracts/
+@openzeppelin-5.7.0/=dependencies/openzeppelin-5-7-5.7.0/contracts/
 
 proposal-sim/=dependencies/forge-proposal-simulator-1.0.1/
+dependencies/forge-proposal-simulator-1.0.1/:openzeppelin/=dependencies/openzeppelin-5-7-5.7.0/contracts/
 dependencies/forge-proposal-simulator-1.0.1/:@addresses/=dependencies/forge-proposal-simulator-1.0.1/addresses/
 dependencies/forge-proposal-simulator-1.0.1/:@utils/=dependencies/forge-proposal-simulator-1.0.1/utils/
 dependencies/forge-proposal-simulator-1.0.1/:@proposals/=dependencies/forge-proposal-simulator-1.0.1/proposals/

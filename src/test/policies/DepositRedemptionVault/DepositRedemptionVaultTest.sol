@@ -26,7 +26,7 @@ import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.
 import {IDepositRedemptionVault} from "src/policies/interfaces/deposits/IDepositRedemptionVault.sol";
 import {IConvertibleDepositFacility} from "src/policies/interfaces/deposits/IConvertibleDepositFacility.sol";
 import {IDepositFacility} from "src/policies/interfaces/deposits/IDepositFacility.sol";
-import {ERC6909} from "@openzeppelin-5.3.0/token/ERC6909/draft-ERC6909.sol";
+import {ERC6909} from "@openzeppelin-5.7.0/token/ERC6909/ERC6909.sol";
 import {IPolicyAdmin} from "src/policies/interfaces/utils/IPolicyAdmin.sol";
 
 // solhint-disable max-states-count

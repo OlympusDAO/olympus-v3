@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.15;
 
-import {ERC20} from "@openzeppelin-5.3.0/token/ERC20/ERC20.sol";
-import {ERC20Burnable} from "@openzeppelin-5.3.0/token/ERC20/extensions/ERC20Burnable.sol";
-import {Ownable} from "@openzeppelin-5.3.0/access/Ownable.sol";
+import {ERC20} from "@openzeppelin-5.7.0/token/ERC20/ERC20.sol";
+import {ERC20Burnable} from "@openzeppelin-5.7.0/token/ERC20/extensions/ERC20Burnable.sol";
+import {Ownable} from "@openzeppelin-5.7.0/access/Ownable.sol";
 
 /// @notice ERC20 token with owner-only mint, and a burn function
 contract OwnedERC20 is ERC20Burnable, Ownable {

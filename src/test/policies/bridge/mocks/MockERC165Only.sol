@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.24;
 
-import {IERC165} from "@openzeppelin-5.3.0/utils/introspection/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/utils/introspection/IERC165.sol";
 
 /// @notice Well-behaved ERC165 responder that advertises no interface beyond ERC165 itself.
 /// @dev    Answers true for the ERC165 identifier, false for the invalid identifier

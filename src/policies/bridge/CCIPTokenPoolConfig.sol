@@ -14,7 +14,7 @@ import {IConfigOperator} from "src/policies/interfaces/utils/IConfigOperator.sol
 
 // Libraries
 import {Pool} from "@chainlink-ccip-1.6.0/ccip/libraries/Pool.sol";
-import {ERC165Checker} from "@openzeppelin-5.3.0/utils/introspection/ERC165Checker.sol";
+import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
 import {SafeCall} from "src/libraries/SafeCall.sol";
 
 // Contracts

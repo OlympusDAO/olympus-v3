@@ -4,7 +4,7 @@ pragma solidity ^0.8.15;
 // Interfaces
 import {IPeriodicTask} from "src/interfaces/IPeriodicTask.sol";
 import {IPeriodicTaskManager} from "src/bases/interfaces/IPeriodicTaskManager.sol";
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 
 // Libraries
 import {AddressStorageArray} from "src/libraries/AddressStorageArray.sol";

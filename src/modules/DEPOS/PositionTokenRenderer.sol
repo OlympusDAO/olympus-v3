@@ -5,12 +5,12 @@ pragma solidity ^0.8.15;
 // Interfaces
 import {IPositionTokenRenderer} from "src/modules/DEPOS/IPositionTokenRenderer.sol";
 import {IDepositPositionManager} from "src/modules/DEPOS/IDepositPositionManager.sol";
-import {IERC165} from "@openzeppelin-5.3.0/utils/introspection/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/utils/introspection/IERC165.sol";
 
 // Libraries
 import {ERC20} from "@solmate-6.2.0/tokens/ERC20.sol";
-import {Strings} from "@openzeppelin-5.3.0/utils/Strings.sol";
-import {Base64} from "@openzeppelin-5.3.0/utils/Base64.sol";
+import {Strings} from "@openzeppelin-5.7.0/utils/Strings.sol";
+import {Base64} from "@openzeppelin-5.7.0/utils/Base64.sol";
 import {Timestamp} from "src/libraries/Timestamp.sol";
 import {DecimalString} from "src/libraries/DecimalString.sol";
 import {FullMath} from "src/libraries/FullMath.sol";
