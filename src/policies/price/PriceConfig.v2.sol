@@ -210,6 +210,8 @@ contract PriceConfigv2 is Policy, PolicyEnabler, TimelockQueue, IPriceConfigv2, 
                     queuedSubmodule,
                     currentSubmodule
                 );
+            // Apply the requested submodule configuration. The submodule reports failure by reverting.
+            // forge-lint: disable-next-line(unused-return)
             PRICE.execOnSubmodule(subKeycode, data);
         } else if (
             action_.target == address(this) && action_.selector == this.queueTimelockDelay.selector
@@ -451,7 +453,11 @@ contract PriceConfigv2 is Policy, PolicyEnabler, TimelockQueue, IPriceConfigv2, 
                 // forge-lint: disable-next-line(require-revert-in-loop)
                 revert IPriceConfigv2_FeedExpectationInvalid(asset_, i);
 
+            // Validate each configured feed using its installed submodule and encoded selector.
+            // forge-lint: disable-next-item(calls-loop,low-level-calls)
             (bool success, bytes memory data) = address(
+                // Validate each configured feed using its installed submodule and encoded selector.
+                // forge-lint: disable-next-line(calls-loop)
                 PRICE.getSubmoduleForKeycode(feeds_[i].target)
             ).staticcall(
                     abi.encodeWithSelector(

@@ -19,7 +19,7 @@ import {ITimelockQueue} from "src/policies/interfaces/utils/ITimelockQueue.sol";
 ///
 ///         Child contracts must implement the virtual hooks by reverting on failure. Hooks should
 ///         not return booleans; a successful return means the hook accepted the operation.
-abstract contract TimelockQueue is ITimelockQueue {
+abstract contract TimelockQueue is ITimelockQueue, IERC165 {
     // ========== STATE ========== //
 
     /// @inheritdoc ITimelockQueue
@@ -118,6 +118,8 @@ abstract contract TimelockQueue is ITimelockQueue {
     ) internal returns (uint64 actionId_) {
         _validateQueue(msg.sender, target_, selector_, payload_);
 
+        // Timelock entries store chain time in a 48-bit field.
+        // forge-lint: disable-next-line(unsafe-typecast)
         uint48 queuedAt = uint48(block.timestamp);
         uint48 executableAt = queuedAt + timelockDelay;
         uint48 expiresAt = executableAt + _executionWindow();

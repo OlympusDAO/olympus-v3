@@ -115,6 +115,8 @@ contract CDAuctioneerLimitOrders is
             _addDepositPeriod(depositPeriods_[i], receiptTokens_[i]);
         }
 
+        // Sky's USDS implementation writes the allowance and returns true.
+        // forge-lint: disable-next-line(unused-return)
         USDS.approve(address(SUSDS), type(uint256).max);
 
         // Disabled by default
@@ -412,6 +414,8 @@ contract CDAuctioneerLimitOrders is
 
         // Withdraw USDS from sUSDS and update accounting
         uint256 usdsNeeded = fillAmount_ + incentive;
+        // Order accounting uses the requested USDS amount. The return value counts shares burned.
+        // forge-lint: disable-next-line(unused-return)
         SUSDS.withdraw(usdsNeeded, address(this), address(this));
         order.depositSpent += fillAmount_;
         order.incentiveSpent += incentive;
@@ -420,7 +424,11 @@ contract CDAuctioneerLimitOrders is
         // Approve and execute bid
         // The fill amount is the amount of USDS that will be used for the bid, and so is used for incentive and subsequent calculations.
         // The actual amount is the quantity of receipt tokens that will be received.
+        // The fixed USDS token's approve writes the allowance and returns true.
+        // forge-lint: disable-next-line(unused-return)
         USDS.approve(address(DEPOSIT_MANAGER), fillAmount_);
+        // Order settlement uses the output, position ID and actual amount. It does not use the receipt token ID.
+        // forge-lint: disable-next-item(unused-return)
         (uint256 ohmOut, uint256 positionId, , uint256 actualAmount) = CD_AUCTIONEER.bid(
             order.depositPeriod,
             fillAmount_,
@@ -440,6 +448,8 @@ contract CDAuctioneerLimitOrders is
         // Transfer any remaining USDS to sUSDS (but only if it would be >= 1 share)
         uint256 remainingBalance = USDS.balanceOf(address(this));
         if (remainingBalance > 0 && SUSDS.previewDeposit(remainingBalance) > 0)
+            // The vault credits the shares directly to this contract.
+            // forge-lint: disable-next-line(unused-return)
             SUSDS.deposit(remainingBalance, address(this));
 
         emit OrderFilled(orderId_, msg.sender, fillAmount_, incentive, ohmOut, positionId);
@@ -478,6 +488,8 @@ contract CDAuctioneerLimitOrders is
         totalUsdsOwed -= totalRemaining;
 
         if (totalRemaining > 0) {
+            // The refund is denominated in USDS. The return value counts shares burned.
+            // forge-lint: disable-next-line(unused-return)
             SUSDS.withdraw(totalRemaining, order.owner, address(this));
         }
 
@@ -597,6 +609,8 @@ contract CDAuctioneerLimitOrders is
         // Check that the deposit period is enabled
         uint8 depositPeriod = order.depositPeriod;
         {
+            // Limit orders need the current enabled flag. They do not use the queued state.
+            // forge-lint: disable-next-line(calls-loop,unused-return)
             (bool isDepositPeriodEnabled, ) = CD_AUCTIONEER.isDepositPeriodEnabled(depositPeriod);
             if (!isDepositPeriodEnabled) return (false, "Deposit period not enabled", 0);
         }
@@ -613,6 +627,8 @@ contract CDAuctioneerLimitOrders is
             return (false, "Fill below minimum", 0);
         }
 
+        // Quote each candidate order fill against the auction's current price.
+        // forge-lint: disable-next-line(calls-loop)
         uint256 expectedOhmOut = CD_AUCTIONEER.previewBid(depositPeriod, actualFill);
         if (expectedOhmOut == 0) return (false, "Zero OHM output", 0);
 
@@ -730,6 +746,8 @@ contract CDAuctioneerLimitOrders is
 
     // Requires that the deposit period be enabled in the auctioneer
     function _requireEnabledDepositPeriod(uint8 depositPeriod_) private view {
+        // Limit orders need the current enabled flag. They do not use the queued state.
+        // forge-lint: disable-next-line(calls-loop,unused-return)
         (bool enabled, ) = CD_AUCTIONEER.isDepositPeriodEnabled(depositPeriod_);
         // Each configured deposit period must be enabled by the auctioneer.
         // forge-lint: disable-next-line(require-revert-in-loop)
@@ -746,12 +764,16 @@ contract CDAuctioneerLimitOrders is
 
     /// @inheritdoc PeripheryEnabler
     /// @dev        No-op
+    // The inherited enablement code owns the state transition. This policy needs no hook.
+    // forge-lint: disable-next-item(empty-block)
     function _enable(bytes calldata enableData_) internal override {
         // No-op
     }
 
     /// @inheritdoc PeripheryEnabler
     /// @dev        No-op
+    // The inherited enablement code owns the state transition. This policy needs no hook.
+    // forge-lint: disable-next-item(empty-block)
     function _disable(bytes calldata disableData_) internal override {
         // No-op
     }

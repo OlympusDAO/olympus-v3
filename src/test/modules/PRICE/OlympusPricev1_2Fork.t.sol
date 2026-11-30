@@ -1345,11 +1345,15 @@ contract OlympusPricev1_2ForkTest is Test {
         vm.mockCall(
             address(price),
             abi.encodeWithSelector(getPriceWithVariantSelector, OHM, IPRICEv2.Variant.CURRENT),
+            // The mocked oracle response carries the fork fixture's timestamp.
+            // forge-lint: disable-next-line(environment-read-across-mutation)
             abi.encode(price_, SafeCast.encodeUInt48(block.timestamp))
         );
         vm.mockCall(
             address(price),
             abi.encodeWithSelector(getPriceWithVariantSelector, OHM, IPRICEv2.Variant.LAST),
+            // The mocked oracle response carries the fork fixture's timestamp.
+            // forge-lint: disable-next-line(environment-read-across-mutation)
             abi.encode(price_, SafeCast.encodeUInt48(block.timestamp))
         );
     }

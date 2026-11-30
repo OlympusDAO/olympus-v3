@@ -9,6 +9,7 @@ import {IConvertibleDepositFacility} from "src/policies/interfaces/deposits/ICon
 import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.sol";
 import {IDepositPositionManager} from "src/modules/DEPOS/IDepositPositionManager.sol";
 import {IPeriodicTask} from "src/interfaces/IPeriodicTask.sol";
+import {IVersioned} from "src/interfaces/IVersioned.sol";
 
 // Libraries
 import {FullMath} from "src/libraries/FullMath.sol";
@@ -26,6 +27,7 @@ import {BaseDepositFacility} from "src/policies/deposits/BaseDepositFacility.sol
 /// @notice Implementation of the {IConvertibleDepositFacility} interface
 ///         It is a general-purpose contract that can be used to create, mint, convert, redeem, and reclaim receipt tokens
 contract ConvertibleDepositFacility is
+    IVersioned,
     BaseDepositFacility,
     IConvertibleDepositFacility,
     IPeriodicTask
@@ -110,8 +112,8 @@ contract ConvertibleDepositFacility is
         CreatePositionParams calldata params_
     )
         external
-        onlyRole(ROLE_AUCTIONEER)
         nonReentrant
+        onlyRole(ROLE_AUCTIONEER)
         onlyEnabled
         returns (uint256 positionId, uint256 receiptTokenId, uint256 actualAmount)
     {
@@ -135,6 +137,8 @@ contract ConvertibleDepositFacility is
                 periodMonths: params_.periodMonths,
                 remainingDeposit: actualAmount,
                 conversionPrice: params_.conversionPrice,
+                // The expiry field stores chain time plus the uint8 deposit period in 48 bits.
+                // forge-lint: disable-next-line(unsafe-typecast)
                 expiry: uint48(block.timestamp + uint48(params_.periodMonths) * 30 days),
                 wrapPosition: params_.wrapPosition,
                 additionalData: ""
@@ -200,6 +204,8 @@ contract ConvertibleDepositFacility is
     {
         // Validate that the position is valid
         // This will revert if the position is not valid
+        // Load each requested position for conversion validation.
+        // forge-lint: disable-next-line(calls-loop)
         DEPOSv1.Position memory position = DEPOS.getPosition(positionId_);
 
         // Validate that the depositor is the owner of the position
@@ -227,6 +233,7 @@ contract ConvertibleDepositFacility is
         currentPeriodMonths = position.periodMonths;
         if (previousAsset_ == address(0)) {
             // The conversion batch must use a configured asset and deposit period.
+            // forge-lint: disable-next-item(calls-loop)
             if (
                 !DEPOSIT_MANAGER
                     .isAssetPeriod(IERC20(currentAsset), currentPeriodMonths, address(this))
@@ -342,8 +349,12 @@ contract ConvertibleDepositFacility is
             periodMonths = currentPeriodMonths;
 
             // Update the position
+            // Update the remaining deposit for each position in the conversion batch.
+            // forge-lint: disable-next-item(calls-loop)
             DEPOS.setRemainingDeposit(
                 positionId,
+                // Read the position's remaining deposit before updating it.
+                // forge-lint: disable-next-line(calls-loop)
                 DEPOS.getPosition(positionId).remainingDeposit - depositAmount
             );
         }
@@ -354,6 +365,8 @@ contract ConvertibleDepositFacility is
         // Additionally, given that the amount is composed of multiple positions
         // (each with potentially different conversion prices), it is not trivial to
         // re-calculate `convertedTokenOut` with the actual amount.
+        // Conversion uses the quote calculated from the individual positions.
+        // forge-lint: disable-next-item(unused-return)
         DEPOSIT_MANAGER.withdraw(
             IDepositManager.WithdrawParams({
                 asset: IERC20(asset),
@@ -381,6 +394,8 @@ contract ConvertibleDepositFacility is
     /// @inheritdoc IConvertibleDepositFacility
     /// @dev        This returns the value from DepositManager.maxClaimYield(), which is a theoretical value.
     function previewClaimYield(IERC20 asset_) public view returns (uint256 yieldAssets) {
+        // Quote the yield for the current asset in the batch.
+        // forge-lint: disable-next-line(calls-loop)
         yieldAssets = DEPOSIT_MANAGER.maxClaimYield(asset_, address(this));
         return yieldAssets;
     }
@@ -405,6 +420,8 @@ contract ConvertibleDepositFacility is
         // Claim the yield
         // This will revert if the asset is not supported, or the receipt token becomes insolvent
         // The value returned can also be zero
+        // Claim the yield for the current asset in the batch.
+        // forge-lint: disable-next-line(calls-loop)
         uint256 actualYield = DEPOSIT_MANAGER.claimYield(asset_, address(TRSRY), amount_);
 
         // Emit the event

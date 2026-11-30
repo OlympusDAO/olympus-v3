@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // solhint-disable one-contract-per-file
-/// forge-lint: disable-start(mixed-case-function)
+// Keep submodule registration and its base contracts together.
+/// forge-lint: disable-start(mixed-case-function,multi-contract-file)
 pragma solidity ^0.8.15;
 
 import {Keycode, Module, fromKeycode, ensureContract} from "src/Kernel.sol";
@@ -31,6 +32,8 @@ function fromSubKeycode(SubKeycode key_) pure returns (bytes20) {
 }
 
 // solhint-disable-next-line func-visibility
+// Keep the keycode validation separate from its caller.
+// forge-lint: disable-next-line(internal-function-used-once)
 function ensureValidSubKeycode(SubKeycode subKeycode_, Keycode parentKeycode_) pure {
     // The SubKeycode must have the parent Keycode as its first 5 bytes
     // The 6th character must be a period "." to separate the parent keycode from the remainder
@@ -81,6 +84,8 @@ function ensureValidSubKeycode(SubKeycode subKeycode_, Keycode parentKeycode_) p
 ///         interacted with and mutated through policies.
 /// @dev    Modules are installed and uninstalled via the executor.
 abstract contract ModuleWithSubmodules is Module {
+    uint256 internal constant _ABI_WORD_BYTES = 32;
+
     // ========= ERRORS ========= //
     error Module_InvalidSubmodule();
     error Module_InvalidSubmoduleUpgrade(SubKeycode subKeycode_);
@@ -166,6 +171,8 @@ abstract contract ModuleWithSubmodules is Module {
         bytes memory callData_
     ) external permissioned returns (bytes memory) {
         Submodule submodule = _getSubmoduleIfInstalled(subKeycode_);
+        // Invoke the caller-supplied selector on the installed submodule and bubble its revert data.
+        // forge-lint: disable-next-line(low-level-calls)
         (bool success, bytes memory returnData) = address(submodule).call(callData_);
         if (!success) revert Module_SubmoduleExecutionReverted(returnData);
         return returnData;
@@ -199,12 +206,13 @@ abstract contract ModuleWithSubmodules is Module {
 
         // Validate that the submodule implements ISubmodule
         // We check this by calling supportsInterface with the ISubmodule interface ID
+        // Probe ERC165 on a candidate submodule before installing it.
+        // forge-lint: disable-next-item(low-level-calls)
         (bool success, bytes memory data) = address(newSubmodule_).staticcall(
             abi.encodeWithSelector(IERC165.supportsInterface.selector, type(ISubmodule).interfaceId)
         );
-        // The call must succeed and return exactly 32 bytes (bool) for ISubmodule
-        // If success is false, data.length != 32, or decoded bool is false, revert
-        if (!success || data.length != 32)
+        // The call must succeed and return exactly one ABI-encoded bool.
+        if (!success || data.length != _ABI_WORD_BYTES)
             revert Module_SubmoduleInterfaceNotImplemented(address(newSubmodule_));
         if (!abi.decode(data, (bool)))
             revert Module_SubmoduleInterfaceNotImplemented(address(newSubmodule_));
@@ -216,12 +224,14 @@ abstract contract ModuleWithSubmodules is Module {
 /// @notice Submodules are isolated components of a module that can be upgraded independently.
 /// @dev    Submodules are installed and uninstalled directly on the module.
 /// @dev    If a module is going to hold state that should be persisted across upgrades, then a submodule pattern may be a good fit.
-abstract contract Submodule is IVersioned, ISubmodule {
+abstract contract Submodule is IVersioned, ISubmodule, IERC165 {
     error Submodule_OnlyParent(address caller_);
     error Submodule_ModuleDoesNotExist(Keycode keycode_);
     error Submodule_InvalidParent();
 
     /// @notice The parent module for this submodule.
+    // The submodule records its parent in the initializer, which runs after construction.
+    // forge-lint: disable-next-line(could-be-immutable)
     Module public parent;
 
     constructor(Module parent_) {
@@ -269,4 +279,4 @@ abstract contract Submodule is IVersioned, ISubmodule {
     /// @dev    MUST BE GATED BY onlyParent. Used to encompass any initialization or upgrade logic.
     function INIT() external virtual onlyParent {}
 }
-/// forge-lint: disable-end(mixed-case-function)
+/// forge-lint: disable-end(mixed-case-function,multi-contract-file)

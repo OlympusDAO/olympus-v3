@@ -6,6 +6,8 @@ import {ERC20Burnable} from "@openzeppelin-5.7.0/token/ERC20/extensions/ERC20Bur
 import {Ownable} from "@openzeppelin-5.7.0/access/Ownable.sol";
 
 /// @notice ERC20 token with owner-only mint, and a burn function
+// Legacy IOHM uses a distinct IERC20 declaration. The token implements the OZ interface.
+// forge-lint: disable-next-line(missing-inheritance)
 contract OwnedERC20 is ERC20Burnable, Ownable {
     constructor(
         string memory name_,

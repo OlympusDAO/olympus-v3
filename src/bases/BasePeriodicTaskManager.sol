@@ -40,12 +40,16 @@ abstract contract BasePeriodicTaskManager is IPeriodicTaskManager, PolicyEnabler
         // If there is no custom selector, validate that the task implements the IPeriodicTask interface
         if (customSelector_ == bytes4(0)) {
             // Validate that the task implements the IPeriodicTask interface
+            // Probe ERC165 on the task before registering it.
+            // forge-lint: disable-next-item(low-level-calls)
             (bool success, bytes memory data) = task_.staticcall(
                 abi.encodeWithSelector(
                     IERC165.supportsInterface.selector,
                     type(IPeriodicTask).interfaceId
                 )
             );
+            // Keep the explicit false check in the existing ERC165 probe.
+            // forge-lint: disable-next-line(boolean-equal)
             if (!success || abi.decode(data, (bool)) == false)
                 revert PeriodicTaskManager_NotPeriodicTask(task_);
         } else {
@@ -135,11 +139,15 @@ abstract contract BasePeriodicTaskManager is IPeriodicTaskManager, PolicyEnabler
 
             // If there is no custom selector, execute the task using the `IPeriodicTask.execute` function
             if (customSelector == bytes4(0)) {
+                // Execute each registered task once per manager cycle.
+                // forge-lint: disable-next-line(calls-loop)
                 IPeriodicTask(_periodicTaskAddresses[i]).execute();
             }
             // Otherwise, execute the task using the custom selector
             else {
                 // Call the custom selector
+                // Execute the configured selector once for each registered task and bubble a failed call.
+                // forge-lint: disable-next-item(calls-loop,low-level-calls)
                 (bool success, bytes memory data) = _periodicTaskAddresses[i].call(
                     abi.encodeWithSelector(customSelector)
                 );
@@ -178,6 +186,8 @@ abstract contract BasePeriodicTaskManager is IPeriodicTaskManager, PolicyEnabler
         address[] memory tasks = new address[](_periodicTaskAddresses.length);
         bytes4[] memory customSelectors = new bytes4[](_periodicTaskAddresses.length);
 
+        // This administrative lookup scans the current registered tasks.
+        // forge-lint: disable-next-line(cache-array-length)
         for (uint256 i = 0; i < _periodicTaskAddresses.length; i++) {
             tasks[i] = _periodicTaskAddresses[i];
             customSelectors[i] = _periodicTaskCustomSelectors[_periodicTaskAddresses[i]];

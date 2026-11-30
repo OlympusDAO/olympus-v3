@@ -71,6 +71,8 @@ contract Burner is Policy, PolicyEnabler, IVersioned {
 
     /// @inheritdoc Policy
     function configureDependencies() external override returns (Keycode[] memory dependencies) {
+        // The fixed-length array matches the following dependency or permission entries.
+        // forge-lint: disable-next-line(literal-instead-of-constant)
         dependencies = new Keycode[](3);
         dependencies[0] = toKeycode("TRSRY");
         dependencies[1] = toKeycode("MINTR");
@@ -80,8 +82,14 @@ contract Burner is Policy, PolicyEnabler, IVersioned {
         MINTR = MINTRv1(getModuleAddress(dependencies[1]));
         ROLES = ROLESv1(getModuleAddress(dependencies[2]));
 
+        // Kernel dependency compatibility is keyed on the module's major version.
+        // forge-lint: disable-next-line(unused-return)
         (uint8 trsryMajor, ) = TRSRY.VERSION();
+        // Kernel dependency compatibility is keyed on the module's major version.
+        // forge-lint: disable-next-line(unused-return)
         (uint8 mintrMajor, ) = MINTR.VERSION();
+        // Kernel dependency compatibility is keyed on the module's major version.
+        // forge-lint: disable-next-line(unused-return)
         (uint8 rolesMajor, ) = ROLES.VERSION();
 
         // Ensure Modules are using the expected major version.
@@ -98,6 +106,8 @@ contract Burner is Policy, PolicyEnabler, IVersioned {
     function requestPermissions() external view override returns (Permissions[] memory requests) {
         Keycode trsryKeycode = toKeycode("TRSRY");
 
+        // The fixed-length array matches the following dependency or permission entries.
+        // forge-lint: disable-next-line(literal-instead-of-constant)
         requests = new Permissions[](3);
         requests[0] = Permissions({keycode: MINTR.KEYCODE(), funcSelector: MINTR.burnOhm.selector});
         requests[1] = Permissions({
@@ -150,6 +160,8 @@ contract Burner is Policy, PolicyEnabler, IVersioned {
         bytes32 category_
     ) external onlyEnabled onlyRole("burner_admin") onlyApproved(category_) {
         // Transfer OHM from the user to this contract
+        // The burner role, category approval and holder's token allowance authorize this burn.
+        // forge-lint: disable-next-line(arbitrary-send-erc20)
         OHM.safeTransferFrom(from_, address(this), amount_);
 
         // Burn the OHM
@@ -191,6 +203,8 @@ contract Burner is Policy, PolicyEnabler, IVersioned {
         uint256 len = categories.length;
         for (uint256 i; i < len; ++i) {
             if (categories[i] == category_) {
+                // Swap-and-pop updates the array at the removed entry before returning.
+                // forge-lint: disable-next-line(costly-loop)
                 categories[i] = categories[len - 1];
                 categories.pop();
                 break;

@@ -34,6 +34,8 @@ abstract contract ERC6909Wrappable is ERC6909Metadata, IERC6909Wrappable, IERC69
     /// @notice The address of the wrapped ERC20 token for each token
     mapping(uint256 tokenId => address) internal _wrappedTokens;
 
+    // The ERC165 call must succeed before the wrapper stores the implementation.
+    // forge-lint: disable-next-line(missing-zero-check)
     constructor(address erc20Implementation_) {
         // Validate that the ERC20 implementation implements the required interface
         if (
@@ -54,7 +56,11 @@ abstract contract ERC6909Wrappable is ERC6909Metadata, IERC6909Wrappable, IERC69
 
         return
             abi.encodePacked(
+                // The clone initializer takes the first 32 bytes of each metadata string.
+                // forge-lint: disable-next-line(unsafe-typecast)
                 bytes32(bytes(name(tokenId_))),
+                // The clone initializer takes the first 32 bytes of each metadata string.
+                // forge-lint: disable-next-line(unsafe-typecast)
                 bytes32(bytes(symbol(tokenId_))),
                 decimals(tokenId_),
                 additionalMetadata
@@ -124,6 +130,8 @@ abstract contract ERC6909Wrappable is ERC6909Metadata, IERC6909Wrappable, IERC69
 
         if (wrapped_) {
             // Burn the ERC20 token
+            // The fixed receipt-token implementation burns internally without a token callback.
+            // forge-lint: disable-next-line(reentrancy-no-eth)
             _getWrappedToken(tokenId_).burnFrom(onBehalfOf_, amount_);
         } else {
             // Burn the ERC6909 token

@@ -162,6 +162,8 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
         if (newOLTV > newLLTV) revert InvalidParam();
 
         interestRateWad = interestRateWad_;
+        // The interest accumulator stores chain timestamps in a 40-bit field.
+        // forge-lint: disable-next-line(unsafe-typecast)
         interestAccumulatorUpdatedAt = uint40(block.timestamp);
         interestAccumulatorRay = _RAY;
 
@@ -179,8 +181,14 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
         MINTRv1 newMINTR = MINTRv1(getModuleAddress(dependencies[1]));
         ROLES = ROLESv1(getModuleAddress(dependencies[2]));
 
+        // Kernel dependency compatibility is keyed on the module's major version.
+        // forge-lint: disable-next-line(unused-return)
         (uint8 DLGTE_MAJOR, ) = newDLGTE.VERSION();
+        // Kernel dependency compatibility is keyed on the module's major version.
+        // forge-lint: disable-next-line(unused-return)
         (uint8 MINTR_MAJOR, ) = newMINTR.VERSION();
+        // Kernel dependency compatibility is keyed on the module's major version.
+        // forge-lint: disable-next-line(unused-return)
         (uint8 ROLES_MAJOR, ) = ROLES.VERSION();
 
         // Ensure Modules are using the expected major version.
@@ -192,8 +200,12 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
         // If MINTR has changed, then update approval to burn OHM from the old
         address oldAddress = address(MINTR);
         if (address(newMINTR) != oldAddress) {
+            // OHM's approve writes the allowance without calling the spender and returns true.
+            // forge-lint: disable-next-line(reentrancy-no-eth,unused-return)
             if (oldAddress != address(0)) _OHM.approve(oldAddress, 0);
 
+            // OHM's approve writes the allowance without calling the spender and returns true.
+            // forge-lint: disable-next-line(reentrancy-no-eth,unused-return)
             _OHM.approve(address(newMINTR), type(uint256).max);
             MINTR = newMINTR;
         }
@@ -201,8 +213,12 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
         // If DLGTE has changed, then update approval to pull gOHM for delegation
         oldAddress = address(DLGTE);
         if (address(newDLGTE) != oldAddress) {
+            // The configured gOHM token's approve writes the allowance without a callback and returns true.
+            // forge-lint: disable-next-line(reentrancy-no-eth,unused-return)
             if (oldAddress != address(0)) _COLLATERAL_TOKEN.approve(address(oldAddress), 0);
 
+            // The configured gOHM token's approve writes the allowance without a callback and returns true.
+            // forge-lint: disable-next-line(reentrancy-no-eth,unused-return)
             _COLLATERAL_TOKEN.approve(address(newDLGTE), type(uint256).max);
             DLGTE = newDLGTE;
         }
@@ -214,12 +230,27 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
         Keycode DLGTE_KEYCODE = toKeycode("DLGTE");
 
         requests = new Permissions[](6);
-        requests[0] = Permissions(MINTR_KEYCODE, MINTR.burnOhm.selector);
-        requests[1] = Permissions(DLGTE_KEYCODE, DLGTE.depositUndelegatedGohm.selector);
-        requests[2] = Permissions(DLGTE_KEYCODE, DLGTE.withdrawUndelegatedGohm.selector);
-        requests[3] = Permissions(DLGTE_KEYCODE, DLGTE.applyDelegations.selector);
-        requests[4] = Permissions(DLGTE_KEYCODE, DLGTE.setMaxDelegateAddresses.selector);
-        requests[5] = Permissions(DLGTE_KEYCODE, DLGTE.rescindDelegations.selector);
+        requests[0] = Permissions({keycode: MINTR_KEYCODE, funcSelector: MINTR.burnOhm.selector});
+        requests[1] = Permissions({
+            keycode: DLGTE_KEYCODE,
+            funcSelector: DLGTE.depositUndelegatedGohm.selector
+        });
+        requests[2] = Permissions({
+            keycode: DLGTE_KEYCODE,
+            funcSelector: DLGTE.withdrawUndelegatedGohm.selector
+        });
+        requests[3] = Permissions({
+            keycode: DLGTE_KEYCODE,
+            funcSelector: DLGTE.applyDelegations.selector
+        });
+        requests[4] = Permissions({
+            keycode: DLGTE_KEYCODE,
+            funcSelector: DLGTE.setMaxDelegateAddresses.selector
+        });
+        requests[5] = Permissions({
+            keycode: DLGTE_KEYCODE,
+            funcSelector: DLGTE.rescindDelegations.selector
+        });
     }
 
     //============================================================================================//
@@ -308,6 +339,8 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
             _requireSenderAuthorized(msg.sender, onBehalfOf);
 
             // Not allowed to undelegate, and not allowed to delegate more than this collateral amount
+            // This caller uses the delegation deltas and does not need the returned delegate count.
+            // forge-lint: disable-next-item(unused-return)
             (uint256 totalDelegated, uint256 totalUndelegated, ) = DLGTE.applyDelegations(
                 onBehalfOf,
                 delegationRequests
@@ -341,6 +374,8 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
         if (delegationRequests.length > 0) {
             // Apply the delegation requests in order to pull the required collateral back into this contract.
             // Not allowed to delegate, and not allowed to undelegate more than this collateral amount
+            // This caller uses the delegation deltas and does not need the returned delegate count.
+            // forge-lint: disable-next-item(unused-return)
             (uint256 totalDelegated, uint256 totalUndelegated, ) = DLGTE.applyDelegations(
                 onBehalfOf,
                 delegationRequests
@@ -593,6 +628,8 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
                 );
 
                 // Withdraw the undelegated gOHM, auto-rescinding delegations if required
+                // Withdraw each account's collateral through the installed delegation module and its callback-free gOHM token.
+                // forge-lint: disable-next-line(calls-loop,reentrancy-no-eth)
                 DLGTE.withdrawUndelegatedGohm(account, status.collateral, type(uint256).max);
 
                 totalCollateralClaimed += status.collateral;
@@ -600,6 +637,8 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
                 totalLiquidationIncentive += status.currentIncentive;
 
                 // Clear the account data
+                // Clear the state of each liquidated account.
+                // forge-lint: disable-next-line(costly-loop)
                 delete allAccountState[account];
             }
         }
@@ -609,8 +648,12 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
             // Unstake and burn gOHM holdings.
             uint128 gOhmToBurn = totalCollateralClaimed - totalLiquidationIncentive;
             if (gOhmToBurn > 0) {
+                // Unstaking with both optional flags disabled skips rebase and uses only Olympus token operations.
+                // forge-lint: disable-next-line(reentrancy-no-eth)
                 uint256 ohmAmount = _STAKING.unstake(address(this), gOhmToBurn, false, false);
                 if (ohmAmount > 0) {
+                    // The installed MINTR burns OHM through its callback-free burnFrom.
+                    // forge-lint: disable-next-line(reentrancy-no-eth)
                     MINTR.burnOhm(address(this), ohmAmount);
                 }
             }
@@ -748,6 +791,8 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
         int128 newCollateral = collateralDelta + int128(aState.collateral);
         if (newCollateral < 0) revert InvalidCollateralDelta();
 
+        // The preceding nonnegative collateral check makes this conversion safe.
+        // forge-lint: disable-next-line(unsafe-typecast)
         uint128 maxDebt = _maxDebt(uint128(newCollateral), gStateCache.maxOriginationLtv);
         uint128 currentDebt = _currentAccountDebt(
             aState.debtCheckpoint,
@@ -787,6 +832,8 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
                 position.currentDebt
             );
 
+        // The position computes total collateral separately, so it reads only the other delegation summary fields.
+        // forge-lint: disable-next-item(unused-return)
         (
             ,
             /*totalGOhm*/ position.totalDelegated,
@@ -884,6 +931,8 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
         if (_initGlobalStateCache(gStateCache)) {
             // If the cache is dirty (increase in time) then write the
             // updated state
+            // The interest accumulator stores chain timestamps in a 40-bit field.
+            // forge-lint: disable-next-line(unsafe-typecast)
             interestAccumulatorUpdatedAt = uint40(block.timestamp);
             totalDebt = gStateCache.totalDebt;
             interestAccumulatorRay = gStateCache.interestAccumulatorRay;
@@ -912,6 +961,8 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
         // Only compound if we're on a new block
         uint40 timeElapsed;
         unchecked {
+            // The interest accumulator stores chain timestamps in a 40-bit field.
+            // forge-lint: disable-next-line(unsafe-typecast)
             timeElapsed = uint40(block.timestamp) - interestAccumulatorUpdatedAt;
         }
 

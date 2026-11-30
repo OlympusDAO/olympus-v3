@@ -273,6 +273,8 @@ contract PriceCache is Policy, PolicyEnabler, IPriceCache, IVersioned {
 
         (uint256 assetPriceUsd, uint48 assetTimestamp) = _getPriceOrUnit(asset_);
         (uint256 quotePriceUsd, uint48 quoteTimestamp) = _getPriceOrUnit(quote_);
+        // The cached pair is only as fresh as its older price observation.
+        // forge-lint: disable-next-line(block-timestamp)
         uint48 updatedAt = assetTimestamp < quoteTimestamp ? assetTimestamp : quoteTimestamp;
 
         (bytes32 key, bool assetIsToken0) = _pairKey(asset_, quote_);
@@ -344,6 +346,8 @@ contract PriceCache is Policy, PolicyEnabler, IPriceCache, IVersioned {
         CachedPrice memory cachedPrice = _getCachedPrice(asset_, quote_);
         return
             cachedPrice.updatedAt == 0 ||
+            // Freshness uses chain time and the configured maximum age.
+            // forge-lint: disable-next-line(block-timestamp)
             block.timestamp > uint256(cachedPrice.updatedAt) + uint256(maxAge_);
     }
 

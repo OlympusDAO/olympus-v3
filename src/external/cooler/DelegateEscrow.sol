@@ -20,6 +20,8 @@ contract DelegateEscrow is Clone {
     using SafeTransferLib for ERC20;
 
     /// @notice OHM governance token
+    // Keep the established getter name.
+    // forge-lint: disable-next-line(screaming-snake-case-immutable)
     ERC20 public immutable gohm;
 
     /// @notice A caller cannot rescind a delegation for more the gOHM which was
@@ -65,6 +67,8 @@ contract DelegateEscrow is Clone {
         mapping(address => uint256) storage delegatorAmounts = delegations[msg.sender];
         delegatorAmounts[onBehalfOf] = delegatedAmount = delegatorAmounts[onBehalfOf] + gohmAmount;
 
+        // This signed event delta assumes the configured gOHM supply fits in int256.
+        // forge-lint: disable-next-line(unsafe-typecast)
         factory().logDelegate(msg.sender, onBehalfOf, int256(gohmAmount));
     }
 
@@ -82,6 +86,8 @@ contract DelegateEscrow is Clone {
         }
         gohm.safeTransfer(msg.sender, gohmAmount);
 
+        // This signed event delta assumes the configured gOHM supply fits in int256.
+        // forge-lint: disable-next-line(unsafe-typecast)
         factory().logDelegate(msg.sender, onBehalfOf, -int256(gohmAmount));
     }
 
@@ -91,6 +97,10 @@ contract DelegateEscrow is Clone {
     }
 
     /// @notice Ensure that the caller is the factory which created this contract only.
+    // Keep the escrow's factory authorization in its dedicated modifier.
+    // forge-lint: disable-next-item(unwrapped-modifier-logic)
+    // Keep the escrow's factory authorization in its dedicated modifier.
+    // forge-lint: disable-next-line(modifier-used-only-once)
     modifier onlyFactory() {
         if (msg.sender != address(factory())) revert NotFactory();
         _;

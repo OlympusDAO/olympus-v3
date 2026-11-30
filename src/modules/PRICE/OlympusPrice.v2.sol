@@ -200,6 +200,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
     ) public view override returns (uint256 _price, uint48 _timestamp) {
         if (_isUnitOfAccount(asset_)) {
             if (variant_ == Variant.MOVINGAVERAGE) revert PRICE_MovingAverageNotStored(asset_);
+            // Price observations store chain timestamps in 48-bit fields.
+            // forge-lint: disable-next-line(unsafe-typecast)
             return (_unitPrice(), uint48(block.timestamp));
         }
 
@@ -236,6 +238,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
 
         // Iterate through feeds to get prices to aggregate with strategy
         for (uint256 i; i < numFeeds; ) {
+            // Call each configured feed selector on its installed submodule.
+            // forge-lint: disable-next-item(calls-loop,low-level-calls)
             (bool success_, bytes memory data_) = address(_getSubmoduleIfInstalled(feeds[i].target))
                 .staticcall(
                     abi.encodeWithSelector(feeds[i].selector, asset_, _decimals, feeds[i].params)
@@ -282,6 +286,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
 
         // Calculate the aggregated result using the strategy
         Component memory strategy = abi.decode(asset.strategy, (Component));
+        // Call the configured aggregation strategy by selector using the current feed results.
+        // forge-lint: disable-next-item(calls-loop,low-level-calls)
         (bool success, bytes memory data) = address(_getSubmoduleIfInstalled(strategy.target))
             .staticcall(abi.encodeWithSelector(strategy.selector, prices_, strategy.params));
 
@@ -377,6 +383,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
             prices = _getInclusivePrices(prices, asset.cumulativeObs / asset.numObservations);
         }
 
+        // Price observations store chain timestamps in 48-bit fields.
+        // forge-lint: disable-next-line(unsafe-typecast)
         return (_aggregate(asset_, prices), uint48(block.timestamp), successAllFeeds);
     }
 
@@ -481,6 +489,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
         // Reject an observation when the asset has no moving-average storage.
         // forge-lint: disable-next-line(require-revert-in-loop)
         if (!asset.storeMovingAverage) revert PRICE_MovingAverageNotStored(asset_);
+        // Price observations store chain timestamps in 48-bit fields.
+        // forge-lint: disable-next-line(unsafe-typecast)
         uint48 observationTime = uint48(block.timestamp);
         uint48 earliestAllowedTime = asset.lastObservationTime;
         // Earliest allowed is implementation-defined; currently last observation + 1 second.
@@ -693,6 +703,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
             return;
         }
 
+        // Price observations store chain timestamps in 48-bit fields.
+        // forge-lint: disable-next-line(unsafe-typecast)
         uint48 currentTime = uint48(block.timestamp);
         if (lastObservationTime_ > currentTime)
             revert PRICE_ParamsLastObservationTimeInvalid(
@@ -1030,6 +1042,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
         uint256 len = assets.length;
         for (uint256 i; i < len; ) {
             if (assets[i] == asset_) {
+                // Swap-and-pop updates the array at the removed entry before returning.
+                // forge-lint: disable-next-line(costly-loop)
                 assets[i] = assets[len - 1];
                 assets.pop();
                 break;

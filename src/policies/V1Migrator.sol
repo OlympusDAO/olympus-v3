@@ -152,7 +152,11 @@ contract V1Migrator is Policy, PolicyEnabler, IVersioned, IV1Migrator {
         MINTR = MINTRv1(getModuleAddress(dependencies[0]));
         ROLES = ROLESv1(getModuleAddress(dependencies[1]));
 
+        // Kernel dependency compatibility is keyed on the module's major version.
+        // forge-lint: disable-next-line(unused-return)
         (uint8 MINTR_MAJOR, ) = MINTR.VERSION();
+        // Kernel dependency compatibility is keyed on the module's major version.
+        // forge-lint: disable-next-line(unused-return)
         (uint8 ROLES_MAJOR, ) = ROLES.VERSION();
 
         // Ensure Modules are using the expected major version.

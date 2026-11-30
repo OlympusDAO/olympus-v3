@@ -705,6 +705,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = abi.decode(data, (uint256));
 
         // Warp forward so that the proposal is active
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1154,6 +1155,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = _createTestProposal(1);
 
         // Warp forward so voting period is complete without any votes (quorum not met)
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1190,6 +1192,7 @@ contract GovernorBravoDelegateTest is Test {
         gohm.burn(againstVoter_, gohm.balanceOf(againstVoter_));
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1230,6 +1233,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = _createTestProposal(1);
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1264,6 +1268,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = _createTestProposal(1);
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1323,6 +1328,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = _createTestProposal(1);
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1360,6 +1366,7 @@ contract GovernorBravoDelegateTest is Test {
         gohm.checkpointVotes(address(0));
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1393,6 +1400,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = _createTestProposal(1);
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1433,6 +1441,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = _createTestProposal(1);
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1481,6 +1490,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = _createTestProposal(1);
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1698,6 +1708,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = _createTestProposal(actions_);
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1732,6 +1743,7 @@ contract GovernorBravoDelegateTest is Test {
         );
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1873,6 +1885,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = abi.decode(data, (uint256));
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -1936,6 +1949,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = abi.decode(data, (uint256));
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -2014,6 +2028,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = abi.decode(data, (uint256));
 
         // Warp forward so voting period has started
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -2404,6 +2419,7 @@ contract GovernorBravoDelegateTest is Test {
         );
 
         // Warp forward so voting period has ended
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -2590,6 +2606,7 @@ contract GovernorBravoDelegateTest is Test {
         );
 
         // Warp forward so voting period has ended
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -2833,6 +2850,7 @@ contract GovernorBravoDelegateTest is Test {
         );
 
         // Warp forward so voting period has ended
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -3530,6 +3548,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = _createTestProposal(1);
 
         // Warp into voting period
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -3549,6 +3568,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = _createTestProposal(1);
 
         // Warp into voting period
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)
@@ -3581,6 +3601,7 @@ contract GovernorBravoDelegateTest is Test {
         uint256 proposalId = _createTestProposal(1);
 
         // Warp into voting period
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.roll(block.number + 21601);
         address(governorBravoDelegator).functionCall(
             abi.encodeWithSignature("activate(uint256)", proposalId)

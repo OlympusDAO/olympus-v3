@@ -40,6 +40,8 @@ contract OlympusGovDelegation is DLGTEv1 {
         uint32 maxDelegateAddresses;
     }
 
+    // Keep the established getter name.
+    // forge-lint: disable-next-line(screaming-snake-case-immutable)
     DelegateEscrowFactory public immutable delegateEscrowFactory;
 
     /// @dev The mapping of a delegate's address to their escrow contract
@@ -251,6 +253,8 @@ contract OlympusGovDelegation is DLGTEv1 {
         for (uint256 i; i < numDelegations; ++i) {
             delegateInfo = delegations[i];
             (delegateInfo.delegate, delegateInfo.amount) = acctDelegatedAmounts.at(i + startIndex);
+            // Resolve escrow addresses individually for each existing delegate.
+            // forge-lint: disable-next-line(calls-loop)
             escrow = delegateEscrowFactory.escrowFor(delegateInfo.delegate);
             delegateInfo.escrow = address(escrow);
         }
@@ -362,9 +366,12 @@ contract OlympusGovDelegation is DLGTEv1 {
         // negative will rescind the delegation
         if (delegationRequest.amount >= 0) {
             // Special case to delegate all remaining (undelegated) gOhm.
+            // This branch accepts only nonnegative amounts.
+            // forge-lint: disable-start(unsafe-typecast)
             delegatedAmount = delegationRequest.amount == type(int256).max
                 ? undelegatedBalance
                 : uint256(delegationRequest.amount);
+            // forge-lint: disable-end(unsafe-typecast)
             // Reject an empty delegation request before applying any part of the batch.
             // forge-lint: disable-next-line(require-revert-in-loop)
             if (delegatedAmount == 0) revert DLGTE_InvalidAmount();
@@ -393,9 +400,12 @@ contract OlympusGovDelegation is DLGTEv1 {
             if (!exists) revert DLGTE_InvalidDelegateEscrow();
 
             // Special case to undelegate all remaining (delegated) gOhm.
+            // The minimum signed value takes the sentinel branch before negation.
+            // forge-lint: disable-start(unsafe-typecast)
             undelegatedAmount = delegationRequest.amount == type(int256).min
                 ? delegatedBalance
                 : uint256(-delegationRequest.amount);
+            // forge-lint: disable-end(unsafe-typecast)
             // Reject an empty undelegation request before applying any part of the batch.
             // forge-lint: disable-next-line(require-revert-in-loop)
             if (undelegatedAmount == 0) revert DLGTE_InvalidAmount();
@@ -440,9 +450,15 @@ contract OlympusGovDelegation is DLGTEv1 {
         acctDelegatedAmounts.set(delegate, existingAmount + delegatedAmount);
 
         // Delegate gOhm to the new escrow.
+        // Apply each delegation to its delegate-specific escrow. The escrow call reverts on failure.
+        // forge-lint: disable-next-line(calls-loop)
         DelegateEscrow delegateEscrow = delegateEscrowFactory.create(delegate);
         _gOHM.safeApprove(address(delegateEscrow), delegatedAmount);
+        // Apply each delegation to its delegate-specific escrow. The escrow call reverts on failure.
+        // forge-lint: disable-next-line(calls-loop,unused-return)
         delegateEscrow.delegate(onBehalfOf, delegatedAmount);
+        // This signed event delta assumes the configured gOHM supply fits in int256.
+        // forge-lint: disable-next-line(unsafe-typecast)
         emit DelegationApplied(onBehalfOf, delegate, int256(delegatedAmount));
     }
 
@@ -519,8 +535,14 @@ contract OlympusGovDelegation is DLGTEv1 {
         EnumerableMap.AddressToUintMap storage acctDelegatedAmounts
     ) private {
         // Rescind the delegation from the escrow
+        // Release each delegation from its delegate-specific escrow. The escrow call reverts on failure.
+        // forge-lint: disable-next-line(calls-loop)
         DelegateEscrow delegateEscrow = delegateEscrowFactory.create(delegate);
+        // Release each delegation from its delegate-specific escrow. The escrow call reverts on failure.
+        // forge-lint: disable-next-line(calls-loop,unused-return)
         delegateEscrow.rescindDelegation(onBehalfOf, rescindAmount);
+        // This signed event delta assumes the configured gOHM supply fits in int256.
+        // forge-lint: disable-next-line(unsafe-typecast)
         emit DelegationApplied(onBehalfOf, delegate, -int256(rescindAmount));
 
         // Decrease the delegation record amount.

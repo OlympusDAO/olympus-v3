@@ -118,6 +118,8 @@ contract DepositManager is Policy, PolicyEnabler, IDepositManager, BaseAssetMana
     }
 
     /// @notice Reverts if the asset period is not enabled
+    // Keep the asset-period check visible alongside the deposit authorization modifiers.
+    // forge-lint: disable-next-item(modifier-used-only-once)
     modifier onlyAssetPeriodEnabled(
         IERC20 asset_,
         uint8 depositPeriod_,
@@ -151,6 +153,8 @@ contract DepositManager is Policy, PolicyEnabler, IDepositManager, BaseAssetMana
     }
 
     /// @inheritdoc Policy
+    // The deposit manager requests no Kernel module permissions.
+    // forge-lint: disable-next-item(empty-block)
     function requestPermissions()
         external
         view
@@ -409,6 +413,8 @@ contract DepositManager is Policy, PolicyEnabler, IDepositManager, BaseAssetMana
                     continue; // Number
                 }
 
+                // Reject the operator name if any character is invalid.
+                // forge-lint: disable-next-line(require-revert-in-loop)
                 revert DepositManager_OperatorNameInvalid();
             }
         }
@@ -938,6 +944,8 @@ contract DepositManager is Policy, PolicyEnabler, IDepositManager, BaseAssetMana
             IERC20 asset = _configuredAssets[i];
             // Prevent rescue of a configured asset or vault
             if (token_ == address(asset) || token_ == _assetConfigurations[asset].vault)
+                // Reject rescue if the token matches any managed asset or vault.
+                // forge-lint: disable-next-line(require-revert-in-loop)
                 revert DepositManager_CannotRescueAsset(token_);
 
             unchecked {

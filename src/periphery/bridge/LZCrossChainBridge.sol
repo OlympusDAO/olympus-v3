@@ -79,6 +79,8 @@ contract LZCrossChainBridge is
     // ========= CONSTRUCTOR ========= //
 
     constructor(
+        // The constructor checks this token with _requireNonzeroAddress before storing it.
+        // forge-lint: disable-next-line(missing-zero-check)
         address ohm_,
         address owner_,
         address gateway_,
@@ -119,6 +121,8 @@ contract LZCrossChainBridge is
         IERC20(OHM).safeTransferFrom(msg.sender, gateway, amount_);
 
         // Gateway burns and sends via LayerZero
+        // Forward the caller's fee to the configured gateway and route any refund to that caller.
+        // forge-lint: disable-next-item(arbitrary-send-eth)
         MessagingReceipt memory receipt = ILZBridgeGateway(gateway).burnAndSend{value: msg.value}(
             dstEid_,
             to_,
@@ -154,6 +158,8 @@ contract LZCrossChainBridge is
     ///      - A subsequent rotation is made by anyone other than the current configurator.
     ///      - `newConfigurator_` is the zero address.
     ///      - `newConfigurator_` does not implement `ILZBridgeAndDelegateConfig` via ERC-165.
+    // validateSetConfigurator checks the address before assignment.
+    // forge-lint: disable-next-line(missing-zero-check)
     function setConfigurator(address newConfigurator_) external override {
         if (configurator == address(0)) {
             // Bootstrap: only the owner may seed the first configurator. Once seeded, future
@@ -255,6 +261,8 @@ contract LZCrossChainBridge is
     function _onlyOwner() private view {
         // String literal for consistency with solmate's Owned.onlyOwner modifier
         // solhint-disable-next-line gas-custom-errors
+        // Keep the existing unauthorized revert string for bridge clients.
+        // forge-lint: disable-next-line(custom-errors)
         if (msg.sender != owner) revert("UNAUTHORIZED");
     }
 

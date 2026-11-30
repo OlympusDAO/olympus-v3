@@ -269,6 +269,8 @@ abstract contract BaseDepositFacility is Policy, PolicyEnabler, IDepositFacility
         // Process the borrowing through DepositManager
         // It will revert if more is being borrowed than available
         // The value returned can also be zero
+        // The authorized operator enters through nonReentrant before the withdrawal or commitment update.
+        // forge-lint: disable-next-item(reentrancy-no-eth)
         uint256 actualAmount = DEPOSIT_MANAGER.borrowingWithdraw(
             IDepositManager.BorrowingWithdrawParams({
                 asset: depositToken_,

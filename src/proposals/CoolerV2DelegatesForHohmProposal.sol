@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 // solhint-disable one-contract-per-file
+// Keep the proposal and its Foundry entry point together.
+// forge-lint: disable-start(multi-contract-file)
 pragma solidity ^0.8.15;
 
 // OCG Proposal Simulator
@@ -81,6 +83,8 @@ contract CoolerV2DelegatesForHohmProposal is GovernorBravoProposal {
         _kernel = Kernel(addresses.getAddress("olympus-kernel"));
     }
 
+    // This proposal does not need a post-deployment hook.
+    // forge-lint: disable-next-line(empty-block)
     function _afterDeploy(Addresses addresses, address deployer) internal override {}
 
     // Sets up actions for the proposal
@@ -117,6 +121,8 @@ contract CoolerV2DelegatesForHohmProposal is GovernorBravoProposal {
         address hohmManager = addresses.getAddress("origami-finance-hohm-manager");
 
         // Validate that the hOHM account has an updated maximum number of delegate addresses
+        // Keep the human-readable configuration assertion in the proposal check.
+        // forge-lint: disable-next-item(custom-errors)
         require(
             IMonoCooler(coolerV2).accountPosition(hohmManager).maxDelegateAddresses ==
                 MAX_DELEGATE_ADDRESSES,
@@ -128,3 +134,4 @@ contract CoolerV2DelegatesForHohmProposal is GovernorBravoProposal {
 contract CoolerV2ProposalScript is ProposalScript {
     constructor() ProposalScript(new CoolerV2DelegatesForHohmProposal()) {}
 }
+// forge-lint: disable-end(multi-contract-file)

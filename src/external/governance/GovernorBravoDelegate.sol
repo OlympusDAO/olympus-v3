@@ -10,12 +10,16 @@ import {IGovernorBravoEventsAndErrors} from "./interfaces/IGovernorBravoEvents.s
 
 import {GovernorBravoDelegateStorageV2} from "./abstracts/GovernorBravoStorage.sol";
 
-import "src/Kernel.sol";
+import {Kernel, Keycode, Module, Policy, toKeycode} from "src/Kernel.sol";
 
 contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravoEventsAndErrors {
     // --- CONSTANTS ---------------------------------------------------------------
 
+    uint256 internal constant _PERCENT_SCALE = 100_000_000;
+
     /// @notice The name of this contract
+    // Keep the existing public getter name and selector.
+    // forge-lint: disable-next-line(screaming-snake-case-const)
     string public constant name = "Olympus Governor Bravo";
 
     /// @notice The minimum setable proposal threshold
@@ -42,18 +46,26 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
     /// @notice The percentage of total supply in support of a proposal required in order for a quorum to be reached and for a vote to succeed
     /// @dev    Olympus has a variable supply system, that actively fluctuates fairly significantly, so it is better to use
     ///         a percentage of total supply, rather than a fixed number of tokens.
+    // Keep the existing public getter name and selector.
+    // forge-lint: disable-next-line(screaming-snake-case-const)
     uint256 public constant quorumPct = 20_000_000; // 20% (out of 100_000_000)
 
     /// @notice The percentage of total supply in support of a proposal related to a high risk module in the Default system required
     ///         in order for a quorum to be reached and for a vote to succeed
     /// @dev    Olympus has a variable supply system, that actively fluctuates fairly significantly, so it is better to use
     ///         a percentage of total supply, rather than a fixed number of tokens.
+    // Keep the existing public getter name and selector.
+    // forge-lint: disable-next-line(screaming-snake-case-const)
     uint256 public constant highRiskQuorum = 20_000_000; // 20% (out of 100_000_000)
 
     /// @notice The percentage of votes that must be in favor of a proposal for it to succeed
+    // Keep the existing public getter name and selector.
+    // forge-lint: disable-next-line(screaming-snake-case-const)
     uint256 public constant approvalThresholdPct = 60_000_000; // 60% (out of 100_000_000)
 
     /// @notice The maximum number of actions that can be included in a proposal
+    // Keep the existing public getter name and selector.
+    // forge-lint: disable-next-line(screaming-snake-case-const)
     uint256 public constant proposalMaxOperations = 15; // 15 actions
 
     /// @notice The EIP-712 typehash for the contract's domain
@@ -108,10 +120,16 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
         kernel = kernel_;
 
         // Configure voting parameters
+        // Keep the legacy one-time initializer's event behavior.
+        // forge-lint: disable-next-line(missing-events-access-control)
         vetoGuardian = vetoGuardian_;
+        // forge-lint: disable-next-line(missing-events-arithmetic)
         votingDelay = votingDelay_;
+        // forge-lint: disable-next-line(missing-events-arithmetic)
         votingPeriod = votingPeriod_;
+        // forge-lint: disable-next-line(missing-events-arithmetic)
         activationGracePeriod = activationGracePeriod_;
+        // forge-lint: disable-next-line(missing-events-arithmetic)
         proposalThreshold = proposalThreshold_;
     }
 
@@ -369,6 +387,8 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
         bytes memory data,
         uint256 eta
     ) internal {
+        // Check the timelock for the current action's transaction hash.
+        // forge-lint: disable-next-item(calls-loop)
         if (
             timelock.queuedTransactions(
                 keccak256(abi.encode(proposalId, target, value, signature, data, eta))
@@ -377,6 +397,8 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
             // forge-lint: disable-next-line(require-revert-in-loop)
         ) revert GovernorBravo_Queue_AlreadyQueued();
 
+        // Queue each action in the timelock. Failures revert and the hash is already known.
+        // forge-lint: disable-next-line(calls-loop,unused-return)
         timelock.queueTransaction(proposalId, target, value, signature, data, eta);
     }
 
@@ -417,6 +439,8 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
         proposal.executed = true;
         uint256 numActions = proposal.targets.length;
         for (uint256 i = 0; i < numActions; i++) {
+            // Execute each queued proposal action with the ETH value approved in the proposal.
+            // forge-lint: disable-next-item(arbitrary-send-eth,calls-loop)
             timelock.executeTransaction{value: proposal.values[i]}(
                 proposalId,
                 proposal.targets[i],
@@ -450,6 +474,8 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
 
         proposal.canceled = true;
         for (uint256 i = 0; i < proposal.targets.length; i++) {
+            // Each proposal action has its own timelock entry and cancellation state.
+            // forge-lint: disable-next-item(calls-loop)
             timelock.cancelTransaction(
                 proposalId,
                 proposal.targets[i],
@@ -476,7 +502,8 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
 
         proposal.vetoed = true;
         for (uint256 i; i < proposal.targets.length; ) {
-            // If the proposal has been queued, cancel on the timelock
+            // Check and cancel each queued action in the timelock.
+            // forge-lint: disable-next-item(calls-loop)
             if (
                 timelock.queuedTransactions(
                     keccak256(
@@ -663,9 +690,12 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
      * @notice Admin function for setting the vetoGuardian. vetoGuardian can veto any proposal
      * @param account Account to set vetoGuardian to (0x0 to remove vetoGuardian)
      */
+    // forge-lint: disable-next-line(missing-zero-check)
     function _setVetoGuardian(address account) external {
         if (msg.sender != admin) revert GovernorBravo_OnlyAdmin();
         address oldGuardian = vetoGuardian;
+        // VetoGuardianSet records the previous and new guardian below.
+        // forge-lint: disable-next-line(missing-events-access-control)
         vetoGuardian = account;
 
         emit VetoGuardianSet(oldGuardian, vetoGuardian);
@@ -676,6 +706,8 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
      * @dev Admin function to begin change of admin. The newPendingAdmin must call `_acceptAdmin` to finalize the transfer.
      * @param newPendingAdmin New pending admin.
      */
+    // A zero nominee clears the pending transfer and leaves the current admin in place.
+    // forge-lint: disable-next-line(missing-zero-check)
     function _setPendingAdmin(address newPendingAdmin) external {
         // Check caller = admin
         if (msg.sender != admin) revert GovernorBravo_OnlyAdmin();
@@ -739,6 +771,8 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
      *      checking if the policy is touching a high risk module. This makes external calls, so when
      *      for future updates to the Governor, make sure that functions where it is used cannot be re-entered.
      */
+    // Preserve the deployed proposal risk classification and its case order.
+    // forge-lint: disable-next-item(cyclomatic-complexity)
     function _isHighRiskProposal(
         address[] memory targets,
         string[] memory signatures,
@@ -758,10 +792,12 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
             }
 
             if (target == kernel) {
-                // Get function selector
+                // ABI function selectors occupy the first four bytes of calldata or the signature hash.
+                // forge-lint: disable-start(unsafe-typecast)
                 bytes4 selector = bytes(signature).length == 0
                     ? bytes4(data)
                     : bytes4(keccak256(bytes(signature)));
+                // forge-lint: disable-end(unsafe-typecast)
 
                 // Check if the action is making a core change to system via the kernel
                 if (selector == Kernel.executeAction.selector) {
@@ -770,6 +806,8 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
 
                     // We know the proper size of calldata for an `executeAction` call, so we can parse it
                     if (bytes(signature).length == 0 && data.length == 0x44) {
+                        // Decode the ABI-encoded Kernel action directly for the proposal risk check.
+                        // forge-lint: disable-next-line(inline-assembly)
                         assembly {
                             action := mload(add(data, 0x24)) // accounting for length and selector in first 4 bytes
                             actionTarget := mload(add(data, 0x44))
@@ -789,11 +827,15 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
                     // If the action is upgrading a module (1)
                     else if (action == 1) {
                         // Check if the module has a high risk keycode
+                        // Inspect each proposed Kernel module's keycode for the high-risk classification.
+                        // forge-lint: disable-next-line(calls-loop)
                         if (isKeycodeHighRisk[Module(actionTarget).KEYCODE()]) return true;
                     }
                     // If the action is installing (2) or deactivating (3) a policy, pull the list of dependencies
                     else if (action == 2 || action == 3) {
                         // Call `configureDependencies` on the policy
+                        // Inspect each proposed Kernel policy's dependencies for the high-risk classification.
+                        // forge-lint: disable-next-item(calls-loop)
                         Keycode[] memory dependencies = Policy(actionTarget)
                             .configureDependencies();
 
@@ -817,8 +859,12 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
      * @notice View function that gets the chain ID of the current network
      * @return The chain ID
      */
+    // Keep the chain ID read in the existing EIP-712 helper.
+    // forge-lint: disable-next-line(internal-function-used-once)
     function getChainIdInternal() internal view returns (uint256) {
         uint256 chainId;
+        // Read the chain ID for the existing EIP-712 domain.
+        // forge-lint: disable-next-line(inline-assembly)
         assembly {
             chainId := chainid()
         }
@@ -830,7 +876,7 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
      * @return The proposal threshold in number of gOHM
      */
     function getProposalThresholdVotes() public view returns (uint256) {
-        return (gohm.totalSupply() * proposalThreshold) / 100_000_000;
+        return (gohm.totalSupply() * proposalThreshold) / _PERCENT_SCALE;
     }
 
     /**
@@ -838,7 +884,7 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
      * @return The quorum in number of gOHM
      */
     function getQuorumVotes() public view returns (uint256) {
-        return (gohm.totalSupply() * quorumPct) / 100_000_000;
+        return (gohm.totalSupply() * quorumPct) / _PERCENT_SCALE;
     }
 
     /**
@@ -846,7 +892,7 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
      * @return The high risk quorum in number of gOHM
      */
     function getHighRiskQuorumVotes() public view returns (uint256) {
-        return (gohm.totalSupply() * highRiskQuorum) / 100_000_000;
+        return (gohm.totalSupply() * highRiskQuorum) / _PERCENT_SCALE;
     }
 
     // --- GETTER FUNCTIONS: PROPOSAL ----------------------------------------------
@@ -945,7 +991,7 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
         if (proposal.forVotes == 0 && proposal.againstVotes == 0) {
             return false;
         } else if (
-            (proposal.forVotes * 100_000_000) / (proposal.forVotes + proposal.againstVotes) <
+            (proposal.forVotes * _PERCENT_SCALE) / (proposal.forVotes + proposal.againstVotes) <
             approvalThresholdPct ||
             proposal.forVotes < proposal.quorumVotes
         ) {
@@ -960,6 +1006,8 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
      * @param proposalId The id of the proposal
      * @return Proposal state
      */
+    // Preserve the deployed proposal-state decision order.
+    // forge-lint: disable-next-line(cyclomatic-complexity)
     function state(uint256 proposalId) public view returns (ProposalState) {
         if (proposalCount < proposalId) revert GovernorBravo_Proposal_IdInvalid();
         Proposal storage proposal = proposals[proposalId];

@@ -13,6 +13,8 @@ import {ModuleWithSubmodules, Submodule} from "src/Submodules.sol";
 
 /// @notice     Abstract Bophades module for price resolution
 /// @author     Oighty
+// Keep the price module and its paired abstract submodule together.
+// forge-lint: disable-next-line(multi-contract-file)
 abstract contract PRICEv2 is ModuleWithSubmodules, IPRICEv2, IERC165 {
     // ========== STATIC VARIABLES ========== //
 
@@ -29,6 +31,8 @@ abstract contract PRICEv2 is ModuleWithSubmodules, IPRICEv2, IERC165 {
     address[] public assets;
 
     /// @notice     Maps asset addresses to configuration data
+    // The abstract module defines the mapping used by OlympusPrice.
+    // forge-lint: disable-next-line(unused-state-variables)
     mapping(address => Asset) internal _assetData;
 
     /// @notice     Tracks registered non-contract assets
@@ -72,6 +76,8 @@ abstract contract PRICEv2 is ModuleWithSubmodules, IPRICEv2, IERC165 {
     }
 }
 
+// Keep the price module and its paired abstract submodule together.
+// forge-lint: disable-next-line(multi-contract-file)
 abstract contract PriceSubmodule is Submodule {
     // ========== SUBMODULE SETUP ========== //
 

@@ -172,6 +172,8 @@ abstract contract OffsettingRateLimiter is IOffsettingRateLimiter {
         for (uint256 i = 0; i < len; ++i) {
             RateLimit storage rl = rlByEid_[eids_[i]];
             rl.inFlight = 0;
+            // The rate limiter stores chain time in a 48-bit field.
+            // forge-lint: disable-next-line(unsafe-typecast)
             rl.lastUpdated = uint48(block.timestamp);
         }
     }
@@ -278,6 +280,8 @@ abstract contract OffsettingRateLimiter is IOffsettingRateLimiter {
             // Safe: `delta_ <= available` and `inFlight + available` fits in `uint256` (= `max(inFlight, limit_)`)
             rl_.inFlight = inFlight + delta_;
         }
+        // The rate limiter stores chain time in a 48-bit field.
+        // forge-lint: disable-next-line(unsafe-typecast)
         rl_.lastUpdated = uint48(block.timestamp);
 
         // Update the counterpart rate limit
@@ -288,6 +292,8 @@ abstract contract OffsettingRateLimiter is IOffsettingRateLimiter {
             counterpartRl_.lastUpdated
         );
         counterpartRl_.inFlight = _subOrZero(inFlight, delta_);
+        // The rate limiter stores chain time in a 48-bit field.
+        // forge-lint: disable-next-line(unsafe-typecast)
         counterpartRl_.lastUpdated = uint48(block.timestamp);
     }
 

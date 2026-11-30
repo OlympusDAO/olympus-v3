@@ -21,7 +21,7 @@ import {FullMath} from "src/libraries/FullMath.sol";
 /// @notice Implementation of the IPositionTokenRenderer interface
 ///         This contract implements a custom token renderer
 ///         for the Olympus Deposit Position Manager
-contract PositionTokenRenderer is IPositionTokenRenderer {
+contract PositionTokenRenderer is IPositionTokenRenderer, IERC165 {
     // ========== STATE VARIABLES ========== //
 
     /// @notice The number of decimal places to display when rendering values as decimal strings

@@ -13,7 +13,12 @@ import {CloneERC20} from "src/external/clones/CloneERC20.sol";
 /// @title  CloneableReceiptToken
 /// @notice ERC20 implementation that is deployed as a clone
 ///         with immutable arguments for each supported input token.
-contract CloneableReceiptToken is CloneERC20, IERC20BurnableMintable, IDepositReceiptToken {
+contract CloneableReceiptToken is
+    CloneERC20,
+    IERC20BurnableMintable,
+    IDepositReceiptToken,
+    IERC165
+{
     // ========== IMMUTABLE ARGS ========== //
 
     // Storage layout:
