@@ -18,6 +18,7 @@ import {ORACLE_MANAGER_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 import {ReentrancyGuard} from "@openzeppelin-5.7.0/utils/ReentrancyGuard.sol";
 import {ClonesWithImmutableArgs} from "clones/ClonesWithImmutableArgs.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
+import {SafeCall} from "src/libraries/SafeCall.sol";
 
 /// @title  BaseOracleFactory
 /// @author OlympusDAO
@@ -35,6 +36,7 @@ abstract contract BaseOracleFactory is
     // ========== STATE ========== //
 
     bytes5 internal constant _ROLES_KEYCODE = "ROLES";
+    uint16 internal constant _ABI_WORD_BYTES = 32;
 
     /// @notice The pair cache policy
     IPriceCache public priceCache;
@@ -583,16 +585,14 @@ abstract contract BaseOracleFactory is
     }
 
     function _implementsIPriceCache(address policy_) internal view returns (bool) {
-        if (policy_.code.length == 0) return false;
-
-        (bool success, bytes memory returnData) = policy_.staticcall(
-            abi.encodeWithSelector(
-                IERC165.supportsInterface.selector,
-                type(IPriceCache).interfaceId
-            )
+        (bool success, bytes memory returnData) = SafeCall.safeStaticCall(
+            policy_,
+            gasleft(),
+            _ABI_WORD_BYTES,
+            abi.encodeCall(IERC165.supportsInterface, (type(IPriceCache).interfaceId))
         );
 
-        return success && returnData.length >= 32 && abi.decode(returnData, (bool));
+        return success && returnData.length == _ABI_WORD_BYTES && abi.decode(returnData, (bool));
     }
 
     function _validateCachingCaller(address caller_) internal view {

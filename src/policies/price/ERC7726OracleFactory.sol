@@ -19,6 +19,7 @@ import {ERC7726OracleCloneable} from "src/policies/price/ERC7726OracleCloneable.
 import {ReentrancyGuard} from "@openzeppelin-5.7.0/utils/ReentrancyGuard.sol";
 import {ClonesWithImmutableArgs} from "clones/ClonesWithImmutableArgs.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
+import {SafeCall} from "src/libraries/SafeCall.sol";
 
 /// @title  ERC7726OracleFactory
 /// @author OlympusDAO
@@ -35,6 +36,7 @@ contract ERC7726OracleFactory is
     // ========== STATE ========== //
 
     bytes5 internal constant _ROLES_KEYCODE = "ROLES";
+    uint16 internal constant _ABI_WORD_BYTES = 32;
 
     /// @notice The pair cache policy
     IPriceCache public priceCache;
@@ -417,7 +419,7 @@ contract ERC7726OracleFactory is
         bytes calldata customParams_
     ) internal pure returns (bytes32 oracleName) {
         if (customParams_.length == 0) return _DEFAULT_ORACLE_NAME;
-        if (customParams_.length != 32) {
+        if (customParams_.length != _ABI_WORD_BYTES) {
             revert ERC7726OracleFactory_InvalidCustomParams(customParams_.length);
         }
 
@@ -442,16 +444,14 @@ contract ERC7726OracleFactory is
     }
 
     function _implementsIPriceCache(address policy_) internal view returns (bool) {
-        if (policy_.code.length == 0) return false;
-
-        (bool success, bytes memory returnData) = policy_.staticcall(
-            abi.encodeWithSelector(
-                IERC165.supportsInterface.selector,
-                type(IPriceCache).interfaceId
-            )
+        (bool success, bytes memory returnData) = SafeCall.safeStaticCall(
+            policy_,
+            gasleft(),
+            _ABI_WORD_BYTES,
+            abi.encodeCall(IERC165.supportsInterface, (type(IPriceCache).interfaceId))
         );
 
-        return success && returnData.length >= 32 && abi.decode(returnData, (bool));
+        return success && returnData.length == _ABI_WORD_BYTES && abi.decode(returnData, (bool));
     }
 
     // ========== ERC165 ========== //
