@@ -1,10 +1,11 @@
 ---
-description: Guide for addressing linter notes in the Olympus V3 codebase. Run this after every coding task.
+name: lint-fix
+description: Guide for addressing Forge lint notes and Solc compiler warnings in Olympus V3. Run this after every coding task.
 ---
 
 # Linter Note Resolution Guide
 
-This guide covers how to address forge-lint notes in the Olympus V3 codebase.
+This guide covers Forge lint notes and Solc compiler warnings in the Olympus V3 codebase.
 
 ## Important: Run After Every Coding Task
 
@@ -17,6 +18,24 @@ pnpm run lint:check
 # Or run full lint which will auto-fix some issues
 pnpm run lint
 ```
+
+## Solc Compiler Warnings
+
+Read compiler diagnostics even when the command succeeds. The default profile uses Solar for
+ordinary checks. The `deploy` profile uses the pinned Solc release and can emit warnings that
+`forge lint` and Solar leave unreported. To reproduce a Solc warning, build the affected file,
+including a test file if that is where the diagnostic appeared.
+
+```bash
+forge build --profile deploy --no-cache path/to/File.sol
+```
+
+Treat warning 6335 as a request to rename an identifier before a future compiler reserves the name.
+For example, rename `bytes memory error` and its references to `expectedRevert` in a revert
+assertion. Keep custom error declarations such as `error RegistrationFailed();`. Rebuild the same
+file with Solc to verify that the warning is gone. Flag any rename that would change an external
+interface for review before applying it. Forge lint suppression comments apply only to Forge lint
+rules.
 
 ## Scope: Focus on Current Work
 
