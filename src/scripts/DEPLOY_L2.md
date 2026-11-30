@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: Contributors to OlympusDAO -->
+<!-- SPDX-FileCopyrightText: Olympus Association -->
 <!-- SPDX-License-Identifier: Unlicense -->
 
 # Deployment Instructions - L2

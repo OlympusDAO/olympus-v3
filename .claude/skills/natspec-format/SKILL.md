@@ -2,7 +2,7 @@
 description: Guide for writing and formatting NatSpec documentation in the Olympus V3 codebase
 ---
 
-<!-- SPDX-FileCopyrightText: Contributors to OlympusDAO -->
+<!-- SPDX-FileCopyrightText: Olympus Association -->
 <!-- SPDX-License-Identifier: Unlicense -->
 
 # NatSpec Formatting Guide

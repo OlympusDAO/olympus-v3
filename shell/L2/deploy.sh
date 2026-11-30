@@ -1,5 +1,5 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-FileCopyrightText: Olympus Association
 # SPDX-License-Identifier: Unlicense
 
 # Deploys an L2 installation of the Olympus protocol, including the four CCIP contracts.

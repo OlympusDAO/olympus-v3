@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Contributors to OlympusDAO
+// SPDX-FileCopyrightText: Contributors to Olympus
 // SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.15;
 

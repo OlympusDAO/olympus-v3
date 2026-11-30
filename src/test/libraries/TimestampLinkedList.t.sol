@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Contributors to OlympusDAO
+// SPDX-FileCopyrightText: Olympus Association
 // SPDX-License-Identifier: Unlicense
 // solhint-disable custom-errors
 pragma solidity ^0.8.20;

@@ -1,5 +1,5 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-FileCopyrightText: Olympus Association
 # SPDX-License-Identifier: Unlicense
 
 # Prints the on-chain wired state of the bridge stack on a single chain (read-only).

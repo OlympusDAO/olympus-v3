@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// SPDX-FileCopyrightText: Contributors to OlympusDAO
+// SPDX-FileCopyrightText: Olympus Association
 pragma solidity ^0.8.24;
 
 /// @notice The version probe shared by every ramp and fee quoter generation.

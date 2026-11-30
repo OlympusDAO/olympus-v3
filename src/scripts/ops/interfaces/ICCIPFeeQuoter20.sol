@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Chainlink-CCIP-2.0
 // SPDX-FileCopyrightText: 2026 SmartContract Chainlink Limited SEZC
-// SPDX-FileCopyrightText: Contributors to OlympusDAO
+// SPDX-FileCopyrightText: Olympus Association
 pragma solidity ^0.8.24;
 
 /// @notice The subset of the live `FeeQuoter 2.0.0` surface the fee budget reader uses. It

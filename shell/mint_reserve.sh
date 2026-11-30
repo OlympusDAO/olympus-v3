@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-FileCopyrightText: Contributors to Olympus
 # SPDX-License-Identifier: Unlicense
 
 # mint_reserve.sh - Script to mint testnet DAI for testing Bophades Range System on Testnet

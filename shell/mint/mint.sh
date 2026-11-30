@@ -1,5 +1,5 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-FileCopyrightText: Olympus Association
 # SPDX-License-Identifier: Unlicense
 
 # Mints OHM to the specified address

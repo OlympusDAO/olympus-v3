@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Chainlink-CCIP-1.5
 // SPDX-FileCopyrightText: 2023 SmartContract Chainlink Limited SEZC
-// SPDX-FileCopyrightText: Contributors to OlympusDAO
+// SPDX-FileCopyrightText: Olympus Association
 pragma solidity ^0.8.24;
 
 /// @notice The token transfer fee setter of `EVM2EVMOnRamp 1.5`, which holds the fee entries of

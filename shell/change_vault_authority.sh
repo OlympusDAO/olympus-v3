@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-FileCopyrightText: Contributors to Olympus
 # SPDX-License-Identifier: Unlicense
 
 # change_price.sh - Script to force update the OlympusAuthority Vault address for testing Bophades Range System on Testnet

@@ -1,5 +1,5 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-FileCopyrightText: Olympus Association
 # SPDX-License-Identifier: Unlicense
 
 # Reports the LayerZero status of bridge messages by querying the LayerZero Scan testnet API

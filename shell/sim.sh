@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-FileCopyrightText: Contributors to Olympus
 # SPDX-License-Identifier: Unlicense
 
 # Clear existing sim files

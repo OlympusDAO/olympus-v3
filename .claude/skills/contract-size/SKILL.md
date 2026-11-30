@@ -2,7 +2,7 @@
 description: Check contract bytecode sizes and find optimal optimizer runs
 ---
 
-<!-- SPDX-FileCopyrightText: Contributors to OlympusDAO -->
+<!-- SPDX-FileCopyrightText: Olympus Association -->
 <!-- SPDX-License-Identifier: Unlicense -->
 
 # Contract Size Checker

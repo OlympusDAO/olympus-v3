@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: Contributors to OlympusDAO -->
+<!-- SPDX-FileCopyrightText: Olympus Association -->
 <!-- SPDX-License-Identifier: Unlicense -->
 
 # Sample Test File
@@ -6,7 +6,8 @@
 This is a reference example demonstrating the Olympus V3 testing standards.
 
 The examples use `Unlicense` for Olympus-authored test contracts. Keep Olympus-authored test
-interfaces in separate MIT-licensed files. See the [licensing skill](../licensing/SKILL.md).
+interfaces in separate MIT-licensed files. See the
+[licensing skill](../../../.agents/skills/licensing/SKILL.md).
 
 ## Parent Test Contract: `SimpleVaultTest.sol`
 

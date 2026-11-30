@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: Contributors to OlympusDAO -->
+<!-- SPDX-FileCopyrightText: Olympus Association -->
 <!-- SPDX-License-Identifier: Unlicense -->
 
 # Read the tool-agnostic file

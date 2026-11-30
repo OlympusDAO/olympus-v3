@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2023 SmartContract Chainlink Limited SEZC
-// SPDX-FileCopyrightText: Contributors to OlympusDAO
+// SPDX-FileCopyrightText: Olympus Association
 pragma solidity ^0.8.24;
 
 /// @notice The subset of the Chainlink `Router 1.2.0` surface the fee budget reader uses.

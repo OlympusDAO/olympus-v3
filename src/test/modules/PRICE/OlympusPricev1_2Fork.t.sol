@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Contributors to OlympusDAO
+// SPDX-FileCopyrightText: Olympus Association
 // SPDX-License-Identifier: Unlicense
 // solhint-disable contract-name-camelcase
 /// forge-lint: disable-start(mixed-case-function,mixed-case-variable,unwrapped-modifier-logic)

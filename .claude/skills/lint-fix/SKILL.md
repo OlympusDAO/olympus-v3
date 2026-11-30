@@ -2,7 +2,7 @@
 description: Guide for addressing linter notes in the Olympus V3 codebase. Run this after every coding task.
 ---
 
-<!-- SPDX-FileCopyrightText: Contributors to OlympusDAO -->
+<!-- SPDX-FileCopyrightText: Olympus Association -->
 <!-- SPDX-License-Identifier: Unlicense -->
 
 # Linter Note Resolution Guide

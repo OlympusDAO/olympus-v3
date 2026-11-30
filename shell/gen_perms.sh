@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-FileCopyrightText: Olympus Association
 # SPDX-License-Identifier: Unlicense
 set -euo pipefail
 
@@ -126,7 +126,7 @@ trap 'rm -f "$generated"' EXIT
 
 # REUSE-IgnoreStart
 {
-    echo "// SPDX-FileCopyrightText: Contributors to OlympusDAO"
+    echo "// SPDX-FileCopyrightText: Olympus Association"
     echo "// SPDX-License-Identifier: Unlicense"
     echo "pragma solidity ^0.8.15;"
     echo ""

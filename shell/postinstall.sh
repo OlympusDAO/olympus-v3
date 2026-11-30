@@ -1,5 +1,5 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-FileCopyrightText: Contributors to Olympus
 # SPDX-License-Identifier: Unlicense
 
 # Exit if there are any errors

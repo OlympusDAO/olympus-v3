@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 OlympusDAO -->
+<!-- SPDX-FileCopyrightText: 2026 Olympus Association -->
 <!-- SPDX-License-Identifier: MIT -->
 
 # Licensing policy
@@ -71,6 +71,12 @@ binary, and generated files that should not be edited inline. Standard texts use
 names, and generated audit notices are mapped in the third-party sidecar.
 
 ## Contributions and relicensing
+
+For Olympus-authored files, use `Contributors to Olympus` when the earliest introduction in Git
+history predates 1 November 2022. Use `Olympus Association` from that date onward and for the root
+`README.md`. Follow renames to the original path. Preserve specific third-party and co-author
+credits, including the Origami Finance attribution for Cooler V2. The cutoff is the repository's
+attribution convention.
 
 No CLA, copyright assignment, or equivalent blanket relicensing authority is documented in the
 tracked repository. Commit history can establish provenance, but commit access or repository

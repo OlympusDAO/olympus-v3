@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// SPDX-FileCopyrightText: Contributors to OlympusDAO
+// SPDX-FileCopyrightText: Olympus Association
 pragma solidity ^0.8.24;
 
 /// @notice The dynamic configuration getter of the `OnRamp` family (1.6.0 and 2.0.0).

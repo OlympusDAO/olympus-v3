@@ -1,4 +1,4 @@
-<!-- SPDX-FileCopyrightText: 2026 OlympusDAO -->
+<!-- SPDX-FileCopyrightText: 2026 Olympus Association -->
 <!-- SPDX-License-Identifier: MIT -->
 
 # Third-party notices and provenance
@@ -215,6 +215,12 @@ Primary sources:
 - EasyAuction source: <https://github.com/gnosis/ido-contracts/blob/c9fd91f87d12aa1472d7b83015960286c00cf53f/contracts/EasyAuction.sol>
 - Upstream license: <https://github.com/gnosis/ido-contracts/blob/c9fd91f87d12aa1472d7b83015960286c00cf53f/LICENSE>
 
+## Cooler V2
+
+Origami Finance developed the core MonoCooler, treasury borrower, LTV oracle, and delegation
+contracts. `REUSE.toml` records the attribution for those contracts and their companion interfaces.
+Their existing file-level SPDX licenses apply.
+
 ## Bond Protocol interfaces and test dependencies
 
 The root `src/interfaces/IBond*.sol` files and `src/test/lib/bonds/` were copied and updated from
@@ -226,9 +232,15 @@ use the current `AGPL-3.0-only` identifier; implementations retain `AGPL-3.0-or-
 test dependencies retain the upstream licenses. The upstream repository is currently private, so
 the exact revision may require repository access.
 
+The Bond test copy of `ERC1155.sol` uses `ERC1155TokenReceiver` directly from the existing Solmate
+6.2.0 dependency. The imported type is an abstract contract. The test copy uses it for external
+callback calls and selectors, so it does not inherit Solmate's default callback implementations.
+The dependency and the Bond test copy both declare `AGPL-3.0-only`.
+
 Primary sources:
 
 - Bond Protocol revision: <https://github.com/Bond-Protocol/bonds/tree/7197f68354863c7b9be604d637cbc9b62105704b>
+- Solmate receiver: <https://github.com/transmissions11/solmate/blob/fadb2e2778adbf01c80275bfb99e5c14969d964b/src/tokens/ERC1155.sol>
 - Aggregator interface: <https://github.com/Bond-Protocol/bonds/blob/7197f68354863c7b9be604d637cbc9b62105704b/src/interfaces/IBondAggregator.sol>
 - Aggregator implementation: <https://github.com/Bond-Protocol/bonds/blob/7197f68354863c7b9be604d637cbc9b62105704b/src/BondAggregator.sol>
 

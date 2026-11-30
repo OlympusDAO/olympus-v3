@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Contributors to OlympusDAO
+// SPDX-FileCopyrightText: Olympus Association
 // SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.24;
 
@@ -6,8 +6,8 @@ pragma solidity ^0.8.24;
 // forge-lint: disable-start(literal-instead-of-constant)
 
 // Interfaces
+import {IOwnable} from "@chainlink-ccip-1.6.0/shared/interfaces/IOwnable.sol";
 import {IEVM2EVMOnRampFeeConfig} from "src/test/policies/bridge/interfaces/IEVM2EVMOnRampFeeConfig.sol";
-import {IOwnable} from "src/test/policies/bridge/interfaces/IOwnable.sol";
 
 import {Test} from "@forge-std-1.16.2/Test.sol";
 import {MockOhm} from "src/test/mocks/MockOhm.sol";

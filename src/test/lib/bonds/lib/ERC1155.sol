@@ -2,7 +2,7 @@
 pragma solidity ^0.8.0;
 
 // Interfaces
-import {ERC1155TokenReceiver} from "src/test/lib/bonds/lib/ERC1155TokenReceiver.sol";
+import {ERC1155TokenReceiver} from "@solmate-6.2.0/tokens/ERC1155.sol";
 
 /// @notice Minimalist and gas efficient standard ERC1155 implementation.
 /// @dev    Removed `uri()` function. Unnecessary for our use case.

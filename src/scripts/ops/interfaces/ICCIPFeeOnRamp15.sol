@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Chainlink-CCIP-1.5
 // SPDX-FileCopyrightText: 2023 SmartContract Chainlink Limited SEZC
-// SPDX-FileCopyrightText: Contributors to OlympusDAO
+// SPDX-FileCopyrightText: Olympus Association
 pragma solidity ^0.8.24;
 
 /// @notice The subset of the live `EVM2EVMOnRamp 1.5.0` surface the fee budget reader uses.

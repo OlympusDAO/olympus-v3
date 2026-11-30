@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPDX-FileCopyrightText: Contributors to OlympusDAO
+// SPDX-FileCopyrightText: Olympus Association
 // SPDX-FileCopyrightText: github.com/tintinweb
 // SPDX-License-Identifier: MIT
 // The previous implementation's attribution is recorded in THIRD_PARTY_NOTICES.md.

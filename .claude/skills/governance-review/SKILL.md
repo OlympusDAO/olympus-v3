@@ -2,7 +2,7 @@
 description: Guide for reviewing deployment, activation and governance steps.
 ---
 
-<!-- SPDX-FileCopyrightText: Contributors to OlympusDAO -->
+<!-- SPDX-FileCopyrightText: Olympus Association -->
 <!-- SPDX-License-Identifier: Unlicense -->
 
 # Governance Review

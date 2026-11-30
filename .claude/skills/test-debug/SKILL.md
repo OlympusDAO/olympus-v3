@@ -2,7 +2,7 @@
 description: Guide for debugging tests in the Olympus V3 codebase
 ---
 
-<!-- SPDX-FileCopyrightText: Contributors to OlympusDAO -->
+<!-- SPDX-FileCopyrightText: Olympus Association -->
 <!-- SPDX-License-Identifier: Unlicense -->
 
 # Test Debugging Guide

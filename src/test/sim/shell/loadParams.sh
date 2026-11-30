@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: Contributors to OlympusDAO
+# SPDX-FileCopyrightText: Contributors to Olympus
 # SPDX-License-Identifier: Unlicense
 # Script to load params from a json file into solidity, using a filter defined in the arguments passed here.
 

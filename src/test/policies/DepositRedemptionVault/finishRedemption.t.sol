@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Contributors to OlympusDAO
+// SPDX-FileCopyrightText: Olympus Association
 // SPDX-License-Identifier: Unlicense
 /// forge-lint: disable-start(unwrapped-modifier-logic)
 pragma solidity ^0.8.20;
