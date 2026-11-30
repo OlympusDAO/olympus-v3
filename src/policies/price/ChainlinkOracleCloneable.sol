@@ -19,7 +19,7 @@ import {String} from "src/libraries/String.sol";
 /// @title  ChainlinkOracleCloneable
 /// @author OlympusDAO
 /// @notice Oracle adapter that implements Chainlink's AggregatorV2V3Interface from cached base/quote pair snapshots
-contract ChainlinkOracleCloneable is IChainlinkOracle, IOraclePriceCache, Clone {
+contract ChainlinkOracleCloneable is IChainlinkOracle, IOraclePriceCache, Clone, IERC165 {
     uint8 internal constant _VERSION = 1;
 
     // ========== IMMUTABLE ARGS LAYOUT ========== //
@@ -470,12 +470,8 @@ contract ChainlinkOracleCloneable is IChainlinkOracle, IOraclePriceCache, Clone 
 
     // ========== ERC165 ========== //
 
-    /// @notice Query if a contract implements an interface
-    /// @dev    Does not revert.
-    ///
-    /// @param  interfaceId_    The interface identifier, as specified in ERC-165
-    /// @return bool            true if the contract implements interfaceId_ and false otherwise
-    function supportsInterface(bytes4 interfaceId_) public pure returns (bool) {
+    /// @inheritdoc IERC165
+    function supportsInterface(bytes4 interfaceId_) public pure override returns (bool) {
         return
             interfaceId_ == type(IChainlinkOracle).interfaceId ||
             interfaceId_ == type(AggregatorV2V3Interface).interfaceId ||

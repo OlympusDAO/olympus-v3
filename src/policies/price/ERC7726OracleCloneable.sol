@@ -21,8 +21,10 @@ import {Clone} from "@clones-with-immutable-args-1.1.2/Clone.sol";
 /// @title  ERC7726OracleCloneable
 /// @author OlympusDAO
 /// @notice Cloneable ERC7726 oracle that quotes any base/quote pair from cached pair snapshots
-contract ERC7726OracleCloneable is IERC7726Oracle, IERC7726OraclePriceCache, Clone {
+contract ERC7726OracleCloneable is IERC7726Oracle, IERC7726OraclePriceCache, Clone, IERC165 {
     using FullMath for uint256;
+
+    uint256 internal constant _DECIMAL_BASE = 10;
 
     // ========== IMMUTABLE ARGS LAYOUT ========== //
 
@@ -107,8 +109,9 @@ contract ERC7726OracleCloneable is IERC7726Oracle, IERC7726OraclePriceCache, Clo
             revert ERC7726Oracle_Stale(pairTimestamp, _latestPermissibleTimestamp(maxAge_));
         }
 
-        uint256 quoteTokenScale = 10 ** priceCache.assetDecimals(quote_);
-        uint256 baseTokenScale = 10 ** priceCache.assetDecimals(base_);
+        // Use powers of ten to convert between token decimal scales.
+        uint256 quoteTokenScale = _DECIMAL_BASE ** priceCache.assetDecimals(quote_);
+        uint256 baseTokenScale = _DECIMAL_BASE ** priceCache.assetDecimals(base_);
 
         outAmount_ = inAmount_.mulDiv(cachedPrice.assetPriceUsd, baseTokenScale).mulDiv(
             quoteTokenScale,
@@ -207,12 +210,8 @@ contract ERC7726OracleCloneable is IERC7726Oracle, IERC7726OraclePriceCache, Clo
         return cachedPrice.updatedAt;
     }
 
-    /// @notice Query if a contract implements an interface
-    /// @dev    Does not revert.
-    ///
-    /// @param  interfaceId_    The interface identifier, as specified in ERC-165
-    /// @return bool            True if the contract implements `interfaceId_`
-    function supportsInterface(bytes4 interfaceId_) public pure returns (bool) {
+    /// @inheritdoc IERC165
+    function supportsInterface(bytes4 interfaceId_) public pure override returns (bool) {
         return
             interfaceId_ == type(IPriceOracle).interfaceId ||
             interfaceId_ == type(IERC7726Oracle).interfaceId ||

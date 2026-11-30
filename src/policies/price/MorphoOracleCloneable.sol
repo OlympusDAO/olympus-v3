@@ -22,7 +22,7 @@ import {String} from "src/libraries/String.sol";
 /// @dev    Returns the price of 1 collateral token quoted in loan tokens, scaled by 1e36 as required by Morpho's IOracle interface.
 ///         The price precision is 36 + loan_token_decimals - collateral_token_decimals.
 ///         This contract is deployed as a clone with immutable args.
-contract MorphoOracleCloneable is IMorphoOracle, IOraclePriceCache, Clone {
+contract MorphoOracleCloneable is IMorphoOracle, IOraclePriceCache, Clone, IERC165 {
     using FullMath for uint256;
 
     // ========== IMMUTABLE ARGS LAYOUT ========== //
@@ -259,12 +259,8 @@ contract MorphoOracleCloneable is IMorphoOracle, IOraclePriceCache, Clone {
 
     // ========== ERC165 ========== //
 
-    /// @notice Query if a contract implements an interface
-    /// @dev    Does not revert.
-    ///
-    /// @param  interfaceId_    The interface identifier, as specified in ERC-165
-    /// @return bool            true if the contract implements interfaceId_ and false otherwise
-    function supportsInterface(bytes4 interfaceId_) public pure returns (bool) {
+    /// @inheritdoc IERC165
+    function supportsInterface(bytes4 interfaceId_) public pure override returns (bool) {
         return
             interfaceId_ == type(IMorphoOracle).interfaceId ||
             interfaceId_ == type(IOracle).interfaceId ||
