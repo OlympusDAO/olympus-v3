@@ -793,6 +793,8 @@ contract LZBridgeGateway is
     /// @notice Validates that calldata options bytes begin with the Type 3 prefix.
     function _assertOptionsType3(bytes calldata options_) internal pure {
         if (options_.length < 2 || uint16(bytes2(options_[:2])) != _OPTION_TYPE_3)
+            // Reject malformed options on any route before accepting the batch configuration.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             revert LZBridgeGateway_InvalidOptions(options_);
     }
 }

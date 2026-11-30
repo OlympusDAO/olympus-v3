@@ -447,6 +447,8 @@ contract PriceConfigv2 is Policy, PolicyEnabler, TimelockQueue, IPriceConfigv2, 
         for (uint256 i; i < len; ) {
             PriceFeedExpectation memory expectation = feedExpectations_[i];
             if (expectation.expectedPrice == 0 || expectation.toleranceBps > _BPS_MAX)
+                // Reject the entire price configuration if any feed expectation is invalid.
+                // forge-lint: disable-next-line(require-revert-in-loop)
                 revert IPriceConfigv2_FeedExpectationInvalid(asset_, i);
 
             (bool success, bytes memory data) = address(
@@ -460,6 +462,8 @@ contract PriceConfigv2 is Policy, PolicyEnabler, TimelockQueue, IPriceConfigv2, 
                     )
                 );
 
+            // The configuration check fails if any selected feed cannot return a price.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             if (!success || data.length != 32) revert IPriceConfigv2_PriceFeedCallFailed(asset_, i);
 
             uint256 price = abi.decode(data, (uint256));
@@ -482,6 +486,8 @@ contract PriceConfigv2 is Policy, PolicyEnabler, TimelockQueue, IPriceConfigv2, 
                     _BPS_MAX
                 );
 
+                // All selected feeds must meet their individual price bounds before configuration can succeed.
+                // forge-lint: disable-next-item(require-revert-in-loop)
                 revert IPriceConfigv2_PriceFeedOutOfBounds(
                     asset_,
                     i,

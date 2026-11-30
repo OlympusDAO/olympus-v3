@@ -230,6 +230,8 @@ abstract contract OffsettingRateLimiter is IOffsettingRateLimiter {
         uint48 lastUpdated_
     ) internal view virtual returns (uint256 inFlight, uint256 available) {
         uint256 elapsed = block.timestamp - lastUpdated_;
+        // Elapsed chain time determines when the configured window fully restores capacity.
+        // forge-lint: disable-next-line(block-timestamp)
         if (elapsed >= window_) return (0, limit_);
 
         uint256 decay = Math.mulDiv(limit_, elapsed, window_);
@@ -268,6 +270,8 @@ abstract contract OffsettingRateLimiter is IOffsettingRateLimiter {
             rl_.lastUpdated
         );
         // Check if the requested delta exceeds the available capacity
+        // Reject any update that exceeds available capacity so the batch cannot partially apply.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (delta_ > available) revert RateLimitExceeded(delta_, available);
         // Update
         unchecked {

@@ -480,6 +480,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
             revert RedemptionVault_AlreadyRedeemed(msg.sender, redemptionId_);
 
         // Check that the redemption is redeemable
+        // A redemption becomes available when chain time reaches its stored unlock time.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp < redemption.redeemableAt)
             revert RedemptionVault_TooEarly(msg.sender, redemptionId_, redemption.redeemableAt);
 
@@ -692,6 +694,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         // - expired
         // - defaulted
         // - fully repaid
+        // The loan's due date in chain time determines whether repayment is still allowed.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp >= loan.dueDate || loan.isDefaulted || loan.principal == 0)
             revert RedemptionVault_LoanIncorrectState(msg.sender, redemptionId_);
 
@@ -815,6 +819,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         // - expired
         // - defaulted
         // - fully repaid
+        // Chain time at the stored due date determines whether the loan can be extended.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp >= loan.dueDate || loan.isDefaulted || loan.principal == 0)
             revert RedemptionVault_LoanIncorrectState(user_, redemptionId_);
 
@@ -861,6 +867,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         // - expired
         // - defaulted
         // - fully repaid
+        // Chain time at the stored due date determines whether the loan can be extended.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp >= loan.dueDate || loan.isDefaulted || loan.principal == 0)
             revert RedemptionVault_LoanIncorrectState(msg.sender, redemptionId_);
 
@@ -918,6 +926,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         // - expired
         // - not defaulted
         // - not fully repaid
+        // A loan can be defaulted only once chain time reaches its due date.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp < loan.dueDate || loan.isDefaulted || loan.principal == 0)
             revert RedemptionVault_LoanIncorrectState(user_, redemptionId_);
 

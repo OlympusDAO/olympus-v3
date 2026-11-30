@@ -172,8 +172,12 @@ abstract contract TimelockQueue is ITimelockQueue {
         if (action_.queuedAt == 0) revert ITimelockQueue_ActionNotFound(actionId_);
         if (action_.executed) revert ITimelockQueue_ActionAlreadyExecuted(actionId_);
         if (action_.cancelled) revert ITimelockQueue_ActionCancelled(actionId_);
+        // An action becomes executable when chain time reaches the scheduled execution time.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp < action_.executableAt)
             revert ITimelockQueue_ActionNotReady(actionId_, action_.executableAt);
+        // The timelock keeps the action executable through its recorded expiry in chain time.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp > action_.expiresAt)
             revert ITimelockQueue_ActionExpired(actionId_, action_.expiresAt);
     }

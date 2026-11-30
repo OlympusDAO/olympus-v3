@@ -373,6 +373,8 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
             timelock.queuedTransactions(
                 keccak256(abi.encode(proposalId, target, value, signature, data, eta))
             )
+            // A proposal must queue all its actions atomically, including the duplicate check.
+            // forge-lint: disable-next-line(require-revert-in-loop)
         ) revert GovernorBravo_Queue_AlreadyQueued();
 
         timelock.queueTransaction(proposalId, target, value, signature, data, eta);
@@ -775,6 +777,8 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
                     } else if (data.length == 0x40) {
                         (action, actionTarget) = abi.decode(data, (uint8, address));
                     } else {
+                        // Malformed Kernel action data must abort proposal validation.
+                        // forge-lint: disable-next-line(require-revert-in-loop)
                         revert GovernorBravo_InvalidCalldata();
                     }
 
@@ -999,6 +1003,8 @@ contract GovernorBravoDelegate is GovernorBravoDelegateStorageV2, IGovernorBravo
             return ProposalState.Succeeded;
         } else if (proposal.executed) {
             return ProposalState.Executed;
+            // Proposal expiry follows the timelock ETA and its grace period in chain time.
+            // forge-lint: disable-next-line(block-timestamp)
         } else if (block.timestamp > proposal.eta + timelock.GRACE_PERIOD()) {
             return ProposalState.Expired;
         } else {

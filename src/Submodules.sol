@@ -41,21 +41,29 @@ function ensureValidSubKeycode(SubKeycode subKeycode_, Keycode parentKeycode_) p
     for (uint256 i; i < 20; ) {
         bytes1 char = unwrappedSub[i];
         if (i < 5) {
+            // A mismatch in any of the five parent bytes invalidates the entire submodule keycode.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             if (unwrappedParent[i] != char) revert InvalidSubKeycode(subKeycode_);
         } else if (i == 5) {
             // 6th character must be a period
+            // Reject a submodule keycode with a missing parent separator before accepting the suffix.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             if (char != 0x2e) revert InvalidSubKeycode(subKeycode_); // .
         } else if (i < 9) {
             // Must have at least 3 non-blank characters after the period
             if ((char < 0x30 || char > 0x39) && (char < 0x41 || char > 0x5A) && char != 0x5f)
+                // Reject a malformed suffix as soon as one of its required characters fails validation.
+                // forge-lint: disable-next-line(require-revert-in-loop)
                 revert InvalidSubKeycode(subKeycode_); // 0-9, A-Z, _
         } else {
             // Characters after the first 3 can be blank or 0-9, A-Z, _
+            // A disallowed character invalidates the entire submodule keycode.
             if (
                 (char < 0x30 || char > 0x39) &&
                 (char < 0x41 || char > 0x5A) &&
                 char != 0x5f &&
                 char != 0x00
+                // forge-lint: disable-next-line(require-revert-in-loop)
             ) revert InvalidSubKeycode(subKeycode_); // 0-9, A-Z, _, or blank
         }
 
@@ -174,6 +182,8 @@ abstract contract ModuleWithSubmodules is Module {
 
     function _getSubmoduleIfInstalled(SubKeycode subKeycode_) internal view returns (Submodule) {
         Submodule submodule = getSubmoduleForKeycode[subKeycode_];
+        // A missing requested submodule invalidates the operation before its handler is called.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (address(submodule) == address(0)) revert Module_SubmoduleNotInstalled(subKeycode_);
         return submodule;
     }

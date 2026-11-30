@@ -203,28 +203,39 @@ contract ConvertibleDepositFacility is
         DEPOSv1.Position memory position = DEPOS.getPosition(positionId_);
 
         // Validate that the depositor is the owner of the position
+        // Every position in the conversion batch must belong to the depositor.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (position.owner != depositor_) revert CDF_NotOwner(positionId_);
 
         // Validate that the position has not expired
+        // A position cannot be converted once chain time reaches its expiry.
+        // forge-lint: disable-next-line(block-timestamp,require-revert-in-loop)
         if (block.timestamp >= position.expiry) revert CDF_PositionExpired(positionId_);
 
         // Validate that the deposit amount is not greater than the remaining deposit
+        // A conversion cannot exceed the position's remaining deposit.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (amount_ > position.remainingDeposit) revert CDF_InvalidAmount(positionId_, amount_);
 
         // Validate that the position supports conversion
+        // This facility can only convert positions it operates.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (position.operator != address(this)) revert CDF_Unsupported(positionId_);
 
         // Set the asset, or validate
         currentAsset = position.asset;
         currentPeriodMonths = position.periodMonths;
         if (previousAsset_ == address(0)) {
-            // Validate that the asset is supported
+            // The conversion batch must use a configured asset and deposit period.
             if (
                 !DEPOSIT_MANAGER
                     .isAssetPeriod(IERC20(currentAsset), currentPeriodMonths, address(this))
                     .isConfigured
+                // forge-lint: disable-next-line(require-revert-in-loop)
             ) revert CDF_InvalidToken(positionId_, currentAsset, currentPeriodMonths);
         } else if (previousAsset_ != currentAsset || previousPeriodMonths_ != currentPeriodMonths) {
+            // All positions in a conversion batch must use the same asset and deposit period.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             revert CDF_InvalidArgs("multiple assets");
         }
 

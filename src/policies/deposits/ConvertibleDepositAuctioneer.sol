@@ -559,6 +559,8 @@ contract ConvertibleDepositAuctioneer is
         // It uses the standard tick size (unaffected by the achievement of the day target),
         // otherwise the tick price would decay quickly
         uint256 tickSize = _auctionParameters.tickSize;
+        // Bid capacity replenishes with elapsed chain time and can span several price ticks.
+        // forge-lint: disable-next-line(block-timestamp)
         while (newCapacity > tickSize) {
             // Reduce the capacity by the tick size
             newCapacity -= tickSize;
@@ -575,6 +577,8 @@ contract ConvertibleDepositAuctioneer is
 
         // Set the capacity, but ensure it doesn't exceed the current tick size
         // (which may have been reduced if the day target was met)
+        // Cap the time-replenished capacity at the current tick size.
+        // forge-lint: disable-next-line(block-timestamp)
         tick.capacity = newCapacity > _currentTickSize ? _currentTickSize : newCapacity;
 
         return tick;

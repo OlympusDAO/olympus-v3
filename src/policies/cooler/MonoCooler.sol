@@ -238,6 +238,8 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
         Signature calldata signature
     ) external override {
         /// Do not check whether authorization is already set because the nonce increment is a desired side effect.
+        // A signed authorization can be submitted through its stated deadline in chain time.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp > authorization.signatureDeadline)
             revert ExpiredSignature(authorization.signatureDeadline);
         if (authorization.nonce != authorizationNonces[authorization.account]++)
@@ -267,6 +269,8 @@ contract MonoCooler is IMonoCooler, Policy, PolicyAdmin {
         address sender,
         address onBehalfOf
     ) public view override returns (bool) {
+        // Delegated authority remains valid through its stored chain-time deadline.
+        // forge-lint: disable-next-line(block-timestamp)
         return sender == onBehalfOf || block.timestamp <= authorizations[onBehalfOf][sender];
     }
 

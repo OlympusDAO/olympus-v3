@@ -332,6 +332,8 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
         // Cannot initialize if the restart timeframe hasn't passed since the shutdown timestamp
         // This is specific to re-initializing after a shutdown
         // It will not revert on the first initialization since both values will be zero
+        // The configured restart delay is measured from shutdown in chain time.
+        // forge-lint: disable-next-line(block-timestamp)
         if (shutdownTimestamp + restartTimeframe > uint48(block.timestamp))
             revert CannotRestartYet(shutdownTimestamp + restartTimeframe);
 
@@ -516,6 +518,8 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
     function restart() external onlyAdminRole {
         // Restart can be activated only within the specified timeframe since shutdown
         // Outside of this span of time, admin must reinitialize
+        // Chain time determines when the shutdown delay has elapsed.
+        // forge-lint: disable-next-line(block-timestamp)
         if (uint48(block.timestamp) >= shutdownTimestamp + restartTimeframe)
             revert RestartTimeframePassed();
 

@@ -167,13 +167,19 @@ contract CDAuctioneerLimitOrders is
     /// @param  receiptToken_   The receipt token address for the deposit period
     function _addDepositPeriod(uint8 depositPeriod_, address receiptToken_) internal {
         // Validate deposit period is not 0
+        // Each entry in the constructor batch must specify a nonzero deposit period.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (depositPeriod_ == 0) revert InvalidParam("depositPeriod");
 
         // Validate receipt token is not address(0)
+        // Each configured deposit period must point to a receipt token.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (receiptToken_ == address(0)) revert InvalidParam("receiptToken");
 
         // Check for duplicate entry
         if (address(receiptTokens[depositPeriod_]) != address(0)) {
+            // A duplicate period would make the constructor configuration ambiguous.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             revert InvalidParam("depositPeriod already configured");
         }
 
@@ -725,6 +731,8 @@ contract CDAuctioneerLimitOrders is
     // Requires that the deposit period be enabled in the auctioneer
     function _requireEnabledDepositPeriod(uint8 depositPeriod_) private view {
         (bool enabled, ) = CD_AUCTIONEER.isDepositPeriodEnabled(depositPeriod_);
+        // Each configured deposit period must be enabled by the auctioneer.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (!enabled) revert DepositPeriodNotEnabled();
     }
 

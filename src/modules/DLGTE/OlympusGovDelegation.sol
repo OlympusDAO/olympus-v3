@@ -354,6 +354,8 @@ contract OlympusGovDelegation is DLGTEv1 {
         EnumerableMap.AddressToUintMap storage acctDelegatedAmounts,
         IDLGTEv1.DelegationRequest calldata delegationRequest
     ) private returns (uint256 delegatedAmount, uint256 undelegatedAmount) {
+        // An invalid delegate address must abort the delegation batch.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (delegationRequest.delegate == address(0)) revert DLGTE_InvalidAddress();
 
         // If the amount is positive, it is add a delegation
@@ -363,10 +365,14 @@ contract OlympusGovDelegation is DLGTEv1 {
             delegatedAmount = delegationRequest.amount == type(int256).max
                 ? undelegatedBalance
                 : uint256(delegationRequest.amount);
+            // Reject an empty delegation request before applying any part of the batch.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             if (delegatedAmount == 0) revert DLGTE_InvalidAmount();
 
             // Ensure the account isn't delegating more than the undelegated balance
             if (delegatedAmount > undelegatedBalance) {
+                // Reject a delegation batch that would overdraw the account's undelegated balance.
+                // forge-lint: disable-next-line(require-revert-in-loop)
                 revert DLGTE_ExceededUndelegatedBalance(undelegatedBalance, delegatedAmount);
             }
 
@@ -382,16 +388,22 @@ contract OlympusGovDelegation is DLGTEv1 {
             (bool exists, uint256 delegatedBalance) = acctDelegatedAmounts.tryGet(
                 delegationRequest.delegate
             );
+            // An undelegation request must refer to an existing delegation.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             if (!exists) revert DLGTE_InvalidDelegateEscrow();
 
             // Special case to undelegate all remaining (delegated) gOhm.
             undelegatedAmount = delegationRequest.amount == type(int256).min
                 ? delegatedBalance
                 : uint256(-delegationRequest.amount);
+            // Reject an empty undelegation request before applying any part of the batch.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             if (undelegatedAmount == 0) revert DLGTE_InvalidAmount();
 
             // Ensure the account isn't trying to undelegate more than the recorded amount
             if (undelegatedAmount > delegatedBalance) {
+                // Reject an undelegation batch that would overdraw the selected delegate's balance.
+                // forge-lint: disable-next-item(require-revert-in-loop)
                 revert DLGTE_ExceededDelegatedBalance(
                     delegationRequest.delegate,
                     delegatedBalance,
@@ -419,6 +431,8 @@ contract OlympusGovDelegation is DLGTEv1 {
         // Check the maxDelegates if this is a new delegation record for the `onBehalfOf`
         (bool alreadyExisted, uint256 existingAmount) = acctDelegatedAmounts.tryGet(delegate);
         if (!alreadyExisted && acctDelegatedAmounts.length() >= maxDelegates) {
+            // Enforce the account's delegate cap for each newly added delegation.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             revert DLGTE_TooManyDelegates();
         }
 

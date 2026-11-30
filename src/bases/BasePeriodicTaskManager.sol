@@ -146,6 +146,8 @@ abstract contract BasePeriodicTaskManager is IPeriodicTaskManager, PolicyEnabler
 
                 // If the call fails, revert
                 if (!success)
+                    // A failed task callback must roll back the entire batch.
+                    // forge-lint: disable-next-item(require-revert-in-loop)
                     revert PeriodicTaskManager_CustomSelectorFailed(
                         _periodicTaskAddresses[i],
                         customSelector,
