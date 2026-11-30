@@ -4,7 +4,7 @@ pragma solidity ^0.8.30;
 import {LZEndpointDelegateTestBase} from "src/test/policies/bridge/LZEndpointDelegate/LZEndpointDelegateTestBase.sol";
 
 // Interfaces
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IEnablerV2} from "src/bases/interfaces/IEnablerV2.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
 import {ILZEndpointDelegate} from "src/policies/interfaces/ILZEndpointDelegate.sol";

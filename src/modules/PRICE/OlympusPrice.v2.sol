@@ -3,7 +3,7 @@
 pragma solidity ^0.8.15;
 
 // Interfaces
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IVersioned} from "src/interfaces/IVersioned.sol";
 import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
 
@@ -200,6 +200,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
     ) public view override returns (uint256 _price, uint48 _timestamp) {
         if (_isUnitOfAccount(asset_)) {
             if (variant_ == Variant.MOVINGAVERAGE) revert PRICE_MovingAverageNotStored(asset_);
+            // Price observations store chain timestamps in 48-bit fields.
+            // forge-lint: disable-next-line(unsafe-typecast)
             return (_unitPrice(), uint48(block.timestamp));
         }
 
@@ -236,6 +238,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
 
         // Iterate through feeds to get prices to aggregate with strategy
         for (uint256 i; i < numFeeds; ) {
+            // Call each configured feed selector on its installed submodule.
+            // forge-lint: disable-next-item(calls-loop,low-level-calls)
             (bool success_, bytes memory data_) = address(_getSubmoduleIfInstalled(feeds[i].target))
                 .staticcall(
                     abi.encodeWithSelector(feeds[i].selector, asset_, _decimals, feeds[i].params)
@@ -274,19 +278,27 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
 
         // Single-feed assets without MA do not need a strategy. Early exit.
         if (prices_.length == 1 && !asset.useMovingAverage) {
+            // A zero value from the only feed invalidates the price calculation.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             if (prices_[0] == 0) revert PRICE_PriceZero(asset_);
             return prices_[0];
         }
 
         // Calculate the aggregated result using the strategy
         Component memory strategy = abi.decode(asset.strategy, (Component));
+        // Call the configured aggregation strategy by selector using the current feed results.
+        // forge-lint: disable-next-item(calls-loop,low-level-calls)
         (bool success, bytes memory data) = address(_getSubmoduleIfInstalled(strategy.target))
             .staticcall(abi.encodeWithSelector(strategy.selector, prices_, strategy.params));
 
         // Ensure call was successful and price is not zero
+        // A failed strategy call invalidates the asset price.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (!success) revert PRICE_StrategyFailed(asset_, data);
 
         uint256 price = abi.decode(data, (uint256));
+        // A zero strategy result is invalid wherever the asset price is requested.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (price == 0) revert PRICE_PriceZero(asset_);
 
         return price;
@@ -371,6 +383,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
             prices = _getInclusivePrices(prices, asset.cumulativeObs / asset.numObservations);
         }
 
+        // Price observations store chain timestamps in 48-bit fields.
+        // forge-lint: disable-next-line(unsafe-typecast)
         return (_aggregate(asset_, prices), uint48(block.timestamp), successAllFeeds);
     }
 
@@ -382,7 +396,11 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
         address asset_,
         uint48 lastObservationTime_
     ) internal view {
+        // Moving-average freshness is measured against the configured observation interval in chain time.
+        // forge-lint: disable-next-line(block-timestamp)
         if (lastObservationTime_ + _observationFrequency <= block.timestamp)
+            // A stale observation invalidates the price request, including when processing a batch.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             revert PRICE_MovingAverageStale(asset_, lastObservationTime_);
     }
 
@@ -464,14 +482,22 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
         Asset storage asset = _assetData[asset_];
 
         // Check if asset is approved
+        // Reject observations for unapproved assets before the batch can commit.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (!asset.approved) revert PRICE_AssetNotApproved(asset_);
         // Check if asset stores moving average
+        // Reject an observation when the asset has no moving-average storage.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (!asset.storeMovingAverage) revert PRICE_MovingAverageNotStored(asset_);
+        // Price observations store chain timestamps in 48-bit fields.
+        // forge-lint: disable-next-line(unsafe-typecast)
         uint48 observationTime = uint48(block.timestamp);
         uint48 earliestAllowedTime = asset.lastObservationTime;
         // Earliest allowed is implementation-defined; currently last observation + 1 second.
         if (earliestAllowedTime < type(uint48).max) earliestAllowedTime += 1;
         if (observationTime < earliestAllowedTime)
+            // Reject the batch if an asset cannot yet accept its next observation.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             revert PRICE_ObservationTooEarly(asset_, observationTime, earliestAllowedTime);
 
         // Get the current observation value (excludes MA contribution by design).
@@ -589,6 +615,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
 
         for (uint256 i; i < len; ) {
             if (!_submoduleIsInstalled(feeds_[i].target))
+                // Every configured price feed must use an installed submodule.
+                // forge-lint: disable-next-line(require-revert-in-loop)
                 revert PRICE_SubmoduleNotInstalled(asset_, abi.encode(feeds_[i].target));
 
             /// forge-lint: disable-start(asm-keccak256)
@@ -598,6 +626,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
             /// forge-lint: disable-end(asm-keccak256)
 
             for (uint256 j; j < i; ) {
+                // Reject a duplicate feed before applying the price configuration.
+                // forge-lint: disable-next-line(require-revert-in-loop)
                 if (hash == hashes[j]) revert PRICE_DuplicatePriceFeed(asset_, i);
                 unchecked {
                     ++j;
@@ -673,6 +703,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
             return;
         }
 
+        // Price observations store chain timestamps in 48-bit fields.
+        // forge-lint: disable-next-line(unsafe-typecast)
         uint48 currentTime = uint48(block.timestamp);
         if (lastObservationTime_ > currentTime)
             revert PRICE_ParamsLastObservationTimeInvalid(
@@ -704,6 +736,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
             );
 
         for (uint256 i; i < numObservations; ) {
+            // A zero observation invalidates the initial moving-average history.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             if (observations_[i] == 0) revert PRICE_ParamsObservationZero(asset_, i);
 
             unchecked {
@@ -1008,6 +1042,8 @@ contract OlympusPricev2 is PRICEv2, IVersioned {
         uint256 len = assets.length;
         for (uint256 i; i < len; ) {
             if (assets[i] == asset_) {
+                // Swap-and-pop updates the array at the removed entry before returning.
+                // forge-lint: disable-next-line(costly-loop)
                 assets[i] = assets[len - 1];
                 assets.pop();
                 break;

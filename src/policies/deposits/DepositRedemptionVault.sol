@@ -9,12 +9,12 @@ import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.
 import {IReceiptTokenManager} from "src/policies/interfaces/deposits/IReceiptTokenManager.sol";
 import {IDepositFacility} from "src/policies/interfaces/deposits/IDepositFacility.sol";
 import {IDepositPositionManager} from "src/modules/DEPOS/IDepositPositionManager.sol";
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 
 // Libraries
 import {ERC20} from "@solmate-6.2.0/tokens/ERC20.sol";
 import {ReentrancyGuard} from "@solmate-6.2.0/utils/ReentrancyGuard.sol";
-import {EnumerableSet} from "@openzeppelin-5.3.0/utils/structs/EnumerableSet.sol";
+import {EnumerableSet} from "@openzeppelin-5.7.0/utils/structs/EnumerableSet.sol";
 import {FullMath} from "src/libraries/FullMath.sol";
 import {TransferHelper} from "src/libraries/TransferHelper.sol";
 
@@ -110,6 +110,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
     }
 
     /// @inheritdoc Policy
+    // This policy requires no Kernel module permissions.
+    // forge-lint: disable-next-item(empty-block)
     function requestPermissions()
         external
         pure
@@ -127,12 +129,16 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
 
         // Validate that the facility implements IDepositFacility (even if it doesn't have the function)
         {
+            // Probe ERC165 on the candidate facility before authorizing it.
+            // forge-lint: disable-next-item(low-level-calls)
             (bool success, bytes memory data) = facility_.staticcall(
                 abi.encodeWithSelector(
                     IERC165.supportsInterface.selector,
                     type(IDepositFacility).interfaceId
                 )
             );
+            // Keep the explicit false check in the existing ERC165 probe.
+            // forge-lint: disable-next-line(boolean-equal)
             if (!success || abi.decode(data, (bool)) == false)
                 revert RedemptionVault_InvalidFacility(facility_);
         }
@@ -173,6 +179,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
     ) internal {
         // Transfer the receipt tokens from the caller to this contract
         IReceiptTokenManager rtm = DEPOSIT_MANAGER.getReceiptTokenManager();
+        // The receipt token manager reverts on ERC6909 failure and returns true on success.
+        // forge-lint: disable-next-item(unused-return)
         rtm.transferFrom(
             msg.sender,
             address(this),
@@ -253,6 +261,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
             revert RedemptionVault_FacilityNotRegistered(facility_);
     }
 
+    // Keep the facility check in the vault's dedicated modifier.
+    // forge-lint: disable-next-line(modifier-used-only-once)
     modifier onlyValidFacility(address facility_) {
         _validateFacility(facility_);
         _;
@@ -279,6 +289,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         _userRedemptions[_getUserRedemptionKey(msg.sender, redemptionId)] = UserRedemption({
             depositToken: address(depositToken_),
             depositPeriod: depositPeriod_,
+            // Redemption and loan deadlines store chain time plus a uint8 period in 48 bits.
+            // forge-lint: disable-next-line(unsafe-typecast)
             redeemableAt: uint48(block.timestamp) + uint48(depositPeriod_) * _ONE_MONTH,
             amount: amount_,
             facility: facility_,
@@ -407,6 +419,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         redemption.amount -= amount_;
 
         // Reduce the committed funds
+        // The vault holds its reentrancy lock through this call and the rest of the settlement.
+        // forge-lint: disable-next-item(reentrancy-no-eth)
         IDepositFacility(redemption.facility).handleCommitCancel(
             IERC20(redemption.depositToken),
             redemption.depositPeriod,
@@ -418,6 +432,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
             // Only increase position.remainingDeposit if the position owner is the same
             // The redemption ID has been validated against the caller earlier, so we know that msg.sender is the creator of the original redemption
             if (DEPOS.getPosition(redemption.positionId).owner == msg.sender) {
+                // The vault holds its reentrancy lock through this call and the rest of the settlement.
+                // forge-lint: disable-next-item(reentrancy-no-eth)
                 IDepositFacility(redemption.facility).handlePositionCancelRedemption(
                     redemption.positionId,
                     amount_
@@ -430,6 +446,9 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         // Transfer the quantity of receipt tokens to the caller
         // Redemptions are only accessible to the owner, so msg.sender is safe here
         IReceiptTokenManager rtm = DEPOSIT_MANAGER.getReceiptTokenManager();
+        // The vault holds its reentrancy lock through this call and the rest of the settlement.
+        // The receipt token manager reverts on ERC6909 failure and returns true on success.
+        // forge-lint: disable-next-item(reentrancy-no-eth,unused-return)
         rtm.transfer(
             msg.sender,
             DEPOSIT_MANAGER.getReceiptTokenId(
@@ -480,6 +499,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
             revert RedemptionVault_AlreadyRedeemed(msg.sender, redemptionId_);
 
         // Check that the redemption is redeemable
+        // A redemption becomes available when chain time reaches its stored unlock time.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp < redemption.redeemableAt)
             revert RedemptionVault_TooEarly(msg.sender, redemptionId_, redemption.redeemableAt);
 
@@ -499,6 +520,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
             redemption.facility
         );
         IReceiptTokenManager rtm = DEPOSIT_MANAGER.getReceiptTokenManager();
+        // The receipt token manager reverts on ERC6909 failure and returns true on success.
+        // forge-lint: disable-next-line(unused-return)
         rtm.approve(address(DEPOSIT_MANAGER), receiptTokenId, redemptionAmount);
         // Withdraw the deposit tokens from the facility to the caller
         // The value returned can also be zero
@@ -509,6 +532,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
             msg.sender
         );
         // Reset approval, in case not all was used
+        // The receipt token manager reverts on ERC6909 failure and returns true on success.
+        // forge-lint: disable-next-line(unused-return)
         rtm.approve(address(DEPOSIT_MANAGER), receiptTokenId, 0);
 
         // Emit the redeemed event
@@ -568,6 +593,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         );
 
         // Due date: now + deposit period
+        // Redemption and loan deadlines store chain time plus a uint8 period in 48 bits.
+        // forge-lint: disable-next-line(unsafe-typecast)
         uint48 dueDate = uint48(block.timestamp) + uint48(redemption.depositPeriod) * _ONE_MONTH;
 
         return (principal, interest, dueDate);
@@ -692,6 +719,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         // - expired
         // - defaulted
         // - fully repaid
+        // The loan's due date in chain time determines whether repayment is still allowed.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp >= loan.dueDate || loan.isDefaulted || loan.principal == 0)
             revert RedemptionVault_LoanIncorrectState(msg.sender, redemptionId_);
 
@@ -723,6 +752,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
             ERC20(redemption.depositToken).safeApprove(address(DEPOSIT_MANAGER), principalToRepay);
 
             // Delegate to the facility for repayment of principal
+            // The vault holds its reentrancy lock through this call and the rest of the settlement.
+            // forge-lint: disable-next-item(reentrancy-no-eth)
             principalRepaidActual = IDepositFacility(redemption.facility).handleLoanRepay(
                 IERC20(redemption.depositToken),
                 redemption.depositPeriod,
@@ -815,6 +846,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         // - expired
         // - defaulted
         // - fully repaid
+        // Chain time at the stored due date determines whether the loan can be extended.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp >= loan.dueDate || loan.isDefaulted || loan.principal == 0)
             revert RedemptionVault_LoanIncorrectState(user_, redemptionId_);
 
@@ -861,6 +894,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         // - expired
         // - defaulted
         // - fully repaid
+        // Chain time at the stored due date determines whether the loan can be extended.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp >= loan.dueDate || loan.isDefaulted || loan.principal == 0)
             revert RedemptionVault_LoanIncorrectState(msg.sender, redemptionId_);
 
@@ -918,6 +953,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         // - expired
         // - not defaulted
         // - not fully repaid
+        // A loan can be defaulted only once chain time reaches its due date.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp < loan.dueDate || loan.isDefaulted || loan.principal == 0)
             revert RedemptionVault_LoanIncorrectState(user_, redemptionId_);
 
@@ -949,9 +986,14 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
         uint256 retainedCollateralActual;
         {
             IReceiptTokenManager rtm = DEPOSIT_MANAGER.getReceiptTokenManager();
+            // The vault holds its reentrancy lock through this call and the rest of the settlement.
+            // The receipt token manager reverts on ERC6909 failure and returns true on success.
+            // forge-lint: disable-next-line(reentrancy-no-eth,unused-return)
             rtm.approve(address(DEPOSIT_MANAGER), receiptTokenId, totalToConsume);
             // Burn the receipt tokens for the principal
             if (previousPrincipal > 0) {
+                // The vault holds its reentrancy lock through this call and the rest of the settlement.
+                // forge-lint: disable-next-item(reentrancy-no-eth)
                 IDepositFacility(redemption.facility).handleLoanDefault(
                     IERC20(redemption.depositToken),
                     redemption.depositPeriod,
@@ -962,6 +1004,8 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
             // Withdraw deposit for retained collateral
             if (retainedCollateral > 0) {
                 // Caution: can be zero
+                // The vault holds its reentrancy lock through this call and the rest of the settlement.
+                // forge-lint: disable-next-item(reentrancy-no-eth)
                 retainedCollateralActual = IDepositFacility(redemption.facility)
                     .handleCommitWithdraw(
                         IERC20(redemption.depositToken),
@@ -971,6 +1015,9 @@ contract DepositRedemptionVault is Policy, IDepositRedemptionVault, PolicyEnable
                     );
             }
             // Reset the approval, in case not all was used
+            // The vault holds its reentrancy lock through this call and the rest of the settlement.
+            // The receipt token manager reverts on ERC6909 failure and returns true on success.
+            // forge-lint: disable-next-line(reentrancy-no-eth,unused-return)
             rtm.approve(address(DEPOSIT_MANAGER), receiptTokenId, 0);
         }
 

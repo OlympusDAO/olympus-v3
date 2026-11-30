@@ -2,8 +2,8 @@
 pragma solidity ^0.8.0;
 
 import {IgOHM} from "src/interfaces/IgOHM.sol";
-import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
-import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {IERC20} from "@openzeppelin-5.7.0/interfaces/IERC20.sol";
+import {SafeERC20} from "@openzeppelin-5.7.0/token/ERC20/utils/SafeERC20.sol";
 
 contract MockStakingReal {
     using SafeERC20 for IERC20;

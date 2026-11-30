@@ -8,7 +8,7 @@ import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.
 import {IDepositFacility} from "src/policies/interfaces/deposits/IDepositFacility.sol";
 import {IDepositPositionManager} from "src/modules/DEPOS/IDepositPositionManager.sol";
 import {IAssetManager} from "src/bases/interfaces/IAssetManager.sol";
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 
 // Libraries
 import {ERC20} from "@solmate-6.2.0/tokens/ERC20.sol";
@@ -17,8 +17,8 @@ import {TransferHelper} from "src/libraries/TransferHelper.sol";
 
 // Bophades
 import {Kernel, Policy} from "src/Kernel.sol";
-import {ReentrancyGuard} from "@openzeppelin-5.3.0/utils/ReentrancyGuard.sol";
-import {EnumerableSet} from "@openzeppelin-5.3.0/utils/structs/EnumerableSet.sol";
+import {ReentrancyGuard} from "@openzeppelin-5.7.0/utils/ReentrancyGuard.sol";
+import {EnumerableSet} from "@openzeppelin-5.7.0/utils/structs/EnumerableSet.sol";
 import {PolicyEnabler} from "src/policies/utils/PolicyEnabler.sol";
 import {TRSRYv1} from "src/modules/TRSRY/TRSRY.v1.sol";
 import {DEPOSv1} from "src/modules/DEPOS/DEPOS.v1.sol";
@@ -269,6 +269,8 @@ abstract contract BaseDepositFacility is Policy, PolicyEnabler, IDepositFacility
         // Process the borrowing through DepositManager
         // It will revert if more is being borrowed than available
         // The value returned can also be zero
+        // The authorized operator enters through nonReentrant before the withdrawal or commitment update.
+        // forge-lint: disable-next-item(reentrancy-no-eth)
         uint256 actualAmount = DEPOSIT_MANAGER.borrowingWithdraw(
             IDepositManager.BorrowingWithdrawParams({
                 asset: depositToken_,

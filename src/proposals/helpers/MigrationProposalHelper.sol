@@ -6,7 +6,7 @@ pragma solidity ^0.8.20;
 import {Owned} from "@solmate-6.2.0/auth/Owned.sol";
 import {ERC20} from "@solmate-6.2.0/tokens/ERC20.sol";
 import {SafeTransferLib} from "@solmate-6.2.0/utils/SafeTransferLib.sol";
-import {ERC20Burnable} from "@openzeppelin-5.3.0/token/ERC20/extensions/ERC20Burnable.sol";
+import {ERC20Burnable} from "@openzeppelin-5.7.0/token/ERC20/extensions/ERC20Burnable.sol";
 
 // Interfaces
 import {IERC20} from "src/interfaces/IERC20.sol";
@@ -45,6 +45,8 @@ contract MigrationProposalHelper is Owned {
 
     // =========  EVENTS  ========= //
 
+    // Keep the caller in the data field to preserve the existing event layout.
+    // forge-lint: disable-next-line(event-fields)
     event Activated(address caller);
     event OHMv1ToMigrateUpdated(uint256 newMax);
     event Rescued(address indexed token, address indexed to, uint256 amount);
@@ -154,6 +156,8 @@ contract MigrationProposalHelper is Owned {
     /// @return ohmV1Minted The amount of OHM v1 minted from the deposit
     function _depositTempOHMToTreasury() internal returns (uint256 ohmV1Minted) {
         // Transfer all of the tempOHM from the owner to this contract
+        // The owner initiates the migration and must approve this helper to pull tempOHM.
+        // forge-lint: disable-next-line(arbitrary-send-erc20)
         ERC20(TEMPOHM).safeTransferFrom(owner, address(this), ERC20(TEMPOHM).balanceOf(owner));
 
         // Calculate tempOHM to deposit (convert OHM v1 limit from 1e9 to 1e18)
@@ -203,6 +207,8 @@ contract MigrationProposalHelper is Owned {
         // Approve and unstake gOHM to OHMv2
         uint256 gohmAmount = IgOHM(GOHM).balanceOf(address(this));
         ERC20(GOHM).safeApprove(STAKING, gohmAmount);
+        // Unstake into this helper. The following step uses its actual OHM balance.
+        // forge-lint: disable-next-line(unused-return)
         IStaking(STAKING).unstake(address(this), gohmAmount, false, false);
 
         // Get OHMv2 balance and burn

@@ -6,7 +6,7 @@ import {IDepositPositionManager} from "src/modules/DEPOS/IDepositPositionManager
 
 // Libraries
 import {ERC721} from "@solmate-6.2.0/tokens/ERC721.sol";
-import {EnumerableSet} from "@openzeppelin-5.3.0/utils/structs/EnumerableSet.sol";
+import {EnumerableSet} from "@openzeppelin-5.7.0/utils/structs/EnumerableSet.sol";
 
 // Bophades
 import {Module} from "src/Kernel.sol";
@@ -26,13 +26,19 @@ abstract contract DEPOSv1 is Module, ERC721, IDepositPositionManager {
     // ========== STATE VARIABLES ========== //
 
     /// @notice The number of positions created
+    // The abstract module defines storage used by OlympusDepositPositionManager.
+    // forge-lint: disable-next-line(unused-state-variables)
     uint256 internal _positionCount;
 
     /// @notice Mapping of position records to an ID
     /// @dev    IDs are assigned sequentially starting from 0
     ///         Mapping entries should not be deleted, but can be overwritten
+    // The abstract module defines storage used by OlympusDepositPositionManager.
+    // forge-lint: disable-next-line(unused-state-variables)
     mapping(uint256 => Position) internal _positions;
 
     /// @notice Mapping of user addresses to their position IDs
+    // The abstract module defines storage used by OlympusDepositPositionManager.
+    // forge-lint: disable-next-line(unused-state-variables)
     mapping(address => EnumerableSet.UintSet) internal _userPositions;
 }

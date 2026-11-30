@@ -380,6 +380,7 @@ contract ChainlinkOracleFactoryCreateOracleTest is ChainlinkOracleFactoryTest {
 
         // Check oracle implements IChainlinkOracle
         IChainlinkOracle chainlinkOracle = IChainlinkOracle(oracle);
+        assertEq(chainlinkOracle.name(), "BASE/QUOTE CL 3600s", "Oracle name should match");
         assertEq(chainlinkOracle.baseToken(), address(baseToken), "Base token should match");
         assertEq(chainlinkOracle.quoteToken(), address(quoteToken), "Quote token should match");
         assertEq(
@@ -438,10 +439,32 @@ contract ChainlinkOracleFactoryCreateOracleTest is ChainlinkOracleFactoryTest {
         );
 
         assertNotEq(oracle, address(0), "Oracle address should not be zero");
+        assertEq(IChainlinkOracle(oracle).name(), "BASE/QUOTE CL 0s", "Oracle name should match");
         assertEq(
             factory.getOracle(address(baseToken), address(quoteToken), 0),
             oracle,
             "Oracle should be stored for maxAge=0"
+        );
+    }
+
+    function test_givenLongSymbol_whenCreated_thenNameUsesFirstThirtyTwoBytes()
+        public
+        givenFactoryIsEnabled
+    {
+        string memory symbol = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456EXTRA";
+        MockERC20 longToken = new MockERC20("Long symbol", symbol, 18);
+        _setPRICEPrices(address(longToken), 1e18);
+        vm.prank(admin);
+        address created = factory.createOracle(
+            address(longToken),
+            address(quoteToken),
+            1,
+            bytes("")
+        );
+        assertEq(
+            IChainlinkOracle(created).name(),
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456",
+            "Display names retain exactly the first 32 bytes"
         );
     }
 

@@ -7,7 +7,7 @@ import {LZBridgeTestnetBase} from "./LZBridgeTestnetBase.sol";
 
 // Interfaces
 import {MessagingFee} from "@lz-evm-protocol-v2-3.0.162/interfaces/ILayerZeroEndpointV2.sol";
-import {IERC20} from "@openzeppelin-5.3.0/token/ERC20/IERC20.sol";
+import {IERC20} from "@openzeppelin-5.7.0/token/ERC20/IERC20.sol";
 
 // Contracts
 import {LZCrossChainBridge} from "src/periphery/bridge/LZCrossChainBridge.sol";
@@ -65,8 +65,12 @@ contract LZBridgeTestnetSend is LZBridgeTestnetBase {
 
         vm.startBroadcast();
         if (IERC20(ohm).allowance(sender, periphery) < amount_) {
+            // This operator script approves the configured OHM token and forwards the quoted messaging fee.
+            // forge-lint: disable-next-line(unused-return)
             IERC20(ohm).approve(periphery, amount_);
         }
+        // This operator script approves the configured OHM token and forwards the quoted messaging fee.
+        // forge-lint: disable-next-line(arbitrary-send-eth)
         LZCrossChainBridge(periphery).sendOhm{value: fee.nativeFee}(dstEid, to_, amount_);
         vm.stopBroadcast();
 

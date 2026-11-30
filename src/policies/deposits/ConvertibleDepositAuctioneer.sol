@@ -6,10 +6,11 @@ pragma solidity ^0.8.20;
 import {ReentrancyGuard} from "@solmate-6.2.0/utils/ReentrancyGuard.sol";
 import {FixedPointMathLib} from "@solmate-6.2.0/utils/FixedPointMathLib.sol";
 import {FullMath} from "src/libraries/FullMath.sol";
-import {EnumerableSet} from "@openzeppelin-5.3.0/utils/structs/EnumerableSet.sol";
+import {EnumerableSet} from "@openzeppelin-5.7.0/utils/structs/EnumerableSet.sol";
 
 // Interfaces
 import {IERC20} from "src/interfaces/IERC20.sol";
+import {IVersioned} from "src/interfaces/IVersioned.sol";
 import {IConvertibleDepositAuctioneer} from "src/policies/interfaces/deposits/IConvertibleDepositAuctioneer.sol";
 import {IConvertibleDepositFacility} from "src/policies/interfaces/deposits/IConvertibleDepositFacility.sol";
 
@@ -33,6 +34,7 @@ import {ConvertibleDepositFacility} from "src/policies/deposits/ConvertibleDepos
 ///         - When the target is reached, the amount of OHM required to increase the conversion price will decrease, resulting in more rapid price increases (assuming there is demand)
 ///         - The auction parameters are able to be updated in order to tweak the auction's behaviour
 contract ConvertibleDepositAuctioneer is
+    IVersioned,
     IConvertibleDepositAuctioneer,
     Policy,
     PolicyEnabler,
@@ -174,6 +176,8 @@ contract ConvertibleDepositAuctioneer is
     }
 
     /// @inheritdoc Policy
+    // This policy requires no Kernel module permissions.
+    // forge-lint: disable-next-item(empty-block)
     function requestPermissions()
         external
         view
@@ -270,6 +274,8 @@ contract ConvertibleDepositAuctioneer is
             // Update current tick
             updatedTick.price = output.tickPrice;
             updatedTick.capacity = output.tickCapacity;
+            // The auction stores chain timestamps in 48-bit fields.
+            // forge-lint: disable-next-line(unsafe-typecast)
             updatedTick.lastUpdate = uint48(block.timestamp);
             _depositPeriodPreviousTicks[params.depositPeriod] = updatedTick;
 
@@ -559,6 +565,8 @@ contract ConvertibleDepositAuctioneer is
         // It uses the standard tick size (unaffected by the achievement of the day target),
         // otherwise the tick price would decay quickly
         uint256 tickSize = _auctionParameters.tickSize;
+        // Bid capacity replenishes with elapsed chain time and can span several price ticks.
+        // forge-lint: disable-next-line(block-timestamp)
         while (newCapacity > tickSize) {
             // Reduce the capacity by the tick size
             newCapacity -= tickSize;
@@ -575,6 +583,8 @@ contract ConvertibleDepositAuctioneer is
 
         // Set the capacity, but ensure it doesn't exceed the current tick size
         // (which may have been reduced if the day target was met)
+        // Cap the time-replenished capacity at the current tick size.
+        // forge-lint: disable-next-line(block-timestamp)
         tick.capacity = newCapacity > _currentTickSize ? _currentTickSize : newCapacity;
 
         return tick;
@@ -741,6 +751,8 @@ contract ConvertibleDepositAuctioneer is
         _depositPeriodPreviousTicks[depositPeriod_] = Tick({
             price: minPrice_,
             capacity: tickSize_,
+            // The auction stores chain timestamps in 48-bit fields.
+            // forge-lint: disable-next-line(unsafe-typecast)
             lastUpdate: uint48(block.timestamp)
         });
 
@@ -782,6 +794,8 @@ contract ConvertibleDepositAuctioneer is
         uint256 length = _depositPeriods.length();
         uint8[] memory periods = new uint8[](length);
         for (uint256 i = 0; i < length; i++) {
+            // Deposit periods enter this set as uint8 values.
+            // forge-lint: disable-next-line(unsafe-typecast)
             periods[i] = uint8(_depositPeriods.at(i));
         }
 
@@ -942,6 +956,8 @@ contract ConvertibleDepositAuctioneer is
         }
 
         // Reset the day state
+        // The auction stores chain timestamps in 48-bit fields.
+        // forge-lint: disable-next-line(unsafe-typecast)
         _dayState = Day({initTimestamp: uint48(block.timestamp), convertible: 0});
     }
 
@@ -962,6 +978,8 @@ contract ConvertibleDepositAuctioneer is
         // Iterate over periods
         uint256 periodLength = _depositPeriods.length();
         for (uint256 j = 0; j < periodLength; j++) {
+            // Deposit periods enter this set as uint8 values.
+            // forge-lint: disable-next-line(unsafe-typecast)
             uint8 period = uint8(_depositPeriods.at(j));
 
             // Skip if the deposit period is not enabled
@@ -984,6 +1002,8 @@ contract ConvertibleDepositAuctioneer is
 
             // Set the last update
             if (setLastUpdate_) {
+                // The auction stores chain timestamps in 48-bit fields.
+                // forge-lint: disable-next-line(unsafe-typecast)
                 previousTick.lastUpdate = uint48(block.timestamp);
             }
         }
@@ -1001,6 +1021,8 @@ contract ConvertibleDepositAuctioneer is
         // Iterate over periods
         uint256 periodLength = _depositPeriods.length();
         for (uint256 i; i < periodLength; i++) {
+            // Deposit periods enter this set as uint8 values.
+            // forge-lint: disable-next-line(unsafe-typecast)
             uint8 period = uint8(_depositPeriods.at(i));
 
             // Skip if the deposit period is excluded
@@ -1011,9 +1033,13 @@ contract ConvertibleDepositAuctioneer is
 
             // Get the current tick for the deposit asset and period
             Tick memory updatedTick = _getCurrentTick(period);
+            // The auction stores chain timestamps in 48-bit fields.
+            // forge-lint: disable-next-line(unsafe-typecast)
             updatedTick.lastUpdate = uint48(block.timestamp);
 
             // Update the current tick for the deposit period
+            // Store each enabled deposit period's updated tick separately.
+            // forge-lint: disable-next-line(costly-loop)
             _depositPeriodPreviousTicks[period] = updatedTick;
         }
     }
@@ -1188,6 +1214,8 @@ contract ConvertibleDepositAuctioneer is
         _processPendingDepositPeriodChanges(params.tickSize, params.minPrice);
 
         // Reset the day state
+        // The auction stores chain timestamps in 48-bit fields.
+        // forge-lint: disable-next-line(unsafe-typecast)
         _dayState = Day({initTimestamp: uint48(block.timestamp), convertible: 0});
 
         // Reset the auction results

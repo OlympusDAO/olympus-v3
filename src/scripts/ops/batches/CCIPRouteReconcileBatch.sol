@@ -20,7 +20,7 @@ import {IConfigTimelockBatchQueue} from "src/policies/interfaces/utils/IConfigTi
 import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQueue.sol";
 
 // Libraries
-import {SafeCast} from "@openzeppelin-5.3.0/utils/math/SafeCast.sol";
+import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {CCIPTokenPoolConfigKeyLib} from "src/policies/utils/CCIPTokenPoolConfigKeyLib.sol";
 import {CCIPConfigLib} from "src/scripts/ops/lib/CCIPConfigLib.sol";
 import {CCIPFeeBudgetLib} from "src/scripts/ops/lib/CCIPFeeBudgetLib.sol";
@@ -265,6 +265,8 @@ contract CCIPRouteReconcileBatch is BatchScriptV2 {
 
         console2.log("\n=== Execute ready CCIP config timelock actions ===");
         console2.log("CCIPTokenPoolConfigTimelock:", address(timelock));
+        // The operations script logs the timestamp of its current simulation.
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         console2.log("Block timestamp:", block.timestamp);
         console2.log("Queued actions so far:", nextActionId - 1);
 
@@ -333,6 +335,8 @@ contract CCIPRouteReconcileBatch is BatchScriptV2 {
         );
 
         console2.log("\nValidating reconcileRoutes post-batch state");
+        // This operations script iterates over the reconciliation results.
+        // forge-lint: disable-next-line(cache-array-length)
         for (uint256 i = 0; i < _cancelledIds.length; ++i) {
             require(
                 timelock.getQueuedAction(_cancelledIds[i]).cancelled,
@@ -346,6 +350,8 @@ contract CCIPRouteReconcileBatch is BatchScriptV2 {
             console2.log("reconcileRoutes post-batch validation passed");
             return;
         }
+        // This operations script iterates over the reconciliation results.
+        // forge-lint: disable-next-line(cache-array-length)
         for (uint256 i = 0; i < _plan.length; ++i) {
             Planned memory planned = _plan[i];
             if (planned.skipped) continue;
@@ -372,6 +378,8 @@ contract CCIPRouteReconcileBatch is BatchScriptV2 {
         );
 
         console2.log("\nValidating executeReadyActions post-batch state");
+        // This operations script iterates over the reconciliation results.
+        // forge-lint: disable-next-line(cache-array-length)
         for (uint256 i = 0; i < _expectedExecuted.length; ++i) {
             require(
                 timelock.getQueuedAction(_expectedExecuted[i]).executed,
@@ -895,7 +903,7 @@ contract CCIPRouteReconcileBatch is BatchScriptV2 {
         require(!action.cancelled, "CCIPRouteReconcileBatch: the action is already cancelled");
 
         // The expiry is read by the script at simulation time
-        // forge-lint: disable-next-line(block-timestamp)
+        // forge-lint: disable-next-line(block-timestamp,environment-read-across-mutation)
         bool expired = block.timestamp > action.expiresAt;
         console2.log("Expired:", expired);
         // An expired action is cancellable by any account; an unexpired one only by its
@@ -983,6 +991,7 @@ contract CCIPRouteReconcileBatch is BatchScriptV2 {
         }
 
         // The queue timestamps are read by the script at simulation time
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         uint256 timestamp = block.timestamp;
         CCIPQueueLib.logAction(actionId_, action, timestamp);
         CCIPQueueLib.Status status = CCIPQueueLib.status(action, timestamp);

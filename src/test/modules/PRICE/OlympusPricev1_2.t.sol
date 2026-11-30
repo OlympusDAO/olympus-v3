@@ -13,7 +13,7 @@ import {MockERC20} from "@solmate-6.2.0/test/utils/mocks/MockERC20.sol";
 import {MockPriceFeed} from "test/mocks/MockPriceFeed.sol";
 
 // Interfaces
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IPRICEv1} from "src/modules/PRICE/IPRICE.v1.sol";
 import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
 
@@ -248,6 +248,8 @@ contract OlympusPricev1_2Test is Test {
             true, // storeMovingAverage
             false, // useMovingAverage
             uint32(2 * OBSERVATION_FREQUENCY), // movingAverageDuration (2 observations)
+            // Seed the moving-average fixture at the simulated block timestamp.
+            // forge-lint: disable-next-line(environment-read-across-mutation)
             uint48(block.timestamp), // lastObservationTime
             observations,
             IPRICEv2.Component(toSubKeycode(bytes20(0)), bytes4(0), abi.encode(0)), // strategy
@@ -281,6 +283,8 @@ contract OlympusPricev1_2Test is Test {
                 true, // storeMovingAverage
                 false, // useMovingAverage
                 uint32(2 * OBSERVATION_FREQUENCY),
+                // Seed the moving-average fixture at the simulated block timestamp.
+                // forge-lint: disable-next-line(environment-read-across-mutation)
                 uint48(block.timestamp),
                 observations,
                 IPRICEv2.Component(toSubKeycode(bytes20(0)), bytes4(0), abi.encode(0)),
@@ -333,6 +337,8 @@ contract OlympusPricev1_2Test is Test {
                 true, // storeMovingAverage
                 false, // useMovingAverage
                 uint32(2 * OBSERVATION_FREQUENCY),
+                // Seed the moving-average fixture at the simulated block timestamp.
+                // forge-lint: disable-next-line(environment-read-across-mutation)
                 uint48(block.timestamp),
                 observations,
                 IPRICEv2.Component(toSubKeycode(bytes20(0)), bytes4(0), abi.encode(0)),
@@ -496,6 +502,8 @@ contract OlympusPricev1_2Test is Test {
         public
         givenOhmIsConfiguredWithMovingAverage
     {
+        // Record the fixture time before advancing to the next observation period.
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         uint48 lastObsTime = uint48(block.timestamp);
 
         // Move exactly one observation period forward so the moving average is stale.
@@ -608,6 +616,8 @@ contract OlympusPricev1_2Test is Test {
         public
         givenOhmIsConfiguredWithMovingAverage
     {
+        // Record the fixture time before advancing to the next observation period.
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         uint48 lastObsTime = uint48(block.timestamp);
 
         // Move exactly one observation period forward so the moving average is stale.
@@ -652,6 +662,8 @@ contract OlympusPricev1_2Test is Test {
         givenOhmPrice(13e8) // $13
         givenOhmPriceIsStored
     {
+        // Record the fixture time before advancing to the next observation period.
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         uint48 lastObsTimeBefore = uint48(block.timestamp);
 
         // Warp
@@ -827,6 +839,8 @@ contract OlympusPricev1_2Test is Test {
     {
         IPRICEv2.Asset memory reserveADataBefore = price.getAssetData(address(reserveA));
 
+        // Advance the fixture by one second without completing an observation period.
+        // forge-lint: disable-next-line(environment-read-across-mutation)
         vm.warp(block.timestamp + 1);
         vm.prank(priceWriterV1_2);
         price.updateMovingAverage();

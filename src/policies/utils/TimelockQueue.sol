@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity ^0.8.24;
 
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 
 import {ITimelockQueue} from "src/policies/interfaces/utils/ITimelockQueue.sol";
 
@@ -19,7 +19,7 @@ import {ITimelockQueue} from "src/policies/interfaces/utils/ITimelockQueue.sol";
 ///
 ///         Child contracts must implement the virtual hooks by reverting on failure. Hooks should
 ///         not return booleans; a successful return means the hook accepted the operation.
-abstract contract TimelockQueue is ITimelockQueue {
+abstract contract TimelockQueue is ITimelockQueue, IERC165 {
     // ========== STATE ========== //
 
     /// @inheritdoc ITimelockQueue
@@ -118,6 +118,8 @@ abstract contract TimelockQueue is ITimelockQueue {
     ) internal returns (uint64 actionId_) {
         _validateQueue(msg.sender, target_, selector_, payload_);
 
+        // Timelock entries store chain time in a 48-bit field.
+        // forge-lint: disable-next-line(unsafe-typecast)
         uint48 queuedAt = uint48(block.timestamp);
         uint48 executableAt = queuedAt + timelockDelay;
         uint48 expiresAt = executableAt + _executionWindow();
@@ -172,8 +174,12 @@ abstract contract TimelockQueue is ITimelockQueue {
         if (action_.queuedAt == 0) revert ITimelockQueue_ActionNotFound(actionId_);
         if (action_.executed) revert ITimelockQueue_ActionAlreadyExecuted(actionId_);
         if (action_.cancelled) revert ITimelockQueue_ActionCancelled(actionId_);
+        // An action becomes executable when chain time reaches the scheduled execution time.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp < action_.executableAt)
             revert ITimelockQueue_ActionNotReady(actionId_, action_.executableAt);
+        // The timelock keeps the action executable through its recorded expiry in chain time.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp > action_.expiresAt)
             revert ITimelockQueue_ActionExpired(actionId_, action_.expiresAt);
     }

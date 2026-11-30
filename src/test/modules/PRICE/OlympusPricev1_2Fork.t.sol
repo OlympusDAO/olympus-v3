@@ -17,7 +17,7 @@ import {ISimplePriceFeedStrategy} from "src/modules/PRICE/submodules/strategies/
 // Libraries
 import {FullMath} from "src/libraries/FullMath.sol";
 import {SafeCast} from "src/libraries/SafeCast.sol";
-import {Strings} from "@openzeppelin-4.8.0/utils/Strings.sol";
+import {Strings} from "@openzeppelin-5.7.0/utils/Strings.sol";
 
 // Bophades
 import {Kernel, Actions, toKeycode} from "src/Kernel.sol";
@@ -1346,11 +1346,15 @@ contract OlympusPricev1_2ForkTest is Test {
         vm.mockCall(
             address(price),
             abi.encodeWithSelector(getPriceWithVariantSelector, OHM, IPRICEv2.Variant.CURRENT),
+            // The mocked oracle response carries the fork fixture's timestamp.
+            // forge-lint: disable-next-line(environment-read-across-mutation)
             abi.encode(price_, SafeCast.encodeUInt48(block.timestamp))
         );
         vm.mockCall(
             address(price),
             abi.encodeWithSelector(getPriceWithVariantSelector, OHM, IPRICEv2.Variant.LAST),
+            // The mocked oracle response carries the fork fixture's timestamp.
+            // forge-lint: disable-next-line(environment-read-across-mutation)
             abi.encode(price_, SafeCast.encodeUInt48(block.timestamp))
         );
     }

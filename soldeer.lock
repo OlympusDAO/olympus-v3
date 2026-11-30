@@ -91,16 +91,10 @@ git = "https://github.com/LayerZero-Labs/endpoint-v1-solidity-examples.git"
 rev = "cdc93994911829b1348f6ac18000000a43432ef1"
 
 [[dependencies]]
-name = "openzeppelin"
-version = "4.8.0"
+name = "openzeppelin-5-7"
+version = "5.7.0"
 git = "https://github.com/OpenZeppelin/openzeppelin-contracts.git"
-rev = "49c0e4370d0cc50ea6090709e3835a3091e33ee2"
-
-[[dependencies]]
-name = "openzeppelin-new"
-version = "5.3.0"
-git = "https://github.com/OpenZeppelin/openzeppelin-contracts.git"
-rev = "e4f70216d759d8e6a64144a9e1f7bbeed78e7079"
+rev = "cab19933c33c2ad1d4c7a84864a3601dddfd16f3"
 
 [[dependencies]]
 name = "safe-smart-account"

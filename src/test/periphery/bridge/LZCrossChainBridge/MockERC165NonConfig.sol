@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.30;
 
-import {IERC165} from "@openzeppelin-5.3.0/utils/introspection/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/utils/introspection/IERC165.sol";
 
 /// @dev Test double that implements ERC-165 and explicitly rejects every interface query.
 ///      Used as a candidate configurator in negative `setConfigurator` paths to assert that

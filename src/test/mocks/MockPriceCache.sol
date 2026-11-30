@@ -5,7 +5,7 @@ import {IPriceCache} from "src/interfaces/IPriceCache.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 
 contract MockPriceCache is IPriceCache, IEnabler, IERC165 {
     address internal constant _UNIT_OF_ACCOUNT = address(0x348);

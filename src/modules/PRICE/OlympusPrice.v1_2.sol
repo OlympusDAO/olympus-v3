@@ -4,7 +4,7 @@
 pragma solidity ^0.8.15;
 
 // Interfaces
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IVersioned} from "src/interfaces/IVersioned.sol";
 import {IPRICEv1} from "src/modules/PRICE/IPRICE.v1.sol";
 import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
@@ -167,6 +167,8 @@ contract OlympusPricev1_2 is OlympusPricev2, IPRICEv1 {
     /// @dev        Reverts with `PRICE_Deprecated`.
     function initialize(uint256[] memory, uint48) external pure {
         // Equivalent to `revert PRICE_Deprecated()`; hand-encoded to keep PRICEv1_2 under EIP-170.
+        // The helpers pack price data into its existing fixed-width representation.
+        // forge-lint: disable-next-line(inline-assembly)
         assembly {
             mstore(0x00, 0xf4a45f99)
             revert(0x1c, 0x04)
@@ -190,6 +192,8 @@ contract OlympusPricev1_2 is OlympusPricev2, IPRICEv1 {
     /// @dev        Reverts with `PRICE_Deprecated`.
     function changeUpdateThresholds(uint48, uint48) external pure {
         // Equivalent to `revert PRICE_Deprecated()`; hand-encoded to keep PRICEv1_2 under EIP-170.
+        // The helpers pack price data into its existing fixed-width representation.
+        // forge-lint: disable-next-line(inline-assembly)
         assembly {
             mstore(0x00, 0xf4a45f99)
             revert(0x1c, 0x04)
@@ -201,6 +205,8 @@ contract OlympusPricev1_2 is OlympusPricev2, IPRICEv1 {
     /// @dev        Reverts with `PRICE_Deprecated`.
     function changeMovingAverageDuration(uint48) external pure {
         // Equivalent to `revert PRICE_Deprecated()`; hand-encoded to keep PRICEv1_2 under EIP-170.
+        // The helpers pack price data into its existing fixed-width representation.
+        // forge-lint: disable-next-line(inline-assembly)
         assembly {
             mstore(0x00, 0xf4a45f99)
             revert(0x1c, 0x04)
@@ -212,6 +218,8 @@ contract OlympusPricev1_2 is OlympusPricev2, IPRICEv1 {
     /// @dev        Reverts with `PRICE_Deprecated`.
     function changeObservationFrequency(uint48) external pure {
         // Equivalent to `revert PRICE_Deprecated()`; hand-encoded to keep PRICEv1_2 under EIP-170.
+        // The helpers pack price data into its existing fixed-width representation.
+        // forge-lint: disable-next-line(inline-assembly)
         assembly {
             mstore(0x00, 0xf4a45f99)
             revert(0x1c, 0x04)
