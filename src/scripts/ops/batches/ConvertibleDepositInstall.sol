@@ -28,7 +28,9 @@ import {SafeCast} from "src/libraries/SafeCast.sol";
 import {console2} from "@forge-std-1.16.2/console2.sol";
 
 /// @notice Installs and activates the complete ConvertibleDeposit system including EmissionManager
-/// @dev    This script handles the complete activation sequence based on ConvertibleDepositAuctioneerTest setup
+/// @dev    Kernel installation requires the executor. Initial configuration, role grants and
+///         enablement entry points require their target's governance/ADMIN authority; being
+///         the Kernel executor does not grant that authority to the DAO multisig.
 contract ConvertibleDepositInstall is BatchScriptV2 {
     error ConvertibleDepositInstall_ZeroDepositManager(address facility);
 
