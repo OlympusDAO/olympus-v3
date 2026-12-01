@@ -1,4 +1,5 @@
 ---
+name: governance-review
 description: Guide for reviewing deployment, activation and governance steps.
 ---
 

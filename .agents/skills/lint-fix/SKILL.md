@@ -1,4 +1,5 @@
 ---
+name: lint-fix
 description: Guide for addressing linter notes in the Olympus V3 codebase. Run this after every coding task.
 ---
 
