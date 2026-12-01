@@ -52,11 +52,14 @@ contract ConvertibleDepositBid is WithEnvironment {
 
     /// @notice Validate that the caller is not the foundry default deployer
     function _validateCaller() internal view {
+        // Tell the operator how to select a sender.
+        // forge-lint: disable-start(custom-errors)
         // solhint-disable-next-line gas-custom-errors
         require(
             msg.sender != address(0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38),
             "Cannot use the default foundry deployer address, specify using --sender"
         );
+        // forge-lint: disable-end(custom-errors)
     }
 
     function _setUp(string memory chain_) internal {
@@ -227,8 +230,11 @@ contract ConvertibleDepositBid is WithEnvironment {
         );
         console2.log("  Receipt token balance:", receiptBalance);
 
+        // Keep the CLI message for an insufficient receipt balance.
+        // forge-lint: disable-start(custom-errors)
         // solhint-disable-next-line gas-custom-errors
         require(receiptBalance >= lastActualAmount, "Insufficient receipt tokens received");
+        // forge-lint: disable-end(custom-errors)
         console2.log("  Receipt tokens verified");
     }
 
@@ -357,8 +363,11 @@ contract ConvertibleDepositBid is WithEnvironment {
         console2.log("  Expected OHM minted:", expectedOhmOut_);
         console2.log("  Actual OHM minted:", lastConvertedTokenOut);
 
+        // Keep the CLI message for a conversion that mints no OHM.
+        // forge-lint: disable-start(custom-errors)
         // solhint-disable-next-line gas-custom-errors
         require(lastConvertedTokenOut > 0, "No OHM tokens minted");
+        // forge-lint: disable-end(custom-errors)
         console2.log("  OHM tokens successfully minted");
     }
 

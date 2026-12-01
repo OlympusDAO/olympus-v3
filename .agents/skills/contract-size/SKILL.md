@@ -1,4 +1,5 @@
 ---
+name: contract-size
 description: Check contract bytecode sizes and find optimal optimizer runs
 ---
 

@@ -8,6 +8,8 @@ pragma solidity ^0.8.20;
 import {DepositManagerTest} from "./DepositManagerTest.sol";
 
 contract DepositManagerMaxClaimYieldTest is DepositManagerTest {
+    uint256 internal constant _SIMULATED_YIELD = 10e18;
+
     function _getExpectedMaxYield() internal view returns (uint256) {
         // This won't work for multiple operators, as the vault share balance would be for all of them. It's ok for this example, so as not to rely on the getOperatorAssets function.
         uint256 vaultShares = iVault.balanceOf(address(depositManager));
@@ -46,7 +48,7 @@ contract DepositManagerMaxClaimYieldTest is DepositManagerTest {
         givenIsDisabled
     {
         // Simulate yield being accrued to the vault
-        asset.mint(address(vault), 10e18);
+        asset.mint(address(vault), _SIMULATED_YIELD);
 
         // Calculate the expected max yield
         uint256 expectedMaxYield = _getExpectedMaxYield();
@@ -81,7 +83,7 @@ contract DepositManagerMaxClaimYieldTest is DepositManagerTest {
         givenAssetPeriodIsDisabled
     {
         // Simulate yield being accrued to the vault
-        asset.mint(address(vault), 10e18);
+        asset.mint(address(vault), _SIMULATED_YIELD);
 
         // Calculate the expected max yield
         uint256 expectedMaxYield = _getExpectedMaxYield();
@@ -121,17 +123,20 @@ contract DepositManagerMaxClaimYieldTest is DepositManagerTest {
         givenBorrow(previousDepositorDepositActualAmount)
     {
         // Simulate yield being accrued to the vault
-        asset.mint(address(vault), 10e18);
+        asset.mint(address(vault), _SIMULATED_YIELD);
 
         _takeSnapshot();
 
         uint256 maxYield = depositManager.maxClaimYield(iAsset, DEPOSIT_OPERATOR);
         assertEq(maxYield, 0, "Max yield mismatch");
 
+        // The solvency check uses the asset value of the vault shares.
+        // forge-lint: disable-start(unused-return)
         (, uint256 operatorSharesInAssetsAfter) = depositManager.getOperatorAssets(
             iAsset,
             DEPOSIT_OPERATOR
         );
+        // forge-lint: disable-end(unused-return)
 
         // Assert solvency
         // Assets + borrowed >= liabilities
@@ -157,7 +162,7 @@ contract DepositManagerMaxClaimYieldTest is DepositManagerTest {
         givenBorrow(1e18)
     {
         // Simulate yield being accrued to the vault
-        asset.mint(address(vault), 10e18);
+        asset.mint(address(vault), _SIMULATED_YIELD);
 
         _takeSnapshot();
 
@@ -170,12 +175,17 @@ contract DepositManagerMaxClaimYieldTest is DepositManagerTest {
         // Claim the yield
         // This will revert if insolvent
         vm.prank(DEPOSIT_OPERATOR);
+        // The post-claim solvency check uses the resulting balances.
+        // forge-lint: disable-next-line(unused-return)
         depositManager.claimYield(iAsset, ADMIN, maxYield);
 
+        // The solvency check uses the asset value of the vault shares.
+        // forge-lint: disable-start(unused-return)
         (, uint256 operatorSharesInAssetsAfter) = depositManager.getOperatorAssets(
             iAsset,
             DEPOSIT_OPERATOR
         );
+        // forge-lint: disable-end(unused-return)
 
         // Assert solvency
         // Assets + borrowed >= liabilities
@@ -216,7 +226,7 @@ contract DepositManagerMaxClaimYieldTest is DepositManagerTest {
         givenDeposit(MINT_AMOUNT, false)
     {
         // Simulate yield being accrued to the vault
-        asset.mint(address(vault), 10e18);
+        asset.mint(address(vault), _SIMULATED_YIELD);
 
         _takeSnapshot();
 
@@ -229,12 +239,17 @@ contract DepositManagerMaxClaimYieldTest is DepositManagerTest {
         // Claim the yield
         // This will revert if insolvent
         vm.prank(DEPOSIT_OPERATOR);
+        // The post-claim solvency check uses the resulting balances.
+        // forge-lint: disable-next-line(unused-return)
         depositManager.claimYield(iAsset, ADMIN, maxYield);
 
+        // The solvency check uses the asset value of the vault shares.
+        // forge-lint: disable-start(unused-return)
         (, uint256 operatorSharesInAssetsAfter) = depositManager.getOperatorAssets(
             iAsset,
             DEPOSIT_OPERATOR
         );
+        // forge-lint: disable-end(unused-return)
 
         // Assert solvency
         // Assets + borrowed >= liabilities

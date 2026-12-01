@@ -1,4 +1,5 @@
 ---
+name: test-debug
 description: Guide for debugging tests in the Olympus V3 codebase
 ---
 

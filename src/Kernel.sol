@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity ^0.8.15;
 
+// The deployed framework keeps the Kernel and its base contracts together.
+// forge-lint: disable-start(multi-contract-file)
+
 // Interfaces
 import {Actions, Keycode} from "src/interfaces/IKernel.sol";
 
@@ -82,6 +85,8 @@ abstract contract KernelAdapter {
     }
 
     /// @notice Modifier to restrict functions to be called only by kernel.
+    // Keep the shared Kernel authorization check at the modifier.
+    // forge-lint: disable-next-item(unwrapped-modifier-logic)
     modifier onlyKernel() {
         if (msg.sender != address(kernel)) revert KernelAdapter_OnlyKernel(msg.sender);
         _;
@@ -98,12 +103,16 @@ abstract contract KernelAdapter {
 /// @notice Base level extension of the kernel. Modules act as independent state components to be
 ///         interacted with and mutated through policies.
 /// @dev    Modules are installed and uninstalled via the executor.
+// Keep the existing Module inheritance graph and VERSION signature.
+// forge-lint: disable-next-line(missing-inheritance)
 abstract contract Module is KernelAdapter {
     error Module_PolicyNotPermitted(address policy_);
 
     constructor(Kernel kernel_) KernelAdapter(kernel_) {}
 
     /// @notice Modifier to restrict which policies have access to module functions.
+    // Keep the permission check together with the caller and selector it validates.
+    // forge-lint: disable-next-item(unwrapped-modifier-logic)
     modifier permissioned() {
         if (
             msg.sender == address(kernel) ||
@@ -223,6 +232,8 @@ contract Kernel {
     }
 
     /// @notice Modifier to check if caller is the executor.
+    // The named guard makes the executor restriction explicit on executeAction.
+    // forge-lint: disable-next-item(modifier-used-only-once,unwrapped-modifier-logic)
     modifier onlyExecutor() {
         if (msg.sender != executor) revert Kernel_OnlyExecutor(msg.sender);
         _;
@@ -306,6 +317,8 @@ contract Kernel {
             Keycode keycode = dependencies[i];
 
             moduleDependents[keycode].push(policy_);
+            // Store the index for this module and policy pair.
+            // forge-lint: disable-next-line(costly-loop)
             getDependentIndex[keycode][policy_] = moduleDependents[keycode].length - 1;
 
             unchecked {
@@ -390,6 +403,8 @@ contract Kernel {
         uint256 reqLength = requests_.length;
         for (uint256 i = 0; i < reqLength; ) {
             Permissions memory request = requests_[i];
+            // Record each requested permission for its module, policy and selector.
+            // forge-lint: disable-next-line(costly-loop)
             modulePermissions[request.keycode][policy_][request.funcSelector] = grant_;
 
             emit PermissionsUpdated(request.keycode, policy_, request.funcSelector, grant_);
@@ -416,8 +431,11 @@ contract Kernel {
             dependents.pop();
 
             // Record new index and delete deactivated policy index
+            // Update the moved dependent's index and clear the removed policy's index.
+            // forge-lint: disable-start(costly-loop)
             getDependentIndex[keycode][lastPolicy] = origIndex;
             delete getDependentIndex[keycode][policy_];
+            // forge-lint: disable-end(costly-loop)
 
             unchecked {
                 ++i;
@@ -425,3 +443,5 @@ contract Kernel {
         }
     }
 }
+
+// forge-lint: disable-end(multi-contract-file)

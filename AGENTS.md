@@ -27,7 +27,7 @@ This is Olympus V3 (aka Bophades), a complete rewrite of the Olympus protocol us
 - `pnpm run test:proposal` - Run OCG proposal tests
 - `forge test -vv --match-contract ContractTest` - Run a specific test contract
 
-**For detailed test debugging guidance (verbosity levels, setUp() issues, trace output), use the `/test-debug` skill.**
+**For detailed test debugging guidance (verbosity levels, setUp() issues, trace output), use the [`test-debug`](.agents/skills/test-debug/SKILL.md) skill.**
 
 **Linting:**
 
@@ -38,7 +38,7 @@ This is Olympus V3 (aka Bophades), a complete rewrite of the Olympus protocol us
 Prettier skips generated `audit/**/solidity-metrics.html` reports. Direct Prettier invocations must
 also use `--cache --cache-strategy content` so they preserve the shared cache.
 
-**For detailed linter note resolution guidance (deployed vs in-development contracts, suppression templates), use the `/lint-fix` skill.**
+**For detailed linter note resolution guidance (deployed vs in-development contracts, suppression templates), use the [`lint-fix`](.agents/skills/lint-fix/SKILL.md) skill.**
 
 **Note:** Always build, test and lint updated files. Use project-wide build and test commands sparingly.
 
@@ -173,11 +173,11 @@ Never stage unrelated files. If the worktree has unrelated modifications, leave 
 ### ERC-20 Safety
 
 - Before writing or modifying Solidity code that transfers, approves, custodies, or accounts for
-    ERC-20 tokens, use the `/erc20-safety` skill.
+    ERC-20 tokens, use the [`erc20-safety`](.claude/skills/erc20-safety/SKILL.md) skill.
 
 ### Testing Discipline
 
-- Before writing or modifying Solidity tests, use the `/test-write` skill.
+- Before writing or modifying Solidity tests, use the [`test-write`](.agents/skills/test-write/SKILL.md) skill.
 - Write or update tests before implementation
 - If tests don't exist for a function you're modifying, create them first
 - Before implementation, derive the applicable coverage matrix for every external function being
@@ -228,16 +228,15 @@ Never stage unrelated files. If the worktree has unrelated modifications, leave 
 
 ## Available Skills
 
-Claude skills are located in `.claude/skills/` and can be invoked by name:
+Most repository skills live in [.agents/skills](.agents/skills). Read the relevant
+`SKILL.md` when its guidance applies.
 
-| Skill           | Purpose                                                                              |
-| --------------- | ------------------------------------------------------------------------------------ |
-| `/erc20-safety` | ERC-20 transfer, accounting, governance review, and callback guidance                |
-| `/test-write`   | Test writing guidance (file structure, modifiers, naming, error handling)            |
-| `/test-debug`   | Test debugging guidance (verbosity levels, setUp() issues, trace output)             |
-| `/lint-fix`     | Linter note resolution (deployed vs in-development contracts, suppression templates) |
-
-Invoke a skill by name, e.g., `/test-write` for test writing guidance.
+| Skill                                                  | Purpose                                                                              |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| [`erc20-safety`](.claude/skills/erc20-safety/SKILL.md) | ERC-20 transfer, accounting, governance review, and callback guidance                |
+| [`test-write`](.agents/skills/test-write/SKILL.md)     | Test writing guidance (file structure, modifiers, naming, error handling)            |
+| [`test-debug`](.agents/skills/test-debug/SKILL.md)     | Test debugging guidance (verbosity levels, setUp() issues, trace output)             |
+| [`lint-fix`](.agents/skills/lint-fix/SKILL.md)         | Linter note resolution (deployed vs in-development contracts, suppression templates) |
 
 For function-level scenario planning, test implementation, and coverage mapping, use
 [`solidity-test-scenarios`](.agents/skills/solidity-test-scenarios/SKILL.md).
@@ -347,7 +346,7 @@ src/
 - Proposal tests are in `src/test/proposals/` and require fork environment
 
 **For detailed test writing guidance (coverage matrices, file structure, modifiers, naming, fuzzing,
-and error handling), use the `/test-write` skill.**
+and error handling), use the [`test-write`](.agents/skills/test-write/SKILL.md) skill.**
 
 Key standards summary:
 
@@ -383,7 +382,7 @@ Key standards summary:
 - Use Default Framework conventions for access control and state management
 - Dependencies are installed using soldeer (`forge soldeer`) and kept in `dependencies/`
 - Follow best-case practices for writing Solidity code, e.g. <https://dev.to/truongpx396/solidity-limitations-solutions-best-practices-and-gas-optimization-27cb>
-- Linter notes come from `forge lint`, not from `forge build`: builds have `lint_on_build = false` in `foundry.toml` so compiler output stays readable. For linter note resolution, use the `/lint-fix` skill for guidance on deployed vs in-development contracts.
+- Linter notes come from `forge lint`, not from `forge build`: builds have `lint_on_build = false` in `foundry.toml` so compiler output stays readable. For linter note resolution, use the [`lint-fix`](.agents/skills/lint-fix/SKILL.md) skill for guidance on deployed vs in-development contracts.
 - Internal state variables MUST use underscore prefix: `uint256 internal _counter;`
 - For commit and push validation, follow the Repo Workflow section.
 - When completing a major milestone, the unit tests should pass: `pnpm run test:unit`
@@ -537,7 +536,7 @@ IMPORTANT: When running CodeRabbit to review code changes, don't run it more tha
 
 ### Linting
 
-**For detailed linter note resolution guidance (deployed vs in-development contracts, suppression templates, common fixes), use the `/lint-fix` skill.**
+**For detailed linter note resolution guidance (deployed vs in-development contracts, suppression templates, common fixes), use the [`lint-fix`](.agents/skills/lint-fix/SKILL.md) skill.**
 
 **Check for linting issues:**
 
