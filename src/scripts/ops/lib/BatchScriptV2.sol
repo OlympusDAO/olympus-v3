@@ -64,8 +64,8 @@ abstract contract BatchScriptV2 is WithEnvironment {
     /// @dev    If set, this function will be called after batch simulation to validate state
     bytes4 internal _postBatchValidateSelector;
 
-    /// @notice Whether to skip heartbeat validation during batch simulation
-    /// @dev    Defaults to false (heartbeat validation enabled). Set to true in derived scripts to skip.
+    /// @notice Whether a derived script explicitly skips heartbeat validation on a canonical chain
+    /// @dev    Defaults to false. Heartbeat validation is always skipped on non-canonical chains.
     bool internal _skipHeartbeatValidation;
 
     // TODOs
@@ -851,18 +851,16 @@ abstract contract BatchScriptV2 is WithEnvironment {
         // Call custom post-batch validation
         _runPostBatchValidation();
 
-        // Validate heart beat
-        if (_skipHeartbeatValidation) {
-            if (ChainUtils._isCanonicalChain(chain)) {
-                console2.log(
-                    "\n!!! HEARTBEAT VALIDATION DISABLED - PROCEED AT YOUR OWN RISK !!!"
-                );
-                console2.log(
-                    "!!! Skipping heartbeat check means the batch may break protocol operations !!!"
-                );
-            } else {
-                console2.log("\n=== Skipping heart beat validation (non-canonical chain:", chain, ") ===");
-            }
+        // Only canonical chains run OlympusHeart.
+        if (!ChainUtils._isCanonicalChain(chain)) {
+            console2.log("\n=== Skipping heart beat validation (non-canonical chain:", chain, ") ===");
+        } else if (_skipHeartbeatValidation) {
+            console2.log(
+                "\n!!! HEARTBEAT VALIDATION DISABLED - PROCEED AT YOUR OWN RISK !!!"
+            );
+            console2.log(
+                "!!! Skipping heartbeat check means the batch may break protocol operations !!!"
+            );
         } else {
             _validateHeartBeat();
         }
