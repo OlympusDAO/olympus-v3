@@ -3,6 +3,9 @@ name: lint-fix
 description: Guide for addressing Forge lint notes and Solc compiler warnings in Olympus V3. Run this after every coding task.
 ---
 
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Linter Note Resolution Guide
 
 This guide covers Forge lint notes and Solc compiler warnings in the Olympus V3 codebase.

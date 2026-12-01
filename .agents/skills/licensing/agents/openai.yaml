@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: MIT
+
 interface:
     display_name: "Licensing"
     short_description: "Apply repository SPDX defaults and review licenses"

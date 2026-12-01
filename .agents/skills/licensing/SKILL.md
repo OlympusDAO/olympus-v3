@@ -1,87 +1,94 @@
 ---
 name: licensing
-description:
-  Apply Olympus V3 SPDX license defaults when creating or modifying Solidity
-  files, and review licenses across a branch or requested scope, including test
-  interfaces, fixtures, templates and generators.
+description: Select and document licenses for new or changed Olympus files, imports, copied code, generated artifacts, and dependencies. Review SPDX metadata and provenance across a branch or requested scope.
 ---
+
+<!-- SPDX-FileCopyrightText: 2026 Olympus Association -->
+<!-- SPDX-License-Identifier: MIT -->
 
 # Licensing
 
-Use these defaults for new repository-owned Solidity files. File role and source
-ownership determine the license; a neighboring file's header is not sufficient
-evidence.
+Read `LICENSING.md` and `THIRD_PARTY_NOTICES.md` before recommending or changing a license. Treat
+this skill as engineering compliance guidance, not a substitute for counsel or rights-holder
+confirmation.
 
-## Defaults
+## Select the file license
 
-| File role                                                       | SPDX identifier |
-| --------------------------------------------------------------- | --------------- |
-| Implementation contracts and libraries                          | `AGPL-3.0-only` |
-| Tests, mock implementations, fixtures and test helper libraries | `Unlicense`     |
-| Interfaces, including test-only and mock interfaces             | `MIT`           |
+Classify ownership and provenance before considering the directory name.
 
-Place exactly one `// SPDX-License-Identifier: <identifier>` comment on the
-first line of each Solidity file. `Unlicense` is the public-domain license
-identifier; `UNLICENSED` means no open-source license is specified. They are not
-spelling variants. Avoid deprecated `AGPL-3.0` and malformed identifiers such as
-`Unlicensed` or `MAGPL-3.0-only`.
+| File or content | Default SPDX expression |
+| --- | --- |
+| Olympus protocol implementation, module, policy, deployable contract, or protocol-specific library | `AGPL-3.0-only` |
+| Olympus-authored standalone interface, ABI, SDK helper, integration surface, or adoption-oriented production example | `MIT` |
+| Wholly Olympus-authored test, mock, fixture, simulation, deployment or operations script, governance proposal, or non-production example | `Unlicense` |
+| GPL- or AGPL-derived work | Exact inherited license and version choice |
+| Third-party, copied, or adapted work | Exact upstream license, notices, grants, and provenance |
+| Generated, audit, or vendor material | Preserve embedded notices; use `REUSE.toml` or a `.license` sidecar when inline metadata is unsuitable |
 
-SPDX applies to the whole file. Put an interface in a separate MIT-licensed file
-when its test or mock implementation uses `Unlicense`; adding a second SPDX
-comment cannot assign separate licenses to declarations in one file. Preserve
-interface signatures and update imports when extracting it.
+These are repository standards for Olympus-authored files. Before migrating an existing file,
+inspect its introduction commit, substantive contributors, copied-code history, neighboring
+provenance, and any assignment or consent evidence. Apply an explicit maintainer licensing decision
+only to verified Olympus-authored work. Flag unresolved rights and preserve third-party terms.
 
-## Existing files and upstream code
+## Place SPDX metadata
 
-- Preserve upstream licenses, copyright notices, license texts and provenance on
-  copied or adapted code. Repository defaults do not authorize relicensing
-  third-party code.
-- Retain deliberate existing exceptions on repository utilities, shared
-  API/constants files, proposals, and operational or deployment scripts unless
-  license normalization is requested. Check the file's purpose, history and
-  appropriate peers before choosing an exception for a new file.
-- An ordinary functional edit does not authorize changing an existing license.
-  For a licensing fix, follow the approved scope and defaults; flag unclear
-  ownership or intent before changing that file. Do not narrow an explicit
-  `-or-later` grant merely to make headers uniform.
-- For an external protocol ABI, inspect its upstream interface, license,
-  required methods and compiler pragma before reuse. Import a compatible pinned
-  interface when dependencies are in scope. Otherwise use a minimal local ABI
-  with an appropriate license and a pinned provenance reference; do not copy
-  implementation code under the interface default.
-- Do not add Solidity defaults to Markdown, configuration or other languages
-  without a separate requirement. Preserve their existing licensing terms.
+- Keep an executable script's shebang on line 1 and place SPDX comment lines immediately after it.
+- Put SPDX HTML comments directly in authored Markdown. When Markdown begins with YAML frontmatter,
+  keep the frontmatter first and place the SPDX comments immediately after its closing delimiter.
+- Use `REUSE.toml` or a `.license` sidecar when inline comments are unsupported, would change how a
+  structured file is parsed, or would modify generated, binary, audit, or vendor material.
 
-## Reviewing a branch or requested scope
+## Imports, copying, and inheritance
 
-Resolve the requested base and head to concrete revisions and record them.
-Include task-owned working-tree changes when requested. Stay within the
-requested review scope; review alone does not authorize edits, dependency
-installation, rebases, commits or publication.
+- An import does not by itself change the importing file's license. Preserve and document the
+  dependency's license and comply with distribution requirements.
+- Copied or adapted source retains the upstream license and required copyright notices.
+- Third-party interfaces retain the originating interface's license; the Olympus `MIT` interface
+  default does not apply to them.
+- An Olympus wrapper may use its own compatible license, but it never relicenses an inherited or
+  copied base. Document the source-file boundary and the combined-artifact obligations.
+- Do not assert license compatibility when copyleft, source-available, additional-use, or
+  field-of-use terms overlap. Record the question for counsel or the rights holder.
 
-- Inventory added, modified and renamed surviving files. Exclude deleted files
-  from current-header findings, and distinguish new deviations from inherited
-  ones. After a rebase, refresh the inventory against the requested current base
-  instead of reusing the earlier file list.
-- Check license identifiers and retained notices. Scan actual interface
-  declarations, including inline declarations in tests and mocks, rather than
-  relying on filenames or `interfaces/` folders.
-- Include fixtures, test helpers, proposal tests and code generators. Keep
-  generated Solidity headers consistent with their generator templates, and
-  align test-writing samples with the defaults.
-- Report each deviation with its file and line, current header, expected license
-  and applicable rule or upstream source. Explain deliberate exceptions. Do not
-  classify every non-default existing header as a defect or claim that matching
-  headers proves ownership or distribution compliance.
+## Add or update a dependency
 
-## Applying and validating fixes
+Use primary upstream sources at the exact pinned revision. Record:
 
-Change headers and necessary interface imports only within the approved scope.
-Preserve all other implementation and test behavior. Update a generator when its
-output header changes.
+1. repository URL, version, and immutable revision;
+2. files or components consumed and whether they are imported, copied, modified, generated, or
+   inherited;
+3. copyright holder and exact SPDX expression;
+4. full license text, change date or change license, exceptions, and additional-use grants;
+5. local modifications and production consumers; and
+6. unresolved provenance or compatibility questions.
 
-Rescan the whole requested scope after fixes, including new or extracted
-interfaces. For header-only edits, verify that the remainder of each file is
-unchanged. For interface extraction, verify the signatures and run the affected
-build/tests. Use repository formatting and lint commands appropriate to the
-changed files; follow `AGENTS.md` for commit and publication gates.
+Update `THIRD_PARTY_NOTICES.md`. Add the applicable verbatim text under `LICENSES/` using its SPDX
+identifier, or `LicenseRef-*` only when standard SPDX matching cannot accurately represent the
+terms. Update `REUSE.toml` when the file cannot or should not carry inline metadata.
+
+## Review a branch or other requested scope
+
+1. Record the base and head revisions. Inventory surviving added, modified, and renamed files and
+   include working-tree changes when the review calls for them. Refresh the inventory after a sync
+   and distinguish incoming findings from existing ones.
+2. Check SPDX expressions and retained notices against file roles and source history. Inspect
+   actual interface declarations, including those in tests and mocks. SPDX applies to an entire
+   file. Place a standalone Olympus-authored test interface in its own MIT-licensed file when its
+   implementation uses `Unlicense`.
+3. Inspect fixtures, test helpers, proposal tests, and generators. Trace generated Solidity headers
+   to their templates. Update the template with any approved output header change and check the
+   regenerated result. Check that test-writing examples follow the same defaults.
+4. Record each unresolved finding with its location, current declaration, applicable policy or
+   upstream source, and any ownership evidence still needed.
+
+## Validate
+
+- Validate every SPDX expression against the current SPDX License List.
+- Run `reuse lint` when available; do not install it without approval.
+- Run `pnpm run lint` for header or documentation changes.
+- Rescan the requested scope after fixes. Compare every byte below each changed SPDX line for
+  header-only Solidity changes. For interface extraction, verify signatures and imports and run
+  the affected build and tests.
+- Review the final diff for accidental relicensing, removed notices, generated-file edits, and
+  unsupported ownership or compatibility claims.
+- Do not run a full build or protocol test suite for licensing-only changes without approval.

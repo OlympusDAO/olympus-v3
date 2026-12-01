@@ -1,17 +1,16 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity ^0.8.20;
 
 // Interfaces
 import {IERC20BurnableMintable} from "src/interfaces/IERC20BurnableMintable.sol";
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
-import {IERC6909Metadata, IERC6909TokenSupply} from "@openzeppelin-5.3.0/interfaces/draft-IERC6909.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
+import {IERC6909Metadata, IERC6909TokenSupply} from "@openzeppelin-5.7.0/interfaces/IERC6909.sol";
 import {IERC6909Wrappable} from "src/interfaces/IERC6909Wrappable.sol";
 
 // Libraries
-import {ERC6909} from "@openzeppelin-5.3.0/token/ERC6909/draft-ERC6909.sol";
-import {ERC6909Metadata} from "@openzeppelin-5.3.0/token/ERC6909/extensions/draft-ERC6909Metadata.sol";
+import {ERC6909Metadata} from "@openzeppelin-5.7.0/token/ERC6909/extensions/ERC6909Metadata.sol";
 import {ClonesWithImmutableArgs} from "@clones-with-immutable-args-1.1.2/ClonesWithImmutableArgs.sol";
-import {EnumerableSet} from "@openzeppelin-5.3.0/utils/structs/EnumerableSet.sol";
+import {EnumerableSet} from "@openzeppelin-5.7.0/utils/structs/EnumerableSet.sol";
 
 /// @title ERC6909Wrappable
 /// @notice This abstract contract extends ERC6909 to allow for wrapping and unwrapping of the token to an ERC20 token.
@@ -35,6 +34,8 @@ abstract contract ERC6909Wrappable is ERC6909Metadata, IERC6909Wrappable, IERC69
     /// @notice The address of the wrapped ERC20 token for each token
     mapping(uint256 tokenId => address) internal _wrappedTokens;
 
+    // The ERC165 call must succeed before the wrapper stores the implementation.
+    // forge-lint: disable-next-line(missing-zero-check)
     constructor(address erc20Implementation_) {
         // Validate that the ERC20 implementation implements the required interface
         if (
@@ -55,7 +56,11 @@ abstract contract ERC6909Wrappable is ERC6909Metadata, IERC6909Wrappable, IERC69
 
         return
             abi.encodePacked(
+                // The clone initializer takes the first 32 bytes of each metadata string.
+                // forge-lint: disable-next-line(unsafe-typecast)
                 bytes32(bytes(name(tokenId_))),
+                // The clone initializer takes the first 32 bytes of each metadata string.
+                // forge-lint: disable-next-line(unsafe-typecast)
                 bytes32(bytes(symbol(tokenId_))),
                 decimals(tokenId_),
                 additionalMetadata
@@ -125,6 +130,8 @@ abstract contract ERC6909Wrappable is ERC6909Metadata, IERC6909Wrappable, IERC69
 
         if (wrapped_) {
             // Burn the ERC20 token
+            // The fixed receipt-token implementation burns internally without a token callback.
+            // forge-lint: disable-next-line(reentrancy-no-eth)
             _getWrappedToken(tokenId_).burnFrom(onBehalfOf_, amount_);
         } else {
             // Burn the ERC6909 token
@@ -287,7 +294,7 @@ abstract contract ERC6909Wrappable is ERC6909Metadata, IERC6909Wrappable, IERC69
 
     function supportsInterface(
         bytes4 interfaceId_
-    ) public view virtual override(ERC6909, IERC165) returns (bool) {
+    ) public view virtual override(ERC6909Metadata, IERC165) returns (bool) {
         return
             interfaceId_ == type(IERC165).interfaceId ||
             interfaceId_ == type(IERC6909Wrappable).interfaceId ||

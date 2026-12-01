@@ -8,7 +8,7 @@ import {ReceiptTokenManager} from "src/policies/deposits/ReceiptTokenManager.sol
 
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {MockERC20} from "@solmate-6.2.0/test/utils/mocks/MockERC20.sol";
-import {ERC6909} from "@openzeppelin-5.3.0/token/ERC6909/draft-ERC6909.sol";
+import {ERC6909} from "@openzeppelin-5.7.0/token/ERC6909/ERC6909.sol";
 
 /**
  * @title ReceiptTokenManagerTest

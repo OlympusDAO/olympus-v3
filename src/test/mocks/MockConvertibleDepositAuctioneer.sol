@@ -10,7 +10,7 @@ import {PolicyEnabler} from "src/policies/utils/PolicyEnabler.sol";
 import {IConvertibleDepositAuctioneer} from "src/policies/interfaces/deposits/IConvertibleDepositAuctioneer.sol";
 import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
-import {ERC721} from "@openzeppelin-4.8.0/token/ERC721/ERC721.sol";
+import {ERC721} from "@openzeppelin-5.7.0/token/ERC721/ERC721.sol";
 
 contract MockConvertibleDepositAuctioneer is IConvertibleDepositAuctioneer, Policy, PolicyEnabler {
     uint48 internal _initTimestamp;

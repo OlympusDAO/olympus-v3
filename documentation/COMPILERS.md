@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Compiler and CI assumptions
 
 Foundry pins Solar and Solc in `foundry.toml`. Forge prints Solar's Solidity compatibility

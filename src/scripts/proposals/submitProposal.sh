@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 
 # This script submits a proposal to the governor.
 #

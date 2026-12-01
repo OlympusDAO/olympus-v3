@@ -1,4 +1,28 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
+
+# Pin the compiler used by repository commands that record snapshots.
+compiler_args=()
+export FOUNDRY_GAS_SNAPSHOT_EMIT="${FOUNDRY_GAS_SNAPSHOT_EMIT:-false}"
+case "$FOUNDRY_GAS_SNAPSHOT_EMIT" in
+    true)
+        if [[ "${FOUNDRY_PROFILE:-default}" != deploy ]]; then
+            echo "Gas snapshot recording requires the Solc deploy profile. Run 'pnpm run test:gas'." >&2
+            exit 1
+        fi
+        if ! compiler=$(forge config --json | jq -er '.solc | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))'); then
+            echo "Gas snapshot recording requires a pinned Solc release in the deploy profile." >&2
+            exit 1
+        fi
+        compiler_args=(--profile deploy --use "$compiler")
+        ;;
+    false) ;;
+    *)
+        echo "FOUNDRY_GAS_SNAPSHOT_EMIT must be true or false." >&2
+        exit 1
+        ;;
+esac
 
 # Pin the compiler used by repository commands that record snapshots.
 compiler_args=()

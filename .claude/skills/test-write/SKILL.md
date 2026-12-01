@@ -3,13 +3,16 @@ name: test-write
 description: Write or review Olympus V3 Solidity tests, including external-function coverage matrices, authorization, enabled-state, numeric boundaries, state transitions, accounting, preview/write consistency, fuzzing, invariants, file structure, naming, and error handling.
 ---
 
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Test Writing Guide
 
 This guide covers the standards for writing test files in the Olympus V3 codebase.
 
-Apply [licensing](../../../.agents/skills/licensing/SKILL.md) for file-level license defaults,
-including test fixtures and separate test interfaces. The [sample test](SAMPLE_TEST.md) uses the
-test-contract default.
+Follow the [licensing skill](../../../.agents/skills/licensing/SKILL.md) for test files, fixtures,
+and standalone test interfaces. The [sample test](SAMPLE_TEST.md) shows the Olympus-authored test
+contract default.
 
 ## File Organization
 

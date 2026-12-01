@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 set -euo pipefail
 
 # Regenerates src/test/lib/generated/ModulePermissions.sol from the compiler AST.
@@ -122,7 +124,9 @@ to_accessor() {
 generated=".gen_perms.$$.sol"
 trap 'rm -f "$generated"' EXIT
 
+# REUSE-IgnoreStart
 {
+    echo "// SPDX-FileCopyrightText: Olympus Association"
     echo "// SPDX-License-Identifier: Unlicense"
     echo "pragma solidity ^0.8.15;"
     echo ""
@@ -161,6 +165,7 @@ trap 'rm -f "$generated"' EXIT
 
     echo "}"
 } > "$generated"
+# REUSE-IgnoreEnd
 
 # The committed file has to match what prettier produces, or `pnpm run lint` and --check disagree.
 # A failure here stops the run.

@@ -15,14 +15,14 @@ import {MockERC20} from "@solmate-6.2.0/test/utils/mocks/MockERC20.sol";
 import {MockERC4626} from "@solmate-6.2.0/test/utils/mocks/MockERC4626.sol";
 
 // Interfaces
-import {IERC721Errors} from "@openzeppelin-5.3.0/interfaces/draft-IERC6093.sol";
+import {IERC721Errors} from "@openzeppelin-5.7.0/interfaces/draft-IERC6093.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IERC4626} from "src/interfaces/IERC4626.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
 
 // Libraries
-import {ERC20} from "@openzeppelin-5.3.0/token/ERC20/ERC20.sol";
-import {ERC721} from "@openzeppelin-5.3.0/token/ERC721/ERC721.sol";
+import {ERC20} from "@openzeppelin-5.7.0/token/ERC20/ERC20.sol";
+import {ERC721} from "@openzeppelin-5.7.0/token/ERC721/ERC721.sol";
 
 // Bophades
 import {CDAuctioneerLimitOrders} from "src/policies/deposits/LimitOrders.sol";

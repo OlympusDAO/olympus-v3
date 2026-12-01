@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # AGENTS.md
 
 This file provides guidance to LLM tools when working with code in this repository.

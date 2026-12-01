@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.30;
 
 import {ProposalTest} from "./ProposalTest.sol";
@@ -25,7 +26,7 @@ import {LZBridgeAndDelegateConfig} from "src/policies/bridge/LZBridgeAndDelegate
 import {LZCrossChainBridge} from "src/periphery/bridge/LZCrossChainBridge.sol";
 import {LZBridgeActivator} from "src/proposals/helpers/LZBridgeActivator.sol";
 import {IEndpointV2State} from "src/interfaces/layerzero/IEndpointV2State.sol";
-import {IERC20} from "@openzeppelin-5.3.0/token/ERC20/IERC20.sol";
+import {IERC20} from "@openzeppelin-5.7.0/token/ERC20/IERC20.sol";
 
 // Proposal
 import {LZBridgeSecurityUpgradeProposal} from "src/proposals/LZBridgeSecurityUpgradeProposal.sol";

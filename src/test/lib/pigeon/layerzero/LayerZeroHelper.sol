@@ -1,29 +1,14 @@
+// SPDX-FileCopyrightText: 2022 asnared
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.0;
+
+// Interfaces
+import {ILayerZeroEndpoint} from "src/test/lib/pigeon/layerzero/ILayerZeroEndpoint.sol";
 
 import "forge-std/Test.sol";
 import "forge-std/console.sol";
 
 import "./lib/LZPacket.sol";
-
-interface ILayerZeroEndpoint {
-    function receivePayload(
-        uint16 _srcChainId,
-        bytes calldata _srcAddress,
-        address _dstAddress,
-        uint64 _nonce,
-        uint256 _gasLimit,
-        bytes calldata _payload
-    ) external;
-
-    function estimateFees(
-        uint16 _dstChainId,
-        address _userApplication,
-        bytes calldata _payload,
-        bool _payInZRO,
-        bytes calldata _adapterParam
-    ) external returns (uint256 nativeFee, uint256 zroFee);
-}
 
 contract LayerZeroHelper is Test {
     // hardcoded defaultLibrary on ETH and Packet event selector

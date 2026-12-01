@@ -29,7 +29,7 @@ pragma solidity ^0.8.30;
 import {EnforcedOptionParam} from "@lz-oapp-evm-0.4.1/oapp/interfaces/IOAppOptionsType3.sol";
 import {ILayerZeroEndpointV2, MessagingParams, MessagingFee, MessagingReceipt, Origin} from "@lz-evm-protocol-v2-3.0.162/interfaces/ILayerZeroEndpointV2.sol";
 import {ILayerZeroReceiver} from "@lz-evm-protocol-v2-3.0.162/interfaces/ILayerZeroReceiver.sol";
-import {IERC20} from "@openzeppelin-5.3.0/token/ERC20/IERC20.sol";
+import {IERC20} from "@openzeppelin-5.7.0/token/ERC20/IERC20.sol";
 import {IOffsettingRateLimiter} from "src/bases/interfaces/IOffsettingRateLimiter.sol";
 import {IVersioned} from "src/interfaces/IVersioned.sol";
 import {ILZBridgeGateway} from "src/policies/interfaces/ILZBridgeGateway.sol";
@@ -89,6 +89,8 @@ contract LZBridgeGateway is
     /// @notice Modifier that reverts if the caller does not have the `bridge_admin` or `admin` role.
     /// @dev Used only by the one-shot `initializeBridgedSupply`; the other privileged mutators
     ///      are gated by `onlyBridgeConfigurator`.
+    // Keep the bridge administration authorization in its dedicated modifier.
+    // forge-lint: disable-next-line(modifier-used-only-once)
     modifier onlyBridgeAdminOrAdmin() {
         _requireBridgeAdminOrAdmin();
         _;
@@ -159,6 +161,8 @@ contract LZBridgeGateway is
     ///      - The grace window length is zero.
     constructor(
         Kernel kernel_,
+        // The constructor checks this endpoint with _requireNonzeroAddress before storing it.
+        // forge-lint: disable-next-line(missing-zero-check)
         address lzEndpoint_,
         bool isCanonical_,
         uint32 grace_
@@ -183,8 +187,12 @@ contract LZBridgeGateway is
         ROLESv1 roles = ROLESv1(getModuleAddress(dependencies[1]));
 
         // Ensure modules are using the expected major version
+        // Kernel dependency compatibility is keyed on the module's major version.
+        // forge-lint: disable-next-line(unused-return)
         (uint8 major, ) = mintr.VERSION();
         _requireMajorV1(major);
+        // Kernel dependency compatibility is keyed on the module's major version.
+        // forge-lint: disable-next-line(unused-return)
         (major, ) = roles.VERSION();
         _requireMajorV1(major);
 
@@ -305,6 +313,8 @@ contract LZBridgeGateway is
 
         // Burn OHM held by the gateway (transferred here by the facilitator)
         // solhint-disable-next-line no-unused-vars
+        // OHM's approve writes the allowance and returns true.
+        // forge-lint: disable-next-line(unused-return)
         IERC20(ohm).approve(address(MINTR), amount_);
         MINTR.burnOhm(address(this), amount_);
 
@@ -528,6 +538,8 @@ contract LZBridgeGateway is
     ) external override onlyAdminRole {
         for (uint256 i = 0; i < enforcedOptions_.length; ++i) {
             _assertOptionsType3(enforcedOptions_[i].options);
+            // Store enforced messaging options for each endpoint and message type supplied.
+            // forge-lint: disable-next-item(costly-loop)
             enforcedOptions[enforcedOptions_[i].eid][
                 enforcedOptions_[i].msgType
             ] = enforcedOptions_[i].options;
@@ -793,6 +805,8 @@ contract LZBridgeGateway is
     /// @notice Validates that calldata options bytes begin with the Type 3 prefix.
     function _assertOptionsType3(bytes calldata options_) internal pure {
         if (options_.length < 2 || uint16(bytes2(options_[:2])) != _OPTION_TYPE_3)
+            // Reject malformed options on any route before accepting the batch configuration.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             revert LZBridgeGateway_InvalidOptions(options_);
     }
 }

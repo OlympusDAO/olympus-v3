@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Batch Scripts
 
 This directory contains batch scripts for the Olympus DAO multisig.
@@ -15,7 +18,9 @@ For example:
 ## Signing and proposing Safe batches
 
 Use `--multisig true` and choose one signer: `--ledger` or `--account`.
-The script simulates and validates the batch before signing it.
+The script simulates the batch and runs any custom post-batch validation before signing it.
+`BatchScriptV2` also validates the Olympus Heart heartbeat on Ethereum mainnet and Sepolia by
+default. It logs an automatic heartbeat skip on all other chains.
 Add `--broadcast true` to sign and submit the proposal to the Safe transaction service.
 Other Safe owners then approve and execute the transaction in Safe.
 
@@ -46,6 +51,133 @@ The wrapper supplies these arguments; operators do not need to provide a signatu
 The former `--signonly` and `--signature` options have been removed.
 Without `--multisig true`, EOA transactions continue to use Forge's selected wallet for signing.
 
+## Shared operations batches
+
+Each `safeBatchV2.sh` invocation calls only the entry point selected by `--contract` and `--function`.
+Pass `--args path/to/args.json` with a `functions` array. Each entry point reads the `args` object
+whose `name` matches `--function`. A file can hold entries for separate runs. Keep one entry per
+function name. The scripts simulate the target calls in order before any submission.
+
+### Kernel membership
+
+Run `KernelBatch` with `--function executeActions` and an ordered `actions` array. Each entry has
+a numeric `action` and a `target` key relative to the selected chain in `src/scripts/env.json`.
+The action values are `0` for `InstallModule`, `1` for `UpgradeModule`, `2` for `ActivatePolicy`,
+and `3` for `DeactivatePolicy`. The selected Safe or EOA must be the Kernel executor.
+
+```json
+{
+    "functions": [
+        {
+            "name": "executeActions",
+            "args": {
+                "actions": [
+                    {"action": 1, "target": "olympus.modules.ExampleModule"},
+                    {"action": 2, "target": "olympus.policies.ExamplePolicyA"},
+                    {"action": 2, "target": "olympus.policies.ExamplePolicyB"}
+                ]
+            }
+        }
+    ]
+}
+```
+
+### Queue one timelock operation
+
+A timelock can expose a typed entry point for one operation. For example,
+`CCIPTokenPoolConfigTimelock.queueAddRemotePool(uint64,bytes)` takes the chain selector and remote
+pool, then queues a call to the bound config policy's `addRemotePool(uint64,bytes)`.
+
+### Queue a batch of timelock operations
+
+Scripts that inherit `TimelockBatchScript` select their queue through a chain environment key.
+Scripts for queues that expose `queueBatch(BatchAction[])`, such as the CCIP token pool config
+timelock, can inherit `TimelockBatchQueueScript` to add `--function queueBatch`. Supply an ordered
+`actions` array. Each action has a `target` address, a function `signature`, and an `args` array
+containing one string per parameter, in order. Use Cast value syntax for tuples and arrays, such
+as `"(true,12,42)"` and `"[1,2]"`. Use `[]` for a function with no parameters. The script derives
+the selector and ABI-encodes the arguments locally. The queue assigns one action ID to the batch
+and enforces its admission rules. It executes the sub-actions atomically in the supplied order.
+
+For CCIP, `queueBatch` calls `CCIPTokenPoolConfigTimelock` once with the list of sub-actions.
+Each `target` must be the `CCIPTokenPoolConfig` policy bound to that timelock. Use the signatures
+of the config operations, such as `addRemotePool(uint64,bytes)`.
+
+This example changes the rate limits and adds a remote pool for the same configured route. The
+rate-limit tuples are `(isEnabled, capacity, rate)`, with outbound first and inbound second. The
+remote pool is an EVM address encoded as `abi.encode(address)`. Replace the example policy
+address, chain selector, remote pool, and rate limits with the reviewed values for your route.
+
+```json
+{
+    "functions": [
+        {
+            "name": "queueBatch",
+            "args": {
+                "actions": [
+                    {
+                        "target": "0x1111111111111111111111111111111111111111",
+                        "signature": "setChainRateLimits(uint64,(bool,uint128,uint128),(bool,uint128,uint128))",
+                        "args": ["123", "(true,1000000000000,10000000000)", "(true,2000000000000,20000000000)"]
+                    },
+                    {
+                        "target": "0x1111111111111111111111111111111111111111",
+                        "signature": "addRemotePool(uint64,bytes)",
+                        "args": ["123", "0x0000000000000000000000002222222222222222222222222222222222222222"]
+                    }
+                ]
+            }
+        }
+    ]
+}
+```
+
+### Execute or cancel a queued action
+
+`executeQueuedAction`, `cancelQueuedAction` and `cancelQueuedActionEmergency` each take an
+`actionId` for a single operation or a batch. Use a decimal string to preserve the full `uint64`
+range in JSON tooling. The standard execution and cancellation entry points use the selected DAO
+Safe or EOA. `cancelQueuedActionEmergency` selects the Emergency Safe. The queue enforces
+authorization and timing for each operation.
+
+The example below provides args for two separate runs. Select `--function executeQueuedAction`
+to execute action `1`, or `--function cancelQueuedActionEmergency` to cancel action `2`.
+
+```json
+{
+    "functions": [
+        {"name": "executeQueuedAction", "args": {"actionId": "1"}},
+        {"name": "cancelQueuedActionEmergency", "args": {"actionId": "2"}}
+    ]
+}
+```
+
+### Contract lifecycle
+
+`EnablerBatch` supports `enable`, `disableEmergency` and `reEnable`. `targets` is an ordered array
+of contract addresses. `enable` and `disableEmergency` require one hex `data` payload per target,
+in the same order. Use `"0x"` for an empty payload. `reEnable` only takes `targets`. The script
+checks ERC165 support for `IEnabler` or `IReEnabler`, as applicable. Initial enable and re-enable
+use the DAO Safe or EOA selected by the wrapper, subject to the target's authorization and
+lifecycle rules. `disableEmergency` selects the Emergency Safe.
+
+```json
+{
+    "functions": [
+        {
+            "name": "disableEmergency",
+            "args": {
+                "targets": [
+                    "0x1111111111111111111111111111111111111111",
+                    "0x2222222222222222222222222222222222222222"
+                ],
+                "data": ["0x", "0x1234"]
+            }
+        }
+    ]
+}
+```
+
 ## Burner Loans and shared services
 
 Follow the [launch runbook](../../../documentation/burner_loans_launch_runbook.md) for deployment,
@@ -56,9 +188,7 @@ Authorization, lifecycle, queue admission and execution checks are enforced by t
 
 | Script | Entry points | Authority |
 | --- | --- | --- |
-| `KernelBatch` | `installModules`, `upgradeModules`, `activatePolicies`, `deactivatePolicies` for supplied environment keys | Kernel executor |
 | `PriceConfigV2Batch` | `addAsset`, `queueUpdateAsset`, `queueRemoveAsset`, execute/cancel | `price_admin` or ADMIN; anyone/Emergency for execute/cancel |
-| `EnablerBatch` | `enable`, `disable`, `reEnable` for supplied targets | Target-specific authority; Emergency for disable |
 | `BurnerLoansInventoryBatch` | `supply`, `withdraw`; `syncMintApproval` | `burner_loans_inventory_provider`; `burner_loans_admin` |
 | Four `BurnerLoans*TimelockBatch` scripts | Typed `queue*`, admitted `queueBatch` where supported; execute/cancel | ADMIN/`burner_loans_admin`; execute by anyone; cancel by recorded proposer or Emergency |
 | `BurnerLoansLiquidatorTaskBatch` | `setScanLimits`, `setExecutionGasLimit`, `setNextAssetIndex`, `setExpiredAssetCursor`, `setUnhealthyAssetCursor` | ADMIN/`burner_loans_admin` |
@@ -71,27 +201,9 @@ Authorization, lifecycle, queue admission and execution checks are enforced by t
 Use `setExpiredAssetCursor` or `setUnhealthyAssetCursor` with `asset` and `index` to recover one
 discovery lane. The other lane is unchanged; nonzero bounds validation does not read prices.
 
-`KernelBatch` takes `targets` as an ordered array of keys from the selected chain in `env.json`,
-such as `olympus.modules.OlympusFixedTermLoan` or `olympus.policies.DepositManager`.
-Each entry point maps directly to the corresponding Kernel action; every supplied target is queued.
-Kernel simulation rejects already-installed modules, already-active policies and invalid upgrades.
-Use `deactivatePolicies` to remove policies; the Kernel has no module-removal action.
-Initialization, enablement,
-asset registration, configuration-operator selection and role grants belong to governance.
-The OCG activator initializes BackingOracle to $11.99 per OHM and selects/enables its queue.
-Use `EnablerBatch.reEnable` with the BackingOracle target for grace-period recovery;
-this preserves backing and operator and cannot initialize the oracle.
-
-`EnablerBatch` centralizes lifecycle calls for all compatible policies and periphery contracts.
-Supply `targets` as an address array in the order to execute. `enable` and `disable` also take a
-parallel `data` array of hex payloads, using `"0x"` for empty payloads. `reEnable` only needs targets.
-Initial enable requires the target's administrator; fast re-enable preserves configuration and
-uses its delegated role/grace rules. Targets must advertise the matching ERC165 interface before a lifecycle call is added.
-These calls run the standard heartbeat simulation.
-
-For a complete Burner Loans shutdown/recovery, use the dependency order in the
-[runbook](../../../documentation/burner_loans_launch_runbook.md#5-confirm-launch-and-operate).
-Shared services have separate lifecycles and can be included in a reviewed target list as needed.
+Use the [shared Kernel and lifecycle batches](#shared-operations-batches) for membership and
+enablement. During BackingOracle grace-period recovery, use `EnablerBatch.reEnable` with the
+BackingOracle target.
 
 ### Args files and delayed operations
 

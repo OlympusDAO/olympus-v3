@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.0;
 
 // Proposal test-suite imports
@@ -8,7 +9,7 @@ import {Vm} from "forge-std/Vm.sol";
 import {TestSuite} from "proposal-sim/test/TestSuite.t.sol";
 import {Addresses} from "proposal-sim/addresses/Addresses.sol";
 import {BytesLib} from "src/test/libraries/BytesLib.sol";
-import {Strings} from "@openzeppelin-4.8.0/utils/Strings.sol";
+import {Strings} from "@openzeppelin-5.7.0/utils/Strings.sol";
 
 /// @notice Creates a sandboxed environment from a mainnet fork, to simulate the proposal.
 /// @dev    Update the `setUp` function to deploy your proposal and set the submission

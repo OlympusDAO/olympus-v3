@@ -1,11 +1,17 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Sample Test File
 
 This is a reference example demonstrating the Olympus V3 testing standards.
 
-Under [licensing](../../../.agents/skills/licensing/SKILL.md), test contracts use `Unlicense`.
-Keep test interfaces in separate MIT-licensed files.
+The examples use `Unlicense` for Olympus-authored test contracts. Keep Olympus-authored test
+interfaces in separate MIT-licensed files. See the
+[licensing skill](../../../.agents/skills/licensing/SKILL.md).
 
 ## Parent Test Contract: `SimpleVaultTest.sol`
+
+<!-- REUSE-IgnoreStart -->
 
 ```solidity
 // SPDX-License-Identifier: Unlicense
@@ -136,7 +142,11 @@ abstract contract SimpleVaultTest is Test {
 }
 ```
 
+<!-- REUSE-IgnoreEnd -->
+
 ## Function-Specific Test File: `deposit.t.sol`
+
+<!-- REUSE-IgnoreStart -->
 
 ```solidity
 // SPDX-License-Identifier: Unlicense
@@ -302,6 +312,8 @@ contract DepositTest is SimpleVaultTest {
     }
 }
 ```
+
+<!-- REUSE-IgnoreEnd -->
 
 ## Key Standards Demonstrated
 

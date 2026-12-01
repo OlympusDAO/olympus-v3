@@ -597,6 +597,7 @@ contract MorphoOracleFactoryCreateOracleTest is MorphoOracleFactoryTest {
         );
 
         assertNotEq(oracle, address(0), "Oracle should be deployed");
+        assertEq(IMorphoOracle(oracle).name(), "COL/LOAN M 0s", "Oracle name should match");
         assertEq(
             factory.getOracle(address(collateralToken), address(loanToken), 0),
             oracle,

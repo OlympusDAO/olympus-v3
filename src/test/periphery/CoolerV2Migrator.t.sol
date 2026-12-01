@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.15;
 
 import {MonoCoolerBaseTest} from "../policies/cooler/MonoCoolerBase.t.sol";
@@ -16,8 +16,8 @@ import {CoolerFactory} from "src/external/cooler/CoolerFactory.sol";
 import {IMonoCooler} from "src/policies/interfaces/cooler/IMonoCooler.sol";
 import {IDLGTEv1} from "src/modules/DLGTE/IDLGTE.v1.sol";
 import {ICoolerV2Migrator} from "src/periphery/interfaces/ICoolerV2Migrator.sol";
-import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
-import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
+import {MessageHashUtils} from "@openzeppelin-5.7.0/utils/cryptography/MessageHashUtils.sol";
+import {Strings} from "@openzeppelin-5.7.0/utils/Strings.sol";
 import {OlympusMinter} from "src/modules/MINTR/OlympusMinter.sol";
 import {OlympusRoles} from "src/modules/ROLES/OlympusRoles.sol";
 import {OlympusTreasury} from "src/modules/TRSRY/OlympusTreasury.sol";
@@ -361,7 +361,7 @@ contract CoolerV2MigratorTest is MonoCoolerBaseTest {
             signatureDeadline: signatureDeadline
         });
         bytes32 structHash = keccak256(abi.encode(AUTHORIZATION_TYPEHASH, auth));
-        bytes32 typedDataHash = ECDSA.toTypedDataHash(domainSeparator, structHash);
+        bytes32 typedDataHash = MessageHashUtils.toTypedDataHash(domainSeparator, structHash);
         (sig.v, sig.r, sig.s) = vm.sign(accountPk, typedDataHash);
     }
 

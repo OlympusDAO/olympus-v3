@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.24;
 
 // Interfaces
@@ -45,16 +45,16 @@ contract EnablerBatch is BatchScriptV2 {
     /// @notice Emergency disablement with one payload per target, in the supplied order.
     // Encode the reviewed target list; the standard batch simulator executes every call.
     // forge-lint: disable-next-item(calls-loop)
-    function disable(
+    function disableEmergency(
         bool useDaoMS_,
         string calldata argsFile_,
         string calldata ledgerDerivationPath_
     ) external setUpWithEmergencyMS(useDaoMS_, argsFile_, ledgerDerivationPath_) {
         address[] memory targets = _argsFile.readAddressArray(
-            ".functions[?(@.name == 'disable')].args.targets"
+            ".functions[?(@.name == 'disableEmergency')].args.targets"
         );
         bytes[] memory data = _argsFile.readBytesArray(
-            ".functions[?(@.name == 'disable')].args.data"
+            ".functions[?(@.name == 'disableEmergency')].args.data"
         );
         assert(targets.length == data.length);
         for (uint256 i; i < targets.length; ++i) {

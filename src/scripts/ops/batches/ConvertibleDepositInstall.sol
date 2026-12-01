@@ -1,5 +1,6 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-/// forge-lint: disable-start(mixed-case-function,mixed-case-variable)
+// SPDX-License-Identifier: Unlicense
+// Preserve the revert messages surfaced by this historical install script.
+/// forge-lint: disable-start(mixed-case-function,mixed-case-variable,custom-errors)
 pragma solidity ^0.8.15;
 
 import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
@@ -32,6 +33,12 @@ import {console2} from "@forge-std-1.16.2/console2.sol";
 ///         the Kernel executor does not grant that authority to the DAO multisig.
 contract ConvertibleDepositInstall is BatchScriptV2 {
     error ConvertibleDepositInstall_ZeroDepositManager(address facility);
+
+    uint256 internal constant _ONE_WAD = 1e18;
+    uint256 internal constant _BASE_EMISSIONS_RATE = 2e5; // 0.02%/day in 9-decimal OHM scale
+    uint256 internal constant _EMISSIONS_BACKING = 11.67e18; // 11.67 USDS per OHM in USDS scale
+    uint256 internal constant _EMISSIONS_TICK_SIZE = 100e9; // 100 OHM in 9-decimal OHM scale
+    uint48 internal constant _EMISSIONS_RESTART_TIMEFRAME = 11 days;
 
     /// @notice Install modules and activate policies
     /// @dev    Currently, the DAO MS has kernel executor role, so this will be run as a batch script through the DAO MS
@@ -568,13 +575,13 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
                 IEnabler.enable.selector,
                 abi.encode(
                     IEmissionManager.EnableParams({
-                        baseEmissionsRate: 200000, // 200000 = 0.02%/day
-                        minimumPremium: 1e18, // 100% premium
-                        backing: 11670000000000000000, // 11.67 USDS / OHM
-                        tickSize: 100e9, // 100 OHM
-                        minPriceScalar: 1e18, // Minimum price is market price
-                        bondMarketCapacityScalar: 1e18, // 100% bond market capacity scalar
-                        restartTimeframe: 950400 // 11 days
+                        baseEmissionsRate: _BASE_EMISSIONS_RATE,
+                        minimumPremium: _ONE_WAD, // 100% premium
+                        backing: _EMISSIONS_BACKING,
+                        tickSize: _EMISSIONS_TICK_SIZE,
+                        minPriceScalar: _ONE_WAD, // Minimum price is market price
+                        bondMarketCapacityScalar: _ONE_WAD, // 100% bond market capacity scalar
+                        restartTimeframe: _EMISSIONS_RESTART_TIMEFRAME
                     })
                 )
             )
@@ -924,10 +931,11 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         for (uint256 i = 0; i < reclaimRatePeriods.length; i++) {
             uint8 period = SafeCast.encodeUInt8(reclaimRatePeriods[i]);
             uint16 desiredReclaimRate = SafeCast.encodeUInt16(reclaimRates[i]);
-            // Validate every configured period before proposing this finite setup batch.
-            // forge-lint: disable-next-item(calls-loop)
+            // Read each configured period's rate to skip unchanged values.
+            // forge-lint: disable-start(calls-loop)
             uint16 currentReclaimRate = IDepositFacility(convertibleDepositFacility)
                 .getAssetPeriodReclaimRate(IERC20(usds), period);
+            // forge-lint: disable-end(calls-loop)
 
             if (currentReclaimRate != desiredReclaimRate) {
                 console2.log("Reclaim Rate for period", period);
@@ -1046,10 +1054,11 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         // Enable all desired periods that are not currently enabled
         for (uint256 i = 0; i < enabledPeriods.length; i++) {
             uint8 period = SafeCast.encodeUInt8(enabledPeriods[i]);
-            // This finite verification needs enabled state, not its ancillary period data.
-            // forge-lint: disable-next-item(calls-loop,unused-return)
+            // The legacy batch checks the current enabled state of each requested period.
+            // forge-lint: disable-start(calls-loop,unused-return)
             (bool isEnabled, ) = IConvertibleDepositAuctioneer(convertibleDepositAuctioneer)
                 .isDepositPeriodEnabled(period);
+            // forge-lint: disable-end(calls-loop,unused-return)
 
             if (!isEnabled) {
                 console2.log("Enabling deposit period:", period);
@@ -1066,4 +1075,4 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         }
     }
 }
-/// forge-lint: disable-end(mixed-case-function,mixed-case-variable)
+/// forge-lint: disable-end(mixed-case-function,mixed-case-variable,custom-errors)

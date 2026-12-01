@@ -43,37 +43,32 @@ these Kernel actions through governance. Create a reviewed args file, for exampl
 {
   "functions": [
     {
-      "name": "installModules",
+      "name": "executeActions",
       "args": {
-        "targets": ["olympus.modules.OlympusFixedTermLoan"]
-      }
-    },
-    {
-      "name": "activatePolicies",
-      "args": {
-        "targets": [
-          "olympus.policies.BackingOracle",
-          "olympus.policies.BackingOracleConfigTimelock",
-          "olympus.policies.DepositManager",
-          "olympus.policies.DepositManagerConfigTimelock",
-          "olympus.policies.RevenueDistributor",
-          "olympus.policies.RevenueDistributorConfigTimelock",
-          "olympus.policies.RevenueDistributorTask",
-          "olympus.policies.BurnerLoansInventory",
-          "olympus.policies.BurnerLoansPayout",
-          "olympus.policies.BurnerLoansRisk",
-          "olympus.policies.BurnerLoansCore",
-          "olympus.policies.BurnerLoansConfig",
-          "olympus.policies.BurnerLoansCollateral",
-          "olympus.policies.BurnerLoansDebt",
-          "olympus.policies.BurnerLoansLiquidate",
-          "olympus.policies.BurnerLoansConfigTimelock",
-          "olympus.policies.BurnerLoansRiskConfigTimelock",
-          "olympus.policies.BurnerLoansPayoutConfigTimelock",
-          "olympus.policies.BurnerLoansInventoryConfigTimelock",
-          "olympus.policies.BurnerLoansLiquidatorTask",
-          "olympus.policies.BurnerLoansYieldClaimerTask",
-          "olympus.policies.PriceCache"
+        "actions": [
+          {"action": 0, "target": "olympus.modules.OlympusFixedTermLoan"},
+          {"action": 2, "target": "olympus.policies.BackingOracle"},
+          {"action": 2, "target": "olympus.policies.BackingOracleConfigTimelock"},
+          {"action": 2, "target": "olympus.policies.DepositManager"},
+          {"action": 2, "target": "olympus.policies.DepositManagerConfigTimelock"},
+          {"action": 2, "target": "olympus.policies.RevenueDistributor"},
+          {"action": 2, "target": "olympus.policies.RevenueDistributorConfigTimelock"},
+          {"action": 2, "target": "olympus.policies.RevenueDistributorTask"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansInventory"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansPayout"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansRisk"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansCore"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansConfig"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansCollateral"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansDebt"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansLiquidate"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansConfigTimelock"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansRiskConfigTimelock"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansPayoutConfigTimelock"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansInventoryConfigTimelock"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansLiquidatorTask"},
+          {"action": 2, "target": "olympus.policies.BurnerLoansYieldClaimerTask"},
+          {"action": 2, "target": "olympus.policies.PriceCache"}
         ]
       }
     }
@@ -83,17 +78,16 @@ these Kernel actions through governance. Create a reviewed args file, for exampl
 
 Every listed target is queued. Omit modules already installed and policies already active after
 checking their addresses and state; duplicate or invalid operations fail Kernel simulation.
-Use `upgradeModules` for reviewed module replacements and `deactivatePolicies` for policy removal.
+Use action `1` for reviewed module replacements and action `3` for policy removal.
 The Kernel has no module-removal action.
 
 For a Safe that is the current Kernel executor:
 
 ```bash
-./shell/safeBatchV2.sh --contract KernelBatch --function installModules --chain mainnet --multisig true --ledger 5 --env .env --args path/to/reviewed-kernel.json
-./shell/safeBatchV2.sh --contract KernelBatch --function activatePolicies --chain mainnet --multisig true --ledger 5 --env .env --args path/to/reviewed-kernel.json
+./shell/safeBatchV2.sh --contract KernelBatch --function executeActions --chain mainnet --multisig true --ledger 5 --env .env --args path/to/reviewed-kernel.json
 ```
 
-Execute and confirm module installation before activating policies. Review simulations including
+The batch installs the module before activating the policies. Review simulations including
 heartbeat validation, then add `--broadcast true` to submit the approved Safe proposals.
 
 Keep all new launch policies, including BackingOracle and its queue, active but never enabled.
@@ -113,13 +107,13 @@ All seven queues are policies activated in the Kernel. Their immutable target an
 
 | Queue | Target | Deployment sequence | Kernel setup batch | Binding and enablement |
 | --- | --- | --- | --- | --- |
-| BurnerLoansConfigTimelock | BurnerLoansConfig | `burner_loans.json` | KernelBatch.activatePolicies | Activator |
-| BurnerLoansRiskConfigTimelock | BurnerLoansRisk | `burner_loans.json` | KernelBatch.activatePolicies | Activator |
-| BurnerLoansPayoutConfigTimelock | BurnerLoansPayout | `burner_loans.json` | KernelBatch.activatePolicies | Activator |
-| BurnerLoansInventoryConfigTimelock | BurnerLoansInventory | `burner_loans.json` | KernelBatch.activatePolicies | Activator |
-| RevenueDistributorConfigTimelock | RevenueDistributor | `revenue_distributor.json` | KernelBatch.activatePolicies | Activator |
-| DepositManagerConfigTimelock | DepositManager v1.1 | `deposit_manager_v1_1.json` | KernelBatch.activatePolicies | Enable manager, select queue as ADMIN, then enable queue |
-| BackingOracleConfigTimelock | BackingOracle | `backing_oracle.json` | KernelBatch.activatePolicies | Activator |
+| BurnerLoansConfigTimelock | BurnerLoansConfig | `burner_loans.json` | KernelBatch.executeActions | Activator |
+| BurnerLoansRiskConfigTimelock | BurnerLoansRisk | `burner_loans.json` | KernelBatch.executeActions | Activator |
+| BurnerLoansPayoutConfigTimelock | BurnerLoansPayout | `burner_loans.json` | KernelBatch.executeActions | Activator |
+| BurnerLoansInventoryConfigTimelock | BurnerLoansInventory | `burner_loans.json` | KernelBatch.executeActions | Activator |
+| RevenueDistributorConfigTimelock | RevenueDistributor | `revenue_distributor.json` | KernelBatch.executeActions | Activator |
+| DepositManagerConfigTimelock | DepositManager v1.1 | `deposit_manager_v1_1.json` | KernelBatch.executeActions | Enable manager, select queue as ADMIN, then enable queue |
+| BackingOracleConfigTimelock | BackingOracle | `backing_oracle.json` | KernelBatch.executeActions | Activator |
 
 OCG grants the DAO multisig `burner_loans_admin`, `backing_admin`,
 `revenue_distributor_admin`, `deposit_manager_admin` and `burner_loans_inventory_provider`. The first four authorize
@@ -247,7 +241,7 @@ explicitly fund and grant Composites scoped lending authority for the operations
 
 The DAO Safe can pause Composites with `disable(0x)`, restore it with `enable(0x)`, and call
 `rescue(token)` to recover the full ERC-20 balance held between executions. Use a direct DAO Safe
-transaction to pause Composites. The generic `EnablerBatch.disable` selects the Emergency Safe for
+transaction to pause Composites. The generic `EnablerBatch.disableEmergency` selects the Emergency Safe for
 role-controlled policies.
 
 ### Operate the lending policies
@@ -258,7 +252,7 @@ Use the actual `actionId` with `executeQueuedAction`, `cancelQueuedAction` from 
 that queued the batch, or `cancelQueuedActionEmergency` from the Emergency MS. Pass
 `--multisig true` for either Safe. Backing updates have
 one-day notice and a seven-day execution window; lending/distributor/custody queues use one and three days.
-Use `EnablerBatch.disable` and `EnablerBatch.reEnable` for reviewed target lists. For all fourteen
+Use `EnablerBatch.disableEmergency` and `EnablerBatch.reEnable` for reviewed target lists. For all fourteen
 Burner Loans contracts, use these orders (names below omit the `BurnerLoans` prefix):
 
 - Disable: YieldClaimerTask, LiquidatorTask, Debt, Collateral, Liquidate, InventoryConfigTimelock,

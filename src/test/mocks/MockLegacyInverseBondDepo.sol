@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.0;
 
+// Interfaces
+import {IAuthority} from "src/test/mocks/interfaces/IAuthority.sol";
+
 import {MockERC20} from "solmate/test/utils/mocks/MockERC20.sol";
-
-interface IAuthority {
-    function governor() external view returns (address);
-
-    function policy() external view returns (address);
-}
 
 contract MockLegacyInverseBondDepo {
     error Unauthorized();

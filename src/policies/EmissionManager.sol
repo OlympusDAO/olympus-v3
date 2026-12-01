@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0
+// SPDX-License-Identifier: AGPL-3.0-only
 /// forge-lint: disable-start(mixed-case-function, mixed-case-variable, screaming-snake-case-immutable)
 pragma solidity ^0.8.15;
 
@@ -15,7 +15,8 @@ import {IEmissionManager} from "src/policies/interfaces/IEmissionManager.sol";
 import {IConvertibleDepositAuctioneer} from "src/policies/interfaces/deposits/IConvertibleDepositAuctioneer.sol";
 import {IGenericClearinghouse} from "src/policies/interfaces/IGenericClearinghouse.sol";
 import {IPeriodicTask} from "src/interfaces/IPeriodicTask.sol";
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IVersioned} from "src/interfaces/IVersioned.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
 
 // Bophades
@@ -28,15 +29,20 @@ import {CHREGv1} from "src/modules/CHREG/CHREG.v1.sol";
 import {PolicyEnabler} from "src/policies/utils/PolicyEnabler.sol";
 
 // solhint-disable max-states-count
-contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabler {
+contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabler, IVersioned {
     using FullMath for uint256;
     using TransferHelper for ERC20;
 
     // ========== CONSTANTS ========== //
 
     uint256 internal constant ONE_HUNDRED_PERCENT = 1e18;
+    uint256 internal constant _DECIMAL_RADIX = 10;
 
     uint256 internal constant MAX_BOND_MARKET_CAPACITY_SCALAR = 2e18;
+    int8 internal constant _BOND_PRICE_DECIMAL_OFFSET = 36;
+    uint32 internal constant _BOND_MARKET_DEBT_BUFFER = 100_000; // 100% in the auctioneer's scale
+    uint256 internal constant _BOND_MARKET_DURATION = 1 days;
+    uint32 internal constant _BOND_MARKET_DEPOSIT_INTERVAL = 4 hours;
 
     /// @notice The role assigned to the Heart contract.
     ///         This enables the Heart contract to call specific functions on this contract.
@@ -233,6 +239,8 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
     ///             Notes:
     ///             - If the CD auction is not running (e.g. the auctioneer contract is disabled), this function will consider OHM to have been under-sold across the auction tracking period. This will result in a bond market being created at the end of the auction tracking period in an attempt to sell the remaining OHM.
     ///             - If there are delays in the heartbeat (which calls this function), auction result tracking will be affected.
+    // Keep the heartbeat, auction, and market retry branches together in the existing execution order.
+    // forge-lint: disable-next-line(cyclomatic-complexity)
     function execute() external onlyRole(ROLE_HEART) {
         // Don't do anything if disabled
         if (!isEnabled) return;
@@ -332,6 +340,8 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
         // Cannot initialize if the restart timeframe hasn't passed since the shutdown timestamp
         // This is specific to re-initializing after a shutdown
         // It will not revert on the first initialization since both values will be zero
+        // The configured restart delay is measured from shutdown using 48-bit chain timestamps.
+        // forge-lint: disable-next-line(block-timestamp,unsafe-typecast)
         if (shutdownTimestamp + restartTimeframe > uint48(block.timestamp))
             revert CannotRestartYet(shutdownTimestamp + restartTimeframe);
 
@@ -390,6 +400,8 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
 
         // Deposit the reserve balance into the sReserve contract with the TRSRY as the recipient
         // This will sweep any excess reserves into the TRSRY as well
+        // The vault returns the shares it credited to TRSRY and reverts on failure.
+        // forge-lint: disable-next-line(unused-return)
         sReserve.deposit(reserveBalance, address(TRSRY));
 
         // Mint the output amount of OHM to the Teller
@@ -406,17 +418,21 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
         // so the operations assume payoutPriceDecimal is zero and quotePriceDecimals
         // is the priceDecimal value
         uint256 minPrice = ((ONE_HUNDRED_PERCENT + minimumPremium) * backing) /
-            10 ** _reserveDecimals;
+            _DECIMAL_RADIX ** _reserveDecimals;
         int8 priceDecimals = _getPriceDecimals(minPrice);
         /// forge-lint: disable-next-line(unsafe-typecast)
         int8 scaleAdjustment = int8(_ohmDecimals) - int8(_reserveDecimals) + (priceDecimals / 2);
 
         // Calculate oracle scale and bond scale with scale adjustment and format prices for bond market
         /// forge-lint: disable-start(unsafe-typecast)
-        uint256 oracleScale = 10 ** uint8(int8(_oracleDecimals) - priceDecimals);
-        uint256 bondScale = 10 **
+        uint256 oracleScale = _DECIMAL_RADIX ** uint8(int8(_oracleDecimals) - priceDecimals);
+        uint256 bondScale = _DECIMAL_RADIX **
             uint8(
-                36 + scaleAdjustment + int8(_reserveDecimals) - int8(_ohmDecimals) - priceDecimals
+                _BOND_PRICE_DECIMAL_OFFSET +
+                    scaleAdjustment +
+                    int8(_reserveDecimals) -
+                    int8(_ohmDecimals) -
+                    priceDecimals
             );
         /// forge-lint: disable-end(unsafe-typecast)
 
@@ -431,10 +447,12 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
                     capacity: saleAmount,
                     formattedInitialPrice: PRICE.getLastPrice().mulDiv(bondScale, oracleScale),
                     formattedMinimumPrice: minPrice.mulDiv(bondScale, oracleScale),
-                    debtBuffer: 100_000, // 100%
+                    debtBuffer: _BOND_MARKET_DEBT_BUFFER,
                     vesting: vestingPeriod,
-                    conclusion: uint48(block.timestamp + 1 days), // 1 day from now
-                    depositInterval: uint32(4 hours), // 4 hours
+                    // The emissions schedule uses 48-bit chain timestamps.
+                    // forge-lint: disable-next-line(unsafe-typecast)
+                    conclusion: uint48(block.timestamp + _BOND_MARKET_DURATION),
+                    depositInterval: _BOND_MARKET_DEPOSIT_INTERVAL,
                     scaleAdjustment: scaleAdjustment
                 })
             )
@@ -451,13 +469,16 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
         uint256 previousSupply = getSupply();
 
         uint256 percentIncreaseReserves = ((previousReserves + reservesAdded) *
-            10 ** _reserveDecimals) / previousReserves;
-        uint256 percentIncreaseSupply = ((previousSupply + supplyAdded) * 10 ** _reserveDecimals) /
-            previousSupply; // scaled to reserve decimals to match
+            _DECIMAL_RADIX ** _reserveDecimals) / previousReserves;
+        uint256 percentIncreaseSupply = ((previousSupply + supplyAdded) *
+            _DECIMAL_RADIX ** _reserveDecimals) / previousSupply; // scaled to reserve decimals to match
 
+        // Use the reserve and supply growth ratios already rounded at reserve precision.
+        // forge-lint: disable-start(divide-before-multiply)
         backing =
             (backing * percentIncreaseReserves) / // price multiplied by percent increase reserves in reserve scale
             percentIncreaseSupply; // divided by percent increase supply in reserve scale
+        // forge-lint: disable-end(divide-before-multiply)
 
         // Emit event to track backing changes and results of sales offchain
         emit BackingUpdated(backing, supplyAdded, reservesAdded);
@@ -468,8 +489,9 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
     /// @return         The number of decimals
     function _getPriceDecimals(uint256 price_) internal view returns (int8) {
         int8 decimals;
-        while (price_ >= 10) {
-            price_ = price_ / 10;
+        // Reduce the price by a decimal digit per iteration.
+        while (price_ >= _DECIMAL_RADIX) {
+            price_ = price_ / _DECIMAL_RADIX;
             decimals++;
         }
 
@@ -498,6 +520,8 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
     ///             - Closes the active bond market (if it is active)
     ///             - Disables the convertible deposit auction
     function _disable(bytes calldata) internal override {
+        // The emissions schedule uses 48-bit chain timestamps.
+        // forge-lint: disable-next-line(unsafe-typecast)
         shutdownTimestamp = uint48(block.timestamp);
 
         // Shutdown the bond market, if it is active
@@ -516,6 +540,8 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
     function restart() external onlyAdminRole {
         // Restart can be activated only within the specified timeframe since shutdown
         // Outside of this span of time, admin must reinitialize
+        // Compare chain time with the shutdown deadline stored in 48 bits.
+        // forge-lint: disable-next-line(block-timestamp,unsafe-typecast)
         if (uint48(block.timestamp) >= shutdownTimestamp + restartTimeframe)
             revert RestartTimeframePassed();
 
@@ -705,8 +731,12 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
     function getReserves() public view returns (uint256 reserves) {
         uint256 chCount = CHREG.registryCount();
         for (uint256 i; i < chCount; i++) {
+            // Include each registered clearinghouse's receivables and reserve balance.
+            // forge-lint: disable-next-line(calls-loop)
             reserves += IGenericClearinghouse(CHREG.registry(i)).principalReceivables();
+            // forge-lint: disable-next-line(calls-loop)
             uint256 bal = sReserve.balanceOf(CHREG.registry(i));
+            // forge-lint: disable-next-line(calls-loop)
             if (bal > 0) reserves += sReserve.previewRedeem(bal);
         }
 
@@ -715,13 +745,13 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
 
     /// @notice return supply, measured as supply of gOHM in OHM denomination
     function getSupply() public view returns (uint256 supply) {
-        return (gohm.totalSupply() * gohm.index()) / 10 ** _gohmDecimals;
+        return (gohm.totalSupply() * gohm.index()) / _DECIMAL_RADIX ** _gohmDecimals;
     }
 
     /// @notice return the current premium as a percentage where 1e18 is 100%
     function getPremium() public view returns (uint256) {
         uint256 price = PRICE.getLastPrice();
-        uint256 pbr = (price * 10 ** _reserveDecimals) / backing;
+        uint256 pbr = (price * _DECIMAL_RADIX ** _reserveDecimals) / backing;
         return pbr > ONE_HUNDRED_PERCENT ? pbr - ONE_HUNDRED_PERCENT : 0;
     }
 
@@ -739,7 +769,9 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
             emissionRate =
                 (baseEmissionRate * (ONE_HUNDRED_PERCENT + premium)) /
                 (ONE_HUNDRED_PERCENT + minimumPremium); // in OHM scale
-            emission = (getSupply() * emissionRate) / 10 ** _ohmDecimals; // OHM Scale * OHM Scale / OHM Scale = OHM Scale
+            // Calculate emissions from the same rounded rate returned by the quote.
+            // forge-lint: disable-next-line(divide-before-multiply)
+            emission = (getSupply() * emissionRate) / _DECIMAL_RADIX ** _ohmDecimals; // OHM Scale * OHM Scale / OHM Scale = OHM Scale
         }
     }
 
@@ -773,7 +805,11 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
         uint256 currentPrice = PRICE.getCurrentPrice();
 
         // Change the decimal scale to be the reserve asset's
-        return currentPrice.mulDiv(10 ** _reserveDecimals, 10 ** _oracleDecimals);
+        return
+            currentPrice.mulDiv(
+                _DECIMAL_RADIX ** _reserveDecimals,
+                _DECIMAL_RADIX ** _oracleDecimals
+            );
     }
 
     // ========== BOND MARKET CREATION ========== //
@@ -795,6 +831,8 @@ contract EmissionManager is IEmissionManager, IPeriodicTask, Policy, PolicyEnabl
         if (bondMarketPendingCapacity == 0) return;
 
         // Create the market
+        // The installed MINTR updates the allowance and emits an event without an external callback.
+        // forge-lint: disable-next-line(reentrancy-no-eth)
         MINTR.increaseMintApproval(address(this), bondMarketPendingCapacity);
         _createMarket(bondMarketPendingCapacity);
 

@@ -3,6 +3,9 @@ name: natspec-format
 description: Write and review NatSpec documentation, interface declaration ordering, and definition spacing in the Olympus V3 codebase.
 ---
 
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # NatSpec Formatting Guide
 
 This guide covers the standards for writing and formatting NatSpec documentation in the Olympus V3 codebase.

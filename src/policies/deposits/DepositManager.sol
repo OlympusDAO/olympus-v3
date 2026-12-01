@@ -154,6 +154,8 @@ contract DepositManager is
     }
 
     /// @inheritdoc Policy
+    // The deposit manager requests no Kernel module permissions.
+    // forge-lint: disable-next-item(empty-block)
     function requestPermissions()
         external
         pure
