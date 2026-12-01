@@ -541,11 +541,13 @@ IMPORTANT: When running CodeRabbit to review code changes, don't run it more tha
 **Check for linting issues:**
 
 ```bash
-pnpm run lint:check # Check all linting rules
-forge lint          # Output forge-lint notes
+pnpm run lint:check # Check formatting and linting
+pnpm run forge-lint # Check Solidity and report unused suppressions
 ```
 
-**The following commands show detailed linting rule breakdown:**
+When invoking Forge directly, use `forge lint --report-unused-suppressions`.
+
+**The following commands group Forge diagnostics that have a rule ID:**
 
 ```bash
 # List all linting rules with notes/warnings
