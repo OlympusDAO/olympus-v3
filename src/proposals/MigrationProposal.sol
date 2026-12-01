@@ -145,7 +145,6 @@ contract MigrationProposal is GovernorBravoProposal {
         // STEP 3: Grant "burner_admin" role to MigrationProposalHelper
         _pushAction(
             rolesAdmin,
-            /// forge-lint: disable-next-line(unsafe-typecast)
             abi.encodeWithSelector(
                 RolesAdmin.grantRole.selector,
                 BURNER_ADMIN_ROLE,
@@ -176,7 +175,6 @@ contract MigrationProposal is GovernorBravoProposal {
         // STEP 6: Revoke "burner_admin" role from MigrationProposalHelper
         _pushAction(
             rolesAdmin,
-            /// forge-lint: disable-next-line(unsafe-typecast)
             abi.encodeWithSelector(
                 RolesAdmin.revokeRole.selector,
                 BURNER_ADMIN_ROLE,

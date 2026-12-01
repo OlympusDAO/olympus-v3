@@ -285,7 +285,6 @@ library CCIPFeeBudgetLib {
     /// @return version The parsed string; meaningless when `ok` is false.
     /// @return ok Whether the string had the expected form.
     // Kept as a named parser so that the format it accepts can be tested on its own
-    // forge-lint: disable-next-item(internal-function-used-once)
     function parseTypeAndVersion(
         string memory raw_
     ) internal pure returns (TypeAndVersion memory version, bool ok) {
@@ -300,8 +299,6 @@ library CCIPFeeBudgetLib {
                 break;
             }
         }
-        // The boolean literals below are the `ok` element of the returned tuple, not conditions
-        // forge-lint: disable-start(boolean-cst)
         if (split == length || split == 0) return (version, false);
 
         (uint256 major, uint256 majorDigits, uint256 next) = _parseDigits(raw, split + 1);
@@ -318,7 +315,6 @@ library CCIPFeeBudgetLib {
             TypeAndVersion({raw: raw_, family: string(family), major: major, minor: minor}),
             true
         );
-        // forge-lint: disable-end(boolean-cst)
     }
 
     // ========== INTERNAL ========== //
@@ -501,9 +497,8 @@ library CCIPFeeBudgetLib {
             lane_
         );
         if (_word(entry, _FEE_QUOTER_ENTRY_ENABLED_WORD) == _TRUE_WORD) {
-            // casting to 'uint32' is safe because the word is checked to fit 32 bits above; the
-            // literal is the `isTokenEntry` element of the returned tuple, not a condition.
-            // forge-lint: disable-next-item(unsafe-typecast,boolean-cst)
+            // Casting to uint32 is safe because the word is checked to fit 32 bits above.
+            // forge-lint: disable-next-item(unsafe-typecast)
             return (
                 uint32(_word(entry, _FEE_QUOTER_ENTRY_GAS_WORD)),
                 true,
@@ -518,9 +513,8 @@ library CCIPFeeBudgetLib {
             "getDestChainConfig().defaultTokenDestGasOverhead",
             lane_
         );
-        // casting to 'uint32' is safe because the word is checked to fit 32 bits above; the
-        // literal is the `isTokenEntry` element of the returned tuple, not a condition.
-        // forge-lint: disable-next-item(unsafe-typecast,boolean-cst)
+        // Casting to uint32 is safe because the word is checked to fit 32 bits above.
+        // forge-lint: disable-next-item(unsafe-typecast)
         return (
             uint32(_word(destConfig, _FEE_QUOTER_DEST_DEFAULT_GAS_WORD)),
             false,
@@ -558,9 +552,8 @@ library CCIPFeeBudgetLib {
             lane_
         );
         if (_word(data, _LEGACY_ENTRY_ENABLED_WORD) == _TRUE_WORD) {
-            // casting to 'uint32' is safe because the word is checked to fit 32 bits above; the
-            // literal is the `isTokenEntry` element of the returned tuple, not a condition.
-            // forge-lint: disable-next-item(unsafe-typecast,boolean-cst)
+            // Casting to uint32 is safe because the word is checked to fit 32 bits above.
+            // forge-lint: disable-next-item(unsafe-typecast)
             return (
                 uint32(_word(data, _LEGACY_ENTRY_GAS_WORD)),
                 true,
@@ -579,9 +572,8 @@ library CCIPFeeBudgetLib {
             "getDynamicConfig().defaultTokenDestGasOverhead",
             lane_
         );
-        // casting to 'uint32' is safe because the word is checked to fit 32 bits above; the
-        // literal is the `isTokenEntry` element of the returned tuple, not a condition.
-        // forge-lint: disable-next-item(unsafe-typecast,boolean-cst)
+        // Casting to uint32 is safe because the word is checked to fit 32 bits above.
+        // forge-lint: disable-next-item(unsafe-typecast)
         return (
             uint32(_word(data, _LEGACY_DYNAMIC_DEFAULT_GAS_WORD)),
             false,

@@ -66,7 +66,6 @@ contract RevenueDistributorTask is
         // Construction checks compatibility while allowing a paused or not-yet-active target.
         _requireDistributorInterfaces(distributor_);
         PolicyDependency.requireSameKernel(distributor_, address(kernel_));
-        // forge-lint: disable-next-line(unused-return)
         PolicyDependency.readEnabled(distributor_);
         _DISTRIBUTOR = distributor_;
         _setExecutionGasLimit(executionGasLimit_);

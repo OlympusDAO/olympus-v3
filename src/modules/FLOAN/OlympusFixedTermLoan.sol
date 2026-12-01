@@ -120,12 +120,11 @@ contract OlympusFixedTermLoan is FLOANv1 {
             borrower_
         ];
         // The false literal explicitly marks the absent tuple paired with a zero position ID.
-        // forge-lint: disable-next-line(boolean-cst)
         if (index_ >= positionIds.length()) return (false, 0);
 
         // Every value enters this uint256-backed index from a uint64 position ID, so it fits.
         // The true literal explicitly marks the populated tuple.
-        // forge-lint: disable-next-line(boolean-cst,unsafe-typecast)
+        // forge-lint: disable-next-line(unsafe-typecast)
         return (true, uint64(positionIds.at(index_)));
     }
 
@@ -184,7 +183,6 @@ contract OlympusFixedTermLoan is FLOANv1 {
         _validateRiskConfig(termLength_, maxMaturityHorizon_, maxLtvBps_);
         Market storage market = _markets[marketId_];
         // Risk fields share storage with authorization fields but do not change access control.
-        // forge-lint: disable-next-line(missing-events-access-control)
         market.termLength = termLength_;
         market.maxMaturityHorizon = maxMaturityHorizon_;
         market.maxLtvBps = maxLtvBps_;

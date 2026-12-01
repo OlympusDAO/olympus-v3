@@ -129,7 +129,6 @@ library LoanPositions {
     ) internal view returns (bool exists, uint64 positionId, IFLOANv1.Position memory position) {
         (exists, positionId) = find(floan_, marketId_, borrower_);
         // The true literal explicitly marks the populated tuple returned with its position data.
-        // forge-lint: disable-next-line(boolean-cst)
         // Each selected borrower needs its own canonical position or health read.
         // forge-lint: disable-next-line(calls-loop)
         if (exists) return (true, positionId, floan_.getPosition(positionId));

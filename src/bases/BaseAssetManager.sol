@@ -100,7 +100,6 @@ abstract contract BaseAssetManager is IAssetManagerV1_1, IERC165 {
         ERC20 asset = ERC20(address(asset_));
         // Ordinary deposits/repayments authorize the operator's pull. Donations instead require
         // the depositor to be the donor calling DepositManager.
-        // forge-lint: disable-next-line(arbitrary-send-erc20)
         asset.safeTransferFromExact(depositor_, address(this), amount_);
 
         address vaultAddress = assetConfiguration.vault;
@@ -119,7 +118,6 @@ abstract contract BaseAssetManager is IAssetManagerV1_1, IERC165 {
 
             // DepositManager guards every entry point that reaches this call. The shares cannot be
             // recorded before the vault returns their authoritative amount.
-            // forge-lint: disable-next-line(reentrancy-no-eth)
             shares = vault.deposit(amount_, address(this));
             if (shares == 0) revert AssetManager_ZeroAmount();
 
@@ -495,7 +493,6 @@ abstract contract BaseAssetManager is IAssetManagerV1_1, IERC165 {
     }
 
     // DepositManager also uses this inherited modifier on its deposit and borrowing entry points.
-    // forge-lint: disable-next-line(modifier-used-only-once)
     modifier onlyConfiguredAsset(IERC20 asset_) {
         _onlyConfiguredAsset(asset_);
         _;

@@ -77,7 +77,6 @@ contract MorphoOracleFactory is BaseOracleFactory {
         // MORPHO_DECIMALS = 36, so we need loanDecimals - collateralDecimals < 41
         // This is extremely unlikely in practice (tokens typically have 0-18 decimals)
         // but we add a check for safety
-        /// forge-lint: disable-next-line(unsafe-typecast)
         int256 exponent = int256(uint256(loanDecimals)) -
             int256(uint256(collateralDecimals)) +
             int256(uint256(MORPHO_DECIMALS));

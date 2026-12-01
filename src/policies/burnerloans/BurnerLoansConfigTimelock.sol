@@ -847,10 +847,7 @@ contract BurnerLoansConfigTimelock is
     ///      - Config's selected operator is not this timelock.
     function _requireAuthorizedConfigOperator() internal view {
         // Each queued action revalidates its own policy binding and readiness.
-        // forge-lint: disable-next-line(calls-loop)
         if (_readConfigOperator() != address(this)) {
-            // Each queued action revalidates its own policy binding and readiness.
-            // forge-lint: disable-next-line(require-revert-in-loop)
             revert IBurnerLoansConfig.BurnerLoansConfig_UnauthorizedConfigOperator(address(this));
         }
     }
@@ -861,10 +858,7 @@ contract BurnerLoansConfigTimelock is
     ///      - Config is locally disabled (PolicyDependency_NotActive).
     function _requireBurnerLoansConfigEnabled() internal view {
         // Each queued action revalidates its own policy binding and readiness.
-        // forge-lint: disable-next-line(calls-loop)
         if (!IEnabler(address(_BURNER_LOANS_CONFIG)).isEnabled())
-            // Each queued action revalidates its own policy binding and readiness.
-            // forge-lint: disable-next-line(require-revert-in-loop)
             revert PolicyDependency.PolicyDependency_NotActive(address(_BURNER_LOANS_CONFIG));
     }
 
@@ -873,10 +867,7 @@ contract BurnerLoansConfigTimelock is
     function _requireOwnPolicyActive() internal view {
         address timelock = address(this);
         // Each queued action revalidates its own policy binding and readiness.
-        // forge-lint: disable-next-line(calls-loop)
         if (!kernel.isPolicyActive(Policy(timelock))) {
-            // Each queued action revalidates its own policy binding and readiness.
-            // forge-lint: disable-next-line(require-revert-in-loop)
             revert IBurnerLoansErrors.BurnerLoans_PolicyNotActive(timelock);
         }
     }
