@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Burner Loans Audit
 
 ## Purpose
@@ -12,13 +15,13 @@ Burner Loans lends OHM against collateral held in DepositManager for a fixed ter
 | --- | --- |
 | Source branch | `feat/burner-loans` |
 | Comparison branch | `develop` |
-| Comparison commit | [`d8ec9bd5a93ae09fee8d3cc9f3c5b6c0a79498a1`](https://github.com/OlympusDAO/olympus-v3/commit/d8ec9bd5a93ae09fee8d3cc9f3c5b6c0a79498a1) |
-| Package refreshed | 2026-11-27 |
+| Comparison commit | [`9891e2fb22f16e0744a1d339bf27ad5a81726653`](https://github.com/OlympusDAO/olympus-v3/commit/9891e2fb22f16e0744a1d339bf27ad5a81726653) |
+| Package refreshed | 2026-12-02 |
 
 From the checkout under review, compare the source with the fixed `develop` baseline:
 
 ```sh
-git diff --find-renames d8ec9bd5a93ae09fee8d3cc9f3c5b6c0a79498a1 HEAD -- src
+git diff --find-renames 9891e2fb22f16e0744a1d339bf27ad5a81726653 HEAD -- src
 ```
 
 The scope includes the OCG launch proposal, its on-chain activator, and the separately deployed Composites and Uniswap V3 adapter. The machine-readable scope and the review boundaries below identify the included contracts and interfaces.
@@ -93,7 +96,7 @@ The Uniswap V3 adapter validates route endpoints and uses actual token movements
 
 ## Scope
 
-[scopefile.txt](./scopefile.txt) lists **96 Solidity files**, including 81 new files and 15 existing files with changes to review. The list explicitly names the included interfaces and libraries.
+[scopefile.txt](./scopefile.txt) lists **95 Solidity files**, including 81 new files and 14 existing files with changes to review. The list explicitly names the included interfaces and libraries.
 
 ### New Files: Full Review
 
@@ -113,23 +116,23 @@ Review all 81 new files in full, including their integration with existing contr
 
 ### Existing Files: Changes And Affected Integrations
 
-The following 15 files are listed for review of changes relative to the pinned `develop` commit. Review the affected paths in context. Their inclusion does not request a complete repeat audit of unchanged code.
+The following 14 files are listed for review of changes relative to the pinned `develop` commit. Review the affected paths in context. Their inclusion does not request a complete repeat audit of unchanged code.
 
 | Files | Changes to review |
 | --- | --- |
 | [BaseAssetManager.sol](../../src/bases/BaseAssetManager.sol) | Shared cap utilization across operators, exact incoming assets and vault shares, ERC-7575 share discovery, ERC-7540 capability handling, share withdrawals, immutable custody identities, and conversion behavior. |
+| [ReEnablerGracePeriod.sol](../../src/bases/ReEnablerGracePeriod.sol) | Compute the deadline in `uint256` and narrow it with `SafeCast.toUint48`. Review overflow handling and the inclusive re-enable deadline for inheriting policies. |
 | [DepositManager.sol](../../src/policies/deposits/DepositManager.sol) | V1.1 withdrawals and previews with explicit output assets. Reconciliation of liabilities, borrowing, and caps. Reentrancy protection, stricter operator setup, delegated configuration, recovery, and lifecycle changes. |
 | [IDepositReceiptToken.sol](../../src/interfaces/IDepositReceiptToken.sol) | Removal of IERC20 inheritance. Receipt metadata and ERC-20 functionality now use separate interface surfaces. |
 | [PriceCache.sol](../../src/policies/price/PriceCache.sol) and [IPriceCache.sol](../../src/interfaces/IPriceCache.sol) | The cache changes described in the next section. |
 | [BaseOracleFactory.sol](../../src/policies/price/BaseOracleFactory.sol) and [ERC7726OracleFactory.sol](../../src/policies/price/ERC7726OracleFactory.sol) | Kernel-active mutation gates, guard ordering, rejection of unchanged cache pointers, shared canonical Kernel validation, and OpenZeppelin reentrancy-guard replacement. |
-| [ChainlinkOracleFactory.sol](../../src/policies/price/ChainlinkOracleFactory.sol) and [MorphoOracleFactory.sol](../../src/policies/price/MorphoOracleFactory.sol) | Name construction uses OpenZeppelin `Strings` and `string.concat` instead of Solmate string conversion and packed encoding. Check immutable clone-data compatibility. |
-| [ChainlinkOracleCloneable.sol](../../src/policies/price/ChainlinkOracleCloneable.sol), [MorphoOracleCloneable.sol](../../src/policies/price/MorphoOracleCloneable.sol), and [ERC7726OracleCloneable.sol](../../src/policies/price/ERC7726OracleCloneable.sol) | Checked `uint48` conversion for encoded max-age values, direct bytes32 name decoding, and OpenZeppelin 5.7.0 imports. Check unchanged pricing and freshness semantics. |
+| [ChainlinkOracleCloneable.sol](../../src/policies/price/ChainlinkOracleCloneable.sol), [MorphoOracleCloneable.sol](../../src/policies/price/MorphoOracleCloneable.sol), and [ERC7726OracleCloneable.sol](../../src/policies/price/ERC7726OracleCloneable.sol) | Checked `uint48` conversion for encoded max-age values, direct bytes32 name decoding, and explicit ERC-165 inheritance. Check pricing, freshness, and immutable clone data. |
 | [IOracleFactory.sol](../../src/policies/interfaces/price/IOracleFactory.sol) and [IERC7726OracleFactory.sol](../../src/policies/interfaces/price/IERC7726OracleFactory.sol) | New unchanged-pointer errors and removal of unused module-interface errors. |
 | [RoleDefinitions.sol](../../src/policies/utils/RoleDefinitions.sol) | New Burner Loans, Inventory provider, DepositManager, RevenueDistributor, and backing-administration roles. |
 
 ### PriceCache Changes Since The Previous Audit
 
-The PRICE v1.2 remediation tag provides the prior cache/factory snapshot. Between that tag and the pinned `develop` revision, these files differ only in their pragma declarations. The `develop` comparison therefore isolates the substantive Burner Loans integration changes.
+The PRICE v1.2 remediation tag provides the prior cache and factory snapshot. Use the pinned `develop` revision to identify the changes included in this review.
 
 - Replace `PolicyEnabler` with `PolicyEnablerV2` and `ReEnablerGracePeriod`. Add a seven-day initial recovery window, ADMIN-controlled grace changes, transition history, and empty lifecycle payload requirements.
 - Require Kernel activity for metadata changes as well as cache operations. Enable and re-enable require membership, while disable remains available during Kernel inactivity.
@@ -151,11 +154,8 @@ The following changed files have no product-logic edits and are excluded from th
 | Files | Diff classification |
 | --- | --- |
 | `src/Kernel.sol` | Interface extraction of `Actions` and `Keycode`, plus lint comments. No Kernel behavior changes. |
-| `src/libraries/SafeCall.sol`, `src/policies/utils/PolicyAdminOptimized.sol`, `src/policies/interfaces/deposits/IDepositManager.sol` | Documentation or lint comments only |
-| `src/policies/interfaces/utils/IConfigOperator.sol`, `src/policies/interfaces/utils/IConfigTimelockBatchQueue.sol`, `src/policies/utils/ConfigTimelockBatchQueue.sol`, `src/policies/utils/ConfigTimelockKeyLib.sol` | Pragma changes only |
-| `src/policies/utils/ConfigOperatorSingleStep.sol` | Pragma and lint-comment changes |
-| `src/bases/EnablerV2.sol`, `src/bases/Rescueable.sol`, `src/policies/utils/TimelockBatchQueue.sol` | ERC165 dependency import changes, plus lint comments where present |
-| `src/libraries/TransferHelper.sol` | Versioned import spelling, documentation, and lint comments |
+| `src/policies/price/ChainlinkOracleFactory.sol`, `src/policies/price/MorphoOracleFactory.sol` | NatSpec and lint comments only. Review their inherited factory behavior in `BaseOracleFactory.sol`. |
+| `src/libraries/SafeCall.sol`, `src/policies/interfaces/deposits/IDepositManager.sol`, `src/proposals/MigrationProposal.sol` | Documentation or lint comments only. |
 
 Review how the included contracts use ROLES, MINTR, PRICE, TRSRY, receipt tokens, lifecycle and queue bases, the fixed Composites integrations, and third-party libraries. The scope covers their hook overrides, permissions, interface assumptions, and dependency-version compatibility. `soldeer.lock` and `remappings.txt` record the Solidity dependencies.
 
@@ -206,13 +206,13 @@ The Convertible Deposits tags provide additional historical comparison points: `
 
 | Review category | Files | Whole-file nSLOC |
 | --- | --- | --- |
-| New files, full review | 81 | 12,125 |
-| Existing files, changes and affected integrations | 15 | 2,330 |
-| Total | 96 | 14,455 |
+| New files, full review | 81 | 12,034 |
+| Existing files, changes and affected integrations | 14 | 2,265 |
+| Total | 95 | 14,299 |
 
 The adapter normalizes each function declaration to one line, including interface declarations. SCC excludes blank and comment-only lines. Constructors and modifiers retain their formatting. The report's `Code`/`SLOC` values represent nSLOC under this method. See [METRICS.md](../../documentation/METRICS.md) for the counting rules.
 
-The report counts every listed file in full, including the 15 change-only review targets. Composites, the Uniswap V3 adapter, and their two interfaces account for 1,091 nSLOC. The report excludes tests, unlisted imports, deployment scripts, and operations batch files.
+The report counts every listed file in full, including the 14 change-only review targets. Composites, the Uniswap V3 adapter, and their two interfaces account for 1,091 nSLOC. The report excludes tests, unlisted imports, deployment scripts, and operations batch files.
 
 With the repository dependencies installed, Node.js 24+, the pinned pnpm version, and SCC 4.1.0 on PATH, run:
 
