@@ -1592,10 +1592,16 @@ contract DeployV3 is WithEnvironment {
         address staking = _getAddressNotZero("olympus.legacy.Staking");
         address susds = _getAddressNotZero("external.tokens.sUSDS");
         address kernel = _getAddressNotZero("olympus.Kernel");
-        address factory = _envAddress("external.cooler.CoolerFactory");
+        string memory factoryKey = "external.cooler.CoolerFactory";
+        address factory = deployedTo[factoryKey];
+        if (factory == address(0)) factory = _envAddress(factoryKey);
         if (factory == address(0)) {
+            // The broadcast cheatcode cannot reenter this deployment script.
+            // forge-lint: disable-next-line(reentrancy-no-eth)
             vm.broadcast();
             factory = address(new CoolerFactory());
+            deployedTo[factoryKey] = factory;
+            deployedToKeys.push(factoryKey);
         }
 
         vm.broadcast();
