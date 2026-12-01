@@ -1,4 +1,5 @@
 ---
+name: natspec-format
 description: Guide for writing and formatting NatSpec documentation in the Olympus V3 codebase
 ---
 

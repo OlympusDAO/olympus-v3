@@ -319,6 +319,7 @@ contract DepositTest is SimpleVaultTest {
 
 | Standard | Example |
 |----------|---------|
+| Licensing | `Unlicense` for test contracts; `MIT` for separate interfaces |
 | One function per file | `deposit.t.sol` only tests `deposit()` |
 | Parent contract structure | `SimpleVaultTest` with sections for state, setup, helpers, assertions, modifiers |
 | `given*` modifiers | `givenVaultPaused`, `givenUserHasDeposit` |
