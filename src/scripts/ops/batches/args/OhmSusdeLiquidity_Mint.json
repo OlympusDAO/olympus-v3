@@ -1,0 +1,20 @@
+{
+    "deadline": 0,
+    "steps": [
+        {
+            "args": {
+                "amount0Desired": "285834164177456",
+                "amount0Min": "275000000000000",
+                "amount1Desired": "2850000000000000000000000",
+                "amount1Min": "2650000000000000000000000",
+                "fee": 3000,
+                "pool": "0xb7b56800403618dB5a7182aBF5cAca434F61B99F",
+                "tickLower": 228000,
+                "tickUpper": 236040,
+                "token0": "0x64aa3364F17a4D01c6f1751Fd97C2BD3D7e7f1D5",
+                "token1": "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497"
+            },
+            "function": "mint"
+        }
+    ]
+}

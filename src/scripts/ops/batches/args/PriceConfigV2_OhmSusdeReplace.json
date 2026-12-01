@@ -1,0 +1,159 @@
+{
+    "steps": [
+        {
+            "args": {
+                "asset": "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3",
+                "expectations": [
+                    {
+                        "expectedPrice": "1000000000000000000",
+                        "toleranceBps": 100
+                    },
+                    {
+                        "expectedPrice": "1000000000000000000",
+                        "toleranceBps": 100
+                    },
+                    {
+                        "expectedPrice": "1000000000000000000",
+                        "toleranceBps": 100
+                    }
+                ],
+                "feeds": [
+                    {
+                        "function": "getOneFeedPrice",
+                        "params": {
+                            "feed": "0xa569d910839ae8865da8f8e70fffb0cba869f961",
+                            "updateThreshold": 86400
+                        },
+                        "submodule": "PRICE.CHAINLINK"
+                    },
+                    {
+                        "function": "getOneFeedPrice",
+                        "params": {
+                            "feed": "0xbc5fbcf58ceaea19d523abc76515b9aefb5cfd58",
+                            "updateThreshold": 86400
+                        },
+                        "submodule": "PRICE.CHAINLINK"
+                    },
+                    {
+                        "function": "getOneFeedPrice",
+                        "params": {
+                            "feed": "0x22a35f4bdd167eaf7cbf0c0dc0c2001071714cc6",
+                            "updateThreshold": 90000
+                        },
+                        "submodule": "PRICE.CHAINLINK"
+                    }
+                ],
+                "lastObservationTime": 0,
+                "movingAverageDuration": 0,
+                "observations": [],
+                "storeMovingAverage": false,
+                "strategy": {
+                    "function": "getAveragePriceExcludingDeviations",
+                    "params": {
+                        "deviationBps": 100,
+                        "revertOnInsufficientCount": true
+                    },
+                    "submodule": "PRICE.SIMPLESTRATEGY"
+                },
+                "useMovingAverage": false
+            },
+            "function": "addAsset"
+        },
+        {
+            "args": {
+                "asset": "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497",
+                "expectations": [
+                    {
+                        "expectedPrice": "1260000000000000000",
+                        "toleranceBps": 100
+                    }
+                ],
+                "feeds": [
+                    {
+                        "function": "getPriceFromUnderlying",
+                        "params": {},
+                        "submodule": "PRICE.ERC4626"
+                    }
+                ],
+                "lastObservationTime": 0,
+                "movingAverageDuration": 0,
+                "observations": [],
+                "storeMovingAverage": false,
+                "strategy": {},
+                "useMovingAverage": false
+            },
+            "function": "addAsset"
+        },
+        {
+            "args": {
+                "asset": "0x64aa3364F17a4D01c6f1751Fd97C2BD3D7e7f1D5",
+                "expectations": [
+                    {
+                        "expectedPrice": "14475000000000000000",
+                        "toleranceBps": 1000
+                    },
+                    {
+                        "expectedPrice": "14475000000000000000",
+                        "toleranceBps": 1000
+                    },
+                    {
+                        "expectedPrice": "14475000000000000000",
+                        "toleranceBps": 1000
+                    },
+                    {
+                        "expectedPrice": "14475000000000000000",
+                        "toleranceBps": 1000
+                    }
+                ],
+                "params": {
+                    "feeds": [
+                        {
+                            "function": "getTokenTWAP",
+                            "params": {
+                                "observationWindowSeconds": 1500,
+                                "pool": "0x88051b0eea095007d3bef21ab287be961f3d8598"
+                            },
+                            "submodule": "PRICE.UNIV3"
+                        },
+                        {
+                            "function": "getTokenTWAP",
+                            "params": {
+                                "observationWindowSeconds": 1500,
+                                "pool": "0x584ec2562b937c4ac0452184d8d83346382b5d3a"
+                            },
+                            "submodule": "PRICE.UNIV3"
+                        },
+                        {
+                            "function": "getTwoFeedPriceMul",
+                            "params": {
+                                "firstFeed": "0x9a72298ae3886221820b1c878d12d872087d3a23",
+                                "firstUpdateThreshold": 86400,
+                                "secondFeed": "0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419",
+                                "secondUpdateThreshold": 3600
+                            },
+                            "submodule": "PRICE.CHAINLINK"
+                        },
+                        {
+                            "function": "getTokenTWAP",
+                            "params": {
+                                "observationWindowSeconds": 1500,
+                                "pool": "0xb7b56800403618db5a7182abf5caca434f61b99f"
+                            },
+                            "submodule": "PRICE.UNIV3"
+                        }
+                    ],
+                    "lastObservationTime": 0,
+                    "movingAverageDuration": 0,
+                    "observations": [],
+                    "storeMovingAverage": false,
+                    "strategy": {},
+                    "updateFeeds": true,
+                    "updateMovingAverage": false,
+                    "updateStrategy": false,
+                    "useMovingAverage": false
+                }
+            },
+            "function": "queueUpdateAsset"
+        }
+    ]
+}

@@ -1,0 +1,22 @@
+{
+    "deadline": 0,
+    "steps": [
+        {
+            "args": {
+                "amount0Min": "280000000000000",
+                "amount1Min": "2500000000000000",
+                "liquidityPercent": 5000,
+                "pool": "0x0858e2B0F9D75f7300B38D64482aC2C8DF06a755",
+                "tokenId": 954195
+            },
+            "function": "decreaseLiquidity"
+        },
+        {
+            "args": {
+                "pool": "0x0858e2B0F9D75f7300B38D64482aC2C8DF06a755",
+                "tokenId": 954195
+            },
+            "function": "collect"
+        }
+    ]
+}
