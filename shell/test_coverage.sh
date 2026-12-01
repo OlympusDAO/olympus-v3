@@ -38,8 +38,8 @@ FOUNDRY_PROFILE=coverage forge coverage \
     --ir-minimum \
     --report summary --report lcov \
     --exclude-tests \
-    --no-match-coverage "^src/(scripts|proposals|interfaces|external)|(^|/)dependencies/" \
-    --no-match-path "src/test/{deprecated,external,proposals,sim,mocks,lib}/**" \
+    --no-match-coverage "^src/(deprecated|scripts|proposals|interfaces|external)/|(^|/)dependencies/" \
+    --no-match-path "src/test/{external,proposals,mocks,lib}/**" \
     --no-match-test "^invariant_" \
     > "$COVERAGE_LOG" 2>&1 || coverage_status=$?
 

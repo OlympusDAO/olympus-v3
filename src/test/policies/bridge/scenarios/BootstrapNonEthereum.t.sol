@@ -6,7 +6,7 @@ import {ICCIPRateLimiter} from "src/external/bridge/ICCIPRateLimiter.sol";
 import {ICCIPTokenPoolAdmin} from "src/external/bridge/ICCIPTokenPoolAdmin.sol";
 
 // Contracts
-import {Actions, Kernel} from "src/Kernel.sol";
+import {Actions, Kernel, Policy} from "src/Kernel.sol";
 
 import {CCIPNonEthereumMigrationForkTest} from "./CCIPNonEthereumMigrationForkTest.sol";
 
@@ -29,7 +29,7 @@ contract CCIPMigrationForkTests_BootstrapNonEthereum is CCIPNonEthereumMigration
         _retireLegacyBridge();
         assertFalse(legacyBridge.bridgeActive(), "the legacy bridge should be switched off");
         assertFalse(
-            kernel.isPolicyActive(legacyBridge),
+            kernel.isPolicyActive(Policy(address(legacyBridge))),
             "the legacy bridge should be deactivated in the kernel"
         );
 

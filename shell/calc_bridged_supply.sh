@@ -643,7 +643,7 @@ check_failed_messages() {
             else
                 ok "All payloads auto-fetched"
             fi
-            info "Review $FAILED_MESSAGES_FILE, then run: ./shell/retry_failed_messages.sh --account <name>"
+            info "Review $FAILED_MESSAGES_FILE, then run: ./src/deprecated/shell/retry_failed_messages.sh --account <name>"
         fi
         err "$total_failed unretried failed message(s). Run retryMessage() before snapshot"
     else

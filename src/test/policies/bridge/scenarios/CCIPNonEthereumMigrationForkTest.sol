@@ -6,13 +6,13 @@ import {IERC20} from "@chainlink-ccip-1.6.0/vendor/openzeppelin-solidity/v4.8.3/
 import {ICCIPRateLimiter} from "src/external/bridge/ICCIPRateLimiter.sol";
 import {ICCIPTokenAdminRegistry} from "src/external/bridge/ICCIPTokenAdminRegistry.sol";
 import {ICCIPTokenPoolAdmin} from "src/external/bridge/ICCIPTokenPoolAdmin.sol";
+import {ILegacyCrossChainBridge} from "src/scripts/ops/interfaces/ILegacyCrossChainBridge.sol";
 
 // Contracts
-import {Actions, Kernel} from "src/Kernel.sol";
+import {Actions, Kernel, Policy} from "src/Kernel.sol";
 import {MINTRv1} from "src/modules/MINTR/MINTR.v1.sol";
 import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 import {CCIPBurnMintTokenPool} from "src/policies/bridge/CCIPBurnMintTokenPool.sol";
-import {CrossChainBridge} from "src/policies/CrossChainBridge.sol";
 import {RolesAdmin} from "src/policies/RolesAdmin.sol";
 import {BRIDGE_ADMIN_ROLE, EMERGENCY_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
@@ -48,7 +48,7 @@ abstract contract CCIPNonEthereumMigrationForkTest is CCIPMigrationForkTestBase 
     MINTRv1 internal mintr;
     ICCIPTokenAdminRegistry internal registry;
     CCIPBurnMintTokenPool internal pool;
-    CrossChainBridge internal legacyBridge;
+    ILegacyCrossChainBridge internal legacyBridge;
     IERC20 internal ohm;
 
     address internal daoMS;
@@ -85,7 +85,7 @@ abstract contract CCIPNonEthereumMigrationForkTest is CCIPMigrationForkTestBase 
             _envAddress("base-sepolia", "olympus.policies.CCIPBurnMintTokenPool")
         );
         vm.label(address(pool), "burnMintPool");
-        legacyBridge = CrossChainBridge(
+        legacyBridge = ILegacyCrossChainBridge(
             _envAddress("base-sepolia", "olympus.policies.CrossChainBridge")
         );
         vm.label(address(legacyBridge), "legacyLzBridge");
@@ -120,7 +120,7 @@ abstract contract CCIPNonEthereumMigrationForkTest is CCIPMigrationForkTestBase 
         require(kernel.isPolicyActive(pool), "live: the pool policy should be active");
         require(pool.isEnabled(), "live: the pool policy should be enabled");
         require(
-            kernel.isPolicyActive(legacyBridge),
+            kernel.isPolicyActive(Policy(address(legacyBridge))),
             "live: the legacy LayerZero bridge should still be active"
         );
         ICCIPTokenAdminRegistry.TokenConfig memory tokenConfig = registry.getTokenConfig(
