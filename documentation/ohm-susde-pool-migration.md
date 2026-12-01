@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # OHM/sUSDe pool migration
 
 Olympus is moving DAO liquidity from the Uniswap v3 OHM/sUSDS pool to a new
