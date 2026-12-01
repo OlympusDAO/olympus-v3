@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRisk.requestPermissions coverage plan
 
 Source: [requestPermissions](../../../policies/burnerloans/BurnerLoansRisk.sol#L166).

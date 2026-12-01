@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # setAssetRoutes scenario plan
 
 Source: [RevenueDistributor](../../../policies/RevenueDistributor.sol).

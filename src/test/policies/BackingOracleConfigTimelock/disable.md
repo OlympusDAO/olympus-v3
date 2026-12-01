@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Timelock disable scenarios
 
 Source: `src/policies/BackingOracleConfigTimelock.sol`, `PolicyEnablerV2` and

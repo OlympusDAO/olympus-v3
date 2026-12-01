@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfig.setAssetFeeConfig coverage plan
 
 Source: [setAssetFeeConfig](../../../policies/burnerloans/BurnerLoansConfig.sol#L352). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

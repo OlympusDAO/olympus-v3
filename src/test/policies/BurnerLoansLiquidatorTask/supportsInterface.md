@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidatorTask.supportsInterface coverage plan
 
 Source: [supportsInterface](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L671). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

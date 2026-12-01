@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansYieldClaimerTask.setMinimumGasToAttempt coverage plan
 
 Source: [setMinimumGasToAttempt](../../../policies/burnerloans/BurnerLoansYieldClaimerTask.sol#L296). Coverage is recorded in the Test column with passing focused tests and reciprocal scenario comments.

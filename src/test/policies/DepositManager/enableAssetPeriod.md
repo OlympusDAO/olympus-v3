@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # DepositManager.enableAssetPeriod guard-precedence scenarios
 
 Source: [DepositManager](../../../policies/deposits/DepositManager.sol).

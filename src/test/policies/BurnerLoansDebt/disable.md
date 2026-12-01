@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansDebt.disable coverage plan
 
 Source: [disable](../../../bases/EnablerV2.sol#L72). Implemented and mapped to the focused Foundry suite.

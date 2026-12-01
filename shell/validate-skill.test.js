@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
+
 const assert = require("node:assert/strict");
 const {spawnSync} = require("node:child_process");
 const fs = require("node:fs");

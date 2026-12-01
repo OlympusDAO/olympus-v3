@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRisk.setBackingOracle coverage plan
 
 Source: [setBackingOracle](../../../policies/burnerloans/BurnerLoansRisk.sol#L562). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

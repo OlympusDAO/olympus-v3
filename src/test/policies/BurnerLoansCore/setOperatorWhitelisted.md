@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Set borrower operator membership
 
 Membership is recorded independently of enforcement. Adding an operator requires contract code.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # execute and executeWithGrant
 
 Sources: `IBurnerLoansComposites`, `BurnerLoansComposites`, `IOperatorAuth`,

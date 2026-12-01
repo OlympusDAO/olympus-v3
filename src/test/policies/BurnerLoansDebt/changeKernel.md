@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansDebt.changeKernel coverage plan
 
 Source: [changeKernel](../../../Kernel.sol#L91). Implemented and mapped to the focused Foundry suite.

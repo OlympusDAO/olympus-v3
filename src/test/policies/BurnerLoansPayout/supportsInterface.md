@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.supportsInterface coverage plan
 
 Scenario scope: `BLCU-ERC165` identifies this contract/function.

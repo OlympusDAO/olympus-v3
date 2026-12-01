@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # DepositManager.deposit guard and solvency scenarios
 
 Source: [DepositManager](../../../policies/deposits/DepositManager.sol).

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRiskConfigTimelock.disable scenario plan
 
 Source: [disable](../../../bases/EnablerV2.sol#L72).

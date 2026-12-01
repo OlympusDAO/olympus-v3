@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRiskConfigTimelock.constructor scenario plan
 
 Source: [constructor](../../../policies/burnerloans/BurnerLoansRiskConfigTimelock.sol#L62).

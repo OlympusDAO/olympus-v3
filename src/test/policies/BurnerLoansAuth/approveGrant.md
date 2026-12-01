@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansAuth.approveGrant
 
 Sources: `src/policies/burnerloans/BurnerLoansAuth.sol`, inherited `OperatorAuth.approveGrant`.

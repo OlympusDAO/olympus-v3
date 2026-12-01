@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.transferPendingPayout coverage plan
 
 > Referral scenarios supplement the retained baseline. Their mappings identify the assertions for the extended API.

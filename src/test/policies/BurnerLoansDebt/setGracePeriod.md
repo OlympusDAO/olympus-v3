@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansDebt.setGracePeriod coverage plan
 
 Source: [setGracePeriod](../../../bases/ReEnablerGracePeriod.sol#L74). Implemented and mapped to the focused Foundry suite.

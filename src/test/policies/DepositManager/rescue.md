@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # DepositManager.rescue coverage plan
 
 Sources: [rescue and authorization](../../../policies/deposits/DepositManager.sol#L1221),

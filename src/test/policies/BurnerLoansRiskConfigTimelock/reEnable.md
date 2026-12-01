@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRiskConfigTimelock.reEnable scenario plan
 
 Source: [reEnable](../../../bases/ReEnabler.sol#L46).

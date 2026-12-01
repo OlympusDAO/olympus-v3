@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventory.reEnable coverage plan
 
 Source: [reEnable](../../../bases/ReEnabler.sol#L46). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.

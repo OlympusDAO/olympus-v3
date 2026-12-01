@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # ChainlinkOracleFactory.createOracle guard-precedence scenarios
 
 Source: [ChainlinkOracleFactory](../../../../policies/price/BaseOracleFactory.sol).

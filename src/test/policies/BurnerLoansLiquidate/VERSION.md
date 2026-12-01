@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidate.VERSION coverage plan
 
 Source: [VERSION](../../../policies/burnerloans/abstracts/BaseBurnerLoansAction.sol#L213). Coverage mappings below identify the implemented Foundry proofs.

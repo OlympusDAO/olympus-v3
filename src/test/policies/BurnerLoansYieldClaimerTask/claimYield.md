@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansYieldClaimerTask.claimYield coverage plan
 
 Source: [claimYield](../../../policies/burnerloans/BurnerLoansYieldClaimerTask.sol#L215). Coverage is recorded in the Test column with passing focused tests and reciprocal scenario comments.

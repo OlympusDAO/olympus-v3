@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRisk.reEnable coverage plan
 
 Source: [reEnable](../../../bases/ReEnabler.sol#L46).

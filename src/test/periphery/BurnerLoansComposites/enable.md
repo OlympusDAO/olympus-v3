@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansComposites.enable scenarios
 
 [EnablerV2.enable](../../../bases/EnablerV2.sol#L52) checks that Composites is disabled, then calls

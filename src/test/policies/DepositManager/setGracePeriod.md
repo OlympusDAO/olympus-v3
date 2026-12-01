@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # DepositManager.setGracePeriod coverage plan
 
 Scope: `DM-GRACE`. This is the shared ReEnablerGracePeriod setter. ADMIN may configure

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.setRevenueDistributor coverage plan
 
 Source: [setRevenueDistributor and validateRevenueDistributor](../../../policies/burnerloans/BurnerLoansPayout.sol).

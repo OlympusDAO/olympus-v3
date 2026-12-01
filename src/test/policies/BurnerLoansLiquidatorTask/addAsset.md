@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidatorTask.addAsset coverage plan
 
 Source: [addAsset](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L159). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

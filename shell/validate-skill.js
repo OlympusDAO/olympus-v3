@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-FileCopyrightText: Olympus Association
 // SPDX-License-Identifier: Apache-2.0
 // Ported and modified from OpenAI's bundled skill-creator/scripts/quick_validate.py.
 // Upstream: https://github.com/openai/skills/tree/main/skills/.system/skill-creator

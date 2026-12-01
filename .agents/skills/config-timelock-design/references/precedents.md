@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Existing configuration timelock precedents
 
 Read the named functions in the current checkout before copying a pattern. These are local source precedents, not claims about deployed configuration.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansDebt.repay coverage plan
 
 Source: [repay](../../../policies/burnerloans/BurnerLoansDebt.sol#L171). Scenarios specify the required behavior; mappings identify existing test proof.

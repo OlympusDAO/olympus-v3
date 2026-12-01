@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRiskConfigTimelock.queueSetPriceCacheMaxAge coverage plan
 
 Source: [queueSetPriceCacheMaxAge](../../../policies/burnerloans/BurnerLoansRiskConfigTimelock.sol#L184).

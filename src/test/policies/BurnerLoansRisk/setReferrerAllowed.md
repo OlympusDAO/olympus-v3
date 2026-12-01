@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRisk.setReferrerAllowed scenario plan
 
 Source: [setReferrerAllowed](../../../policies/burnerloans/BurnerLoansRisk.sol#L629).

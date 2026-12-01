@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
+
 """Regression check for tests shared by sibling scenario documents."""
 
 import tempfile

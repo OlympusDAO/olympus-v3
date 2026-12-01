@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansYieldClaimerTask.configureDependencies coverage plan
 
 Source: [configureDependencies](../../../policies/burnerloans/BurnerLoansYieldClaimerTask.sol#L113). Coverage is recorded in the Test column with passing focused tests and reciprocal scenario comments.

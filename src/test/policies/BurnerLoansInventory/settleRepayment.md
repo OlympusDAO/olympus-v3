@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventory.settleRepayment coverage plan
 
 Source: [settleRepayment](../../../policies/burnerloans/BurnerLoansInventory.sol#L325). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.

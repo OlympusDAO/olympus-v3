@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Liquidation price
 
 The WAD-scaled threshold is denominated in collateral tokens per OHM.

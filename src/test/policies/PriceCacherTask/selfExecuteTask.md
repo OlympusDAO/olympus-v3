@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # PriceCacherTask.selfExecuteTask coverage plan
 
 Coverage records implemented domains and assertions independently of test pass/fail status.

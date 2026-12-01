@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRisk.supportsInterface coverage plan
 
 Source: [supportsInterface](../../../policies/burnerloans/BurnerLoansRisk.sol#L797). Scenario scope: `BLRISK-ERC165`. Existing `BLRISK-CONSTRUCTOR` IDs moved from the constructor plan retain their original discovery behavior.

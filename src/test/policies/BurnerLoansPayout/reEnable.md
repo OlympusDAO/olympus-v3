@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.reEnable coverage plan
 
 Source: [ReEnabler](../../../bases/ReEnabler.sol), [grace](../../../bases/ReEnablerGracePeriod.sol)

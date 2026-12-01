@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfig.reEnable coverage plan
 
 Source: [reEnable](../../../bases/ReEnabler.sol#L46). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

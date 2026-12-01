@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfig.rescue coverage plan
 
 Implemented Core-only forwarding: [Config.rescue](../../../policies/burnerloans/BurnerLoansConfig.sol#L271) → [Core.rescue](../../../policies/burnerloans/BurnerLoansCore.sol#L1025). Custody recovery has its own directly bound timelock.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfig.disable coverage plan
 
 Source: [disable](../../../bases/EnablerV2.sol#L72). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

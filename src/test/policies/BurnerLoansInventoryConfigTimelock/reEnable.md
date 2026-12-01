@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventoryConfigTimelock.reEnable coverage plan
 
 Source: [reEnable](../../../bases/ReEnabler.sol#L46). Concrete behavior: [_beforeReEnable](../../../policies/burnerloans/BurnerLoansInventoryConfigTimelock.sol#L341).

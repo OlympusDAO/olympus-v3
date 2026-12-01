@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfig.configureDependencies coverage plan
 
 Source: [configureDependencies](../../../policies/burnerloans/BurnerLoansConfig.sol#L96). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

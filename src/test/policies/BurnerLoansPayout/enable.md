@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.enable coverage plan
 
 Source: [enable](../../../bases/EnablerV2.sol); product hooks in [Payout](../../../policies/burnerloans/BurnerLoansPayout.sol).

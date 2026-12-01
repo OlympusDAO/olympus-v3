@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventoryConfigTimelock.cancelQueuedAction coverage plan
 
 Shared action existence and terminal-status checks precede the concrete hook. The hook requires own Kernel activity, then the recorded proposer or a current EMERGENCY holder; local pause is permitted. A proposer retains cancellation authority after losing its queueing role. Cancellation does not probe target readiness or operator selection.

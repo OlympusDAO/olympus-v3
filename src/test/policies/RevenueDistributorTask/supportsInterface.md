@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # RevenueDistributorTask.supportsInterface scenario plan
 
 Source: [RevenueDistributorTask](../../../policies/RevenueDistributorTask.sol).

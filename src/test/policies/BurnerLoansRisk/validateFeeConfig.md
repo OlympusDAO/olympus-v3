@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRisk.validateFeeConfig coverage plan
 
 Source: [validateFeeConfig](../../../policies/burnerloans/BurnerLoansRisk.sol#L531). Coverage is recorded in the Test column.

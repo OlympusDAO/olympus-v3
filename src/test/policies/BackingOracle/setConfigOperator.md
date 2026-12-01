@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # setConfigOperator scenarios
 
 Source: `src/policies/BackingOracle.sol` and inherited framework hooks.

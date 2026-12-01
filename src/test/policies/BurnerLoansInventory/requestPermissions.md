@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventory.requestPermissions coverage plan
 
 Source: [requestPermissions](../../../policies/burnerloans/BurnerLoansInventory.sol#L168). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.

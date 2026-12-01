@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Timelock metadata scenarios
 
 Source: `src/policies/BackingOracleConfigTimelock.sol`. The fixture uses real Kernel

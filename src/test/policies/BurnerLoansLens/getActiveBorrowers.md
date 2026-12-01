@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLens.getActiveBorrowers coverage plan
 
 Source: [getActiveBorrowers](../../../policies/burnerloans/BurnerLoansLens.sol#L91).

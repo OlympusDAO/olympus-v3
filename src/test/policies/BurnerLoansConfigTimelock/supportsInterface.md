@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfigTimelock.supportsInterface coverage plan
 
 Source: [supportsInterface](../../../policies/burnerloans/BurnerLoansConfigTimelock.sol#L798). Coverage is recorded in the Test column.

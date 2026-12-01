@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidate.changeKernel coverage plan
 
 Source: [changeKernel](../../../Kernel.sol#L91). Coverage mappings below identify the implemented Foundry proofs.

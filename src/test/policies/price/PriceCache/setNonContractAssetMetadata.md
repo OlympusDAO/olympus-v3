@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # PriceCache.setNonContractAssetMetadata coverage plan
 
 Source: [PriceCache](../../../../policies/price/PriceCache.sol). Scope: `PCACHE-METADATA`.

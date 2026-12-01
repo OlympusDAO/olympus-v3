@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.requestPermissions coverage plan
 
 Source: [requestPermissions](../../../Kernel.sol#L156). Coverage is recorded in the Test column. Apply [shared scenario guidance](../../../../.agents/skills/solidity-test-scenarios/SKILL.md).

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidatorTask.requestPermissions coverage plan
 
 Source: [requestPermissions](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L136). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

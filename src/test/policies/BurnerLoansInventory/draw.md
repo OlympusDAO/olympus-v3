@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventory.draw coverage plan
 
 Source: [draw](../../../policies/burnerloans/BurnerLoansInventory.sol#L294). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfig.addAsset coverage plan
 
 Source: [addAsset](../../../policies/burnerloans/BurnerLoansConfig.sol#L212). Planning only; all rewritten scenarios are **Unmapped**.

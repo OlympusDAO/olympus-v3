@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Scenario document format
 
 Adapt tables to the function. The main [scenario skill](../SKILL.md) defines behavior and coverage rules; this reference owns document shape, IDs and links.

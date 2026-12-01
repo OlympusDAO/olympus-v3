@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCore.constructor coverage plan
 
 Source: [constructor](../../../policies/burnerloans/BurnerLoansCore.sol#L115). Acceptance plan; coverage and execution results are recorded separately.

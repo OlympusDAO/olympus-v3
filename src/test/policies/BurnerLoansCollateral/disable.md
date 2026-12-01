@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCollateral.disable coverage plan
 
 Source: [disable](../../../bases/EnablerV2.sol#L72). Test mappings describe the verified scope of each named test.

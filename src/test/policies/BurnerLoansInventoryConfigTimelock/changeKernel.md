@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventoryConfigTimelock.changeKernel coverage plan
 
 Source: [changeKernel](../../../Kernel.sol#L91), [isActive](../../../Kernel.sol#L139), [configureDependencies](../../../policies/burnerloans/BurnerLoansInventoryConfigTimelock.sol#L83).

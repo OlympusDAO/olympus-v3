@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventoryConfigTimelock.supportsInterface coverage plan
 
 Source: [supportsInterface](../../../policies/burnerloans/BurnerLoansInventoryConfigTimelock.sol#L435).

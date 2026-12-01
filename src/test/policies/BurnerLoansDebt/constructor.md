@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansDebt.constructor coverage plan
 
 Source: [constructor](../../../policies/burnerloans/BurnerLoansDebt.sol#L44). Implemented and mapped to the focused Foundry suite.

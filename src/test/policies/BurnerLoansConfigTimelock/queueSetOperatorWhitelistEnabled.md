@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Queue a change to operator whitelist enforcement
 
 The typed wrapper queues a boolean change to Config through the same timelock as generic batches. Membership changes use independent keys.

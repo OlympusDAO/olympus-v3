@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.constructor coverage plan
 
 Source: [constructor](../../../policies/burnerloans/BurnerLoansPayout.sol#L60). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.setSendYieldToDistributor coverage plan
 
 Source: [setSendYieldToDistributor](../../../policies/burnerloans/BurnerLoansPayout.sol#L243). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

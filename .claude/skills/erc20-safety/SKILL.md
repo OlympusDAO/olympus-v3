@@ -3,6 +3,9 @@ name: erc20-safety
 description: Design, implement, or review Olympus V3 Solidity code that transfers, approves, custodies, or accounts for ERC-20 tokens. Use before changing token-moving production code or its tests.
 ---
 
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # ERC-20 Safety
 
 Use this skill with `/test-write` when the work includes Solidity tests.

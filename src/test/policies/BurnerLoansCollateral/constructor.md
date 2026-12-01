@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCollateral.constructor coverage plan
 
 Source: [constructor](../../../policies/burnerloans/BurnerLoansCollateral.sol#L35). Test mappings describe the verified scope of each named test.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCore.supportsInterface coverage plan
 
 Source: [supportsInterface](../../../policies/burnerloans/BurnerLoansCore.sol). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

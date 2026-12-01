@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCollateral.changeKernel coverage plan
 
 Source: [changeKernel](../../../Kernel.sol#L91). Test mappings name the passing proofs.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfigTimelock.constructor coverage plan
 
 Source: [constructor](../../../policies/burnerloans/BurnerLoansConfigTimelock.sol#L101). Coverage is recorded in the Test column.

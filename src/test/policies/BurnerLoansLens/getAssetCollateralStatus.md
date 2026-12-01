@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLens.getAssetCollateralStatus coverage plan
 
 Source: [getAssetCollateralStatus](../../../policies/burnerloans/BurnerLoansLens.sol#L288).

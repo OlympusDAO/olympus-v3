@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # MorphoOracleFactory.setPriceCache coverage plan
 
 Source: [BaseOracleFactory](../../../../policies/price/BaseOracleFactory.sol), [IOracleFactory](../../../../policies/interfaces/price/IOracleFactory.sol).

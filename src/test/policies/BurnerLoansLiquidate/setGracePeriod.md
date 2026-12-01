@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidate.setGracePeriod coverage plan
 
 Source: [setGracePeriod](../../../bases/ReEnablerGracePeriod.sol#L74). Coverage mappings below identify the implemented Foundry proofs.

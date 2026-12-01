@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansAuth.cancelAllGrants
 
 Source: inherited `OperatorAuth.cancelAllGrants`. The borrower calls the selected Auth with real,

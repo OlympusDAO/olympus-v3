@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLens.getLiquidatableBorrowers coverage plan
 
 Sources: [getLiquidatableBorrowers](../../../policies/burnerloans/BurnerLoansLens.sol#L300), [getLiquidatableBorrowersFor](../../../policies/burnerloans/BurnerLoansLens.sol#L312).

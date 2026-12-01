@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfig.setAssetWithdrawAsShares coverage plan
 
 Source: [setAssetWithdrawAsShares](../../../policies/burnerloans/BurnerLoansConfig.sol#L315). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

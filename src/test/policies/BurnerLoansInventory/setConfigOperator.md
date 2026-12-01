@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventory.setConfigOperator coverage plan
 
 Source: [setConfigOperator](../../../policies/burnerloans/BurnerLoansInventory.sol#L211).

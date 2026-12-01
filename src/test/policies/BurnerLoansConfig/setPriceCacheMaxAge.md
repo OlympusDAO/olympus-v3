@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfig.setPriceCacheMaxAge coverage plan
 
 Source: [setPriceCacheMaxAge](../../../policies/burnerloans/BurnerLoansConfig.sol#L258).

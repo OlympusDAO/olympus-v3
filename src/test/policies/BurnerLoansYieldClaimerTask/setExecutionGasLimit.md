@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansYieldClaimerTask.setExecutionGasLimit coverage plan
 
 Source: [setExecutionGasLimit](../../../policies/burnerloans/BurnerLoansYieldClaimerTask.sol#L282). Coverage is recorded in the Test column with passing focused tests and reciprocal scenario comments.

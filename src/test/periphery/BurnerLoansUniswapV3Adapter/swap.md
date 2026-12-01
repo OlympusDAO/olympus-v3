@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansUniswapV3Adapter swap scenarios
 
 Source: `src/periphery/adapters/BurnerLoansUniswapV3Adapter.sol` and its separate MIT

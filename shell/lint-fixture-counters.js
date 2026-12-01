@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
+
 "use strict";
 
 const {globSync, readFileSync} = require("node:fs");

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansDebt.reEnable coverage plan
 
 Source: [reEnable](../../../bases/ReEnabler.sol#L46). Implemented and mapped to the focused Foundry suite.

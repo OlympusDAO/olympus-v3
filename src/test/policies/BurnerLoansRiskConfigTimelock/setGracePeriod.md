@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRiskConfigTimelock.setGracePeriod scenario plan
 
 Source: [setGracePeriod](../../../policies/burnerloans/BurnerLoansRiskConfigTimelock.sol#L541).

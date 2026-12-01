@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Revenue Distributor
 
 Revenue Distributor allocates received ERC-20 tokens between a repurchase recipient, configured

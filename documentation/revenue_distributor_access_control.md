@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Revenue Distributor access control
 
 `admin` is expected to be delayed OCG governance. `revenue_distributor_admin` proposes timelock

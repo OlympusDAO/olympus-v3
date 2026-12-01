@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Burner Loans lifecycle after governance
 
 The actual OCG proposal runs in the shared mainnet fixture before each case. These tests exercise

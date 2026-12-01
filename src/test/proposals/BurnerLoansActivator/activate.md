@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansActivator.activate coverage plan
 
 The constructor fixes all targets and the sole timelock caller. Launch accepts no runtime parameters or tokens. Fresh-policy history enforces the empty referral whitelist assumption. Numeric boundaries belong to target configuration tests; this helper applies a fixed configuration. Local tests use real Burner Loans and custody contracts with a mock PRICE module and periodic task manager. Mainnet Heart and real Governor execution remain separate proposal-fork acceptance criteria.

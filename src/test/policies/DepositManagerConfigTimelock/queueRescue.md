@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # DepositManagerConfigTimelock.queueRescue coverage plan
 
 Sources: [DMCT](../../../policies/deposits/DepositManagerConfigTimelock.sol),

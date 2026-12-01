@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfig.constructor coverage plan
 
 The [constructor](../../../policies/burnerloans/BurnerLoansConfig.sol#L67) accepts `(Kernel, IBurnerLoansCore)` and stores Core immutably, deriving OHM from it. There is no unlinked Config phase or setFacility. Exposing core() through IBurnerLoansCoreBound instead of the former facility() getter is a planned interface update. Coverage remains recorded per row.

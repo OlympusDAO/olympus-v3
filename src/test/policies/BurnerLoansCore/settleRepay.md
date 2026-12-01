@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCore.settleRepay coverage plan
 
 Source: [settleRepay](../../../policies/burnerloans/BurnerLoansCore.sol#L467). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

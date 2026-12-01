@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Burner Loans launch runbook
 
 Use the approved [launch parameters](./burner_loans_launch_parameters.md). Commands simulate unless

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRisk.setConfigOperator coverage plan
 
 Source: [ConfigOperatorSingleStep.setConfigOperator](../../../policies/utils/ConfigOperatorSingleStep.sol#L27), with Risk's ADMIN/own-activity authorization hook.

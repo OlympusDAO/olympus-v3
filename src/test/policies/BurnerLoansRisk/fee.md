@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRisk.fee coverage plan
 
 > Referral scenarios supplement the retained gross-fee cases. The API accepts referrer and returns protocolFee/referralFee; mappings identify both calculation and allocation proof.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventory.setGlobalDebtCap coverage plan
 
 Source: [setGlobalDebtCap](../../../policies/burnerloans/BurnerLoansInventory.sol#L189).

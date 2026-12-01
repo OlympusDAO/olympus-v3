@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventoryConfigTimelock.configureDependencies coverage plan
 
 Source: [configureDependencies](../../../policies/burnerloans/BurnerLoansInventoryConfigTimelock.sol#L83).

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCore.VERSION coverage plan
 
 Source: [VERSION](../../../policies/burnerloans/BurnerLoansCore.sol#L1096). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

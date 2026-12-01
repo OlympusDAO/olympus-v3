@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # ERC7726OracleFactory.setPriceCache coverage plan
 
 Source: [ERC7726OracleFactory](../../../../policies/price/ERC7726OracleFactory.sol), [IERC7726OracleFactory](../../../../policies/interfaces/price/IERC7726OracleFactory.sol).

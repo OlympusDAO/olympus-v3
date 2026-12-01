@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCore.setRisk coverage plan
 
 Source: [setRisk](../../../policies/burnerloans/BurnerLoansCore.sol#L836). Acceptance plan; coverage and execution results are recorded separately.

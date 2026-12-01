@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # OperatorAuth `DOMAIN_SEPARATOR` scenarios
 
 Source: `src/policies/utils/OperatorAuth.sol`; ABI: `IOperatorAuth`.

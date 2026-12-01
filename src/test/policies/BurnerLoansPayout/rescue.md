@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.rescue coverage plan
 
 Source: [rescue](../../../policies/burnerloans/BurnerLoansPayout.sol#L426). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

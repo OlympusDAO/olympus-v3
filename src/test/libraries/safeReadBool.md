@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # safeReadBool scenario plan
 
 Scope: the internal `SafeCallDecoder.safeReadBool(target, selector)` library function. It performs a

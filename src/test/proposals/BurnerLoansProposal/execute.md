@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Burner Loans governance execution on mainnet
 
 Implementation: [BurnerLoansProposal.t.sol](../BurnerLoansProposal.t.sol), in

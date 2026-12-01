@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # cancelQueuedAction scenario plan
 
 Shared action existence and terminal-status checks precede the concrete hook. The hook requires own Kernel activity, then accepts the recorded proposer or a current EMERGENCY holder; local pause is allowed. Cancellation does not probe target readiness or operator selection.

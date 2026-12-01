@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Maximum additional borrowing
 
 | ID | Caller | Conditions | Expected result | Test |

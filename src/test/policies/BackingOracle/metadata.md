@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # metadata scenarios
 
 Source: `src/policies/BackingOracle.sol` and inherited framework hooks.

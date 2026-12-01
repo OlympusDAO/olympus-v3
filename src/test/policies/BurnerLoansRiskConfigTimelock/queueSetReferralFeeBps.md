@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRiskConfigTimelock.queueSetReferralFeeBps scenario plan
 
 Source: [queueSetReferralFeeBps](../../../policies/burnerloans/BurnerLoansRiskConfigTimelock.sol#L135).

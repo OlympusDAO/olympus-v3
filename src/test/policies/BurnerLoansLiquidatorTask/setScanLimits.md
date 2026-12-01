@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidatorTask.setScanLimits coverage plan
 
 Source: [setScanLimits](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L194). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

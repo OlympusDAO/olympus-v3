@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Olympus ERC-20 Safety Examples
 
 These examples show current Olympus V3 patterns. Use the rule that fits the new accounting path.

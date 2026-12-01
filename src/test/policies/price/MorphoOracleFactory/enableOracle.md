@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # MorphoOracleFactory.enableOracle guard-precedence scenarios
 
 Source: [MorphoOracleFactory](../../../../policies/price/BaseOracleFactory.sol).

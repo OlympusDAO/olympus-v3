@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Quote total principal supported by collateral
 
 The limit applies to total outstanding principal, including existing debt. Lens subtracts that debt to report additional borrowing room.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Operator authorization
 
 `OperatorAuth` lets an account authorize an operator for selected actions. It owns grant storage,

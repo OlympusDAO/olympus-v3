@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Burner Loans launch parameter proposal
 
 These are proposed settings, not a record of deployed configuration. Governance must approve the complete market configuration before activation.

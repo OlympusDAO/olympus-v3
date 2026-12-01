@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansAuth authorization under Core rotation
 
 Sources: `src/policies/burnerloans/BurnerLoansAuth.sol` and inherited `OperatorAuth`.

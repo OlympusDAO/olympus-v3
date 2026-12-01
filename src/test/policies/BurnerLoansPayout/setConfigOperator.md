@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.setConfigOperator coverage plan
 
 Source: [setConfigOperator](../../../policies/burnerloans/BurnerLoansPayout.sol#L167). Shared setter semantics are inherited from ConfigOperatorSingleStep. Apply [shared scenario guidance](../../../../.agents/skills/solidity-test-scenarios/SKILL.md).

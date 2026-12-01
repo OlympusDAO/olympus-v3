@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLens.positionHealthFactor coverage plan
 
 Source: [positionHealthFactor](../../../policies/burnerloans/BurnerLoansLens.sol#L252).

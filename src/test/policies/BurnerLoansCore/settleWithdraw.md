@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCore.settleWithdraw coverage plan
 
 Source: [settleWithdraw](../../../policies/burnerloans/BurnerLoansCore.sol#L372). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

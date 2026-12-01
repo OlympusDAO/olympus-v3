@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidatorTask.configureDependencies coverage plan
 
 Source: [configureDependencies](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L122). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRiskConfigTimelock.configureDependencies scenario plan
 
 Source: [configureDependencies](../../../policies/burnerloans/BurnerLoansRiskConfigTimelock.sol#L84).

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # setYieldRecipient scenario plan
 
 Source: [RevenueDistributor](../../../policies/RevenueDistributor.sol).

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventory.withdraw coverage plan
 
 Source: [withdraw](../../../policies/burnerloans/BurnerLoansInventory.sol#L265). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.

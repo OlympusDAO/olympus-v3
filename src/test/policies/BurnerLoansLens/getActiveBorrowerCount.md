@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLens.getActiveBorrowerCount coverage plan
 
 This permissionless getter returns FLOAN's current active-borrower count for the asset's canonical market. It remains available across all Core active/enabled combinations and reads no Risk, prices, positions or full borrower array. It allocates no array proportional to population. The task uses the count to normalize a stale cursor before scanning.

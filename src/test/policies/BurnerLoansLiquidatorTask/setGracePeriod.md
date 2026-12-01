@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidatorTask.setGracePeriod coverage plan
 
 Source: [setGracePeriod](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L600), which applies own activity before the [inherited setter](../../../bases/ReEnablerGracePeriod.sol#L74). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

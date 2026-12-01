@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidatorTask.setNextAssetIndex coverage plan
 
 Source: [setNextAssetIndex](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L223).

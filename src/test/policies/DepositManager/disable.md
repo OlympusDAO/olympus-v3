@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # DepositManager.disable coverage plan
 
 Source: [DepositManager](../../../policies/deposits/DepositManager.sol); inherited

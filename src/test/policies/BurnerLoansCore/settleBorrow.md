@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCore.settleBorrow coverage plan
 
 > Referral scenarios below supplement the retained baseline. Their mappings identify the additional assertions for the extended API.

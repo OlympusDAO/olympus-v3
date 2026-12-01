@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # PriceCache.setGracePeriod coverage plan
 
 Scope: `PCACHE-GRACE`. This is the shared ReEnablerGracePeriod setter. ADMIN may configure

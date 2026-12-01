@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidatorTask.setUnhealthyAssetCursor coverage plan
 
 Source: [setUnhealthyAssetCursor](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L252).

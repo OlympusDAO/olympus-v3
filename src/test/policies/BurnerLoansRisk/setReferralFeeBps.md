@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRisk.setReferralFeeBps scenario plan
 
 Source: [setReferralFeeBps](../../../policies/burnerloans/BurnerLoansRisk.sol#L610).

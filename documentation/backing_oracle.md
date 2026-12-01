@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Backing oracle
 
 `BackingOracle` stores the canonical reserve value per OHM in 18 decimals.

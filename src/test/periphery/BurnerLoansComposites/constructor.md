@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # constructor
 
 Sources: `src/periphery/BurnerLoansComposites.sol`, `IBurnerLoansCoreBound`,

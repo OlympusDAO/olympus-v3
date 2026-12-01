@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRisk.setPriceCacheMaxAge coverage plan
 
 Source: [setPriceCacheMaxAge](../../../policies/burnerloans/BurnerLoansRisk.sol#L597). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

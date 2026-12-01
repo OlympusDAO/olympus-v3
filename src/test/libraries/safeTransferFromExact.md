@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # safeTransferFromExact scenario plan
 
 Scope: new SafeERC20Exact library through SafeERC20Harness; production callers own their callback/reentrancy protection.

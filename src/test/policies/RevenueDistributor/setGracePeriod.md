@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # RevenueDistributor.setGracePeriod scenario plan
 
 Source: [RevenueDistributor](../../../policies/RevenueDistributor.sol).

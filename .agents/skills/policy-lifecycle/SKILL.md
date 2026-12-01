@@ -3,6 +3,9 @@ name: policy-lifecycle
 description: Review and implement Default Framework policy admission, dependency binding/setters and enable/disable/reEnable behavior in scenario plans, Foundry tests and contracts.
 ---
 
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Policy admission, dependencies and lifecycle
 
 Use for Default Framework Policies and their dependency boundaries. This skill owns policy admission, dependency selection and lifecycle rules; [solidity-test-scenarios](../solidity-test-scenarios/SKILL.md) owns scenario structure, IDs and coverage mapping. It does not prescribe a Core architecture, extend Kernel membership to ordinary contracts, or authorize implementation during planning.

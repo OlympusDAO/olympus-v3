@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidatorTask.setExecutionGasLimit coverage plan
 
 Source: [setExecutionGasLimit](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L210). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

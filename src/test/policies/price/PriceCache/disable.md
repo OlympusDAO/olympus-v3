@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # PriceCache.disable coverage plan
 
 Source: [PriceCache](../../../../policies/price/PriceCache.sol); inherited

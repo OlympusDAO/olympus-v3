@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayoutConfigTimelock.VERSION coverage plan
 
 Coverage records implemented domains and assertions independently of pass/fail status.

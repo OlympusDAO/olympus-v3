@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # DepositManager.donate coverage plan
 
 The approved scenarios are mapped to their unit and stateful invariant tests below.

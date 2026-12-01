@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # trySafeTransfer scenario plan
 
 Scope: OpenZeppelin trySafeTransfer usage through SafeERC20Harness; production payout callers own accounting and guards.

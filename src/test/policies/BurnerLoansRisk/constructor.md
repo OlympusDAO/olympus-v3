@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRisk.constructor coverage plan
 
 > Referral scenarios supplement the retained baseline. Their mappings identify the assertions for the extended API.

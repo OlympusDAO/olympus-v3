@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLens.getUnhealthyBorrowersBoundedFor coverage plan
 
 Scope: `BLLENS-UNHEALTHY`. This permissionless, read-only actor-aware scan selects positive debt

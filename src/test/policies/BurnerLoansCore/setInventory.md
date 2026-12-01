@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCore.setInventory coverage plan
 
 Source: [setInventory](../../../policies/burnerloans/BurnerLoansCore.sol#L866). Acceptance criteria below include replacement requirements not yet implemented by the current setter. No migration implementation is required for this spike.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Maximum collateral withdrawal
 
 `maxWithdraw` quotes the most underlying collateral the position can release while satisfying

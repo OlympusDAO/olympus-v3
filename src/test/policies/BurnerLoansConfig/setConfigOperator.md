@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfig.setConfigOperator coverage plan
 
 Source: [setConfigOperator](../../../policies/utils/ConfigOperatorSingleStep.sol#L27). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

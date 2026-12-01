@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansAuth.cancelGrant
 
 Source: inherited `OperatorAuth.cancelGrant`. These integration tests call the selected Auth with

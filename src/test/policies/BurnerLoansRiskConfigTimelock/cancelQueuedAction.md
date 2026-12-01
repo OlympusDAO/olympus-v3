@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRiskConfigTimelock.cancelQueuedAction scenario plan
 
 Source: [cancelQueuedAction](../../../policies/utils/TimelockBatchQueue.sol#L167).

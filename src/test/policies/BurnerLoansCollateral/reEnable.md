@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCollateral.reEnable coverage plan
 
 Source: [reEnable](../../../bases/ReEnabler.sol#L46). Test mappings describe the verified scope of each named test.

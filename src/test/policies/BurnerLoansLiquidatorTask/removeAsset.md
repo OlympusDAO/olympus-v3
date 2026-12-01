@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidatorTask.removeAsset coverage plan
 
 Source: [removeAsset](../../../policies/burnerloans/BurnerLoansLiquidatorTask.sol#L175). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

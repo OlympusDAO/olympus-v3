@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLens.isLiquidatable coverage plan
 
 Source: [isLiquidatable](../../../policies/burnerloans/BurnerLoansLens.sol#L272).

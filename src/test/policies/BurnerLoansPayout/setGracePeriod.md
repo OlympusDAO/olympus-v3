@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.setGracePeriod coverage plan
 
 Source: [grace base](../../../bases/ReEnablerGracePeriod.sol) and

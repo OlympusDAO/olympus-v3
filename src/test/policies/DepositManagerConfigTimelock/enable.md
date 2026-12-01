@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # DepositManagerConfigTimelock.enable coverage plan
 
 Source: [DepositManagerConfigTimelock](../../../policies/deposits/DepositManagerConfigTimelock.sol); inherited

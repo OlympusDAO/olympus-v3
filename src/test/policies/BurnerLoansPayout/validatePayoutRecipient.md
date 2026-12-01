@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.validatePayoutRecipient coverage plan
 
 Source: [validatePayoutRecipient](../../../policies/burnerloans/BurnerLoansPayout.sol#L457).

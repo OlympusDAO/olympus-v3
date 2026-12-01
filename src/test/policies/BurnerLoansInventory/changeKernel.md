@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventory.changeKernel coverage plan
 
 Source: [changeKernel](../../../Kernel.sol#L91). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.

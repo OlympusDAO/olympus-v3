@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Testing a product configuration timelock
 
 Use the repository's [test-writing guidance](../../../../.claude/skills/test-write/SKILL.md), [scenario skill](../../solidity-test-scenarios/SKILL.md) and [policy lifecycle skill](../../policy-lifecycle/SKILL.md). Write acceptance scenarios and failing behavior tests before implementation. Keep one function document/test file per action and preserve existing IDs when moving an action.

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
+
 """Check named Markdown test references and reciprocal scenario IDs; optionally refresh anchors."""
 
 import argparse

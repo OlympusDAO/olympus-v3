@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRisk.health coverage plan
 
 Sources: [health](../../../policies/burnerloans/BurnerLoansRisk.sol#L322), [validateHealth](../../../policies/burnerloans/BurnerLoansRisk.sol#L337).

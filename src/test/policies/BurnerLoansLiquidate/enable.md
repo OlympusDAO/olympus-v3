@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLiquidate.enable coverage plan
 
 Source: [enable](../../../bases/EnablerV2.sol#L52). Coverage mappings below identify the implemented Foundry proofs.

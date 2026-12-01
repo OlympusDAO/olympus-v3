@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # cancelQueuedAction scenarios
 
 Source: `src/policies/BackingOracleConfigTimelock.sol` and inherited framework hooks.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansLens.getExpiredBorrowersBoundedFor coverage plan
 
 Source: [getExpiredBorrowersBoundedFor](../../../policies/burnerloans/BurnerLoansLens.sol#L344). Scope: `BLLENS-EXPIRED`.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansYieldClaimerTask.reEnable coverage plan
 
 Source: [reEnable](../../../bases/ReEnabler.sol#L46). Coverage is recorded in the Test column with passing focused tests and reciprocal scenario comments.

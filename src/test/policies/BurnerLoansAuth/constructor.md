@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansAuth constructor
 
 Sources: `src/policies/burnerloans/BurnerLoansAuth.sol` and inherited `OperatorAuth`.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansCore.setConfigOperator coverage plan
 
 Desired API: `setConfigOperator(address)` with the corresponding `configOperator()` getter. Source references: [shared operator rotation](../../../policies/utils/ConfigOperatorSingleStep.sol#L27) and [current Core market handoff](../../../policies/burnerloans/BurnerLoansCore.sol#L679). Production now uses the shared operator API and the product-specific handoff rules below.

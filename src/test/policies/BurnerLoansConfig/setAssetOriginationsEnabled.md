@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansConfig.setAssetOriginationsEnabled coverage plan
 
 Source: [setAssetOriginationsEnabled](../../../policies/burnerloans/BurnerLoansConfig.sol#L297). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

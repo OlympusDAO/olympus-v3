@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventoryConfigTimelock.disable coverage plan
 
 Source: [disable](../../../bases/EnablerV2.sol#L72). Concrete behavior: [_beforeDisable](../../../policies/burnerloans/BurnerLoansInventoryConfigTimelock.sol#L325).

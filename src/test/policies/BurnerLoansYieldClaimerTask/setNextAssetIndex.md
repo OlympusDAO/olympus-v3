@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansYieldClaimerTask.setNextAssetIndex coverage plan
 
 Source: [setNextAssetIndex](../../../policies/burnerloans/BurnerLoansYieldClaimerTask.sol#L325). Coverage is recorded in the Test column with passing focused tests and reciprocal scenario comments.

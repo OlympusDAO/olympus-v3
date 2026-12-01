@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # DepositManager.setOperatorName guard-precedence scenarios
 
 Source: [DepositManager](../../../policies/deposits/DepositManager.sol).

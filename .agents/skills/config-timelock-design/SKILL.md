@@ -3,6 +3,9 @@ name: config-timelock-design
 description: Design, implement or review Olympus configuration timelocks and their target integration, including lifecycle admission, ConfigOperator authority, conflict keys, state commitments and Foundry coverage.
 ---
 
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Configuration timelocks
 
 Use for a product Policy built on the repository's configuration queue, or its target-side integration. Preserve the requested planning, review or implementation boundary. Do not standardize existing timelocks or change their authority merely because a new default is preferable.

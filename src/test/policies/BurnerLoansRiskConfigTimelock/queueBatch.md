@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansRiskConfigTimelock.queueBatch scenario plan
 
 Source: [queueBatch](../../../policies/burnerloans/BurnerLoansRiskConfigTimelock.sol#L198).

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansPayout.creditLiquidation coverage plan
 
 Source: [creditLiquidation](../../../policies/burnerloans/BurnerLoansPayout.sol#L343). Coverage is recorded in the Test column; legacy references alone do not prove the rewritten API.

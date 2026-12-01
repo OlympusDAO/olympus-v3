@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansInventory.burnSurplus coverage plan
 
 Source: [burnSurplus](../../../policies/burnerloans/BurnerLoansInventory.sol#L395). Coverage is recorded in the Test column with reciprocal scenario IDs in the linked tests.

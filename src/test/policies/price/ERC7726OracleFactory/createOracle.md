@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # ERC7726OracleFactory.createOracle guard-precedence scenarios
 
 Source: [ERC7726OracleFactory](../../../../policies/price/ERC7726OracleFactory.sol).

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # BurnerLoansComposites rescue scenarios
 
 `rescue(token)` sends the full ERC-20 balance to the current owner. Rescue works while execution is

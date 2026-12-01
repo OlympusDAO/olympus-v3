@@ -3,6 +3,9 @@ name: solidity-test-scenarios
 description: Plan Solidity function scenarios, implement or assess Foundry tests against them, and maintain scenario-to-test coverage mappings. Use for function-level coverage and scenario documents.
 ---
 
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Solidity test scenarios
 
 Treat the scenario document as acceptance criteria, then connect it to tests that prove those criteria. Source inspection establishes current behavior; it does not override an agreed requirement.

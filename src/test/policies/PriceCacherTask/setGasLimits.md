@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # PriceCacherTask.setGasLimits coverage plan
 
 Source [PriceCacherTask](../../../policies/PriceCacherTask.sol). Scope `PCACHER-GAS`.

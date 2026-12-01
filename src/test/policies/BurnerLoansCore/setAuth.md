@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # setAuth
 
 Source: `BurnerLoansCore.setAuth`, implementation; existing `setRisk` provides admission precedent.
