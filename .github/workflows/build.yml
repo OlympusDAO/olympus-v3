@@ -151,8 +151,6 @@ jobs:
                 shard:
                     - name: Loan Consolidator
                       script: test:fork:loan-consolidator
-                    - name: Boosted Liquidity
-                      script: test:fork:boosted-liquidity
                     - name: Proposal Helpers
                       script: test:fork:proposal-helpers
                     - name: Misc

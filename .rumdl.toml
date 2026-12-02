@@ -6,6 +6,7 @@
 disable = ["MD013", "MD057", "MD060", "MD076", "MD077"]
 respect-gitignore = false
 include = ["**/*.md"]
+exclude = ["src/deprecated/**"]
 cache-dir = "cache/rumdl"
 
 # Keep four spaces under bullets, while aligning children of ordered lists.

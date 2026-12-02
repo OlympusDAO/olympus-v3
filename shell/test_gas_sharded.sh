@@ -42,7 +42,7 @@ done
 # Limit compile roots before each test invocation. Execution filters alone
 # leave tests under src/ in the compiler graph.
 for group in "$@"; do
-    exclude=()
+    exclude=('src/deprecated/**')
     include=()
     for index in "${!patterns[@]}"; do
         if [[ "${groups[$index]}" == "$group" ]]; then

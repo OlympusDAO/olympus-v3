@@ -287,14 +287,14 @@ Primary sources:
 
 | Component | Exact revision | Local files | License evidence |
 | --- | --- | --- | --- |
-| Pigeon | `exp-table/pigeon@2edafae69fc70ed54411bbfd13ac5d10c9c8605b` | `src/test/lib/pigeon/layerzero/LayerZeroHelper.sol` | File and repository MIT; copyright 2022 asnared |
-| LayerZero endpoint ABI | Pigeon revision above and `LayerZero-v1@3fb8f6962c1346eefa7e12f2cd8c299f0cfba944` | `src/test/lib/pigeon/layerzero/ILayerZeroEndpoint.sol` | `MIT AND LicenseRef-LayerZero-BUSL-1.1` |
-| LayerZero packet helper | Pigeon revision above; derived from `LayerZero-v1@3fb8f6962c1346eefa7e12f2cd8c299f0cfba944` | `src/test/lib/pigeon/layerzero/lib/LZPacket.sol` | `LicenseRef-LayerZero-BUSL-1.1` |
-| LayerZero/ENS buffer | Same revisions; cites ENS Buffer | `src/test/lib/pigeon/layerzero/lib/Buffer.sol` | `BSD-2-Clause AND LicenseRef-LayerZero-BUSL-1.1` |
+| Pigeon | `exp-table/pigeon@2edafae69fc70ed54411bbfd13ac5d10c9c8605b` | `src/deprecated/test/lib/pigeon/layerzero/LayerZeroHelper.sol` | File and repository MIT; copyright 2022 asnared |
+| LayerZero endpoint ABI | Pigeon revision above and `LayerZero-v1@3fb8f6962c1346eefa7e12f2cd8c299f0cfba944` | `src/deprecated/test/lib/pigeon/layerzero/ILayerZeroEndpoint.sol` | `MIT AND LicenseRef-LayerZero-BUSL-1.1` |
+| LayerZero packet helper | Pigeon revision above; derived from `LayerZero-v1@3fb8f6962c1346eefa7e12f2cd8c299f0cfba944` | `src/deprecated/test/lib/pigeon/layerzero/lib/LZPacket.sol` | `LicenseRef-LayerZero-BUSL-1.1` |
+| LayerZero/ENS buffer | Same revisions; cites ENS Buffer | `src/deprecated/test/lib/pigeon/layerzero/lib/Buffer.sol` | `BSD-2-Clause AND LicenseRef-LayerZero-BUSL-1.1` |
 
 Repository commit `02cc40b7677f3ba04b6f64b9c20aa6eb2961bbb8` introduced the three files.
 The only consumer is the deprecated test
-`src/test/deprecated/policies/CrossChainBridgeFork.t.sol`; no production contract or current test
+`src/deprecated/test/policies/CrossChainBridgeFork.t.sol`; no production contract or current test
 imports them.
 
 The former `pigeonlabs/Pigeon` source moved to `exp-table/pigeon`; the exact cited commit remains

@@ -341,9 +341,11 @@ src/
 
 **Test Organization:**
 
-- Unit tests exclude invariant functions, fork tests and proposals: `--no-match-test '^invariant_' --no-match-contract '(Fork|Script)' --no-match-path '{src/test/proposals/*.t.sol,src/test/deprecated/**}'`
+- Unit tests exclude invariant functions, fork tests and proposals: `--no-match-test '^invariant_' --no-match-contract '(Fork|Script)' --no-match-path 'src/test/proposals/*.t.sol'`
 - Invariant tests select invariant functions while applying the same contract and path exclusions: `--match-test '^invariant_'`
 - Proposal tests are in `src/test/proposals/` and require fork environment
+- Foundry skips `src/deprecated/` in routine builds and test discovery. Active sources must not
+  import the archive. See [the archive README](src/deprecated/README.md) to run a legacy test.
 
 **For detailed test writing guidance (coverage matrices, file structure, modifiers, naming, fuzzing,
 and error handling), use the [`test-write`](.agents/skills/test-write/SKILL.md) skill.**

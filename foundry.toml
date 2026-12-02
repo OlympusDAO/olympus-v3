@@ -11,12 +11,13 @@ evm_version = "prague"
 legacy_assertions = true
 assertions_revert = false
 fs_permissions = [
-    { access = "write", path = "./src/test/sim/out/" },
+    { access = "write", path = "./src/deprecated/test/sim/out/" },
     { access = "read-write", path = "./deployments/" },
     { access = "read", path = "./src/scripts/" },
     { access = "read", path = "./src/proposals/addresses.json" },
     { access = "read-write", path = "./src/scripts/env.json" },
-    { access = "read-write", path = "./src/scripts/lz-bridge-testnet/deployments/" },
+    { access = "read", path = "./src/deprecated/scripts/" },
+    { access = "read-write", path = "./src/deprecated/scripts/lz-bridge-testnet/deployments/" },
 ]
 gas_limit = "18446744073709551615"
 # Run each top-level test call as a separate transaction so account and storage access costs match
@@ -38,6 +39,8 @@ libs = ["dependencies"]
 # ones covering only the subdirectories that happen to exist, so an import from any new subdirectory
 # of src/test failed to resolve.
 test = "src/test"
+# Archive sources can still be resolved by explicit imports. Active code must not import them.
+skip = ["src/deprecated/**"]
 # Drops warnings originating in the dependencies from solc output. Post-processing only: it cannot
 # restore warnings solc discarded at its own limit of 256 per invocation, which applies separately
 # to each compilation job Forge runs.
@@ -93,6 +96,9 @@ runs = 1
 depth = 15
 # Hides the per-selector call table that every invariant suite would otherwise print.
 show_metrics = false
+
+[fmt]
+ignore = ["src/deprecated/**"]
 
 [lint]
 severity = ["high", "medium", "low", "info", "gas", "code-size"]
