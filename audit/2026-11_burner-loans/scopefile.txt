@@ -1,14 +1,13 @@
 # Burner Loans audit scope
-# Comparison baseline: develop at 9891e2fb22f16e0744a1d339bf27ad5a81726653
+# Compare with chore/burner-loans-prerequisite-cleanup at 8c00b30fbafc096894b11ef61707aed05ab90ade.
 # README.md defines full-file versus change-only review boundaries.
 # The OCG proposal, activator, Composites and Uniswap V3 adapter are included with their interfaces.
 # Tests, deployment scripts and operations batch files are excluded.
-# Kernel.sol is excluded: interface extraction only.
+# Files identical to the comparison baseline are excluded.
 # Existing files with only comments or lint directives changed are excluded.
 
 # New files: full review scope
 src/bases/interfaces/IAssetManagerV1_1.sol
-src/interfaces/IKernel.sol
 src/libraries/PolicyDependency.sol
 src/libraries/SafeCallDecoder.sol
 src/libraries/SafeERC20Exact.sol
@@ -91,16 +90,11 @@ src/proposals/helpers/interfaces/IBurnerLoansActivator.sol
 
 # Existing files: changes and affected integrations only
 src/bases/BaseAssetManager.sol
-src/bases/ReEnablerGracePeriod.sol
-src/interfaces/IDepositReceiptToken.sol
 src/interfaces/IPriceCache.sol
 src/policies/deposits/DepositManager.sol
 src/policies/interfaces/price/IERC7726OracleFactory.sol
 src/policies/interfaces/price/IOracleFactory.sol
 src/policies/price/BaseOracleFactory.sol
-src/policies/price/ChainlinkOracleCloneable.sol
-src/policies/price/ERC7726OracleCloneable.sol
 src/policies/price/ERC7726OracleFactory.sol
-src/policies/price/MorphoOracleCloneable.sol
 src/policies/price/PriceCache.sol
 src/policies/utils/RoleDefinitions.sol

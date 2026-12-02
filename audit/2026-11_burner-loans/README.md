@@ -14,14 +14,14 @@ Burner Loans lends OHM against collateral held in DepositManager for a fixed ter
 | Reference | Value |
 | --- | --- |
 | Source branch | `feat/burner-loans` |
-| Comparison branch | `develop` |
-| Comparison commit | [`9891e2fb22f16e0744a1d339bf27ad5a81726653`](https://github.com/OlympusDAO/olympus-v3/commit/9891e2fb22f16e0744a1d339bf27ad5a81726653) |
+| Comparison branch | `chore/burner-loans-prerequisite-cleanup` |
+| Comparison commit | [`8c00b30fbafc096894b11ef61707aed05ab90ade`](https://github.com/OlympusDAO/olympus-v3/commit/8c00b30fbafc096894b11ef61707aed05ab90ade) |
 | Package refreshed | 2026-12-02 |
 
-From the checkout under review, compare the source with the fixed `develop` baseline:
+The comparison commit includes `develop` through `9cef04f81` and the prerequisite cleanup. Run this comparison from the checkout under review.
 
 ```sh
-git diff --find-renames 9891e2fb22f16e0744a1d339bf27ad5a81726653 HEAD -- src
+git diff --find-renames 8c00b30fbafc096894b11ef61707aed05ab90ade HEAD -- src
 ```
 
 The scope includes the OCG launch proposal, its on-chain activator, and the separately deployed Composites and Uniswap V3 adapter. The machine-readable scope and the review boundaries below identify the included contracts and interfaces.
@@ -96,11 +96,11 @@ The Uniswap V3 adapter validates route endpoints and uses actual token movements
 
 ## Scope
 
-[scopefile.txt](./scopefile.txt) lists **95 Solidity files**, including 81 new files and 14 existing files with changes to review. The list explicitly names the included interfaces and libraries.
+[scopefile.txt](./scopefile.txt) lists **89 Solidity files**, including 80 new files and nine existing files with changes to review. The list explicitly names the included interfaces and libraries.
 
 ### New Files: Full Review
 
-Review all 81 new files in full, including their integration with existing contracts.
+Review all 80 new files in full, including their integration with existing contracts.
 
 - The three files under `src/modules/FLOAN/`.
 - `BurnerLoansComposites.sol`, `BurnerLoansUniswapV3Adapter.sol`, `IBurnerLoansComposites.sol`, and `IBurnerLoansSwapAdapter.sol`.
@@ -111,28 +111,25 @@ Review all 81 new files in full, including their integration with existing contr
 - `PriceCacherTask.sol` and `IPriceCacherTask.sol`.
 - `RevenueDistributor.sol`, `RevenueDistributorConfigTimelock.sol`, `RevenueDistributorTask.sol`, and their interfaces, including `IRevenueDistributorRescue` and `IYieldRepurchaseRecipient`.
 - `DepositManagerConfigTimelock.sol`, `IDepositManagerConfigTimelock.sol`, `IDepositManagerV1_1.sol`, and `IAssetManagerV1_1.sol`.
-- `OperatorAuth.sol`, `IOperatorAuth.sol`, `IKernel.sol`, `PolicyDependency.sol`, `SafeCallDecoder.sol`, and `SafeERC20Exact.sol`.
+- `OperatorAuth.sol`, `IOperatorAuth.sol`, `PolicyDependency.sol`, `SafeCallDecoder.sol`, and `SafeERC20Exact.sol`.
 - `BurnerLoansProposal.sol`, `BurnerLoansActivator.sol`, and `IBurnerLoansActivator.sol`.
 
 ### Existing Files: Changes And Affected Integrations
 
-The following 14 files are listed for review of changes relative to the pinned `develop` commit. Review the affected paths in context. Their inclusion does not request a complete repeat audit of unchanged code.
+Review the changes and affected integrations in these nine files relative to the pinned cleanup commit.
 
 | Files | Changes to review |
 | --- | --- |
 | [BaseAssetManager.sol](../../src/bases/BaseAssetManager.sol) | Shared cap utilization across operators, exact incoming assets and vault shares, ERC-7575 share discovery, ERC-7540 capability handling, share withdrawals, immutable custody identities, and conversion behavior. |
-| [ReEnablerGracePeriod.sol](../../src/bases/ReEnablerGracePeriod.sol) | Compute the deadline in `uint256` and narrow it with `SafeCast.toUint48`. Review overflow handling and the inclusive re-enable deadline for inheriting policies. |
 | [DepositManager.sol](../../src/policies/deposits/DepositManager.sol) | V1.1 withdrawals and previews with explicit output assets. Reconciliation of liabilities, borrowing, and caps. Reentrancy protection, stricter operator setup, delegated configuration, recovery, and lifecycle changes. |
-| [IDepositReceiptToken.sol](../../src/interfaces/IDepositReceiptToken.sol) | Removal of IERC20 inheritance. Receipt metadata and ERC-20 functionality now use separate interface surfaces. |
 | [PriceCache.sol](../../src/policies/price/PriceCache.sol) and [IPriceCache.sol](../../src/interfaces/IPriceCache.sol) | The cache changes described in the next section. |
 | [BaseOracleFactory.sol](../../src/policies/price/BaseOracleFactory.sol) and [ERC7726OracleFactory.sol](../../src/policies/price/ERC7726OracleFactory.sol) | Kernel-active mutation gates, guard ordering, rejection of unchanged cache pointers, shared canonical Kernel validation, and OpenZeppelin reentrancy-guard replacement. |
-| [ChainlinkOracleCloneable.sol](../../src/policies/price/ChainlinkOracleCloneable.sol), [MorphoOracleCloneable.sol](../../src/policies/price/MorphoOracleCloneable.sol), and [ERC7726OracleCloneable.sol](../../src/policies/price/ERC7726OracleCloneable.sol) | Checked `uint48` conversion for encoded max-age values, direct bytes32 name decoding, and explicit ERC-165 inheritance. Check pricing, freshness, and immutable clone data. |
 | [IOracleFactory.sol](../../src/policies/interfaces/price/IOracleFactory.sol) and [IERC7726OracleFactory.sol](../../src/policies/interfaces/price/IERC7726OracleFactory.sol) | New unchanged-pointer errors and removal of unused module-interface errors. |
 | [RoleDefinitions.sol](../../src/policies/utils/RoleDefinitions.sol) | New Burner Loans, Inventory provider, DepositManager, RevenueDistributor, and backing-administration roles. |
 
 ### PriceCache Changes Since The Previous Audit
 
-The PRICE v1.2 remediation tag provides the prior cache and factory snapshot. Use the pinned `develop` revision to identify the changes included in this review.
+The PRICE v1.2 remediation tag provides the prior cache and factory snapshot. Use the pinned cleanup commit to identify the changes included in this review.
 
 - Replace `PolicyEnabler` with `PolicyEnablerV2` and `ReEnablerGracePeriod`. Add a seven-day initial recovery window, ADMIN-controlled grace changes, transition history, and empty lifecycle payload requirements.
 - Require Kernel activity for metadata changes as well as cache operations. Enable and re-enable require membership, while disable remains available during Kernel inactivity.
@@ -149,13 +146,14 @@ Tests, mocks, scenario documents, gas snapshots, simulations, CI, deployment too
 
 The proposal and its on-chain activator are included despite their deployment purpose. The [proposal address registry](../../src/proposals/addresses.json) and launch runbook supply reference inputs. Review their correspondence with the activator's immutable bindings and proposal actions. The registry is not a Solidity metrics input.
 
-The following changed files have no product-logic edits and are excluded from the counted scope:
+`IKernel.sol`, `ReEnablerGracePeriod.sol`, `IDepositReceiptToken.sol`, `ChainlinkOracleCloneable.sol`, `ERC7726OracleCloneable.sol`, and `MorphoOracleCloneable.sol` match the cleanup baseline and are excluded from the counted scope. Review their use by the in-scope contracts.
+
+The following files have documentation-only changes against the cleanup baseline and are excluded from the counted scope.
 
 | Files | Diff classification |
 | --- | --- |
-| `src/Kernel.sol` | Interface extraction of `Actions` and `Keycode`, plus lint comments. No Kernel behavior changes. |
-| `src/policies/price/ChainlinkOracleFactory.sol`, `src/policies/price/MorphoOracleFactory.sol` | NatSpec and lint comments only. Review their inherited factory behavior in `BaseOracleFactory.sol`. |
-| `src/libraries/SafeCall.sol`, `src/policies/interfaces/deposits/IDepositManager.sol`, `src/proposals/MigrationProposal.sol` | Documentation or lint comments only. |
+| `src/policies/price/ChainlinkOracleFactory.sol`, `src/policies/price/MorphoOracleFactory.sol` | Constructor NatSpec. Review their inherited factory behavior in `BaseOracleFactory.sol`. |
+| `src/policies/interfaces/deposits/IDepositManager.sol` | Repayment parameter NatSpec. Review the implementation in `DepositManager.sol`. |
 
 Review how the included contracts use ROLES, MINTR, PRICE, TRSRY, receipt tokens, lifecycle and queue bases, the fixed Composites integrations, and third-party libraries. The scope covers their hook overrides, permissions, interface assumptions, and dependency-version compatibility. `soldeer.lock` and `remappings.txt` record the Solidity dependencies.
 
@@ -206,13 +204,13 @@ The Convertible Deposits tags provide additional historical comparison points: `
 
 | Review category | Files | Whole-file nSLOC |
 | --- | --- | --- |
-| New files, full review | 81 | 12,034 |
-| Existing files, changes and affected integrations | 14 | 2,265 |
-| Total | 95 | 14,299 |
+| New files, full review | 80 | 12,011 |
+| Existing files, changes and affected integrations | 9 | 1,880 |
+| Total | 89 | 13,891 |
 
 The adapter normalizes each function declaration to one line, including interface declarations. SCC excludes blank and comment-only lines. Constructors and modifiers retain their formatting. The report's `Code`/`SLOC` values represent nSLOC under this method. See [METRICS.md](../../documentation/METRICS.md) for the counting rules.
 
-The report counts every listed file in full, including the 14 change-only review targets. Composites, the Uniswap V3 adapter, and their two interfaces account for 1,091 nSLOC. The report excludes tests, unlisted imports, deployment scripts, and operations batch files.
+The report counts every listed file in full, including the nine change-only review targets. Composites, the Uniswap V3 adapter, and their two interfaces account for 1,091 nSLOC. The report excludes tests, unlisted imports, deployment scripts, and operations batch files.
 
 With the repository dependencies installed, Node.js 24+, the pinned pnpm version, and SCC 4.1.0 on PATH, run:
 
@@ -228,7 +226,7 @@ node shell/metrics.js --scope audit/2026-11_burner-loans/scopefile.txt --output 
 
 ## Final Scope Freeze
 
-- [x] Compare Burner Loans with the fixed `develop` baseline.
+- [x] Compare Burner Loans with the pinned cleanup commit, which includes `develop`.
 - [x] Record prior audit reports and verify the PRICE audit tags.
 - [x] Separate full-review files, change-only targets, and mechanical exclusions.
 - [x] Exclude tests, deployment scripts, and operations batch files.
