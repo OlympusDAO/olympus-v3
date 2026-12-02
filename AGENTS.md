@@ -173,7 +173,7 @@ Never stage unrelated files. If the worktree has unrelated modifications, leave 
 ### ERC-20 Safety
 
 - Before writing or modifying Solidity code that transfers, approves, custodies, or accounts for
-    ERC-20 tokens, use the [`erc20-safety`](.claude/skills/erc20-safety/SKILL.md) skill.
+    ERC-20 tokens, use the [`erc20-safety`](.agents/skills/erc20-safety/SKILL.md) skill.
 
 ### Testing Discipline
 
@@ -233,7 +233,7 @@ Most repository skills live in [.agents/skills](.agents/skills). Read the releva
 
 | Skill                                                  | Purpose                                                                              |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| [`erc20-safety`](.claude/skills/erc20-safety/SKILL.md) | ERC-20 transfer, accounting, governance review, and callback guidance                |
+| [`erc20-safety`](.agents/skills/erc20-safety/SKILL.md) | ERC-20 transfer, accounting, governance review, and callback guidance                |
 | [`test-write`](.agents/skills/test-write/SKILL.md)     | Test writing guidance (file structure, modifiers, naming, error handling)            |
 | [`test-debug`](.agents/skills/test-debug/SKILL.md)     | Test debugging guidance (verbosity levels, setUp() issues, trace output)             |
 | [`lint-fix`](.agents/skills/lint-fix/SKILL.md)         | Linter note resolution (deployed vs in-development contracts, suppression templates) |
