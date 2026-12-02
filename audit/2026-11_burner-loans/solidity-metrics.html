@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>scc report - Scoped Solidity nSLOC - function headers normalized</title>
+  <meta name="description" content="89 files · 13,891 SLOC">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="scc analysed Scoped Solidity nSLOC - function headers normalized">
+  <meta property="og:description" content="89 files · 13,891 SLOC">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="scc analysed Scoped Solidity nSLOC - function headers normalized">
+  <meta name="twitter:description" content="89 files · 13,891 SLOC">
+
+  
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('scc-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #ffffff; --bg-sunken: #fafafa; --fg: #1a1a1a; --fg-muted: #555555; --fg-dim: #888888;
+      --border: #e5e5e5; --border-strong: #cfcfcf; --link: #0b5ea8; --accent: #4a7daa; --accent-2: #2c7a7b;
+      --code-bg: #f5f5f3; --good: #0a7d4f; --warn: #b25400; --danger: #b3261e;
+      --code: #4a7daa; --blank: #cfcfcf; --comment: #93a6b8;
+      --hover-row: rgba(0,0,0,0.025);
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115; --bg-sunken: #161a20; --fg: #e8e6e3; --fg-muted: #a8aeb6; --fg-dim: #7a818a;
+        --border: #262b33; --border-strong: #3a4049; --link: #6cb6ff; --accent: #6b9fd0; --accent-2: #5cb8b8;
+        --code-bg: #181c22; --good: #4ec9a0; --warn: #e0a060; --danger: #f08a82;
+        --code: #6b9fd0; --blank: #3a4049; --comment: #5d7a96;
+        --hover-row: rgba(255,255,255,0.04);
+        color-scheme: dark;
+      }
+    }
+    html[data-theme="light"] {
+      --bg: #ffffff; --bg-sunken: #fafafa; --fg: #1a1a1a; --fg-muted: #555555; --fg-dim: #888888;
+      --border: #e5e5e5; --border-strong: #cfcfcf; --link: #0b5ea8; --accent: #4a7daa; --accent-2: #2c7a7b;
+      --code-bg: #f5f5f3; --good: #0a7d4f; --warn: #b25400; --danger: #b3261e;
+      --code: #4a7daa; --blank: #cfcfcf; --comment: #93a6b8;
+      --hover-row: rgba(0,0,0,0.025); color-scheme: light;
+    }
+    html[data-theme="dark"] {
+      --bg: #0f1115; --bg-sunken: #161a20; --fg: #e8e6e3; --fg-muted: #a8aeb6; --fg-dim: #7a818a;
+      --border: #262b33; --border-strong: #3a4049; --link: #6cb6ff; --accent: #6b9fd0; --accent-2: #5cb8b8;
+      --code-bg: #181c22; --good: #4ec9a0; --warn: #e0a060; --danger: #f08a82;
+      --code: #6b9fd0; --blank: #3a4049; --comment: #5d7a96;
+      --hover-row: rgba(255,255,255,0.04); color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, ui-sans-serif, system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .wrap { max-width: 960px; margin: 0 auto; padding: 48px 32px 96px; }
+
+     
+    header.hero {
+      padding-bottom: 28px; margin-bottom: 56px;
+      border-bottom: 1px solid var(--border);
+    }
+    .crumb {
+      font: 500 12px ui-monospace, monospace;
+      color: var(--fg-dim); text-transform: uppercase; letter-spacing: 0.1em;
+      margin-bottom: 12px;
+    }
+    h1.title {
+      font-size: 38px; line-height: 1.15; font-weight: 700; margin: 0 0 10px;
+      letter-spacing: -0.015em;
+    }
+    p.tagline { margin: 0; color: var(--fg-muted); font-size: 16px; max-width: 64ch; }
+    .actions {
+      margin-top: 22px; display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .actions a, .actions button {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px; font-size: 13px;
+      background: var(--bg); border: 1px solid var(--border-strong);
+      color: var(--fg); border-radius: 4px; text-decoration: none; cursor: pointer;
+      font-family: inherit; line-height: 1;
+    }
+    .actions a:hover, .actions button:hover { border-color: var(--fg-muted); background: var(--bg-sunken); text-decoration: none; }
+
+     
+    section { margin: 0 0 64px; }
+    section h2 {
+      font-size: 24px; font-weight: 700; margin: 0 0 18px;
+      display: flex; align-items: baseline; gap: 14px;
+      letter-spacing: -0.01em;
+    }
+    section h2 .num {
+      font-family: ui-monospace, monospace; font-size: 14px;
+      color: var(--fg-dim); font-weight: 500;
+      letter-spacing: 0.08em;
+    }
+    section h2 .count { color: var(--fg-dim); font-size: 13px; font-weight: 400; letter-spacing: 0; }
+    section .lede { margin: 0 0 22px; color: var(--fg-muted); font-size: 14px; max-width: 70ch; }
+
+    .submodel {
+      font-size: 12px; font-weight: 600; margin: 28px 0 10px;
+      color: var(--fg); text-transform: uppercase; letter-spacing: 0.1em;
+    }
+    .submodel:first-of-type { margin-top: 4px; }
+    .submodel-meaning {
+      display: inline; color: var(--fg-dim); font-weight: 400;
+      text-transform: none; letter-spacing: 0; margin-left: 4px;
+      font-size: 13px;
+    }
+
+     
+    .metrics {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 0;
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    }
+    .metric { padding: 14px 16px; border-right: 1px solid var(--border); }
+    .metric:last-child { border-right: none; }
+    .metric .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-dim); }
+    .metric .value { font-family: ui-monospace, monospace; font-size: 22px; font-weight: 600; margin-top: 4px; color: var(--fg); }
+    .metric .sub { font-size: 11px; color: var(--fg-dim); margin-top: 2px; }
+    @media (max-width: 820px) { .metrics { grid-template-columns: repeat(3, 1fr); } .metric:nth-child(3n) { border-right: none; } }
+    @media (max-width: 480px) { .metrics { grid-template-columns: repeat(2, 1fr); } .metric { border-right: 1px solid var(--border) !important; } .metric:nth-child(2n) { border-right: none !important; } }
+
+     
+    .composition { margin-top: 28px; }
+    .composition .bar {
+      display: flex; width: 100%; height: 14px; border-radius: 2px; overflow: hidden;
+      background: var(--bg-sunken);
+    }
+    .composition .bar > span { display: block; height: 100%; }
+    .composition .legend {
+      margin-top: 10px; display: flex; gap: 22px; flex-wrap: wrap;
+      font-size: 13px; color: var(--fg-muted);
+    }
+    .composition .legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 1px; vertical-align: middle; margin-right: 6px; }
+    .composition .legend strong { color: var(--fg); font-family: ui-monospace, monospace; font-weight: 600; margin-left: 4px; }
+
+     
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+    th { font-weight: 600; color: var(--fg-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid var(--border-strong); }
+    td.num, th.num { text-align: right; font-family: ui-monospace, monospace; }
+    tbody tr:hover td { background: var(--hover-row); }
+    .ratio-cell { width: 120px; }
+    .ratio-cell .track {
+      display: block; width: 100%; height: 6px; background: var(--bg-sunken); border-radius: 1px; position: relative;
+    }
+    .ratio-cell .fill {
+      position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 1px;
+    }
+
+     
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      display: inline-flex; align-items: baseline; gap: 6px;
+      padding: 3px 9px; border: 1px solid var(--border-strong); border-radius: 3px;
+      font-size: 12.5px; color: var(--fg); background: var(--bg);
+      font-family: ui-monospace, monospace;
+    }
+    .tag.warn { border-color: rgba(178,84,0,0.35); color: var(--warn); }
+    .tag.danger { border-color: rgba(179,38,30,0.35); color: var(--danger); }
+    .tag.good { border-color: rgba(10,125,79,0.35); color: var(--good); }
+
+     
+    .spark { height: 22px; width: 140px; vertical-align: middle; display: inline-block; }
+    .spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+    .spark .fill { fill: var(--accent); opacity: 0.12; stroke: none; }
+
+     
+    .histo { width: 100%; height: auto; display: block; }
+    .histo rect { fill: var(--accent); }
+    .histo .label { font: 10px ui-monospace, monospace; fill: var(--fg-dim); }
+    .histo .value { font: 10px ui-monospace, monospace; fill: var(--fg); }
+    .histo .axis { stroke: var(--border); }
+
+     
+    details.files { margin-top: 10px; }
+    details.files > summary {
+      list-style: none; cursor: pointer; font-size: 13px; color: var(--link);
+      padding: 6px 0;
+    }
+    details.files > summary::-webkit-details-marker { display: none; }
+    details.files > summary::before { content: "▸ "; color: var(--fg-dim); }
+    details.files[open] > summary::before { content: "▾ "; }
+    details.files .inner { margin-top: 8px; max-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: 3px; }
+
+     
+    footer.bottom {
+      margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      color: var(--fg-dim); font-size: 12px; flex-wrap: wrap; gap: 8px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  
+  <header class="hero">
+    <div class="crumb">scc report</div>
+    <h1 class="title">Scoped Solidity nSLOC - function headers normalized</h1>
+    <p class="tagline">Generated by <a href="https://github.com/boyter/scc">scc</a> - Sloc, Cloc and Code.</p>
+    <div class="actions">
+      <button type="button" onclick="navigator.clipboard&amp;&amp;navigator.clipboard.writeText(location.href);this.textContent='Copied';setTimeout(()=>this.textContent='Copy link',1500)">Copy link</button>
+      <button type="button" id="theme-toggle" title="Cycle theme: auto → light → dark" aria-label="Toggle theme">Theme: auto</button>
+    </div>
+  </header>
+  <section>
+    <h2><span class="num">01</span> Overview</h2>
+    <p class="lede">Aggregate counts across all source files in the working tree.</p>
+
+    <div class="metrics">
+      <div class="metric"><div class="label">Files</div><div class="value">89</div><div class="sub">1 languages</div></div>
+      <div class="metric"><div class="label">SLOC</div><div class="value">13,891</div><div class="sub">code lines</div></div>
+      <div class="metric"><div class="label">Comments</div><div class="value">10,429</div><div class="sub">38.3%</div></div>
+      <div class="metric"><div class="label">Complexity</div><div class="value">2,503</div><div class="sub">cyclomatic est.</div></div>
+      <div class="metric"><div class="label">Bytes</div><div class="value">1.2M</div><div class="sub">on disk</div></div>
+    </div>
+    <div class="composition">
+      <div class="bar" aria-label="Line composition: 51.1% code, 10.6% blank, 38.3% comment">
+        <span style="width: 51.1%; background: var(--code);"></span>
+        <span style="width: 10.6%; background: var(--blank);"></span>
+        <span style="width: 38.3%; background: var(--comment);"></span>
+      </div>
+      <div class="legend">
+        <span><span class="sw" style="background: var(--code)"></span>Code <strong>51.1%</strong></span>
+        <span><span class="sw" style="background: var(--blank)"></span>Blank <strong>10.6%</strong></span>
+        <span><span class="sw" style="background: var(--comment)"></span>Comment <strong>38.3%</strong></span>
+        <span style="margin-left: auto; color: var(--fg-dim);">27,200 total lines</span>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2><span class="num">02</span> Languages <span class="count">· 1 detected</span></h2>
+    <p class="lede">Per-language counts and share of total code. Bar shows code share; ULOC indicates how many lines are unique.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Language</th>
+          <th class="num">Files</th>
+          <th class="num">Code</th>
+          <th class="num">Comment</th>
+          <th class="num">Blank</th>
+          <th class="num">Complexity</th>
+          <th class="num">ULOC</th>
+          <th class="ratio-cell">Share</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#999999;margin-right:6px;vertical-align:middle;"></span>Solidity</td>
+          <td class="num">89</td>
+          <td class="num">13,891</td>
+          <td class="num">10,429</td>
+          <td class="num">2,880</td>
+          <td class="num">2,503</td>
+          <td class="num">0</td>
+          <td class="ratio-cell"><span class="track"><span class="fill" style="width: 100.0%;"></span></span></td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <th>Total</th>
+          <th class="num">89</th>
+          <th class="num">13,891</th>
+          <th class="num">10,429</th>
+          <th class="num">2,880</th>
+          <th class="num">2,503</th>
+          <th class="num">-</th>
+          <th></th>
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+  <section>
+    <h2><span class="num">09</span> Notable files</h2>
+    <p class="lede">Per-file detail for the full tree (89 files). Sorted by lines descending; first ten shown, expand to see the rest.</p>
+    <table>
+      <thead><tr><th>File</th><th class="num">Lines</th><th class="num">Code</th><th class="num">Comment</th><th class="num">Complexity</th><th class="num">Bytes</th><th class="num">ULOC</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="mono">src/policies/burnerloans/BurnerLoansCore.sol</td>
+          <td class="num">1,258</td>
+          <td class="num">749</td>
+          <td class="num">435</td>
+          <td class="num">160</td>
+          <td class="num">58,490</td>
+          <td class="num">0</td>
+        </tr>
+        <tr>
+          <td class="mono">src/policies/deposits/DepositManager.sol</td>
+          <td class="num">1,192</td>
+          <td class="num">599</td>
+          <td class="num">430</td>
+          <td class="num">95</td>
+          <td class="num">50,214</td>
+          <td class="num">0</td>
+        </tr>
+        <tr>
+          <td class="mono">src/periphery/BurnerLoansComposites.sol</td>
+          <td class="num">1,115</td>
+          <td class="num">754</td>
+          <td class="num">298</td>
+          <td class="num">212</td>
+          <td class="num">53,689</td>
+          <td class="num">0</td>
+        </tr>
+        <tr>
+          <td class="mono">src/policies/burnerloans/BurnerLoansConfigTimelock.sol</td>
+          <td class="num">895</td>
+          <td class="num">473</td>
+          <td class="num">348</td>
+          <td class="num">78</td>
+          <td class="num">40,944</td>
+          <td class="num">0</td>
+        </tr>
+        <tr>
+          <td class="mono">src/policies/burnerloans/BurnerLoansConfig.sol</td>
+          <td class="num">881</td>
+          <td class="num">453</td>
+          <td class="num">345</td>
+          <td class="num">63</td>
+          <td class="num">39,571</td>
+          <td class="num">0</td>
+        </tr>
+        <tr>
+          <td class="mono">src/policies/burnerloans/BurnerLoansRisk.sol</td>
+          <td class="num">840</td>
+          <td class="num">465</td>
+          <td class="num">309</td>
+          <td class="num">104</td>
+          <td class="num">38,478</td>
+          <td class="num">0</td>
+        </tr>
+        <tr>
+          <td class="mono">src/policies/RevenueDistributor.sol</td>
+          <td class="num">833</td>
+          <td class="num">515</td>
+          <td class="num">249</td>
+          <td class="num">162</td>
+          <td class="num">37,628</td>
+          <td class="num">0</td>
+        </tr>
+        <tr>
+          <td class="mono">src/policies/deposits/DepositManagerConfigTimelock.sol</td>
+          <td class="num">789</td>
+          <td class="num">494</td>
+          <td class="num">219</td>
+          <td class="num">89</td>
+          <td class="num">33,227</td>
+          <td class="num">0</td>
+        </tr>
+        <tr>
+          <td class="mono">src/policies/burnerloans/BurnerLoansPayout.sol</td>
+          <td class="num">743</td>
+          <td class="num">351</td>
+          <td class="num">334</td>
+          <td class="num">77</td>
+          <td class="num">31,269</td>
+          <td class="num">0</td>
+        </tr>
+        <tr>
+          <td class="mono">src/policies/burnerloans/BurnerLoansLiquidatorTask.sol</td>
+          <td class="num">714</td>
+          <td class="num">390</td>
+          <td class="num">258</td>
+          <td class="num">97</td>
+          <td class="num">33,068</td>
+          <td class="num">0</td>
+        </tr>
+      </tbody>
+    </table>
+    <details class="files"><summary>Show all 89 files</summary><div class="inner">
+      <table>
+        <thead><tr><th>File</th><th class="num">Lines</th><th class="num">Code</th><th class="num">Bytes</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">src/policies/price/PriceCache.sol</td><td class="num">703</td><td class="num">332</td><td class="num">29,130</td></tr>
+          <tr><td class="mono">src/proposals/helpers/BurnerLoansActivator.sol</td><td class="num">636</td><td class="num">530</td><td class="num">34,816</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/BurnerLoansInventory.sol</td><td class="num">625</td><td class="num">358</td><td class="num">27,167</td></tr>
+          <tr><td class="mono">src/bases/BaseAssetManager.sol</td><td class="num">576</td><td class="num">328</td><td class="num">27,261</td></tr>
+          <tr><td class="mono">src/policies/price/BaseOracleFactory.sol</td><td class="num">560</td><td class="num">265</td><td class="num">21,762</td></tr>
+          <tr><td class="mono">src/modules/FLOAN/OlympusFixedTermLoan.sol</td><td class="num">548</td><td class="num">417</td><td class="num">19,094</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/BurnerLoansRiskConfigTimelock.sol</td><td class="num">544</td><td class="num">295</td><td class="num">22,776</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/BurnerLoansYieldClaimerTask.sol</td><td class="num">525</td><td class="num">303</td><td class="num">23,314</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/BurnerLoansPayoutConfigTimelock.sol</td><td class="num">524</td><td class="num">309</td><td class="num">22,388</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/BurnerLoansDebt.sol</td><td class="num">500</td><td class="num">285</td><td class="num">25,692</td></tr>
+          <tr><td class="mono">src/policies/RevenueDistributorConfigTimelock.sol</td><td class="num">496</td><td class="num">296</td><td class="num">20,604</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansCore.sol</td><td class="num">489</td><td class="num">161</td><td class="num">23,891</td></tr>
+          <tr><td class="mono">src/modules/FLOAN/IFLOAN.v1.sol</td><td class="num">463</td><td class="num">157</td><td class="num">23,265</td></tr>
+          <tr><td class="mono">src/periphery/interfaces/IBurnerLoansComposites.sol</td><td class="num">460</td><td class="num">143</td><td class="num">21,844</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/BurnerLoansLens.sol</td><td class="num">438</td><td class="num">284</td><td class="num">20,538</td></tr>
+          <tr><td class="mono">src/policies/PriceCacherTask.sol</td><td class="num">424</td><td class="num">227</td><td class="num">18,754</td></tr>
+          <tr><td class="mono">src/policies/price/ERC7726OracleFactory.sol</td><td class="num">422</td><td class="num">217</td><td class="num">15,461</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/BurnerLoansInventoryConfigTimelock.sol</td><td class="num">402</td><td class="num">204</td><td class="num">16,586</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/libraries/LoanPayouts.sol</td><td class="num">394</td><td class="num">209</td><td class="num">20,692</td></tr>
+          <tr><td class="mono">src/policies/utils/OperatorAuth.sol</td><td class="num">384</td><td class="num">273</td><td class="num">17,022</td></tr>
+          <tr><td class="mono">src/policies/RevenueDistributorTask.sol</td><td class="num">356</td><td class="num">208</td><td class="num">14,262</td></tr>
+          <tr><td class="mono">src/policies/BackingOracleConfigTimelock.sol</td><td class="num">341</td><td class="num">166</td><td class="num">13,306</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/BurnerLoansLiquidate.sol</td><td class="num">320</td><td class="num">187</td><td class="num">16,641</td></tr>
+          <tr><td class="mono">src/periphery/adapters/BurnerLoansUniswapV3Adapter.sol</td><td class="num">297</td><td class="num">164</td><td class="num">14,085</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansPayout.sol</td><td class="num">275</td><td class="num">79</td><td class="num">12,835</td></tr>
+          <tr><td class="mono">src/policies/BackingOracle.sol</td><td class="num">260</td><td class="num">115</td><td class="num">9,450</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/abstracts/BaseBurnerLoansAction.sol</td><td class="num">259</td><td class="num">126</td><td class="num">11,399</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/BurnerLoansCollateral.sol</td><td class="num">255</td><td class="num">164</td><td class="num">12,314</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansRisk.sol</td><td class="num">245</td><td class="num">61</td><td class="num">12,416</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansInventory.sol</td><td class="num">224</td><td class="num">58</td><td class="num">10,048</td></tr>
+          <tr><td class="mono">src/proposals/BurnerLoansProposal.sol</td><td class="num">215</td><td class="num">171</td><td class="num">12,288</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansLiquidatorTask.sol</td><td class="num">212</td><td class="num">55</td><td class="num">9,991</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/libraries/LoanMath.sol</td><td class="num">211</td><td class="num">91</td><td class="num">10,018</td></tr>
+          <tr><td class="mono">src/policies/interfaces/deposits/IDepositManagerV1_1.sol</td><td class="num">211</td><td class="num">54</td><td class="num">11,365</td></tr>
+          <tr><td class="mono">src/policies/interfaces/IRevenueDistributor.sol</td><td class="num">208</td><td class="num">49</td><td class="num">9,145</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/BurnerLoansAuth.sol</td><td class="num">201</td><td class="num">115</td><td class="num">10,413</td></tr>
+          <tr><td class="mono">src/policies/interfaces/price/IOracleFactory.sol</td><td class="num">200</td><td class="num">41</td><td class="num">7,134</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/libraries/LoanCustody.sol</td><td class="num">185</td><td class="num">90</td><td class="num">9,461</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansConfig.sol</td><td class="num">184</td><td class="num">37</td><td class="num">8,786</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansDebt.sol</td><td class="num">183</td><td class="num">58</td><td class="num">9,714</td></tr>
+          <tr><td class="mono">src/policies/interfaces/price/IERC7726OracleFactory.sol</td><td class="num">182</td><td class="num">36</td><td class="num">6,602</td></tr>
+          <tr><td class="mono">src/interfaces/IPriceCache.sol</td><td class="num">173</td><td class="num">43</td><td class="num">6,634</td></tr>
+          <tr><td class="mono">src/policies/interfaces/utils/IOperatorAuth.sol</td><td class="num">158</td><td class="num">50</td><td class="num">8,448</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansLens.sol</td><td class="num">150</td><td class="num">26</td><td class="num">9,081</td></tr>
+          <tr><td class="mono">src/policies/interfaces/IPriceCacherTask.sol</td><td class="num">132</td><td class="num">37</td><td class="num">5,568</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/libraries/LoanPositions.sol</td><td class="num">124</td><td class="num">48</td><td class="num">6,233</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/libraries/LoanMarket.sol</td><td class="num">119</td><td class="num">67</td><td class="num">5,584</td></tr>
+          <tr><td class="mono">src/policies/interfaces/IRevenueDistributorTask.sol</td><td class="num">113</td><td class="num">27</td><td class="num">4,979</td></tr>
+          <tr><td class="mono">src/modules/FLOAN/FLOAN.v1.sol</td><td class="num">105</td><td class="num">32</td><td class="num">5,384</td></tr>
+          <tr><td class="mono">src/bases/interfaces/IAssetManagerV1_1.sol</td><td class="num">104</td><td class="num">27</td><td class="num">5,295</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansConfigTimelock.sol</td><td class="num">102</td><td class="num">22</td><td class="num">4,422</td></tr>
+          <tr><td class="mono">src/policies/interfaces/deposits/IDepositManagerConfigTimelock.sol</td><td class="num">101</td><td class="num">23</td><td class="num">4,387</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansYieldClaimerTask.sol</td><td class="num">100</td><td class="num">23</td><td class="num">4,667</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansCollateral.sol</td><td class="num">98</td><td class="num">30</td><td class="num">4,961</td></tr>
+          <tr><td class="mono">src/policies/interfaces/IRevenueDistributorRescue.sol</td><td class="num">96</td><td class="num">32</td><td class="num">4,193</td></tr>
+          <tr><td class="mono">src/periphery/interfaces/IBurnerLoansSwapAdapter.sol</td><td class="num">79</td><td class="num">30</td><td class="num">3,415</td></tr>
+          <tr><td class="mono">src/libraries/PolicyDependency.sol</td><td class="num">78</td><td class="num">42</td><td class="num">3,649</td></tr>
+          <tr><td class="mono">src/policies/interfaces/IBackingOracle.sol</td><td class="num">67</td><td class="num">19</td><td class="num">2,724</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansAuth.sol</td><td class="num">67</td><td class="num">26</td><td class="num">3,858</td></tr>
+          <tr><td class="mono">src/policies/utils/RoleDefinitions.sol</td><td class="num">66</td><td class="num">19</td><td class="num">4,725</td></tr>
+          <tr><td class="mono">src/policies/interfaces/IRevenueDistributorConfigTimelock.sol</td><td class="num">64</td><td class="num">15</td><td class="num">2,988</td></tr>
+          <tr><td class="mono">src/proposals/helpers/interfaces/IBurnerLoansActivator.sol</td><td class="num">62</td><td class="num">44</td><td class="num">2,201</td></tr>
+          <tr><td class="mono">src/libraries/SafeCallDecoder.sol</td><td class="num">61</td><td class="num">31</td><td class="num">2,782</td></tr>
+          <tr><td class="mono">src/libraries/SafeERC20Exact.sol</td><td class="num">60</td><td class="num">31</td><td class="num">2,717</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansYieldClaim.sol</td><td class="num">56</td><td class="num">19</td><td class="num">2,568</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansLiquidate.sol</td><td class="num">55</td><td class="num">20</td><td class="num">2,383</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansPayoutConfigTimelock.sol</td><td class="num">54</td><td class="num">14</td><td class="num">2,409</td></tr>
+          <tr><td class="mono">src/policies/interfaces/IYieldRepurchaseRecipient.sol</td><td class="num">49</td><td class="num">13</td><td class="num">2,864</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansErrors.sol</td><td class="num">48</td><td class="num">15</td><td class="num">2,241</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/libraries/LoanSolvency.sol</td><td class="num">47</td><td class="num">23</td><td class="num">2,302</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansRiskConfigTimelock.sol</td><td class="num">43</td><td class="num">13</td><td class="num">1,843</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/libraries/LoanParameters.sol</td><td class="num">33</td><td class="num">12</td><td class="num">1,277</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansInventoryConfigTimelock.sol</td><td class="num">30</td><td class="num">9</td><td class="num">1,375</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/libraries/LoanToken.sol</td><td class="num">29</td><td class="num">15</td><td class="num">1,301</td></tr>
+          <tr><td class="mono">src/policies/interfaces/IBackingOracleConfigTimelock.sol</td><td class="num">28</td><td class="num">11</td><td class="num">1,263</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansAuthTarget.sol</td><td class="num">24</td><td class="num">7</td><td class="num">1,066</td></tr>
+          <tr><td class="mono">src/policies/interfaces/burnerloans/IBurnerLoansCoreBound.sol</td><td class="num">14</td><td class="num">5</td><td class="num">627</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/libraries/LoanActions.sol</td><td class="num">8</td><td class="num">5</td><td class="num">292</td></tr>
+          <tr><td class="mono">src/policies/burnerloans/libraries/LoanActionRoles.sol</td><td class="num">6</td><td class="num">5</td><td class="num">334</td></tr>
+        </tbody>
+      </table>
+    </div></details>
+  </section>
+  <section>
+    <h2><span class="num">~~</span> Git history</h2>
+    <p class="lede" style="color: var(--fg-dim);">Not a git repository. Hotspots, coupling, authors, and timeline require git history.</p>
+  </section>
+
+  <footer class="bottom">
+    <div>Generated by <a href="https://github.com/boyter/scc">scc</a> v4.1.0 · 2026-12-02 05:17 UTC · analysed in 0.0s</div>
+    <div>Single self-contained HTML · view-source friendly</div>
+  </footer>
+
+</div>
+
+<script>
+  (function() {
+    var btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+    var html = document.documentElement;
+    var label = function() {
+      var t = html.getAttribute('data-theme');
+      btn.textContent = 'Theme: ' + (t || 'auto');
+    };
+    label();
+    btn.addEventListener('click', function() {
+      var current = html.getAttribute('data-theme');
+      var next = current === null ? 'light' : (current === 'light' ? 'dark' : null);
+      if (next === null) {
+        html.removeAttribute('data-theme');
+        try { localStorage.removeItem('scc-theme'); } catch (e) {}
+      } else {
+        html.setAttribute('data-theme', next);
+        try { localStorage.setItem('scc-theme', next); } catch (e) {}
+      }
+      label();
+    });
+  })();
+</script>
+</body>
+</html>

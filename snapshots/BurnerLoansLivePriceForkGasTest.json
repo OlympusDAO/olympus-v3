@@ -1,0 +1,10 @@
+{
+    "BurnerLoans.livePrice.borrow.first": "1573850",
+    "BurnerLoans.livePrice.depositCollateral.existingDebtPosition": "339778",
+    "BurnerLoans.livePrice.depositCollateral.newPosition": "564598",
+    "BurnerLoans.livePrice.extend.oneTerm": "1341400",
+    "BurnerLoans.livePrice.liquidate.single": "1441165",
+    "BurnerLoans.livePrice.repay.partial": "233123",
+    "BurnerLoans.livePrice.withdrawCollateral.allWithoutDebt": "288690",
+    "BurnerLoans.livePrice.withdrawCollateral.partialWithDebt": "1324937"
+}

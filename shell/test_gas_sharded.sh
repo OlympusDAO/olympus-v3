@@ -7,9 +7,9 @@ source "$(dirname "$0")/lib/repo.sh"
 cd_repo_root
 
 if (($# == 0)); then
-    set -- bridge other
-elif (($# != 1)) || [[ "$1" != bridge && "$1" != other ]]; then
-    echo "Usage: $0 [bridge|other]" >&2
+    set -- burner-loans bridge other
+elif (($# != 1)) || [[ "$1" != burner-loans && "$1" != bridge && "$1" != other ]]; then
+    echo "Usage: $0 [burner-loans|bridge|other]" >&2
     exit 2
 fi
 
@@ -26,6 +26,7 @@ groups=()
 for root in src/test/* src/test/{periphery,policies,proposals}/*; do
     case "$root" in
         src/test/periphery | src/test/policies | src/test/proposals) continue ;;
+        */BurnerLoans*) group=burner-loans ;;
         */bridge | */CCIP* | */LZ*) group=bridge ;;
         *) group=other ;;
     esac

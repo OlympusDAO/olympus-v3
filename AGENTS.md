@@ -84,6 +84,7 @@ Use the repo's existing commands and tooling for commit, push, and PR work. Do n
 Batch approval into two explicit gates. If the user approves a gate, do not ask separately for lint, `git add`, `git commit`, `git push`, or PR creation steps covered by that gate.
 
 1. Commit approval:
+
     - Show the current branch.
     - Show the exact files that will be staged.
     - Show the validation command that will run before commit.
@@ -169,6 +170,11 @@ Never stage unrelated files. If the worktree has unrelated modifications, leave 
 - Mark completed after finishing - not in batches
 - One task in_progress at a time
 
+### ERC-20 Safety
+
+- Before writing or modifying Solidity code that transfers, approves, custodies, or accounts for
+    ERC-20 tokens, use the [`erc20-safety`](.agents/skills/erc20-safety/SKILL.md) skill.
+
 ### Testing Discipline
 
 - Before writing or modifying Solidity tests, use the [`test-write`](.agents/skills/test-write/SKILL.md) skill.
@@ -222,17 +228,30 @@ Never stage unrelated files. If the worktree has unrelated modifications, leave 
 
 ## Available Skills
 
-Repository skills live in [.agents/skills](.agents/skills). Read the relevant
+Most repository skills live in [.agents/skills](.agents/skills). Read the relevant
 `SKILL.md` when its guidance applies.
 
-| Skill                                              | Purpose                                                                              |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| [`test-write`](.agents/skills/test-write/SKILL.md) | Test writing guidance (file structure, modifiers, naming, error handling)            |
-| [`test-debug`](.agents/skills/test-debug/SKILL.md) | Test debugging guidance (verbosity levels, setUp() issues, trace output)             |
-| [`lint-fix`](.agents/skills/lint-fix/SKILL.md)     | Linter note resolution (deployed vs in-development contracts, suppression templates) |
+| Skill                                                  | Purpose                                                                              |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| [`erc20-safety`](.agents/skills/erc20-safety/SKILL.md) | ERC-20 transfer, accounting, governance review, and callback guidance                |
+| [`test-write`](.agents/skills/test-write/SKILL.md)     | Test writing guidance (file structure, modifiers, naming, error handling)            |
+| [`test-debug`](.agents/skills/test-debug/SKILL.md)     | Test debugging guidance (verbosity levels, setUp() issues, trace output)             |
+| [`lint-fix`](.agents/skills/lint-fix/SKILL.md)         | Linter note resolution (deployed vs in-development contracts, suppression templates) |
+
+For function-level scenario planning, test implementation, and coverage mapping, use
+[`solidity-test-scenarios`](.agents/skills/solidity-test-scenarios/SKILL.md).
+
+For Default Framework policy lifecycle scenarios and tests, also apply
+[`policy-lifecycle`](.agents/skills/policy-lifecycle/SKILL.md).
+
+For configuration timelock design, target integration, conflict domains and execution-state guards,
+use [`config-timelock-design`](.agents/skills/config-timelock-design/SKILL.md).
 
 For SPDX defaults and license reviews of Solidity files, test fixtures, interfaces, templates and
 generators, use [`licensing`](.agents/skills/licensing/SKILL.md).
+
+Validate skill metadata with `pnpm skill:validate <skill-directory>` and run the validator's tests
+with `pnpm test:skills`. The repository validator uses Node.js and the pinned `yaml` dependency.
 
 ### MCP Servers
 
@@ -258,11 +277,13 @@ Configuration is in `.mcp.json`. API keys are set via environment variables:
 The protocol follows the Default Framework pattern with a three major components:
 
 1. **Kernel** (`src/Kernel.sol`) - Central governance and access control system
+
     - Manages installation/upgrading of modules and activation/deactivation of policies
     - Implements role-based access control with 5-byte keycodes
     - Executes governance actions: InstallModule, UpgradeModule, ActivatePolicy, DeactivatePolicy, ChangeExecutor, MigrateKernel
 
 2. **Modules** (`src/modules/`) - Shared state storage with minimal dependencies
+
     - Each module has a 5-byte keycode identifier (e.g., TRSRY, MINTR, PRICE)
     - Define roles for policies to access module functions
     - Can be upgraded by installing new versions with same keycode
@@ -356,6 +377,8 @@ Key standards summary:
 
 - Compiler: `foundry.toml` pins Solar for development and ordinary CI, and Solc for deployment
   and release checks. See [Compiler and CI assumptions](documentation/COMPILERS.md).
+- Use a caret pragma for repository-owned Solidity and keep the required minimum compiler
+  version. Preserve exact pins and upstream pragma constraints where required.
 - Deployment optimizer: 400 runs under the Solc deploy profile.
 - Follow existing patterns for module/policy development
 - Use Default Framework conventions for access control and state management
@@ -370,13 +393,17 @@ Key standards summary:
 - Do not revert with a blank message, use a custom error instead.
 - Contracts should have a separate interface that is defined in a separate file, to allow for easy integration. All interfaces are MIT-licensed, and should avoid using internal types. Interfaces should also use NatSpec to define functions and types, and any expectations for implementation contracts.
 - Contracts that implement interfaces should use the `@inheritdoc` NatSpec tag in function documentation to reference the parent interface's function.
-- Function documentation should outline the behaviour of the function, including any conditions that would result in a revert.
+- Interface NatSpec documents the API purpose, parameters, return values, and externally observable behavior. Document revert conditions and guard details on the concrete implementation, not interface functions.
+- Implementation function documentation should outline behavior and conditions that cause a revert.
 
 ### Access Control Pattern
 
 - Policies request permissions via `requestPermissions()` function
 - Kernel grants/revokes roles based on governance actions
 - Use `onlyRole()` modifiers (or `onlyAdminRole()` etc if using the PolicyAdmin mix-in) for function access control
+- For contracts using `ConfigOperatorSingleStep`, configuration entry points should accept `admin`
+  or the current `configOperator`. Treat the operator as delegated authority while retaining direct
+  governance control. Any exception must be intentional, documented, and covered by authorization tests.
 
 ### Key Contracts to Understand
 
@@ -415,11 +442,13 @@ When working with Solidity code involving mathematical operations, follow these 
 1. **No Floating-Point**: Solidity has no floating-point numbers - all numbers are integers.
 
 2. **Decimal Representation**:
+
     - Decimal numbers are represented as integers with an associated decimal scale
     - Example: 1.0 with 18 decimals = 1000000000000000000 (1e18)
     - Always track and document the decimal scale of each variable
 
 3. **Multiplication & Division Order**:
+
     - When multiplying/dividing numbers with different scales, order matters
     - General pattern: multiply first, then divide to maintain precision
     - Example: `result = a * scaleB / scaleC` where result has scaleB decimals
@@ -427,6 +456,7 @@ When working with Solidity code involving mathematical operations, follow these 
     - Phantom overflows can occur, where `a * scaleB` (from the example above) overflows the maximum value of `uint256`. For that reason, it is advisable to use the FullMath library in `src/libraries/FullMath.sol`.
 
 4. **Rounding Behavior**:
+
     - Solidity rounds DOWN by default (floor division)
     - Use `mulDiv()` for standard rounding down
     - Use `mulDivUp()` when rounding up is needed

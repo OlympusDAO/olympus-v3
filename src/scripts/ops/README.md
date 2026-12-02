@@ -177,3 +177,79 @@ lifecycle rules. `disableEmergency` selects the Emergency Safe.
     ]
 }
 ```
+
+## Burner Loans and shared services
+
+Follow the [launch runbook](../../../documentation/burner_loans_launch_runbook.md) for deployment,
+setup and OCG ordering. Populate the reviewed deployment addresses in `src/scripts/env.json`.
+Every batch uses the latest Safe wrapper ABI `(bool,string,string)`, accepts a supplied args file
+where needed, simulates real target calls and retains standard heartbeat validation.
+Authorization, lifecycle, queue admission and execution checks are enforced by the target contracts.
+
+| Script | Entry points | Authority |
+| --- | --- | --- |
+| `PriceConfigV2Batch` | `addAsset`, `queueUpdateAsset`, `queueRemoveAsset`, execute/cancel | `price_admin` or ADMIN; anyone/Emergency for execute/cancel |
+| `BurnerLoansInventoryBatch` | `supply`, `withdraw`; `syncMintApproval` | `burner_loans_inventory_provider`; `burner_loans_admin` |
+| Four `BurnerLoans*TimelockBatch` scripts | Typed `queue*`, admitted `queueBatch` where supported; execute/cancel | ADMIN/`burner_loans_admin`; execute by anyone; cancel by recorded proposer or Emergency |
+| `BurnerLoansLiquidatorTaskBatch` | `setScanLimits`, `setExecutionGasLimit`, `setNextAssetIndex`, `setExpiredAssetCursor`, `setUnhealthyAssetCursor` | ADMIN/`burner_loans_admin` |
+| `BurnerLoansYieldClaimerTaskBatch` | `setExecutionGasLimit`, `setMinimumGasToAttempt`, `setGasReserve`, `setNextAssetIndex` | ADMIN/`burner_loans_admin` |
+| `RevenueDistributorBatch` | `distribute`, `transferPendingPayout` | Anyone |
+| `RevenueDistributorConfigTimelockBatch` | Asset routes, rescue, pending rescue, admitted `queueBatch`; execute/cancel | ADMIN/`revenue_distributor_admin`; execute by anyone; cancel by recorded proposer or Emergency |
+| `DepositManagerConfigTimelockBatch` | `queueSetAssetDepositCap`, admitted `queueBatch`; execute/cancel | ADMIN/`deposit_manager_admin`; execute by anyone; cancel by recorded proposer or Emergency |
+| `BackingOracleConfigTimelockBatch` | `queueSetBacking`; execute/cancel | ADMIN/`backing_admin`; execute by anyone; cancel by recorded proposer or Emergency |
+
+Use `setExpiredAssetCursor` or `setUnhealthyAssetCursor` with `asset` and `index` to recover one
+discovery lane. The other lane is unchanged; nonzero bounds validation does not read prices.
+
+Use the [shared Kernel and lifecycle batches](#shared-operations-batches) for membership and
+enablement. During BackingOracle grace-period recovery, use `EnablerBatch.reEnable` with the
+BackingOracle target.
+
+### Args files and delayed operations
+
+Create task/timelock args files when needed. Use a `functions` array with a matching entry-point
+`name` and an `args` object. Field names are read by each script's `_readBatchArg*` calls.
+The seven batch configuration-timelock scripts and PriceConfigV2Batch inherit execution and cancellation from
+`TimelockBatchScript`; each binds its queue environment key. Terminal operations use `actionId` with the actual queue ID. `queueBatch` takes ABI-encoded `(address,bytes4,bytes)[]` in `encodedActions`. Distributor routes
+use ABI-encoded `(address,uint16)[]` in `encodedRoutes`. Supply reads `amount` in OHM base units; withdrawal also reads
+`recipient`. The provider Safe supplies and withdraws its own OHM claim.
+
+Queueing, execution and cancellation are separate runs. Burner Loans and distributor queues have
+one-day notice and a three-day execution window. The backing queue has one-day notice and a
+seven-day window. Read IDs and timestamps from queue events or `getQueuedAction`.
+
+For the seven configuration-timelock scripts, `cancelQueuedAction` uses the same setup as queueing.
+Pass `--multisig true` to use the DAO Safe as the recorded proposer. To cancel from Emergency,
+use `cancelQueuedActionEmergency` with `--multisig true`. Both Safe paths support a named signer
+account or Ledger. Use the matching args entry and replace `1` with the recorded ID.
+`PriceConfigV2Batch.cancelQueuedAction` keeps its existing Emergency Safe behavior and args key.
+
+```json
+{
+    "functions": [
+        {"name": "cancelQueuedAction", "args": {"actionId": 1}},
+        {"name": "cancelQueuedActionEmergency", "args": {"actionId": 1}}
+    ]
+}
+```
+
+```bash
+./shell/safeBatchV2.sh --contract BurnerLoansConfigTimelockBatch --function queueSetAssetDebtCap --chain mainnet --multisig true --ledger 5 --args path/to/reviewed-queue.json
+./shell/safeBatchV2.sh --contract BurnerLoansConfigTimelockBatch --function executeQueuedAction --chain mainnet --multisig true --ledger 5 --args path/to/reviewed-actions.json
+./shell/safeBatchV2.sh --contract BurnerLoansConfigTimelockBatch --function cancelQueuedAction --chain mainnet --multisig true --account dao-signer --broadcast false --args path/to/cancel.json
+./shell/safeBatchV2.sh --contract BurnerLoansConfigTimelockBatch --function cancelQueuedActionEmergency --chain mainnet --multisig true --account emergency-signer --broadcast false --args path/to/cancel.json
+```
+
+The proposal grants DAO `backing_admin`. Provider whitelist changes still use the governance
+RolesAdmin; holding an operational role does not permit granting it to others.
+
+### PRICE configuration
+
+The OCG activator admits USDe when needed. No USDe args file or separate preparation batch is
+required. `PriceConfigV2Batch` remains a generic single-asset admission script for future operations;
+its inputs come from an operator-supplied args file. sUSDe needs no separate PRICE admission.
+
+`PriceConfigV2Batch.queueUpdateAsset` takes `asset` and `encodedUpdate`, the ABI encoding of
+`(IPRICEv2.UpdateAssetParams, IPriceConfigv2.PriceFeedExpectation[])`. `queueRemoveAsset` takes
+`asset`. Execute/cancel use `actionId` after the real PriceConfigv2 notice period. Updates and
+removals use its configuration queue; they do not bypass it.
