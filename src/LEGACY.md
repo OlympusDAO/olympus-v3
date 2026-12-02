@@ -7,6 +7,9 @@ Every file listed below declared an exact `pragma solidity 0.8.15` (or `=0.8.15`
 
 The list is a historical record. Contracts deployed before that commit were built with 0.8.15, and their on-chain bytecode is no longer reproducible from the current sources, so this file is what ties a deployment to the compiler it was verified with. Nothing reads the list at build time and it is not expected to grow: new code uses the pinned compiler.
 
+The paths below are the historical paths. See the [source archive](deprecated/README.md) for
+retired code moved since then.
+
 ```text
 src/external/ClaimTransfer.sol
 src/external/governance/abstracts/GovernorBravoStorage.sol

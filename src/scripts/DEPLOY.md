@@ -11,27 +11,28 @@ compiler settings match their bytecode metadata.
 
 ## Deployment
 
-1. Update the solidity deployment script `src/scripts/deployment/DeployV2.sol`.
-    - If necessary, add external dependencies (e.g. `sdai = ERC20(envAddress("external.tokens.sDAI"));`)
-    - Create a function to handle the deployment of the new contracts (e.g. `_deployBLVaultLusd()`)
-    - Add the new contracts to the `selectorMap` with their corresponding keys.
-2. Create a deployment sequence file using one of the existing sequence files as a template: `src/scripts/deploy/savedDeployments/`
-    - Use the corresponding keys for the selectorMap in `#1.3`.
-    - Use any necessary configuration parameters.
-    - Create a copy the file under `src/scripts/deploy/savedDeployments/` and give it a name that makes sense.
-3. If external dependencies are required, add them in `src/scripts/env.json`, so that they can be used in `DeployV2.sol`.
-4. Use `.env.example` as the template for `.env` and set the variables required by your deployment and verification providers.
-5. Run `shell/deploy.sh --sequence $DEPLOY_FILE_PATH` to run the deployment shell script. E.g. `shell/deploy.sh --sequence src/scripts/deploy/savedDeployments/rbs_v1_3.json`
-    - If you want to broadcast the tx to the network, append `--broadcast true` to the command.
-    - If you want to verify the contracts, append `--verify true` to the command.
-    - If you want to resume a failed deployment, append `--resume true` to the command.
-    - If you want to use a different environment file (for example, one per chain), append `--env <.env file>` to the command.
-6. After a successful deployment, update `src/scripts/env.json` with the new contract addresses.
-7. Finally, use [olymsig](https://github.com/OlympusDAO/olymsig) (or [olymsig-testnet](https://github.com/OlympusDAO/olymsig-testnet) if testing the deployment) to plug the newly deployed contracts into `olympus-v3`.
+1. Add a handler to [DeployV3](deploy/DeployV3.s.sol) if the deployment needs a new contract type.
+   A sequence entry named `LoanConsolidator` calls `deployLoanConsolidator()`.
+2. Use an existing [deployment sequence](deploy/savedDeployments/) as a template. Each entry
+   supplies the deployment name and any constructor arguments the handler reads.
+3. Add external dependency addresses to `src/scripts/env.json` for the target chain.
+4. Populate `.env` from `.env.example` with the variables for the RPC and verification providers.
+5. Simulate the sequence with the deployment wrapper.
+
+    ```bash
+    shell/deployV3.sh --chain mainnet --account <account> --sequence src/scripts/deploy/savedDeployments/cooler_loan_consolidator.json
+    ```
+
+    Add `--broadcast true` to submit transactions and `--verify true` to verify the deployments.
+    Use `--resume true` to resume an existing deployment and `--env <file>` for another environment file.
+6. Review the deployment record and the addresses written to `src/scripts/env.json`. Use
+   [olymsig](https://github.com/OlympusDAO/olymsig) to install the contracts.
+
+The previous entry point and its retirement-era sequences are in the [source archive](../deprecated/README.md).
 
 ## Verification
 
-`shell/deploy.sh`, `shell/deployV3.sh`, and `shell/L2/deploy.sh` verify with **Etherscan, Sourcify and Blockscout** when `--verify true` is passed.
+`shell/deployV3.sh` and `shell/L2/deploy.sh` verify with **Etherscan, Sourcify and Blockscout** when `--verify true` is passed.
 Set `ETHERSCAN_API_KEY` in the environment or deployment env file. The legacy `ETHERSCAN_KEY` name is also accepted.
 Use `--verifier etherscan`, `--verifier sourcify`, or `--verifier blockscout` to select one provider.
 The default is `all`; `--verifier both` selects only Etherscan and Sourcify.

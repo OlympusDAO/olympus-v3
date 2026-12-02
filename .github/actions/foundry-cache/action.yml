@@ -31,7 +31,7 @@ runs:
               path: |
                   ${{ inputs.artifact-path }}
                   ${{ inputs.cache-path }}
-              key: ${{ inputs.prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ env.FOUNDRY_PROFILE || 'default' }}-${{ hashFiles('.github/actions/bootstrap/action.yml', 'foundry.toml', inputs.scope-file, 'package.json', 'remappings.txt', 'soldeer.lock', 'pnpm-lock.yaml') }}-${{ hashFiles('src/**/*.sol') }}
+              key: ${{ inputs.prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ env.FOUNDRY_PROFILE || 'default' }}-${{ hashFiles('.github/actions/bootstrap/action.yml', 'foundry.toml', inputs.scope-file, 'package.json', 'remappings.txt', 'soldeer.lock', 'pnpm-lock.yaml') }}-${{ hashFiles('src/**/*.sol', '!src/deprecated/**/*.sol') }}
               restore-keys: |
                   ${{ inputs.prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ env.FOUNDRY_PROFILE || 'default' }}-${{ hashFiles('.github/actions/bootstrap/action.yml', 'foundry.toml', inputs.scope-file, 'package.json', 'remappings.txt', 'soldeer.lock', 'pnpm-lock.yaml') }}-
 
@@ -42,6 +42,6 @@ runs:
               path: |
                   ${{ inputs.artifact-path }}
                   ${{ inputs.cache-path }}
-              key: ${{ inputs.prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ env.FOUNDRY_PROFILE || 'default' }}-${{ hashFiles('.github/actions/bootstrap/action.yml', 'foundry.toml', inputs.scope-file, 'package.json', 'remappings.txt', 'soldeer.lock', 'pnpm-lock.yaml') }}-${{ hashFiles('src/**/*.sol') }}
+              key: ${{ inputs.prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ env.FOUNDRY_PROFILE || 'default' }}-${{ hashFiles('.github/actions/bootstrap/action.yml', 'foundry.toml', inputs.scope-file, 'package.json', 'remappings.txt', 'soldeer.lock', 'pnpm-lock.yaml') }}-${{ hashFiles('src/**/*.sol', '!src/deprecated/**/*.sol') }}
               restore-keys: |
                   ${{ inputs.prefix }}-${{ runner.os }}-${{ runner.arch }}-${{ env.FOUNDRY_PROFILE || 'default' }}-${{ hashFiles('.github/actions/bootstrap/action.yml', 'foundry.toml', inputs.scope-file, 'package.json', 'remappings.txt', 'soldeer.lock', 'pnpm-lock.yaml') }}-

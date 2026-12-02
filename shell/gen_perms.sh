@@ -62,7 +62,7 @@ FOUNDRY_OUT="${AST_ROOT}/out" FOUNDRY_CACHE_PATH="${AST_ROOT}/cache" \
 # stable across runs. Candidate sources come from the modifier name appearing in the file at all,
 # which is a superset that the AST query below then narrows down.
 records=$(
-    for source in $(grep -rl --include='*.sol' 'permissioned' src | grep -v '^src/test/' | sort); do
+    for source in $(grep -rl --include='*.sol' --exclude-dir=deprecated --exclude-dir=test 'permissioned' src | sort); do
         artifact_dir="${AST_ROOT}/out/$(basename "$source")"
         [ -d "$artifact_dir" ] || continue
         # Every artifact of a source shares its AST, and the directory was just rebuilt from

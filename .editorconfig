@@ -17,5 +17,8 @@ ignore = true
 [broadcast/**]
 ignore = true
 
+[src/deprecated/**]
+ignore = true
+
 [shell/calc_bridged_supply.sh]
 ignore = true
