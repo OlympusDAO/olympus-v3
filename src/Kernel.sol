@@ -4,6 +4,9 @@ pragma solidity ^0.8.15;
 // The deployed framework keeps the Kernel and its base contracts together.
 // forge-lint: disable-start(multi-contract-file)
 
+// Interfaces
+import {Actions, Keycode} from "src/interfaces/IKernel.sol";
+
 //     ███████    █████       █████ █████ ██████   ██████ ███████████  █████  █████  █████████
 //   ███░░░░░███ ░░███       ░░███ ░░███ ░░██████ ██████ ░░███░░░░░███░░███  ░░███  ███░░░░░███
 //  ███     ░░███ ░███        ░░███ ███   ░███░█████░███  ░███    ░███ ░███   ░███ ░███    ░░░
@@ -17,16 +20,6 @@ pragma solidity ^0.8.15;
 //                                        GLOBAL TYPES                                        //
 //============================================================================================//
 
-/// @notice Actions to trigger state changes in the kernel. Passed by the executor
-enum Actions {
-    InstallModule,
-    UpgradeModule,
-    ActivatePolicy,
-    DeactivatePolicy,
-    ChangeExecutor,
-    MigrateKernel
-}
-
 /// @notice Used by executor to select an action and a target contract for a kernel action
 struct Instruction {
     Actions action;
@@ -38,8 +31,6 @@ struct Permissions {
     Keycode keycode;
     bytes4 funcSelector;
 }
-
-type Keycode is bytes5;
 
 //============================================================================================//
 //                                       UTIL FUNCTIONS                                       //
@@ -60,8 +51,6 @@ function fromKeycode(Keycode keycode_) pure returns (bytes5) {
 
 // solhint-disable-next-line func-visibility
 function ensureContract(address target_) view {
-    // Every selected target must be a contract, including when validation runs in a batch.
-    // forge-lint: disable-next-line(require-revert-in-loop)
     if (target_.code.length == 0) revert TargetNotAContract(target_);
 }
 
@@ -177,6 +166,8 @@ abstract contract Policy is KernelAdapter {
 /// @notice Main contract that acts as a central component registry for the protocol.
 /// @dev    The kernel manages modules and policies. The kernel is mutated via predefined Actions,
 /// @dev    which are input from any address assigned as the executor. The executor can be changed as needed.
+// IKernel exposes the same ABI using addresses. Keep the deployed Kernel's typed implementation.
+// forge-lint: disable-next-line(missing-inheritance)
 contract Kernel {
     // =========  EVENTS ========= //
 

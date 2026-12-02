@@ -21,7 +21,6 @@ contract EnablerBatch is BatchScriptV2 {
 
     /// @notice Initial enablement; each target enforces its administrator authority and payload.
     // Encode the reviewed target list; the standard batch simulator executes every call.
-    // forge-lint: disable-next-item(calls-loop)
     function enable(
         bool useDaoMS_,
         string calldata argsFile_,
@@ -44,7 +43,6 @@ contract EnablerBatch is BatchScriptV2 {
 
     /// @notice Emergency disablement with one payload per target, in the supplied order.
     // Encode the reviewed target list; the standard batch simulator executes every call.
-    // forge-lint: disable-next-item(calls-loop)
     function disableEmergency(
         bool useDaoMS_,
         string calldata argsFile_,
@@ -67,7 +65,6 @@ contract EnablerBatch is BatchScriptV2 {
 
     /// @notice Re-enable initialized targets; their own role and grace-window checks apply.
     // Encode the reviewed target list; the standard batch simulator executes every call.
-    // forge-lint: disable-next-item(calls-loop)
     function reEnable(
         bool useDaoMS_,
         string calldata argsFile_,
