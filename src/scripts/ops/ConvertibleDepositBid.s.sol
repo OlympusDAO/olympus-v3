@@ -15,12 +15,17 @@ import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.
 import {IDepositPositionManager} from "src/modules/DEPOS/IDepositPositionManager.sol";
 import {IDepositRedemptionVault} from "src/policies/interfaces/deposits/IDepositRedemptionVault.sol";
 
+// Contracts
+import {ConvertibleDepositFacility} from "src/policies/deposits/ConvertibleDepositFacility.sol";
+
 // Mocks for testnet use
 import {MockERC20} from "@solmate-6.2.0/test/utils/mocks/MockERC20.sol";
 
 /// @notice Automated script for bidding in ConvertibleDepositAuctioneer and converting positions
 /// @dev    This script provides a streamlined interface with automatic parameter calculation
 contract ConvertibleDepositBid is WithEnvironment {
+    error ConvertibleDepositBid_ZeroDepositManager(address facility);
+
     // ========== CONSTANTS ========== //
 
     /// @notice Slippage tolerance for minimum OHM out (5%)
@@ -71,7 +76,8 @@ contract ConvertibleDepositBid is WithEnvironment {
         auctioneer = _envAddressNotZero("olympus.policies.ConvertibleDepositAuctioneer");
         facility = _envAddressNotZero("olympus.policies.ConvertibleDepositFacility");
         receiptTokenManager = _envAddressNotZero("olympus.periphery.ReceiptTokenManager");
-        depositManager = _envAddressNotZero("olympus.policies.DepositManager");
+        depositManager = address(ConvertibleDepositFacility(facility).DEPOSIT_MANAGER());
+        if (depositManager == address(0)) revert ConvertibleDepositBid_ZeroDepositManager(facility);
         deposModule = _envAddressNotZero("olympus.modules.OlympusDepositPositionManager");
         depositRedemptionVault = _envAddressNotZero("olympus.policies.DepositRedemptionVault");
 

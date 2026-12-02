@@ -3,23 +3,28 @@
 pragma solidity ^0.8.15;
 
 // Interfaces
-import {IPriceOracle} from "src/policies/interfaces/price/IPriceOracle.sol";
+import {IERC165} from "@openzeppelin-5.7.0/utils/introspection/IERC165.sol";
+import {IPriceCache} from "src/interfaces/IPriceCache.sol";
 import {IERC7726Oracle} from "src/policies/interfaces/price/IERC7726Oracle.sol";
 import {IERC7726OracleFactory} from "src/policies/interfaces/price/IERC7726OracleFactory.sol";
 import {IERC7726OraclePriceCache} from "src/policies/interfaces/price/IERC7726OraclePriceCache.sol";
-import {IPriceCache} from "src/interfaces/IPriceCache.sol";
-import {IERC165} from "@openzeppelin-5.7.0/utils/introspection/IERC165.sol";
+import {IPriceOracle} from "src/policies/interfaces/price/IPriceOracle.sol";
 
 // Libraries
-import {Clone} from "@clones-with-immutable-args-1.1.2/Clone.sol";
+import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {FullMath} from "src/libraries/FullMath.sol";
 import {String} from "src/libraries/String.sol";
+
+// Contracts
+import {Clone} from "@clones-with-immutable-args-1.1.2/Clone.sol";
 
 /// @title  ERC7726OracleCloneable
 /// @author OlympusDAO
 /// @notice Cloneable ERC7726 oracle that quotes any base/quote pair from cached pair snapshots
-contract ERC7726OracleCloneable is IERC7726Oracle, IERC7726OraclePriceCache, Clone {
+contract ERC7726OracleCloneable is IERC7726Oracle, IERC7726OraclePriceCache, Clone, IERC165 {
     using FullMath for uint256;
+
+    uint256 internal constant _DECIMAL_BASE = 10;
 
     // ========== IMMUTABLE ARGS LAYOUT ========== //
 
@@ -34,22 +39,27 @@ contract ERC7726OracleCloneable is IERC7726Oracle, IERC7726OraclePriceCache, Clo
     }
 
     /// @notice The maximum allowed age for cached prices
-    /// @dev    Does not revert.
+    /// @dev Reverts if:
+    ///      - Malformed immutable data exceeds uint48.
+    ///
+    /// @dev Factory-created clones store a uint48 in the eight-byte slot.
     function maxAge() public pure override returns (uint48) {
-        return uint48(_getArgUint64(0x14));
+        return SafeCast.toUint48(_getArgUint64(0x14));
     }
 
     /// @inheritdoc IPriceOracle
     /// @dev        Does not revert.
     function name() external pure override returns (string memory) {
-        return String.bytes32ToString(bytes32(abi.encodePacked(_getArgUint256(0x1C))));
+        return String.bytes32ToString(bytes32(_getArgUint256(0x1C)));
     }
 
     /// @notice Returns the enabled price cache policy for this oracle.
-    /// @dev    Calls `factory().getOracleContext(address(this))` to read the enabled state and
-    ///         price cache address for the current contract. Reverts with `ERC7726Oracle_NotEnabled()`
-    ///         when the returned enabled flag is false. Assumes the factory returns a valid
-    ///         `IPriceCache` address.
+    /// @dev Reverts if:
+    ///      - The returned factory context is disabled (ERC7726Oracle_NotEnabled).
+    ///      - The factory context lookup fails.
+    ///
+    /// @dev Reads oracle liveness and the configured cache through factory().getOracleContext(address(this)).
+    ///      Assumes the factory returns a valid IPriceCache address.
     ///
     /// @return priceCache_ The enabled price cache policy for this oracle.
     function _getEnabledPriceCache() internal view returns (IPriceCache priceCache_) {
@@ -102,8 +112,9 @@ contract ERC7726OracleCloneable is IERC7726Oracle, IERC7726OraclePriceCache, Clo
             revert ERC7726Oracle_Stale(pairTimestamp, _latestPermissibleTimestamp(maxAge_));
         }
 
-        uint256 quoteTokenScale = 10 ** priceCache.assetDecimals(quote_);
-        uint256 baseTokenScale = 10 ** priceCache.assetDecimals(base_);
+        // Use powers of ten to convert between token decimal scales.
+        uint256 quoteTokenScale = _DECIMAL_BASE ** priceCache.assetDecimals(quote_);
+        uint256 baseTokenScale = _DECIMAL_BASE ** priceCache.assetDecimals(base_);
 
         outAmount_ = inAmount_.mulDiv(cachedPrice.assetPriceUsd, baseTokenScale).mulDiv(
             quoteTokenScale,
@@ -153,6 +164,8 @@ contract ERC7726OracleCloneable is IERC7726Oracle, IERC7726OraclePriceCache, Clo
     function _isStaleFromTimestamp(uint48 timestamp_, uint48 maxAge_) internal view returns (bool) {
         if (timestamp_ == 0) return true;
         unchecked {
+            // Chain time defines this maturity/freshness boundary; its equality behavior is intentional.
+            // forge-lint: disable-next-line(block-timestamp)
             return block.timestamp > uint256(timestamp_) + uint256(maxAge_);
         }
     }
@@ -168,6 +181,8 @@ contract ERC7726OracleCloneable is IERC7726Oracle, IERC7726OraclePriceCache, Clo
     /// @param maxAge_             Maximum acceptable age, in seconds.
     /// @return latestPermissible_ Oldest acceptable timestamp, or 0 if no positive lower bound exists.
     function _latestPermissibleTimestamp(uint48 maxAge_) internal view returns (uint256) {
+        // Chain time defines this maturity/freshness boundary; its equality behavior is intentional.
+        // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp <= uint256(maxAge_)) return 0;
         unchecked {
             return block.timestamp - uint256(maxAge_);
@@ -198,12 +213,8 @@ contract ERC7726OracleCloneable is IERC7726Oracle, IERC7726OraclePriceCache, Clo
         return cachedPrice.updatedAt;
     }
 
-    /// @notice Query if a contract implements an interface
-    /// @dev    Does not revert.
-    ///
-    /// @param  interfaceId_    The interface identifier, as specified in ERC-165
-    /// @return bool            True if the contract implements `interfaceId_`
-    function supportsInterface(bytes4 interfaceId_) public pure returns (bool) {
+    /// @inheritdoc IERC165
+    function supportsInterface(bytes4 interfaceId_) public pure override returns (bool) {
         return
             interfaceId_ == type(IPriceOracle).interfaceId ||
             interfaceId_ == type(IERC7726Oracle).interfaceId ||

@@ -19,7 +19,7 @@ contract KernelBatch is BatchScriptV2 {
     /// @notice Install or upgrade modules and activate or deactivate policies in one ordered batch.
     /// @dev Reverts if an action is outside the four Kernel membership operations.
     // The batch validates and resolves every reviewed entry before proposing any calls.
-    // forge-lint: disable-next-item(calls-loop,require-revert-in-loop)
+    // forge-lint: disable-next-item(require-revert-in-loop)
     function executeActions(
         bool useDaoMS_,
         string calldata argsFile_,

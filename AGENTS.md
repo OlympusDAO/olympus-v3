@@ -25,7 +25,7 @@ This is Olympus V3 (aka Bophades), a complete rewrite of the Olympus protocol us
 - `pnpm run test:invariant` - Run invariant tests only
 - `pnpm run test:fork` - Run fork tests (requires `ALCHEMY_API_KEY` env var)
 - `pnpm run test:proposal` - Run OCG proposal tests
-- `forge test -vvv --match-contract ContractTest` - Run a specific test contract
+- `forge test -vv --match-contract ContractTest` - Run a specific test contract
 
 **For detailed test debugging guidance (verbosity levels, setUp() issues, trace output), use the [`test-debug`](.agents/skills/test-debug/SKILL.md) skill.**
 
@@ -316,7 +316,7 @@ src/
 - `pnpm run test:invariant` - Run invariant tests only
 - `pnpm run test:fork` - Run fork tests (requires `ALCHEMY_API_KEY` env var)
 - `pnpm run test:proposal` - Run OCG proposal tests
-- `forge test -vvv --match-contract <Contract>` - Run a specific test contract
+- `forge test -vv --match-contract <Contract>` - Run a specific test contract
 
 **Test Organization:**
 
@@ -513,18 +513,20 @@ IMPORTANT: When running CodeRabbit to review code changes, don't run it more tha
 **Check for linting issues:**
 
 ```bash
-pnpm run lint:check # Check all linting rules
-forge lint          # Output forge-lint notes
+pnpm run lint:check # Check formatting and linting
+pnpm run forge-lint # Check Solidity and report unused suppressions
 ```
 
-**The following commands show detailed linting rule breakdown:**
+When invoking Forge directly, use `forge lint --report-unused-suppressions`.
+
+**The following commands group Forge diagnostics that have a rule ID:**
 
 ```bash
 # List all linting rules with notes/warnings
-forge lint 2>&1 | grep -E "^warning\[|^note\[" | grep -v "src/test" | sed 's/^.*\[\([^]]*\)\].*/\1/' | sort | uniq | cat
+forge lint --report-unused-suppressions 2>&1 | grep -E "^warning\[|^note\[" | grep -v "src/test" | sed 's/^.*\[\([^]]*\)\].*/\1/' | sort | uniq | cat
 
 # Show linting rules grouped by file
-forge lint 2>&1 | sed -n '
+forge lint --report-unused-suppressions 2>&1 | sed -n '
 /^note\[/ { s/^note\[\([^]]*\)\].*/NOTE:\1/p; h; d; }
 /^warning\[/ { s/^warning\[\([^]]*\)\].*/WARNING:\1/p; h; d; }
 /^error\[/ { s/^error\[\([^]]*\)\].*/ERROR:\1/p; h; d; }

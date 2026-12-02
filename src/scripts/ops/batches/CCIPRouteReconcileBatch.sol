@@ -1145,8 +1145,6 @@ contract CCIPRouteReconcileBatch is BatchScriptV2 {
         return keccak256(sub_.payload) == keccak256(expected_);
     }
 
-    // The boolean literals are the `declared` element of the returned tuple, not conditions
-    // forge-lint: disable-next-item(boolean-cst)
     function _desiredRoute(
         CCIPConfigLib.DesiredRoute[] memory desired_,
         uint64 chainSelector_
