@@ -16,6 +16,7 @@ import {IDepositPositionManager} from "src/modules/DEPOS/IDepositPositionManager
 import {IDepositRedemptionVault} from "src/policies/interfaces/deposits/IDepositRedemptionVault.sol";
 
 // Contracts
+import {ConvertibleDepositAuctioneer} from "src/policies/deposits/ConvertibleDepositAuctioneer.sol";
 import {ConvertibleDepositFacility} from "src/policies/deposits/ConvertibleDepositFacility.sol";
 
 // Mocks for testnet use
@@ -74,10 +75,12 @@ contract ConvertibleDepositBid is WithEnvironment {
         usds = _envAddressNotZero("external.tokens.USDS");
         ohm = _envAddressNotZero("olympus.legacy.OHM");
         auctioneer = _envAddressNotZero("olympus.policies.ConvertibleDepositAuctioneer");
-        facility = _envAddressNotZero("olympus.policies.ConvertibleDepositFacility");
-        receiptTokenManager = _envAddressNotZero("olympus.periphery.ReceiptTokenManager");
+        facility = address(ConvertibleDepositAuctioneer(auctioneer).CD_FACILITY());
         depositManager = address(ConvertibleDepositFacility(facility).DEPOSIT_MANAGER());
         if (depositManager == address(0)) revert ConvertibleDepositBid_ZeroDepositManager(facility);
+        // The script caches this address for the current invocation only.
+        // forge-lint: disable-next-line(missing-events-access-control)
+        receiptTokenManager = address(IDepositManager(depositManager).getReceiptTokenManager());
         deposModule = _envAddressNotZero("olympus.modules.OlympusDepositPositionManager");
         depositRedemptionVault = _envAddressNotZero("olympus.policies.DepositRedemptionVault");
 
@@ -187,7 +190,7 @@ contract ConvertibleDepositBid is WithEnvironment {
         console2.log("  Minted USDS:", balanceAfter - balanceBefore);
     }
 
-    /// @notice Approve USDS spending by the auctioneer
+    /// @notice Approve USDS spending by the auctioneer's deposit manager
     function _approveUSDS(uint256 amount_) internal {
         console2.log("\n2. Approving USDS spending");
 
