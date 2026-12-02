@@ -39,7 +39,10 @@ contract ERC7726OracleCloneable is IERC7726Oracle, IERC7726OraclePriceCache, Clo
     }
 
     /// @notice The maximum allowed age for cached prices
-    /// @dev    Does not revert.
+    /// @dev Reverts if:
+    ///      - Malformed immutable data exceeds uint48.
+    ///
+    /// @dev Factory-created clones store a uint48 in the eight-byte slot.
     function maxAge() public pure override returns (uint48) {
         return SafeCast.toUint48(_getArgUint64(0x14));
     }

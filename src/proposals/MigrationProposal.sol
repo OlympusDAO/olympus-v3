@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
-/// forge-lint: disable-start(mixed-case-function,mixed-case-variable)
+// The proposal and its Forge script entry point share this source path.
+/// forge-lint: disable-start(mixed-case-function,mixed-case-variable,multi-contract-file)
 pragma solidity ^0.8.20;
 
 // OCG Proposal Simulator
@@ -120,8 +121,6 @@ contract MigrationProposal is GovernorBravoProposal {
         _migrationProposalHelper = MigrationProposalHelper(migrationProposalHelperAddr);
     }
 
-    function _afterDeploy(Addresses addresses, address deployer) internal override {}
-
     // Sets up actions for the proposal
     function _build(Addresses addresses) internal override {
         address rolesAdmin = addresses.getAddress("olympus-policy-roles-admin");
@@ -203,6 +202,8 @@ contract MigrationProposal is GovernorBravoProposal {
     }
 
     // Validates the post-execution state.
+    // Preserve the simulator's existing assertion messages and revert data.
+    // forge-lint: disable-next-item(custom-errors)
     function _validate(Addresses addresses, address) internal view override {
         // Load the contract addresses
         ROLESv1 roles = ROLESv1(addresses.getAddress("olympus-module-roles"));
@@ -212,30 +213,28 @@ contract MigrationProposal is GovernorBravoProposal {
         address GOHM = addresses.getAddress("olympus-legacy-gohm");
         address tempOHM = addresses.getAddress("external-tokens-tempohm");
 
-        // solhint-disable custom-errors
-
         // 1. Validate that V1Migrator is enabled
-        require(_v1Migrator.isEnabled() == true, "V1Migrator should be enabled");
+        require(_v1Migrator.isEnabled(), "V1Migrator should be enabled");
 
         // 2. Validate that Burner is enabled
-        require(_burner.isEnabled() == true, "Burner should be enabled");
+        require(_burner.isEnabled(), "Burner should be enabled");
 
         // 3. Validate that MigrationProposalHelper is marked as activated
         require(
-            _migrationProposalHelper.isActivated() == true,
+            _migrationProposalHelper.isActivated(),
             "MigrationProposalHelper should be activated"
         );
 
         // 4. Validate that "migration" category exists in Burner
         bytes32 migrationCategory = _migrationProposalHelper.MIGRATION_CATEGORY();
         require(
-            Burner(burner).categoryApproved(migrationCategory) == true,
+            Burner(burner).categoryApproved(migrationCategory),
             "Migration category should be approved in Burner"
         );
 
         // 5. Validate that burner_admin role was revoked from MigrationProposalHelper
         require(
-            roles.hasRole(address(_migrationProposalHelper), BURNER_ADMIN_ROLE) == false,
+            !roles.hasRole(address(_migrationProposalHelper), BURNER_ADMIN_ROLE),
             "MigrationProposalHelper should not have burner_admin role"
         );
 
@@ -246,14 +245,20 @@ contract MigrationProposal is GovernorBravoProposal {
         // in the timelock for unrelated reasons (they're not migration-specific). The helper contract
         // is responsible for burning all migration-related tokens it receives during activation.
         require(
+            // The helper must hold exactly zero gOHM after the burn.
+            // forge-lint: disable-next-line(incorrect-strict-equality)
             IERC20(GOHM).balanceOf(address(_migrationProposalHelper)) == 0,
             "There should be no gOHM left in the MigrationProposalHelper contract"
         );
         require(
+            // The helper must hold exactly zero OHMv2 after the burn.
+            // forge-lint: disable-next-line(incorrect-strict-equality)
             IERC20(OHMv2).balanceOf(address(_migrationProposalHelper)) == 0,
             "There should be no OHMv2 left in the MigrationProposalHelper contract"
         );
         require(
+            // The helper must hold exactly zero OHMv1 after migration.
+            // forge-lint: disable-next-line(incorrect-strict-equality)
             IERC20(OHMv1).balanceOf(address(_migrationProposalHelper)) == 0,
             "There should be no OHMv1 left in the MigrationProposalHelper contract"
         );
@@ -262,10 +267,14 @@ contract MigrationProposal is GovernorBravoProposal {
         // tempOHM is migration-specific and should be zero in both places
         address timelock = addresses.getAddress("olympus-timelock");
         require(
+            // The timelock must hold exactly zero migration-specific tempOHM.
+            // forge-lint: disable-next-line(incorrect-strict-equality)
             IERC20(tempOHM).balanceOf(timelock) == 0,
             "There should be no tempOHM left in the Timelock"
         );
         require(
+            // The helper must hold exactly zero migration-specific tempOHM.
+            // forge-lint: disable-next-line(incorrect-strict-equality)
             IERC20(tempOHM).balanceOf(address(_migrationProposalHelper)) == 0,
             "There should be no tempOHM left in the MigrationProposalHelper contract"
         );
@@ -281,4 +290,4 @@ contract MigrationProposal is GovernorBravoProposal {
 contract MigrationProposalScript is ProposalScript {
     constructor() ProposalScript(new MigrationProposal()) {}
 }
-/// forge-lint: disable-end(mixed-case-function,mixed-case-variable)
+/// forge-lint: disable-end(mixed-case-function,mixed-case-variable,multi-contract-file)

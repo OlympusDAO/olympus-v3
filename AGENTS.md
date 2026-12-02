@@ -553,10 +553,10 @@ When invoking Forge directly, use `forge lint --report-unused-suppressions`.
 
 ```bash
 # List all linting rules with notes/warnings
-forge lint 2>&1 | grep -E "^warning\[|^note\[" | grep -v "src/test" | sed 's/^.*\[\([^]]*\)\].*/\1/' | sort | uniq | cat
+forge lint --report-unused-suppressions 2>&1 | grep -E "^warning\[|^note\[" | grep -v "src/test" | sed 's/^.*\[\([^]]*\)\].*/\1/' | sort | uniq | cat
 
 # Show linting rules grouped by file
-forge lint 2>&1 | sed -n '
+forge lint --report-unused-suppressions 2>&1 | sed -n '
 /^note\[/ { s/^note\[\([^]]*\)\].*/NOTE:\1/p; h; d; }
 /^warning\[/ { s/^warning\[\([^]]*\)\].*/WARNING:\1/p; h; d; }
 /^error\[/ { s/^error\[\([^]]*\)\].*/ERROR:\1/p; h; d; }

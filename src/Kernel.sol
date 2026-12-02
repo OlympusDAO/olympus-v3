@@ -51,8 +51,6 @@ function fromKeycode(Keycode keycode_) pure returns (bytes5) {
 
 // solhint-disable-next-line func-visibility
 function ensureContract(address target_) view {
-    // Every selected target must be a contract, including when validation runs in a batch.
-    // forge-lint: disable-next-line(require-revert-in-loop)
     if (target_.code.length == 0) revert TargetNotAContract(target_);
 }
 
