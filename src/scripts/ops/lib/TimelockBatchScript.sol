@@ -50,7 +50,7 @@ abstract contract TimelockBatchScript is BatchScriptV2 {
         _cancelQueuedAction("cancelQueuedActionEmergency");
     }
 
-    function _cancelQueuedAction(string memory functionName_) internal {
+    function _cancelQueuedAction(string memory functionName_) internal virtual {
         address queue = _envAddressNotZero(_timelockKey());
         uint64 actionId = SafeCast.toUint64(_readBatchArgUint256(functionName_, "actionId"));
         console2.log("Cancelling queued action", actionId);
