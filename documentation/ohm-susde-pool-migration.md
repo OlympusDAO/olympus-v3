@@ -5,7 +5,7 @@
 
 Olympus is moving DAO liquidity from the Uniswap v3 OHM/sUSDS pool to a new
 30 bps OHM/sUSDe pool. The same migration adds USDe and sUSDe pricing and
-changes which pool feeds the OHM price. [Target PRICE configuration](./price.md#assets)
+changes which pool feeds the OHM price. [PRICE configuration after cutover](./price.md#assets)
 
 ## Migration constraints
 
@@ -29,27 +29,29 @@ Simulate with
 `--broadcast true` to submit the proposal to the Safe.
 [Safe batch signing and submission](../src/scripts/ops/README.md#signing-and-proposing-safe-batches)
 
-## 1. Seed OHM/sUSDe
+## 1. Prepare the existing OHM/sUSDe pool
 
-Verify the destination price and tick if the pool already exists. For a new
-pool, use the [initial tick calculation](#calculate-the-initial-tick). In the
-seed args, set the reviewed tick range, amounts, minima and Unix deadline.
-OHM uses 9 decimals. sUSDS and sUSDe use 18. Fund the DAO Safe for the seed.
-[Seed args](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Seed.json)
+Verify the destination pool and both token balance floors in the args.
+[Pool preparation args](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Prepare.json)
 
 ```sh
 ./shell/safeBatchV2.sh --contract UniswapV3PositionBatch --function configure \
   --chain mainnet --multisig true --ledger LEDGER_INDEX --broadcast false \
-  --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Seed.json
+  --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Prepare.json
 ```
 
-The ordered `createPool`, `increaseObservationCardinalityNext` and `mint`
-steps initialize the reviewed pool if needed, set its observation target to
-128 and mint to the Safe. Record the seed NFT ID. A tick-changing swap or
-in-range liquidity change in a later block can activate the expanded ring.
-Wait for the full TWAP lookback and confirm the seed can support the agreed
-in-range depth through the first post-cutover heartbeat. The next step's
-Safe simulation checks the live TWAP while previewing the feed change.
+The pool must already be deployed and initialized. `assertPoolBalance`
+checks this prerequisite and the pool's `token0` and `token1` balances
+when the script builds the proposal.
+The args require at least 195,000 sUSDe and allow a zero OHM balance. Set each
+minimum in that token's base units. The script skips
+`increaseObservationCardinalityNext` when the target is already at least 128.
+
+Review the call in the dry run. If active liquidity is below the agreed
+depth, arrange liquidity separately before proceeding to the PRICE batch.
+A tick-changing swap or an in-range liquidity change in a later block can
+activate the expanded observation ring. Verify at least 128 active slots and
+a successful 1,500-second lookback after the pool has warmed.
 
 ## 2. Admit USDe and sUSDe and queue the OHM cutover
 
@@ -122,26 +124,11 @@ Verify the DAO owns the source position and that it belongs to the retiring
 pool. Quote `decreaseLiquidity` and `collect` together to include accrued fees.
 Set the NFT ID, withdrawal minima and a fresh Unix deadline. For a
 one-sided withdrawal, keep a positive minimum on the expected token.
-[Withdrawal args](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Withdraw.json)
 
-Set exactly one of these fields on `decreaseLiquidity`.
-
-- `liquidityPercent` is in basis points. The template uses `5000` for the
-  first withdrawal. `10000` withdraws the entire position available when
-  the proposal is built. The calculation rounds down.
-- `liquidity` specifies an absolute amount. Use a decimal string for the
-  full integer.
-
-The script resolves the percentage against the live position when it builds
-the proposal and prints the resulting amount. That amount is fixed in the
-Safe calldata. Recheck it before execution. If the position changed after
-simulation, rebuild the proposal with fresh bounds.
-
-```sh
-./shell/safeBatchV2.sh --contract UniswapV3PositionBatch --function configure \
-  --chain mainnet --multisig true --ledger LEDGER_INDEX --broadcast false \
-  --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Withdraw.json
-```
+For the first tranche, set `decreaseLiquidity` to half the live NFT's
+liquidity, rounded down. Follow it with `collect` to the DAO Safe. Recheck
+the position before execution. If it changed after simulation, refresh the
+liquidity amount and withdrawal bounds.
 
 Confirm the Safe received the OHM and sUSDS and that the old NFT retains
 the intended liquidity. The first collect can return accrued fees for the
@@ -178,22 +165,16 @@ the current position before choosing how much to trade.
 ## 6. Mint the tranche and repeat for the remainder
 
 Requote the mint after the trades have settled. Set the range, desired
-amounts, minima and fresh deadline using the Safe balances and current tick. The mint args contain rehearsal values for one tranche.
-[Mint args](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Mint.json)
-
-```sh
-./shell/safeBatchV2.sh --contract UniswapV3PositionBatch --function configure \
-  --chain mainnet --multisig true --ledger LEDGER_INDEX --broadcast false \
-  --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Mint.json
-```
+amounts, minima and fresh deadline using the Safe balances and current tick.
+Use the position manager's `mint` with the DAO Safe as the recipient.
 
 Confirm the Safe owns the new NFT, the pool has the intended in-range depth
 and the next scheduled heartbeat stores an OHM observation.
 
-After the first tranche settles, set `liquidityPercent` to `10000` in the
-withdrawal args. Refresh the withdrawal minima and deadline, then repeat
-the withdrawal, rebalance and mint. Confirm the old NFT has zero liquidity
-and verify the next heartbeat after the final mint.
+After the first tranche settles, reread the old NFT's remaining liquidity.
+Refresh the withdrawal minima and deadline, then repeat the withdrawal,
+rebalance and mint for the remainder. Confirm the old NFT has zero
+liquidity and verify the next heartbeat after the final mint.
 
 ## Calculate the initial tick
 
@@ -262,20 +243,19 @@ The script checks the function against the submodule and checks the parameter na
 forge test src/test/modules/PRICE/OhmSusdeMigrationFork.t.sol -vv
 ```
 
-The pinned rehearsal uses the checked-in args with the deployed DAO Safe,
-PriceConfig, PRICE, Heart, Ethena vault and Uniswap v3 contracts. After the
-oracle cutover, it withdraws 50% and then 100% of the remaining position.
-It executes a separate mint for each tranche using test-funded sUSDe.
-The checks cover source liquidity, DAO NFT ownership, sUSDS receipt, mint
-allowances and heartbeats after both tranches. The rehearsal carries forward
-external oracle answers and their ages from the pinned block. Uniswap
-observations and Heart calls run against fork state.
+The pinned rehearsal uses the checked-in preparation and PRICE args with
+the deployed DAO Safe, PriceConfig, PRICE, Heart, Ethena vault and Uniswap v3
+contracts. It verifies the observation target increase, the admission of
+USDe and sUSDe, and the OHM feed replacement at timelock execution. It then
+verifies three heartbeats that use the replacement pool. The old liquidity
+position stays funded throughout this test.
 
-The fork reported $14.519986567606161971 per OHM after the oracle cutover and immediately after the Safe moved the liquidity.
+The rehearsal carries forward external oracle answers and their ages from
+the pinned block. Uniswap observations and Heart calls run against fork state.
 
-### Full withdrawal before the oracle cutover
+### Earlier full-withdrawal simulation
 
-A separate rehearsal at Ethereum block 26,527,286 moved the DAO's withdrawn OHM into the fork's OHM/sUSDe pool and left the original four OHM feeds configured through four heartbeats. The old pool had zero active liquidity. The new pool was outside the configured feed array during this test. Test-funded USDe supplied the new position's quote asset, and the test carried forward external oracle answers and their ages from the fork block.
+An earlier simulation at Ethereum block 26,527,286 moved the DAO's withdrawn OHM into the fork's OHM/sUSDe pool and left the original four OHM feeds configured through four heartbeats. The old pool had zero active liquidity. The new pool was outside the configured feed array during this simulation. Test-funded USDe supplied the new position's quote asset, and the simulation carried forward external oracle answers and their ages from the fork block.
 
 | Time since withdrawal | Old pool quote (USD/OHM) | Aggregate (USD/OHM) |
 | --- | ---: | ---: |

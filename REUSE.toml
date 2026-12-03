@@ -295,9 +295,7 @@ path = [
     "src/scripts/ops/batches/args/MigrationProposalSetup_OHMv1ToMigrate.json",
     "src/scripts/ops/batches/args/MockPriceFeedConfig_DAI_ETH.json",
     "src/scripts/ops/batches/args/MockPriceFeedConfig_OHM_ETH.json",
-    "src/scripts/ops/batches/args/OhmSusdeLiquidity_Mint.json",
-    "src/scripts/ops/batches/args/OhmSusdeLiquidity_Seed.json",
-    "src/scripts/ops/batches/args/OhmSusdeLiquidity_Withdraw.json",
+    "src/scripts/ops/batches/args/OhmSusdeLiquidity_Prepare.json",
     "src/scripts/ops/batches/args/PriceConfigV2_OhmSusdeReplace.json",
     "src/scripts/ops/batches/args/V1MigratorConfig_setMerkleRoot.json",
 ]

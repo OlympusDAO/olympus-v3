@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 // Interfaces
 import {IERC20} from "@openzeppelin-5.7.0/token/ERC20/IERC20.sol";
 import {IUniswapV3Factory} from "@uniswap-v3-core-1.0.1/interfaces/IUniswapV3Factory.sol";
+import {IUniswapV3Pool} from "@uniswap-v3-core-1.0.1/interfaces/IUniswapV3Pool.sol";
 import {IUniswapV3PoolActions} from "@uniswap-v3-core-1.0.1/interfaces/pool/IUniswapV3PoolActions.sol";
 import {INonfungiblePositionManager} from "@uniswap-v3-periphery-1.4.2/interfaces/INonfungiblePositionManager.sol";
 import {IPoolInitializer} from "@uniswap-v3-periphery-1.4.2/interfaces/IPoolInitializer.sol";
@@ -46,11 +47,15 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
     error InvalidLiquidityTerms();
     error InvalidPosition(uint256 tokenId);
     error InvalidPool(address expected, address actual);
+    error PoolNotCreated(address pool);
+    error PoolNotInitialized(address pool);
+    error PoolBalanceBelowMinimum(address pool, address token, uint256 balance, uint256 minimum);
 
     /// @notice Propose the reviewed operations in one atomic DAO Safe batch.
     /// @dev Reverts on an empty batch, an expired deadline or an invalid operation.
+    ///      Mint, add-liquidity and remove-liquidity operations require a deadline.
     /// @param useDaoMS_ Whether to select the DAO Safe
-    /// @param argsFile_ Path to the deadline and ordered operations
+    /// @param argsFile_ Path to the ordered operations and any deadline
     /// @param ledgerDerivationPath_ Ledger signer path
     function configure(
         bool useDaoMS_,
@@ -58,9 +63,12 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         string calldata ledgerDerivationPath_
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
         if (!useDaoMS_ || !_isMultiSig) revert DaoSafeRequired();
-        uint256 deadline = _uint("", ".deadline");
-        if (deadline <= vm.getBlockTimestamp() || !vm.keyExistsJson(_argsFile, ".steps[0]"))
-            revert InvalidBatch();
+        if (!vm.keyExistsJson(_argsFile, ".steps[0]")) revert InvalidBatch();
+        uint256 deadline;
+        if (vm.keyExistsJson(_argsFile, ".deadline")) {
+            deadline = _uint("", ".deadline");
+            if (deadline <= vm.getBlockTimestamp()) revert InvalidBatch();
+        }
 
         INonfungiblePositionManager manager = INonfungiblePositionManager(
             _envAddressNotZero("external.uniswap.UniswapV3NonfungiblePositionManager")
@@ -89,23 +97,16 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
 
             if (name == keccak256("createPool")) {
                 _appendCreatePool(manager_, factory_, args);
+            } else if (name == keccak256("assertPoolBalance")) {
+                _assertPoolBalance(args);
             } else if (name == keccak256("increaseObservationCardinalityNext")) {
-                address pool = _address(args, ".pool");
-                uint16 cardinality = _uint(args, ".cardinality").toUint16();
-                if (pool == address(0) || cardinality == 0) revert InvalidLiquidityTerms();
-                addToBatch(
-                    pool,
-                    abi.encodeCall(
-                        IUniswapV3PoolActions.increaseObservationCardinalityNext,
-                        (cardinality)
-                    )
-                );
+                _appendObservationCardinality(args);
             } else if (name == keccak256("mint")) {
-                _appendMint(manager_, factory_, args, deadline_);
+                _appendMint(manager_, factory_, args, _requireDeadline(deadline_));
             } else if (name == keccak256("increaseLiquidity")) {
-                _appendIncrease(manager_, factory_, args, deadline_);
+                _appendIncrease(manager_, factory_, args, _requireDeadline(deadline_));
             } else if (name == keccak256("decreaseLiquidity")) {
-                _appendDecrease(manager_, factory_, args, deadline_);
+                _appendDecrease(manager_, factory_, args, _requireDeadline(deadline_));
             } else if (name == keccak256("collect")) {
                 _appendCollect(manager_, factory_, args);
             } else {
@@ -122,6 +123,15 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
     ) private {
         PoolKey memory key = _readPoolKey(args_);
         _requirePool(factory_, key, args_, true);
+        address pool = factory_.getPool(key.token0, key.token1, key.fee);
+        if (pool != address(0)) {
+            // forge-lint: disable-next-line(unused-return)
+            (uint160 sqrtPriceX96, , , , , , ) = IUniswapV3Pool(pool).slot0();
+            if (sqrtPriceX96 != 0) {
+                console2.log("Skipping initialized pool", pool);
+                return;
+            }
+        }
         int24 tick = vm.parseJsonInt(_argsFile, string.concat(args_, ".initialTick")).toInt24();
         addToBatch(
             address(manager_),
@@ -129,6 +139,48 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
                 IPoolInitializer.createAndInitializePoolIfNecessary,
                 (key.token0, key.token1, key.fee, TickMath.getSqrtRatioAtTick(tick))
             )
+        );
+    }
+
+    /// @dev Verify pool initialization and check both token balances in base units.
+    function _assertPoolBalance(string memory args_) private view {
+        IUniswapV3Pool pool = IUniswapV3Pool(_address(args_, ".pool"));
+        if (address(pool).code.length == 0) revert PoolNotCreated(address(pool));
+        // forge-lint: disable-next-line(unused-return)
+        (uint160 sqrtPriceX96, , , , , , ) = pool.slot0();
+        if (sqrtPriceX96 == 0) revert PoolNotInitialized(address(pool));
+
+        address token0 = _address(args_, ".token0");
+        address token1 = _address(args_, ".token1");
+        if (token0 != pool.token0() || token1 != pool.token1()) revert InvalidLiquidityTerms();
+
+        _assertTokenBalance(address(pool), token0, _uint(args_, ".minimumBalance0"));
+        _assertTokenBalance(address(pool), token1, _uint(args_, ".minimumBalance1"));
+    }
+
+    /// @dev Check a token's pool balance when building the proposal.
+    function _assertTokenBalance(address pool_, address token_, uint256 minimum_) private view {
+        uint256 balance = IERC20(token_).balanceOf(pool_);
+        if (balance < minimum_) revert PoolBalanceBelowMinimum(pool_, token_, balance, minimum_);
+        console2.log("Checked pool token balance", token_, balance);
+    }
+
+    /// @dev Append an observation target increase if the pool has not set the target yet.
+    function _appendObservationCardinality(string memory args_) private {
+        address pool = _address(args_, ".pool");
+        uint16 cardinality = _uint(args_, ".cardinality").toUint16();
+        if (cardinality == 0) revert InvalidLiquidityTerms();
+        if (pool.code.length == 0) revert PoolNotCreated(pool);
+        // forge-lint: disable-next-line(unused-return)
+        (uint160 sqrtPriceX96, , , , uint16 next, , ) = IUniswapV3Pool(pool).slot0();
+        if (sqrtPriceX96 == 0) revert PoolNotInitialized(pool);
+        if (next >= cardinality) {
+            console2.log("Skipping observation target already set", pool, next);
+            return;
+        }
+        addToBatch(
+            pool,
+            abi.encodeCall(IUniswapV3PoolActions.increaseObservationCardinalityNext, (cardinality))
         );
     }
 
@@ -345,6 +397,12 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
     /// @dev Append an allowance change from the Safe.
     function _approve(address token_, address spender_, uint256 amount_) private {
         addToBatch(token_, abi.encodeCall(IERC20.approve, (spender_, amount_)));
+    }
+
+    /// @dev Require the deadline validated by configure for a liquidity operation.
+    function _requireDeadline(uint256 deadline_) private pure returns (uint256) {
+        if (deadline_ == 0) revert InvalidBatch();
+        return deadline_;
     }
 
     /// @dev Decode an unsigned amount from an operation's arguments.
