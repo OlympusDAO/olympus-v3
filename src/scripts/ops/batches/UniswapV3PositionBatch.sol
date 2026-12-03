@@ -156,6 +156,7 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         address token1 = _address(args_, ".token1");
         if (token0 != pool.token0() || token1 != pool.token1()) revert InvalidLiquidityTerms();
 
+        console2.log("Checking balances for initialized pool", address(pool));
         _assertTokenBalance(address(pool), token0, _uint(args_, ".minimumBalance0"));
         _assertTokenBalance(address(pool), token1, _uint(args_, ".minimumBalance1"));
     }
@@ -164,7 +165,7 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
     function _assertTokenBalance(address pool_, address token_, uint256 minimum_) private view {
         uint256 balance = IERC20(token_).balanceOf(pool_);
         if (balance < minimum_) revert PoolBalanceBelowMinimum(pool_, token_, balance, minimum_);
-        console2.log("Checked pool token balance", token_, balance);
+        console2.log("Pool token balance (token, balance, minimum)", token_, balance, minimum_);
     }
 
     /// @dev Append an observation target increase for a live pool or after its initialization.
@@ -172,15 +173,32 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         address pool = _address(args_, ".pool");
         uint16 cardinality = _uint(args_, ".cardinality").toUint16();
         if (cardinality == 0) revert InvalidLiquidityTerms();
-        if (!_initializesPool[pool]) {
+        if (_initializesPool[pool]) {
+            console2.log(
+                "Adding observation cardinality target after pool initialization (pool, target)",
+                pool,
+                cardinality
+            );
+        } else {
             if (pool.code.length == 0) revert PoolNotCreated(pool);
             // forge-lint: disable-next-line(unused-return)
             (uint160 sqrtPriceX96, , , , uint16 next, , ) = IUniswapV3Pool(pool).slot0();
             if (sqrtPriceX96 == 0) revert PoolNotInitialized(pool);
             if (next >= cardinality) {
-                console2.log("Skipping observation target already set", pool, next);
+                console2.log(
+                    "Skipping observation cardinality increase (pool, current target, requested target)",
+                    pool,
+                    next,
+                    cardinality
+                );
                 return;
             }
+            console2.log(
+                "Adding observation cardinality increase (pool, current target, requested target)",
+                pool,
+                next,
+                cardinality
+            );
         }
         addToBatch(
             pool,
