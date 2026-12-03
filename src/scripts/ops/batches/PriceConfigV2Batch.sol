@@ -54,6 +54,8 @@ contract PriceConfigV2Batch is TimelockBatchScript {
     error InvalidArguments(string path);
     error InvalidComponent(string path);
     error UnsupportedFunction(string submodule, string functionName);
+    error InsufficientObservationCardinality(address pool, uint16 actual, uint16 minimum);
+    error UniswapV3PriceSubmoduleMissing();
 
     uint64 internal _firstQueuedAction;
 
@@ -72,7 +74,7 @@ contract PriceConfigV2Batch is TimelockBatchScript {
         uint256 count = _arrayLength(".steps");
         if (count == 0) revert EmptyConfiguration();
         for (uint256 i; i < count; ++i) {
-            _appendStep(_indexKey(".steps", i));
+            _appendStep(_indexKey(".steps", i), i + 1);
         }
         proposeBatch();
     }
@@ -81,15 +83,19 @@ contract PriceConfigV2Batch is TimelockBatchScript {
     // forge-lint: disable-next-item(calls-loop,require-revert-in-loop)
     /// @dev    Encode one named step and append it to the current Safe batch.
     ///
-    /// @param  step_ JSON path to the step
-    function _appendStep(string memory step_) internal {
+    /// @param  step_       JSON path to the step
+    /// @param  stepNumber_ One-based step number shown in the logs
+    function _appendStep(string memory step_, uint256 stepNumber_) internal {
         _requireFields(step_, 2);
         string memory operation = vm.parseJsonString(_argsFile, string.concat(step_, ".function"));
         string memory args = string.concat(step_, ".args");
         bytes32 operationHash = keccak256(bytes(operation));
 
+        console2.log("PRICE batch step", stepNumber_, operation);
         if (operationHash == keccak256("addAsset")) {
             _addAssetCall(_readAssetAdd(args));
+        } else if (operationHash == keccak256("assertUniswapV3Twap")) {
+            _appendUniswapV3TwapCheck(args);
         } else if (operationHash == keccak256("queueUpdateAsset")) {
             _queueUpdateCall(_readAssetUpdate(args));
         } else if (operationHash == keccak256("queueRemoveAsset")) {
@@ -98,6 +104,56 @@ contract PriceConfigV2Batch is TimelockBatchScript {
         } else {
             revert UnsupportedStep(operation);
         }
+    }
+
+    // Each check reads its configured pool and stops proposal creation if it is unready.
+    // forge-lint: disable-next-item(calls-loop,require-revert-in-loop)
+    /// @dev Check active cardinality at proposal time and require the TWAP call to succeed in the Safe.
+    /// @param args_ JSON path to the pool and TWAP arguments
+    function _appendUniswapV3TwapCheck(string memory args_) internal {
+        _requireFields(args_, 4);
+        address asset = vm.parseJsonAddress(_argsFile, string.concat(args_, ".asset"));
+        IUniswapV3Pool pool = IUniswapV3Pool(
+            vm.parseJsonAddress(_argsFile, string.concat(args_, ".pool"))
+        );
+        uint16 minimum = vm
+            .parseJsonUint(_argsFile, string.concat(args_, ".minimumObservationCardinality"))
+            .toUint16();
+        uint32 window = vm
+            .parseJsonUint(_argsFile, string.concat(args_, ".observationWindowSeconds"))
+            .toUint32();
+        if (minimum == 0 || window == 0) revert InvalidArguments(args_);
+
+        // Uniswap v3 active cardinality can only increase.
+        // forge-lint: disable-next-line(unused-return)
+        (, , , uint16 cardinality, , , ) = pool.slot0();
+
+        console2.log("  Asset", asset);
+        console2.log(
+            "  Active observation cardinality (pool, actual, minimum)",
+            address(pool),
+            cardinality,
+            minimum
+        );
+        console2.log("  TWAP lookback (seconds)", window);
+        if (cardinality < minimum)
+            revert InsufficientObservationCardinality(address(pool), cardinality, minimum);
+
+        PRICEv2 price = _priceConfig().PRICE();
+        address submodule = address(price.getSubmoduleForKeycode(toSubKeycode("PRICE.UNIV3")));
+        if (submodule.code.length == 0) revert UniswapV3PriceSubmoduleMissing();
+
+        UniswapV3Price.UniswapV3Params memory params = UniswapV3Price.UniswapV3Params({
+            pool: pool,
+            observationWindowSeconds: window
+        });
+        addToBatch(
+            submodule,
+            abi.encodeCall(
+                UniswapV3Price.getTokenTWAP,
+                (asset, price.decimals(), abi.encode(params))
+            )
+        );
     }
 
     /// @notice Admit an asset from its full PRICE configuration.
@@ -172,6 +228,7 @@ contract PriceConfigV2Batch is TimelockBatchScript {
     ///
     /// @param  asset_ Asset configuration and expected feed prices
     function _addAssetCall(AssetArgs memory asset_) internal {
+        console2.log("  Asset", asset_.asset);
         IPRICEv2.UpdateAssetParams memory params = asset_.params;
         addToBatch(
             address(_priceConfig()),
@@ -265,6 +322,7 @@ contract PriceConfigV2Batch is TimelockBatchScript {
     ///
     /// @param  update_ Asset, update parameters and expected feed prices
     function _queueUpdateCall(AssetArgs memory update_) internal {
+        console2.log("  Asset", update_.asset);
         _markQueueStart();
         addToBatch(
             address(_priceConfig()),
@@ -295,6 +353,7 @@ contract PriceConfigV2Batch is TimelockBatchScript {
     ///
     /// @param  asset_ Asset to remove from PRICE
     function _queueRemoveCall(address asset_) internal {
+        console2.log("  Asset", asset_);
         _markQueueStart();
         addToBatch(
             address(_priceConfig()),

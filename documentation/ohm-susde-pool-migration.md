@@ -50,8 +50,9 @@ minimum in that token's base units. The script skips
 Review the call in the dry run. If active liquidity is below the agreed
 depth, arrange liquidity separately before proceeding to the PRICE batch.
 A tick-changing swap or an in-range liquidity change in a later block can
-activate the expanded observation ring. Verify at least 128 active slots and
-a successful 1,500-second lookback after the pool has warmed.
+activate the expanded observation ring. Let the pool warm, then run the
+PRICE batch dry run to check for at least 128 active slots and a successful
+1,500-second lookback.
 
 ## 2. Admit USDe and sUSDe and queue the OHM cutover
 
@@ -66,11 +67,16 @@ step. Keep the other steps in their original order.
   --args src/scripts/ops/batches/args/PriceConfigV2_OhmSusdeReplace.json
 ```
 
-The Safe runs `addAsset` twice, then `queueUpdateAsset` for OHM. The update
-replaces the OHM/sUSDS TWAP with OHM/sUSDe in the four-feed array. It retains
-both OHM/WETH TWAPs, Chainlink OHM/ETH × ETH/USD, the strict 300 bps strategy,
-and the 30-day moving-average ring. The dry run previews the action at
-maturity and runs three heartbeats on a fork.
+When building the proposal, `assertUniswapV3Twap` checks that the pool has
+at least 128 active observation slots. The active count can only increase.
+The Safe admits USDe and sUSDe, calls the PRICE Uniswap v3 submodule for the
+1,500-second OHM/sUSDe TWAP in USD, then queues the OHM update. A reverted
+TWAP call prevents the entire Safe batch from taking effect.
+
+The update replaces the OHM/sUSDS TWAP with OHM/sUSDe in the four-feed array.
+It retains both OHM/WETH TWAPs, Chainlink OHM/ETH × ETH/USD, the strict 300 bps
+strategy, and the 30-day moving-average ring. The dry run previews the action
+at maturity and runs three heartbeats on a fork.
 
 Record the decimal `actionId`, `executableAt` and `expiresAt` from the
 `TimelockActionQueued` event. Keep both positions funded. The Emergency
@@ -212,6 +218,10 @@ asset configuration, `queueUpdateAsset` with `asset`, `params` and `expectations
 `queueRemoveAsset` with `asset`. Every queue call gets its own ID and delay.
 Use `queueUpdateAsset` to change an asset's feed array. `queueRemoveAsset` queues removal
 of the entire asset from PRICE.
+
+Use `assertUniswapV3Twap` with `asset`, `pool`, `minimumObservationCardinality`, and
+`observationWindowSeconds`. Place it after any admission needed to price the pool's
+quote token and before the queue call it protects.
 
 For standalone calls, place the admission fields under `addAsset.args.assetConfig` or the
 update fields under `queueUpdateAsset.args` in the wrapper's `functions` array.

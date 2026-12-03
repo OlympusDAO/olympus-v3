@@ -97,7 +97,7 @@ contract OhmSusdeMigrationForkTest is Test {
         );
 
         vm.warp(_forkTimestamp + 1500);
-        uint64 actionId = _queuePriceUpdate(originalFeeds);
+        uint64 actionId = _queuePriceUpdate(originalFeeds, newPool);
         _assertEthenaPrices();
         _captureOracleRounds();
 
@@ -116,7 +116,10 @@ contract OhmSusdeMigrationForkTest is Test {
         }
     }
 
-    function _queuePriceUpdate(bytes memory liveFeeds_) internal returns (uint64 actionId) {
+    function _queuePriceUpdate(
+        bytes memory liveFeeds_,
+        IUniswapV3Pool pool_
+    ) internal returns (uint64 actionId) {
         actionId = CONFIG.nextActionId();
         PriceConfigV2BatchHarness batch = new PriceConfigV2BatchHarness();
         // Loading the address book and simulating multiple transactions can exceed the fork's gas cap.
@@ -126,15 +129,34 @@ contract OhmSusdeMigrationForkTest is Test {
         assertEq(CONFIG.nextActionId(), actionId, "Safe simulation must roll back the preview");
         (address[] memory targets, bytes[] memory calls) = batch.calls();
 
-        assertEq(targets.length, 3, "Unexpected PRICE batch length");
-        for (uint256 i; i < targets.length; ++i) {
-            assertEq(targets[i], address(CONFIG), "Safe call must target PriceConfig");
+        assertEq(targets.length, 4, "Unexpected PRICE batch length");
+        for (uint256 i; i < 2; ++i) {
+            assertEq(targets[i], address(CONFIG), "Asset admission must target PriceConfig");
             assertEq(
                 bytes4(calls[i]),
-                i < 2 ? IPriceConfigv2.addAsset.selector : IPriceConfigv2.queueUpdateAsset.selector,
-                "Expected asset admissions followed by the queued OHM update"
+                IPriceConfigv2.addAsset.selector,
+                "USDe and sUSDe must be admitted before the TWAP check"
             );
         }
+        assertEq(
+            targets[2],
+            address(CONFIG.PRICE().getSubmoduleForKeycode(SubKeycode.wrap("PRICE.UNIV3"))),
+            "TWAP check must target the installed Uniswap v3 submodule"
+        );
+        assertEq(
+            calls[2],
+            abi.encodeCall(
+                UniswapV3Price.getTokenTWAP,
+                (OHM, _price.decimals(), abi.encode(UniswapV3Price.UniswapV3Params(pool_, 1500)))
+            ),
+            "TWAP check must use the replacement pool and a 1500-second lookback"
+        );
+        assertEq(targets[3], address(CONFIG), "OHM update must target PriceConfig");
+        assertEq(
+            bytes4(calls[3]),
+            IPriceConfigv2.queueUpdateAsset.selector,
+            "OHM update must be queued after the TWAP check"
+        );
         _executeDaoBatch(targets, calls);
         assertEq(CONFIG.nextActionId(), actionId + 1, "Expected exactly one queued action");
         ITimelockQueue.QueuedAction memory action = CONFIG.getQueuedAction(actionId);

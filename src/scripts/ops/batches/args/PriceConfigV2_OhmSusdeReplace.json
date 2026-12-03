@@ -87,6 +87,15 @@
         {
             "args": {
                 "asset": "0x64aa3364F17a4D01c6f1751Fd97C2BD3D7e7f1D5",
+                "minimumObservationCardinality": 128,
+                "observationWindowSeconds": 1500,
+                "pool": "0xb7b56800403618db5a7182abf5caca434f61b99f"
+            },
+            "function": "assertUniswapV3Twap"
+        },
+        {
+            "args": {
+                "asset": "0x64aa3364F17a4D01c6f1751Fd97C2BD3D7e7f1D5",
                 "expectations": [
                     {
                         "expectedPrice": "15250000000000000000",
