@@ -3,7 +3,7 @@
         {
             "args": {
                 "minimumBalance0": "0",
-                "minimumBalance1": "195000000000000000000000",
+                "minimumBalance1": "150000000000000000000000",
                 "pool": "0xb7b56800403618dB5a7182aBF5cAca434F61B99F",
                 "token0": "0x64aa3364F17a4D01c6f1751Fd97C2BD3D7e7f1D5",
                 "token1": "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497"

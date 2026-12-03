@@ -43,7 +43,7 @@ Verify the destination pool and both token balance floors in the args.
 The pool must already be deployed and initialized. `assertPoolBalance`
 checks this prerequisite and the pool's `token0` and `token1` balances
 when the script builds the proposal.
-The args require at least 195,000 sUSDe and allow a zero OHM balance. Set each
+The args require at least 150,000 sUSDe and allow a zero OHM balance. Set each
 minimum in that token's base units. The script skips
 `increaseObservationCardinalityNext` when the target is already at least 128.
 
