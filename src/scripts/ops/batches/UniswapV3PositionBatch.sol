@@ -41,6 +41,8 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         uint256 minimum1;
     }
 
+    mapping(address pool => bool initializes) private _initializesPool;
+
     error DaoSafeRequired();
     error InvalidBatch();
     error UnknownOperation(string operation);
@@ -122,9 +124,8 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         string memory args_
     ) private {
         PoolKey memory key = _readPoolKey(args_);
-        _requirePool(factory_, key, args_, true);
-        address pool = factory_.getPool(key.token0, key.token1, key.fee);
-        if (pool != address(0)) {
+        address pool = _requirePool(factory_, key, args_, true);
+        if (pool.code.length != 0) {
             // forge-lint: disable-next-line(unused-return)
             (uint160 sqrtPriceX96, , , , , , ) = IUniswapV3Pool(pool).slot0();
             if (sqrtPriceX96 != 0) {
@@ -140,6 +141,7 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
                 (key.token0, key.token1, key.fee, TickMath.getSqrtRatioAtTick(tick))
             )
         );
+        _initializesPool[pool] = true;
     }
 
     /// @dev Verify pool initialization and check both token balances in base units.
@@ -165,18 +167,20 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         console2.log("Checked pool token balance", token_, balance);
     }
 
-    /// @dev Append an observation target increase if the pool has not set the target yet.
+    /// @dev Append an observation target increase for a live pool or after its initialization.
     function _appendObservationCardinality(string memory args_) private {
         address pool = _address(args_, ".pool");
         uint16 cardinality = _uint(args_, ".cardinality").toUint16();
         if (cardinality == 0) revert InvalidLiquidityTerms();
-        if (pool.code.length == 0) revert PoolNotCreated(pool);
-        // forge-lint: disable-next-line(unused-return)
-        (uint160 sqrtPriceX96, , , , uint16 next, , ) = IUniswapV3Pool(pool).slot0();
-        if (sqrtPriceX96 == 0) revert PoolNotInitialized(pool);
-        if (next >= cardinality) {
-            console2.log("Skipping observation target already set", pool, next);
-            return;
+        if (!_initializesPool[pool]) {
+            if (pool.code.length == 0) revert PoolNotCreated(pool);
+            // forge-lint: disable-next-line(unused-return)
+            (uint160 sqrtPriceX96, , , , uint16 next, , ) = IUniswapV3Pool(pool).slot0();
+            if (sqrtPriceX96 == 0) revert PoolNotInitialized(pool);
+            if (next >= cardinality) {
+                console2.log("Skipping observation target already set", pool, next);
+                return;
+            }
         }
         addToBatch(
             pool,
@@ -351,18 +355,18 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         PoolKey memory key_,
         string memory args_,
         bool allowCreate_
-    ) private view {
-        address pool = factory_.getPool(key_.token0, key_.token1, key_.fee);
-        if (pool == address(0) && allowCreate_) {
+    ) private view returns (address pool_) {
+        pool_ = factory_.getPool(key_.token0, key_.token1, key_.fee);
+        if (pool_ == address(0) && allowCreate_) {
             bytes32 salt = keccak256(abi.encode(key_.token0, key_.token1, key_.fee));
             // CREATE2 uses the low 160 bits of the deployment hash.
             bytes32 poolHash = keccak256(
                 abi.encodePacked(hex"ff", address(factory_), salt, _POOL_INIT_CODE_HASH)
             );
-            pool = address(uint160(uint256(poolHash)));
+            pool_ = address(uint160(uint256(poolHash)));
         }
         address expected = _address(args_, ".pool");
-        if (expected == address(0) || expected != pool) revert InvalidPool(expected, pool);
+        if (expected == address(0) || expected != pool_) revert InvalidPool(expected, pool_);
     }
 
     /// @dev Read maximum spends and minimum use in token base units.

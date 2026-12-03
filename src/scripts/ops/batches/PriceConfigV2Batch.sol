@@ -327,9 +327,14 @@ contract PriceConfigV2Batch is TimelockBatchScript {
         string calldata argsFile_,
         string calldata ledgerDerivationPath_
     ) external override setUpWithEmergencyMS(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        // Cancellation can be needed while Heart is unavailable and cannot change the active feeds.
-        _skipHeartbeatValidation = true;
         _cancelQueuedAction("cancelQueuedAction");
+    }
+
+    /// @dev Both cancellation entrypoints must work while Heart is unavailable.
+    /// @param functionName_ The entrypoint name used in the arguments file
+    function _cancelQueuedAction(string memory functionName_) internal override {
+        _skipHeartbeatValidation = true;
+        super._cancelQueuedAction(functionName_);
     }
 
     /// @dev    Resolve the PriceConfig v2 policy for the selected chain.
