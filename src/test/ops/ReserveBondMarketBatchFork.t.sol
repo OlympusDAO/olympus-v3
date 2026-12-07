@@ -34,13 +34,16 @@ contract ReserveBondMarketBatchForkTest is Test {
     BondAggregator internal constant _AGGREGATOR =
         BondAggregator(0x007A66A2a13415DB3613C1a4dd1C942A285902d1);
     address internal constant _TELLER = 0x007F7735baF391e207E3aA380bb53c4Bd9a5Fed6;
+    uint256 internal constant _FORK_BLOCK = 26_555_091;
     uint256 internal constant _CAPACITY = 1_000e9;
     uint256 internal constant _USDE_PAID = 160e18;
 
     Safe.Client internal _safeClient;
 
     function setUp() public {
-        if (block.chainid != 1) vm.createSelectFork("mainnet");
+        // Keep the Safe's balance, Teller allowance, markets and fees reproducible.
+        if (block.chainid != 1) vm.createSelectFork("mainnet", _FORK_BLOCK);
+        else if (vm.getBlockNumber() != _FORK_BLOCK) vm.rollFork(_FORK_BLOCK);
         _safeClient.initialize(_SAFE);
         Kernel kernel = Kernel(0x2286d7f9639e8158FaD1169e76d1FbC38247f54b);
         IPRICEv2 price = IPRICEv2(address(kernel.getModuleForKeycode(toKeycode("PRICE"))));
@@ -54,7 +57,7 @@ contract ReserveBondMarketBatchForkTest is Test {
 
     function test_launchPurchaseCloseAndRedeem() public {
         // Launch at 23:59 UTC after using the full two-hour Safe signing window.
-        uint256 purchaseTime = (vm.getBlockTimestamp() / 1 days + 1) * 1 days - 1 minutes;
+        uint256 purchaseTime = (vm.getBlockTimestamp() / 1 days + 2) * 1 days - 1 minutes;
         vm.warp(purchaseTime - 2 hours);
         uint256 marketId = _AGGREGATOR.marketCounter();
         ReserveBondMarketBatchHarness launch = _launchBatch();
@@ -218,13 +221,16 @@ contract ReserveBondMarketBatchForkTest is Test {
 
     function _launchBatch() internal returns (ReserveBondMarketBatchHarness batch) {
         batch = new ReserveBondMarketBatchHarness();
+        // Read the checked-in launch template so its defaults are exercised by the fork tests.
+        // forge-lint: disable-next-line(unsafe-cheatcode)
+        string memory args = vm.readFile(
+            "src/scripts/ops/batches/args/ReserveBondMarketBatch.json"
+        );
         batch.queueLaunchFromArgs(
-            string.concat(
-                '{"functions":[{"name":"launchMarket","args":{"capacityOhm":"',
-                vm.toString(_CAPACITY),
-                '","minLaunchSpotUsdePerOhm":"15500000000000000000","maxDiscountBps":500,',
-                '"marketDurationSeconds":93600,"vestingSeconds":691200,',
-                '"depositIntervalSeconds":14400,"debtBuffer":100000}}]}'
+            vm.replace(
+                args,
+                '"capacityOhm": "0"',
+                string.concat('"capacityOhm": "', vm.toString(_CAPACITY), '"')
             )
         );
     }
