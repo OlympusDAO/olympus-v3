@@ -1,0 +1,13 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {"action": "deactivatePolicy", "target": "olympus.policies.BLVaultManagerLido"},
+                    {"action": "deactivatePolicy", "target": "olympus.policies.BLVaultManagerLusd"}
+                ]
+            },
+            "name": "executeActions"
+        }
+    ]
+}
