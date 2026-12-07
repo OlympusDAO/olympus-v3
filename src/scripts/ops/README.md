@@ -58,12 +58,23 @@ Pass `--args path/to/args.json` with a `functions` array. Each entry point reads
 whose `name` matches `--function`. A file can hold entries for separate runs. Keep one entry per
 function name. The scripts simulate the target calls in order before any submission.
 
+### Ordered action batches
+
+Scripts inheriting `MultipleActionBatchScript` share the `executeActions` entry point and read an
+ordered `actions` array from its `args` object. Each action has a string `action` and fields
+defined by the concrete script; the complete batch is encoded and simulated before submission.
+Address fields in actions accept either a nonzero `0x`-prefixed address or an environment key
+relative to the selected chain. The fixed Kernel and TreasuryCustodian destinations are still
+resolved from `env.json`.
+
 ### Kernel membership
 
-Run `KernelBatch` with `--function executeActions` and an ordered `actions` array. Each entry has
-a numeric `action` and a `target` key relative to the selected chain in `src/scripts/env.json`.
-The action values are `0` for `InstallModule`, `1` for `UpgradeModule`, `2` for `ActivatePolicy`,
-and `3` for `DeactivatePolicy`. The selected Safe or EOA must be the Kernel executor.
+Run `KernelBatch` with `--function executeActions`. Each action has a `target` address or key
+relative to the selected chain in `src/scripts/env.json` and an action name: `installModule`, `upgradeModule`,
+`activatePolicy`, or `deactivatePolicy` (on-chain enum values 0 through 3). The selected Safe
+or EOA must be the Kernel executor.
+
+Update older KernelBatch args using numeric action values to the named action values below.
 
 ```json
 {
@@ -72,9 +83,41 @@ and `3` for `DeactivatePolicy`. The selected Safe or EOA must be the Kernel exec
             "name": "executeActions",
             "args": {
                 "actions": [
-                    {"action": 1, "target": "olympus.modules.ExampleModule"},
-                    {"action": 2, "target": "olympus.policies.ExamplePolicyA"},
-                    {"action": 2, "target": "olympus.policies.ExamplePolicyB"}
+                    {"action": "upgradeModule", "target": "olympus.modules.ExampleModule"},
+                    {"action": "activatePolicy", "target": "olympus.policies.ExamplePolicyA"},
+                    {"action": "deactivatePolicy", "target": "olympus.policies.ExamplePolicyB"}
+                ]
+            }
+        }
+    ]
+}
+```
+
+### Treasury approval targets
+
+Run `TreasuryCustodianBatch` with `--function executeActions` and an ordered `actions` array inside
+the usual `functions`/`args` wrapper. The caller must hold the `custodian` role. Each action uses
+`action` `setWithdrawerApproval` or `setDebtorApproval`, specifies the approved `account` and
+`token` as addresses or keys in the selected chain's environment, and gives the desired final `amount` in
+base units as a decimal string. Use `"0"` to revoke an approval. The script reads the current
+approval and encodes the appropriate increase or decrease; a zero withdrawal target uses a
+saturating reduction. An approval may appear only once per batch. Other updates are snapshot-based
+deltas, so re-preview if approvals change before execution. The script does not transfer assets
+or change Kernel membership.
+
+```json
+{
+    "functions": [
+        {
+            "name": "executeActions",
+            "args": {
+                "actions": [
+                    {
+                        "action": "setWithdrawerApproval",
+                        "account": "olympus.policies.Operator",
+                        "token": "external.tokens.sUSDS",
+                        "amount": "0"
+                    }
                 ]
             }
         }
