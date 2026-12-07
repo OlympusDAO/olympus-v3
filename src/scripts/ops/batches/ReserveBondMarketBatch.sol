@@ -185,11 +185,12 @@ contract ReserveBondMarketBatch is BatchScriptV2 {
             uint256 id = markets[i];
             if (id == exceptMarket_) continue;
             IBondAuctioneer other = aggregator.getAuctioneer(id);
-            if (other.ownerOf(id) != _owner || address(other.getTeller()) != teller_) continue;
+            if (address(other.getTeller()) != teller_) continue;
             // Callback-funded markets do not use the Safe's Teller allowance.
             // forge-lint: disable-next-line(unused-return)
-            (, address callback, , , , ) = other.getMarketInfoForPurchase(id);
-            if (callback == address(0)) revert ReserveBondMarketBatch_OtherFundedMarket(id);
+            (address owner, address callback, , , , ) = other.getMarketInfoForPurchase(id);
+            if (owner == _owner && callback == address(0))
+                revert ReserveBondMarketBatch_OtherFundedMarket(id);
         }
     }
 

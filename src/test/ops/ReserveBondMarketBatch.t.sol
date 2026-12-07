@@ -11,6 +11,7 @@ import {IERC4626} from "src/interfaces/IERC4626.sol";
 import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
 
 // Libraries
+import {Bytes} from "@openzeppelin-5.7.0/utils/Bytes.sol";
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 
 // Contracts
@@ -219,6 +220,40 @@ contract ReserveBondMarketBatchTest is Test {
         );
         _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
         assertEq(_batch.actionCount(), 0, "shared Teller should prevent launch calls");
+    }
+
+    function test_givenOtherOwnerFundedMarketSharesTeller_whenLaunching() public {
+        _mockSpot(16e18);
+        _mockOtherDaoFundedMarket(_MARKET_ID);
+        _mockMarket(_MARKET_ID, makeAddr("other owner"), address(0), _OHM, _USDE);
+        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
+        assertEq(_batch.actionCount(), 2, "another owner's market should permit launch");
+    }
+
+    function test_givenDaoCallbackFundedMarketSharesTeller_whenLaunching() public {
+        _mockSpot(16e18);
+        _mockOtherDaoFundedMarket(_MARKET_ID);
+        _mockMarket(_MARKET_ID, _SAFE, makeAddr("callback"), _OHM, _USDE);
+        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
+        assertEq(_batch.actionCount(), 2, "callback-funded market should permit launch");
+    }
+
+    function test_givenDaoFundedMarketUsesDifferentTeller_whenLaunching() public {
+        _mockSpot(16e18);
+        _mockOtherDaoFundedMarket(_MARKET_ID);
+        address otherAuctioneer = makeAddr("other auctioneer");
+        vm.mockCall(
+            _AGGREGATOR,
+            abi.encodeCall(IBondAggregator.getAuctioneer, (_MARKET_ID)),
+            abi.encode(otherAuctioneer)
+        );
+        vm.mockCall(
+            otherAuctioneer,
+            abi.encodeCall(IBondAuctioneer.getTeller, ()),
+            abi.encode(makeAddr("other teller"))
+        );
+        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
+        assertEq(_batch.actionCount(), 2, "different Teller should permit launch");
     }
 
     function test_givenOtherDaoFundedMarketSharesTeller_whenRevokingAllowance_reverts() public {
@@ -441,7 +476,6 @@ contract ReserveBondMarketBatchTest is Test {
             abi.encodeCall(IBondAggregator.getAuctioneer, (id_)),
             abi.encode(_AUCTIONEER)
         );
-        vm.mockCall(_AUCTIONEER, abi.encodeCall(IBondAuctioneer.ownerOf, (id_)), abi.encode(_SAFE));
         _mockMarket(id_, _SAFE, address(0), _OHM, _USDE);
     }
 
@@ -502,14 +536,7 @@ contract ReserveBondMarketBatchTest is Test {
         (address target, bytes memory queuedCall) = _batch.action(0);
         assertEq(target, _AUCTIONEER, "creation should target the fixed-term SDA");
         assertEq(bytes4(queuedCall), IBondAuctioneer.createMarket.selector, "unexpected selector");
-        // Calls can be sliced after converting the memory bytes to a calldata argument.
-        return this.decodeCreateMarket(queuedCall);
-    }
-
-    function decodeCreateMarket(
-        bytes calldata queuedCall_
-    ) external pure returns (IBondSDA.MarketParams memory) {
-        return abi.decode(abi.decode(queuedCall_[4:], (bytes)), (IBondSDA.MarketParams));
+        return abi.decode(abi.decode(Bytes.slice(queuedCall, 4), (bytes)), (IBondSDA.MarketParams));
     }
 
     function _args(
