@@ -17,6 +17,10 @@ contract KernelBatchHarness is KernelBatch {
         _buildActions();
     }
 
+    function validate() external {
+        _runPostBatchValidation();
+    }
+
     function batchLength() external view returns (uint256) {
         return _batchTargets.length;
     }
@@ -32,9 +36,11 @@ contract KernelBatchHarness is KernelBatch {
 
 contract KernelBatchExecuteActionsTest is Test {
     KernelBatchHarness internal _script;
+    address internal _kernel;
 
     function setUp() public {
         _script = new KernelBatchHarness();
+        _kernel = _script.resolve("olympus.Kernel");
     }
 
     function _args(string memory actions_) internal pure returns (string memory) {
@@ -191,5 +197,127 @@ contract KernelBatchExecuteActionsTest is Test {
             Actions.DeactivatePolicy,
             _script.resolve("olympus.policies.EmissionManagerV1_1")
         );
+    }
+
+    function _mockPolicyState(address policy_, bool active_) internal {
+        vm.etch(_kernel, hex"00");
+        vm.mockCall(
+            _kernel,
+            abi.encodeWithSignature("isPolicyActive(address)", policy_),
+            abi.encode(active_)
+        );
+    }
+
+    function _mockModule(address module_, bytes5 keycode_) internal {
+        vm.etch(module_, hex"00");
+        vm.mockCall(module_, abi.encodeWithSignature("KEYCODE()"), abi.encode(keycode_));
+    }
+
+    function _mockInstalledModule(bytes5 keycode_, address module_) internal {
+        vm.etch(_kernel, hex"00");
+        vm.mockCall(
+            _kernel,
+            abi.encodeWithSignature("getModuleForKeycode(bytes5)", keycode_),
+            abi.encode(module_)
+        );
+    }
+
+    function test_whenPolicyPostconditionsMatch() public {
+        address operator = _script.resolve("olympus.policies.Operator");
+        address heart = _script.resolve("olympus.policies.OlympusHeart");
+        _script.build(
+            _args(
+                string.concat(
+                    _action("activatePolicy", vm.toString(heart)),
+                    ",",
+                    _action("deactivatePolicy", vm.toString(operator))
+                )
+            )
+        );
+        _mockPolicyState(heart, true);
+        _mockPolicyState(operator, false);
+        _script.validate();
+    }
+
+    function test_whenDeactivatedPolicyRemainsActive_reverts() public {
+        address operator = _script.resolve("olympus.policies.Operator");
+        _script.build(_args(_action("deactivatePolicy", vm.toString(operator))));
+        _mockPolicyState(operator, true);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                KernelBatch.KernelBatch_UnexpectedPolicyState.selector,
+                operator,
+                false,
+                true
+            )
+        );
+        _script.validate();
+    }
+
+    function test_whenActivatedPolicyRemainsInactive_reverts() public {
+        address operator = _script.resolve("olympus.policies.Operator");
+        _script.build(_args(_action("activatePolicy", vm.toString(operator))));
+        _mockPolicyState(operator, false);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                KernelBatch.KernelBatch_UnexpectedPolicyState.selector,
+                operator,
+                true,
+                false
+            )
+        );
+        _script.validate();
+    }
+
+    function test_whenPolicyToggled_validationUsesFinalAction() public {
+        string memory target = "olympus.policies.Operator";
+        _script.build(
+            _args(
+                string.concat(
+                    _action("activatePolicy", target),
+                    ",",
+                    _action("deactivatePolicy", target)
+                )
+            )
+        );
+        _mockPolicyState(_script.resolve(target), false);
+        _script.validate();
+    }
+
+    function test_whenModuleUpgraded_validationUsesFinalModuleForKeycode() public {
+        address oldModule = makeAddr("oldModule");
+        address newModule = makeAddr("newModule");
+        bytes5 keycode = "MINTR";
+        _mockModule(oldModule, keycode);
+        _mockModule(newModule, keycode);
+        _script.build(
+            _args(
+                string.concat(
+                    _action("installModule", vm.toString(oldModule)),
+                    ",",
+                    _action("upgradeModule", vm.toString(newModule))
+                )
+            )
+        );
+        _mockInstalledModule(keycode, newModule);
+        _script.validate();
+    }
+
+    function test_whenModulePostconditionDoesNotMatch_reverts() public {
+        address module = makeAddr("expectedModule");
+        address actual = makeAddr("actualModule");
+        bytes5 keycode = "MINTR";
+        _mockModule(module, keycode);
+        _script.build(_args(_action("upgradeModule", vm.toString(module))));
+        _mockInstalledModule(keycode, actual);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                KernelBatch.KernelBatch_UnexpectedModule.selector,
+                keycode,
+                module,
+                actual
+            )
+        );
+        _script.validate();
     }
 }

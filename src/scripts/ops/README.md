@@ -74,6 +74,10 @@ relative to the selected chain in `src/scripts/env.json` and an action name: `in
 `activatePolicy`, or `deactivatePolicy` (on-chain enum values 0 through 3). The selected Safe
 or EOA must be the Kernel executor.
 
+Post-batch validation checks the final installed module for each affected keycode and the final
+Kernel membership of each affected policy. If multiple actions affect the same keycode or policy,
+the last action determines the expected state.
+
 Update older KernelBatch args using numeric action values to the named action values below.
 
 ```json
@@ -104,6 +108,9 @@ approval and encodes the appropriate increase or decrease; a zero withdrawal tar
 saturating reduction. An approval may appear only once per batch. Other updates are snapshot-based
 deltas, so re-preview if approvals change before execution. The script does not transfer assets
 or change Kernel membership.
+
+Post-batch validation reads the treasury and checks that every requested approval equals its
+desired amount after simulation, including unchanged approvals in a mixed batch.
 
 ```json
 {

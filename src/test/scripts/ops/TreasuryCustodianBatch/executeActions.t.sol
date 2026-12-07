@@ -18,6 +18,10 @@ contract TreasuryCustodianBatchHarness is TreasuryCustodianBatch {
         _buildActions();
     }
 
+    function validate() external {
+        _runPostBatchValidation();
+    }
+
     function batchLength() external view returns (uint256) {
         return _batchTargets.length;
     }
@@ -270,5 +274,65 @@ contract TreasuryCustodianBatchExecuteActionsTest is Test {
                 (_account, _token, type(uint256).max)
             )
         );
+    }
+
+    function test_whenApprovalPostconditionsMatch() public {
+        _mockWithdrawApproval(100);
+        _mockDebtApproval(50);
+        _script.build(_args(string.concat(_action(WITHDRAW, 0), ",", _action(DEBT, 75))));
+        _mockWithdrawApproval(0);
+        _mockDebtApproval(75);
+        _script.validate();
+    }
+
+    function test_whenWithdrawalApprovalRemainsNonzero_reverts() public {
+        _mockWithdrawApproval(100);
+        _script.build(_args(_action(WITHDRAW, 0)));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                TreasuryCustodianBatch.TreasuryCustodianBatch_UnexpectedApproval.selector,
+                WITHDRAW,
+                _account,
+                _token,
+                0,
+                100
+            )
+        );
+        _script.validate();
+    }
+
+    function test_whenDebtorApprovalDoesNotMatch_reverts() public {
+        _mockDebtApproval(50);
+        _script.build(_args(_action(DEBT, 75)));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                TreasuryCustodianBatch.TreasuryCustodianBatch_UnexpectedApproval.selector,
+                DEBT,
+                _account,
+                _token,
+                75,
+                50
+            )
+        );
+        _script.validate();
+    }
+
+    function test_whenUnchangedApprovalDrifts_reverts() public {
+        _mockWithdrawApproval(100);
+        _mockDebtApproval(50);
+        _script.build(_args(string.concat(_action(WITHDRAW, 100), ",", _action(DEBT, 75))));
+        _mockWithdrawApproval(99);
+        _mockDebtApproval(75);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                TreasuryCustodianBatch.TreasuryCustodianBatch_UnexpectedApproval.selector,
+                WITHDRAW,
+                _account,
+                _token,
+                100,
+                99
+            )
+        );
+        _script.validate();
     }
 }

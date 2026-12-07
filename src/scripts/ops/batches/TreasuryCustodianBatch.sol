@@ -13,6 +13,13 @@ import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatch
 contract TreasuryCustodianBatch is MultipleActionBatchScript {
     error TreasuryCustodianBatch_UnsupportedAction(string action);
     error TreasuryCustodianBatch_DuplicateApproval(string action, address account, address token);
+    error TreasuryCustodianBatch_UnexpectedApproval(
+        string action,
+        address account,
+        address token,
+        uint256 expected,
+        uint256 actual
+    );
 
     bytes32 internal constant WITHDRAW = keccak256("setWithdrawerApproval");
     bytes32 internal constant DEBT = keccak256("setDebtorApproval");
@@ -36,12 +43,7 @@ contract TreasuryCustodianBatch is MultipleActionBatchScript {
     // forge-lint: disable-next-item(require-revert-in-loop)
     function _buildActions() internal override {
         address custodian = _envAddressNotZero("olympus.policies.TreasuryCustodian");
-        ApprovalAction[] memory actions = abi.decode(
-            _readActions(
-                "ApprovalAction(string action,string account,string token,uint256 amount)"
-            ),
-            (ApprovalAction[])
-        );
+        ApprovalAction[] memory actions = _readApprovalActions();
         ITRSRYv1 treasury = ITRSRYv1(ITreasuryCustodian(custodian).TRSRY());
         bytes32[] memory seen = new bytes32[](actions.length);
         console2.log("TreasuryCustodian", custodian);
@@ -76,10 +78,62 @@ contract TreasuryCustodianBatch is MultipleActionBatchScript {
                 instruction.amount
             );
         }
+        _setPostBatchValidateSelector(this._validateApprovals.selector);
     }
 
-    // Each instruction reads its current approval while constructing the batch off-chain.
+    function _readApprovalActions() internal view returns (ApprovalAction[] memory) {
+        return
+            abi.decode(
+                _readActions(
+                    "ApprovalAction(string action,string account,string token,uint256 amount)"
+                ),
+                (ApprovalAction[])
+            );
+    }
+
+    /// @notice Verify every requested approval against treasury state after batch simulation.
+    // Validate all desired final values, including entries that did not require a call.
+    // forge-lint: disable-next-item(require-revert-in-loop)
+    function _validateApprovals() external view {
+        address custodian = _envAddressNotZero("olympus.policies.TreasuryCustodian");
+        ITRSRYv1 treasury = ITRSRYv1(ITreasuryCustodian(custodian).TRSRY());
+        ApprovalAction[] memory actions = _readApprovalActions();
+        for (uint256 i; i < actions.length; ++i) {
+            ApprovalAction memory instruction = actions[i];
+            address account = _resolveActionAddress(instruction.account);
+            address token = _resolveActionAddress(instruction.token);
+            uint256 actual = _getApproval(
+                treasury,
+                keccak256(bytes(instruction.action)) == WITHDRAW,
+                account,
+                token
+            );
+            if (actual != instruction.amount)
+                revert TreasuryCustodianBatch_UnexpectedApproval(
+                    instruction.action,
+                    account,
+                    token,
+                    instruction.amount,
+                    actual
+                );
+            console2.log("Validated approval (base units)", actual);
+        }
+    }
+
+    // Batch construction and validation read each distinct approval off-chain.
     // forge-lint: disable-next-item(calls-loop)
+    function _getApproval(
+        ITRSRYv1 treasury_,
+        bool withdrawal_,
+        address account_,
+        address token_
+    ) internal view returns (uint256) {
+        return
+            withdrawal_
+                ? treasury_.withdrawApproval(account_, token_)
+                : treasury_.debtApproval(account_, token_);
+    }
+
     function _addApprovalUpdate(
         address custodian_,
         ITRSRYv1 treasury_,
@@ -88,9 +142,7 @@ contract TreasuryCustodianBatch is MultipleActionBatchScript {
         address token_,
         uint256 desired_
     ) internal {
-        uint256 current = withdrawal_
-            ? treasury_.withdrawApproval(account_, token_)
-            : treasury_.debtApproval(account_, token_);
+        uint256 current = _getApproval(treasury_, withdrawal_, account_, token_);
         console2.log("Current approval (base units)", current);
         console2.log("Desired approval (base units)", desired_);
 
