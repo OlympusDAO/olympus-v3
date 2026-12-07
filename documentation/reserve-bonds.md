@@ -17,9 +17,11 @@ Copy the [args template](../src/scripts/ops/batches/args/ReserveBondMarketBatch.
 | `marketDurationSeconds` | Time from batch generation to the absolute market conclusion. The 26-hour template gives the Safe up to two hours to sign and execute. |
 | `vestingSeconds` | Nominal time from each purchase to redemption. The Teller rounds maturity down to midnight UTC. The template uses eight days so every purchase waits at least seven full days. |
 | `depositIntervalSeconds` | Target time between deposits, which the auctioneer uses to size each purchase. The previous Olympus EmissionManager reserve markets used 14,400 seconds, or four hours. |
-| `debtBuffer` | Bond Protocol's debt buffer units. The previous Olympus EmissionManager reserve markets used 100,000, which allows debt up to twice the initial target. |
+| `debtBuffer` | Bond Protocol's debt buffer units. 10,000 means 10% and 100,000 means 100%. The previous Olympus EmissionManager reserve markets used 100,000, which allows debt up to twice the initial target. |
 
 The prior [EmissionManager reserve market 557](https://etherscan.io/tx/0x3d604104b1bce23d7d7c081e8b4aa3deef340c83764e1646122239adf7a949bc) was open for one day and used the four-hour deposit interval and 100% debt buffer. The template uses those same pacing settings.
+
+The SDA raises the configured debt buffer to its effective minimum when necessary. This minimum is the greater of the auctioneer's `minDebtBuffer()` and the maximum payout divided by the initial target debt, scaled by 100,000 and rounded down. Review the resulting market's maximum debt before signing.
 
 The script reads `PRICE.getPriceIn(OHM, USDe)` before assembling any Safe calls. If PRICE cannot quote the pair or spot is below the threshold, the script reverts. The same quote sets the opening price. The floor is the opening price discounted by the configured percentage, rounded up in Bond Protocol's price scale. With spot at 16.00, the template threshold and discount produce a 16.00 opening price and a 15.20 floor.
 
@@ -31,13 +33,15 @@ Simulate with a reviewed args file and a DAO Safe signer account.
     --args src/scripts/ops/batches/args/<reviewed-args>.json
 ```
 
-Review the spot, fixed floor, conclusion, Safe nonce, and OHM allowance before signing. Recheck PRICE and the Safe's Teller allowance just before execution. The [deployed SDA](https://etherscan.io/address/0x007F7A1cb838A872515c8ebd16bE4b14Ef43a222#readContract) currently reports `minMarketDuration() = 86400` and rejects market creation with less time than that remaining. Generate a fresh batch if the window is too short. Use the resulting market ID from the Bond Protocol creation event.
+Review the spot, fixed floor, conclusion, Safe nonce, and OHM allowance before signing. Recheck PRICE, the Safe's Teller allowance, and other live DAO-funded markets sharing that allowance just before execution. The [deployed SDA](https://etherscan.io/address/0x007F7A1cb838A872515c8ebd16bE4b14Ef43a222#readContract) currently reports `minMarketDuration() = 86400` and rejects market creation with less time than that remaining. Use the resulting market ID from the Bond Protocol creation event.
+
+When regenerating an unexecuted launch batch, use `--nonce` with the same Safe nonce as the pending proposal, or cancel the earlier proposal on-chain before using a different nonce. Check that the current Safe nonce and pending proposals permit the replacement.
 
 ### Allow time for Safe signatures
 
-The sale opens when the Safe executes. The SDA requires at least 24 hours between execution and the conclusion encoded in the batch. With the template's `93600` seconds, a batch generated at noon Monday is scheduled to close at 2 p.m. Tuesday. Executing at noon Monday leaves 26 hours until the scheduled close. Executing at 2 p.m. Monday leaves 24 hours. Generate a fresh batch if the Safe misses that deadline.
+The sale opens when the Safe executes. The SDA requires at least 24 hours between execution and the conclusion encoded in the batch. The remaining time must also be at least `depositIntervalSeconds`. With the template's `93600` seconds, a batch generated at noon Monday is scheduled to close at 2 p.m. Tuesday. Executing at noon Monday leaves 26 hours until the scheduled close. Executing at 2 p.m. Monday leaves 24 hours. Generate a fresh batch if the Safe misses that deadline.
 
 ## Close the market or stake proceeds
 
-- Run `closeMarket` with the executed market ID. Set `revokeUnusedAllowance` to clear unused OHM allowance in the close batch. The script checks for other live DAO-funded markets sharing the Teller before clearing allowance. Existing claims remain redeemable.
+- Run `closeMarket` with the executed market ID. Set `revokeUnusedAllowance` to clear unused OHM allowance in the close batch. The script checks for other live DAO-funded markets sharing the Teller before clearing allowance. Repeat that check just before Safe execution. Existing claims remain redeemable.
 - Run `stakeProceeds` with an approved `amountUsde` in 18-decimal USDe base units and the intended sUSDe `recipient`. The template uses the Olympus Treasury and a placeholder amount of zero. Review the expected shares before signing.
