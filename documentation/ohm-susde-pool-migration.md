@@ -3,9 +3,15 @@
 
 # OHM/sUSDe pool migration
 
-Olympus is moving DAO liquidity from the Uniswap v3 OHM/sUSDS pool to a new
-30 bps OHM/sUSDe pool. The same migration adds USDe and sUSDe pricing and
-changes which pool feeds the OHM price. [PRICE configuration after cutover](./price.md#assets)
+Olympus completed the PRICE cutover to the Uniswap v3 30 bps OHM/sUSDe pool.
+USDe and sUSDe are registered assets, and the new pool has replaced the
+OHM/sUSDS pool in OHM price resolution. [Current PRICE configuration](./price.md#assets)
+
+This runbook records the cutover procedure for reference. The pool preparation
+and PRICE cutover steps do not need to be repeated. The liquidity preparation,
+withdrawal and increase argument files are examples for future liquidity
+management, not outstanding migration actions. Use them only if needed and
+review their parameters against the current on-chain state.
 
 ## Migration constraints
 
@@ -29,15 +35,15 @@ Simulate with
 `--broadcast true` to submit the proposal to the Safe.
 [Safe batch signing and submission](../src/scripts/ops/README.md#signing-and-proposing-safe-batches)
 
-## 1. Prepare the existing OHM/sUSDe pool
+## 1. Prepare the existing OHM/sUSDe pool (completed)
 
 Verify the destination pool and both token balance floors in the args.
-[Pool preparation args](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Prepare.json)
+[Pool preparation example](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Prepare_Example.json)
 
 ```sh
 ./shell/safeBatchV2.sh --contract UniswapV3PositionBatch --function sendActions \
   --chain mainnet --multisig true --ledger LEDGER_INDEX --broadcast false \
-  --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Prepare.json
+  --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Prepare_Example.json
 ```
 
 The pool must already be deployed and initialized. `assertPoolBalance`
@@ -54,7 +60,7 @@ activate the expanded observation ring. Let the pool warm, then run the
 PRICE batch dry run to check for at least 128 active slots and a successful
 1,500-second lookback.
 
-## 2. Admit USDe and sUSDe and queue the OHM cutover
+## 2. Admit USDe and sUSDe and queue the OHM cutover (completed)
 
 Refresh the raw feed expectations and bounds. If USDe or sUSDe is already
 registered, verify its live configuration before omitting that admission
@@ -83,7 +89,7 @@ Record the decimal `actionId`, `executableAt` and `expiresAt` from the
 Safe must be able to execute a cancellation before `executableAt` if the
 new pool or any of the queued feeds becomes unready.
 
-## 3. Execute the cutover
+## 3. Execute the cutover (completed)
 
 Save the following as `execute-ohm-susde-cutover.json` and replace the
 example ID with the emitted action ID. Execute from `executableAt` through
@@ -124,10 +130,10 @@ and replace the example ID with the emitted action ID.
 Confirm `TimelockActionCancelled` before `executableAt`. A replacement
 action starts a fresh notice period. The earlier asset admissions still apply.
 
-## 4. Withdraw the first tranche
+## 4. Example: withdraw a tranche
 
 Verify the DAO owns the source position and that it belongs to the retiring
-pool. [Withdrawal args](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Withdraw.json)
+pool. [Withdrawal example](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Withdraw_Example.json)
 select NFT 954195 and quote a withdrawal of 50% of its current liquidity,
 followed by collection to the DAO Safe. The example uses 100 bps (1%)
 slippage. Review the fraction and tolerance before using these args.
@@ -135,7 +141,7 @@ slippage. Review the fraction and tolerance before using these args.
 ```sh
 ./shell/safeBatchV2.sh --contract UniswapV3PositionBatch --function quote \
   --chain mainnet --multisig true --ledger LEDGER_INDEX --broadcast false \
-  --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Withdraw.json
+  --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Withdraw_Example.json
 ```
 
 The quote logs the current NFT range and liquidity, the requested withdrawal,
@@ -155,7 +161,7 @@ Confirm the Safe received the OHM and sUSDS and that the old NFT retains
 the intended liquidity. The first collect can return accrued fees for the
 entire position.
 
-## 5. Rebalance OHM and sUSDe in the DAO Safe
+## 5. Example: rebalance OHM and sUSDe in the DAO Safe
 
 Use the withdrawal receipt and actual Safe balances to quote the intended
 liquidity addition at the live OHM/sUSDe tick and selected range. Calculate how much OHM
@@ -183,10 +189,10 @@ At Ethereum block 26,534,395, the first half withdrawal collected about
 about 285,834 OHM and 0.002632 sUSDS in the same-block simulation. Requote
 the current position before choosing how much to trade.
 
-## 6. Increase or mint liquidity and repeat for the remainder
+## 6. Example: increase or mint liquidity
 
 Requote after the trades have settled using the Safe balances and current tick.
-[Increase args](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Increase.json)
+[Increase example](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Increase_Example.json)
 select the existing DAO NFT 1414398. The example targets a 50% increase in its
 current liquidity with 1% slippage. Choose the percentage or explicit
 amounts to suit the settled tranche.
@@ -194,7 +200,7 @@ amounts to suit the settled tranche.
 ```sh
 ./shell/safeBatchV2.sh --contract UniswapV3PositionBatch --function quote \
   --chain mainnet --multisig true --ledger LEDGER_INDEX --broadcast false \
-  --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Increase.json
+  --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Increase_Example.json
 ```
 
 Review the desired amounts, expected token use, minima and Safe balances.
@@ -249,7 +255,7 @@ explicit fresh deadline before they can generate a proposal. Calculate
 percentages from the position at batch construction; if targeting the
 remainder of an earlier operation, build a fresh batch after it settles.
 
-## Calculate the initial tick
+## Calculate the initial tick (historical reference)
 
 Before admitting the assets, use the live PRICE OHM/USD value, the three
 USDe/USD feeds in the PriceConfig args, and `sUSDe.convertToAssets(1e18)`

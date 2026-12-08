@@ -24,6 +24,7 @@ import {UniswapV2PoolTokenPrice} from "src/modules/PRICE/submodules/feeds/Uniswa
 import {UniswapV3Price} from "src/modules/PRICE/submodules/feeds/UniswapV3Price.sol";
 import {OlympusHeart} from "src/policies/Heart.sol";
 import {PriceConfigv2} from "src/policies/price/PriceConfig.v2.sol";
+import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
 import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 import {TimelockBatchScript} from "src/scripts/ops/lib/TimelockBatchScript.sol";
 
@@ -59,7 +60,8 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
 
     uint64 internal _firstQueuedAction;
 
-    /// @dev Build the nonempty ordered PRICE actions before proposing the Safe transaction.
+    /// @inheritdoc MultipleActionBatchScript
+    /// @dev        Rejects an empty configuration before building the named actions.
     function _buildActions() internal override {
         string memory key = _functionArgs("sendActions");
         _requireFields(key, 1);
@@ -91,8 +93,9 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         }
     }
 
-    /// @dev Check active cardinality at proposal time and require the TWAP call to succeed in the Safe.
-    /// @param args_ JSON path to the pool and TWAP arguments
+    /// @dev    Check active cardinality at proposal time and require the TWAP call to succeed in the Safe.
+    ///
+    /// @param  args_ JSON path to the pool and TWAP arguments
     function _appendUniswapV3TwapCheck(string memory args_) internal {
         _requireFields(args_, 5);
         address asset = _resolveActionAddress(
@@ -132,6 +135,7 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
             pool: pool,
             observationWindowSeconds: window
         });
+        console2.log("  Checking TWAP through PRICE.UNIV3", submodule);
         addToBatch(
             submodule,
             abi.encodeCall(
@@ -181,6 +185,7 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         asset_.asset = _resolveActionAddress(
             vm.parseJsonString(_argsFile, string.concat(key_, ".asset"))
         );
+        console2.log("  Asset", asset_.asset);
         asset_.expectations = _readExpectations(key_);
 
         IPRICEv2.UpdateAssetParams memory params;
@@ -204,6 +209,9 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
             _argsFile,
             string.concat(paramsKey_, ".observations")
         );
+        console2.log("  Store moving average", params.storeMovingAverage);
+        console2.log("  Use moving average", params.useMovingAverage);
+        console2.log("  Moving average duration (seconds)", params.movingAverageDuration);
         asset_.params = params;
     }
 
@@ -211,7 +219,7 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
     ///
     /// @param  asset_ Asset configuration and expected feed prices
     function _addAssetCall(AssetArgs memory asset_) internal {
-        console2.log("  Asset", asset_.asset);
+        console2.log("  Adding asset immediately", asset_.asset);
         IPRICEv2.UpdateAssetParams memory params = asset_.params;
         addToBatch(
             address(_priceConfig()),
@@ -270,6 +278,9 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
             _argsFile,
             string.concat(paramsKey, ".updateMovingAverage")
         );
+        console2.log("  Update feeds", update_.params.updateFeeds);
+        console2.log("  Update strategy", update_.params.updateStrategy);
+        console2.log("  Update moving average", update_.params.updateMovingAverage);
         uint256 expectedCount = update_.params.updateFeeds ? update_.params.feeds.length : 0;
         if (update_.expectations.length != expectedCount)
             revert InvalidArguments(string.concat(key_, ".expectations"));
@@ -295,6 +306,12 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
                     .parseJsonUint(_argsFile, string.concat(item, ".toleranceBps"))
                     .toUint16()
             });
+            console2.log(
+                "  Feed expectation (index, expected price, tolerance bps)",
+                i + 1,
+                expectations_[i].expectedPrice,
+                expectations_[i].toleranceBps
+            );
         }
     }
 
@@ -302,7 +319,7 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
     ///
     /// @param  update_ Asset, update parameters and expected feed prices
     function _queueUpdateCall(AssetArgs memory update_) internal {
-        console2.log("  Asset", update_.asset);
+        console2.log("  Queueing asset update", update_.asset);
         _markQueueStart();
         addToBatch(
             address(_priceConfig()),
@@ -333,7 +350,7 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
     ///
     /// @param  asset_ Asset to remove from PRICE
     function _queueRemoveCall(address asset_) internal {
-        console2.log("  Asset", asset_);
+        console2.log("  Queueing asset removal", asset_);
         _markQueueStart();
         addToBatch(
             address(_priceConfig()),
@@ -346,19 +363,14 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         if (_firstQueuedAction == 0) _firstQueuedAction = _priceConfig().nextActionId();
     }
 
-    /// @dev    Return the chain environment key for PriceConfig v2.
-    ///
-    /// @return string The PriceConfig v2 address key
+    /// @inheritdoc TimelockBatchScript
     function _timelockKey() internal pure override returns (string memory) {
         return "olympus.policies.OlympusPriceConfigV2";
     }
 
-    /// @notice Cancel a queued PriceConfig v2 action through the Emergency Safe.
-    /// @dev    A cancellation leaves the active feeds intact and can be proposed while Heart is unavailable.
-    ///
-    /// @param  useDaoMS_             Use the DAO Safe when true
-    /// @param  argsFile_             Path to the JSON arguments file
-    /// @param  ledgerDerivationPath_ Ledger signer path used to propose the Safe transaction
+    /// @inheritdoc TimelockBatchScript
+    /// @dev        Selects the Emergency Safe. A cancellation leaves the active feeds intact.
+    /// @dev        The proposal can be built while Heart is unavailable.
     function cancelQueuedAction(
         bool useDaoMS_,
         string calldata argsFile_,
@@ -367,8 +379,8 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         _cancelQueuedAction("cancelQueuedAction");
     }
 
-    /// @dev Both cancellation entrypoints must work while Heart is unavailable.
-    /// @param functionName_ The entrypoint name used in the arguments file
+    /// @inheritdoc TimelockBatchScript
+    /// @dev        Both cancellation entry points must work while Heart is unavailable.
     function _cancelQueuedAction(string memory functionName_) internal override {
         _skipHeartbeatValidation = true;
         super._cancelQueuedAction(functionName_);
@@ -436,6 +448,7 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
     ) private view returns (IPRICEv2.Component memory component_) {
         uint256 fields = vm.parseJsonKeys(_argsFile, key_).length;
         if (isStrategy_ && fields == 0) {
+            console2.log("  No strategy specified");
             return
                 IPRICEv2.Component({
                     target: toSubKeycode(bytes20(0)),
@@ -461,6 +474,7 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
             submodule
         );
         if (selector == bytes4(0)) revert UnsupportedFunction(submodule, functionName);
+        console2.log(isStrategy_ ? "  Strategy" : "  Feed", submodule, functionName);
 
         // Every submodule in the selector table has a name of at most 20 bytes.
         // forge-lint: disable-next-line(unsafe-typecast)
@@ -750,8 +764,11 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
 
     /// forge-lint: disable-start(calls-loop,low-level-calls)
     // The script must read each configured feed using its own selector and preview each queued action.
-    /// @dev    Preview queued actions at maturity and verify three heartbeats in the enclosing snapshot.
+    /// @inheritdoc BatchScriptV2
+    /// @dev        Preview queued actions at maturity and verify three heartbeats in the enclosing snapshot.
+    /// @dev        Replays off-chain oracle responses during the simulation.
     function _validateHeartBeat() internal virtual override {
+        console2.log("Validating PRICE configuration and heartbeats on the simulation snapshot");
         PriceConfigv2 config = _priceConfig();
         PRICEv2 price = config.PRICE();
         uint8 decimals = price.decimals();
@@ -778,7 +795,9 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
             }
             // The supported queue calls all share the batch's timestamp and the policy's delay.
             vm.warp(config.getQueuedAction(_firstQueuedAction).executableAt);
+            console2.log("  Timelock rehearsal timestamp", vm.getBlockTimestamp());
             for (uint64 id = _firstQueuedAction; id < end; ++id) {
+                console2.log("  Simulating execution of queued action", id);
                 config.executeQueuedAction(id);
             }
         }

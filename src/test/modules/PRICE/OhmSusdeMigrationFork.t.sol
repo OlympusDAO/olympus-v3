@@ -71,7 +71,7 @@ contract OhmSusdeMigrationForkTest is Test {
     string internal constant _PRICE_ARGS =
         "src/scripts/ops/batches/args/PriceConfigV2_OhmSusdeReplace.json";
     string internal constant _PREPARE_ARGS =
-        "src/scripts/ops/batches/args/OhmSusdeLiquidity_Prepare.json";
+        "src/scripts/ops/batches/args/OhmSusdeLiquidity_Prepare_Example.json";
     IPRICEv2 internal _price;
     Safe.Client internal _daoSafe;
     uint256 internal _forkTimestamp;

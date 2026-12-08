@@ -32,12 +32,23 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     bytes32 internal constant _POOL_INIT_CODE_HASH =
         0xe34f199b19b2b4f47f68442619d555527d244f78a3297ea89325f843f87b8b54;
 
+    /// @notice Canonical Uniswap v3 pool identity.
+    ///
+    /// @param token0 Lower-address token
+    /// @param token1 Higher-address token
+    /// @param fee    Pool fee tier in hundredths of a basis point
     struct PoolKey {
         address token0;
         address token1;
         uint24 fee;
     }
 
+    /// @notice Token spending caps and minimum accepted amounts for a liquidity addition.
+    ///
+    /// @param desired0 Maximum token0 spend in base units
+    /// @param desired1 Maximum token1 spend in base units
+    /// @param minimum0 Minimum token0 usage in base units
+    /// @param minimum1 Minimum token1 usage in base units
     struct Amounts {
         uint256 desired0;
         uint256 desired1;
@@ -45,6 +56,13 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
         uint256 minimum1;
     }
 
+    /// @notice Pool and tick range used for liquidity operations.
+    ///
+    /// @param key       Canonical pool key
+    /// @param pool      Reviewed pool address
+    /// @param tickLower Lower tick of the position
+    /// @param tickUpper Upper tick of the position
+    /// @param liquidity Current integer liquidity of the position
     struct Position {
         PoolKey key;
         address pool;
@@ -65,12 +83,15 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     error PoolNotInitialized(address pool);
     error PoolBalanceBelowMinimum(address pool, address token, uint256 balance, uint256 minimum);
 
-    /// @dev Build the reviewed actions for one atomic DAO Safe batch.
+    /// @inheritdoc MultipleActionBatchScript
+    /// @dev        Requires the DAO Safe and validates the deadline for liquidity actions.
     function _buildActions() internal override {
         _buildBatch(false);
     }
 
     /// @notice Quote liquidity operations using the current fork state without proposing transactions.
+    /// @dev    Reverts if the DAO Safe is not selected or any operation fails validation.
+    ///
     /// @param useDaoMS_ Whether to select the DAO Safe
     /// @param argsFile_ Path to the ordered operations
     /// @param ledgerDerivationPath_ Ledger signer path (unused for proposals in quote mode)
@@ -85,6 +106,7 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Build the fixed calldata and log its quotes. Only sendActions requires a fresh deadline.
+    ///
     /// @param quoteOnly_ Whether to accept an unset or expired deadline for a quote
     function _buildBatch(bool quoteOnly_) private {
         if (!_isMultiSig || _owner != _envAddressNotZero("olympus.multisig.dao"))
@@ -107,6 +129,10 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     // These off-chain reads and validation errors build the reviewed list of Safe calls.
     // forge-lint: disable-start(calls-loop,require-revert-in-loop)
     /// @dev Decode named arguments in array order and append each operation.
+    ///
+    /// @param manager_  Uniswap v3 NFT position manager
+    /// @param factory_  Uniswap v3 pool factory
+    /// @param deadline_ Unix timestamp in seconds for liquidity actions
     function _appendActions(
         INonfungiblePositionManager manager_,
         IUniswapV3Factory factory_,
@@ -144,6 +170,10 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Create and initialize the reviewed canonical pool if needed.
+    ///
+    /// @param manager_ Uniswap v3 NFT position manager
+    /// @param factory_ Uniswap v3 pool factory
+    /// @param args_    JSON path to the pool creation arguments
     function _appendCreatePool(
         INonfungiblePositionManager manager_,
         IUniswapV3Factory factory_,
@@ -175,6 +205,8 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Verify pool initialization and check both token balances in base units.
+    ///
+    /// @param args_ JSON path to the pool and balance floors
     function _assertPoolBalance(string memory args_) private view {
         IUniswapV3Pool pool = IUniswapV3Pool(_address(args_, ".pool"));
         if (address(pool).code.length == 0) revert PoolNotCreated(address(pool));
@@ -192,13 +224,19 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Check a token's pool balance when building the proposal.
+    ///
+    /// @param pool_    Pool holding the token
+    /// @param token_   Token to check
+    /// @param minimum_ Minimum balance in token base units
     function _assertTokenBalance(address pool_, address token_, uint256 minimum_) private view {
         uint256 balance = IERC20(token_).balanceOf(pool_);
-        if (balance < minimum_) revert PoolBalanceBelowMinimum(pool_, token_, balance, minimum_);
         console2.log("Pool token balance (token, balance, minimum)", token_, balance, minimum_);
+        if (balance < minimum_) revert PoolBalanceBelowMinimum(pool_, token_, balance, minimum_);
     }
 
     /// @dev Append an observation target increase for a live pool or after its initialization.
+    ///
+    /// @param args_ JSON path to the pool and requested cardinality
     function _appendObservationCardinality(string memory args_) private {
         address pool = _address(args_, ".pool");
         uint16 cardinality = _uint(args_, ".cardinality").toUint16();
@@ -237,6 +275,11 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Mint a position to the DAO Safe with bounded token spends.
+    ///
+    /// @param manager_  Uniswap v3 NFT position manager
+    /// @param factory_  Uniswap v3 pool factory
+    /// @param args_     JSON path to the mint arguments
+    /// @param deadline_ Unix timestamp in seconds after which the mint reverts
     function _appendMint(
         INonfungiblePositionManager manager_,
         IUniswapV3Factory factory_,
@@ -275,6 +318,11 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Increase liquidity on an existing DAO position with bounded token spends.
+    ///
+    /// @param manager_  Uniswap v3 NFT position manager
+    /// @param factory_  Uniswap v3 pool factory
+    /// @param args_     JSON path to the increase arguments
+    /// @param deadline_ Unix timestamp in seconds after which the increase reverts
     function _appendIncrease(
         INonfungiblePositionManager manager_,
         IUniswapV3Factory factory_,
@@ -304,6 +352,11 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Encode a fixed withdrawal amount after checking the current position.
+    ///
+    /// @param manager_  Uniswap v3 NFT position manager
+    /// @param factory_  Uniswap v3 pool factory
+    /// @param args_     JSON path to the decrease arguments
+    /// @param deadline_ Unix timestamp in seconds after which the decrease reverts
     function _appendDecrease(
         INonfungiblePositionManager manager_,
         IUniswapV3Factory factory_,
@@ -338,6 +391,11 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Accept one absolute liquidity amount or a share in basis points, rounded down.
+    ///
+    /// @param args_       JSON path to the sizing arguments
+    /// @param available_ Current position liquidity used as the percentage base
+    /// @param increasing_ Whether liquidity is being added, allowing percentages above 100%
+    /// @return uint128 Integer liquidity amount
     function _readLiquidity(
         string memory args_,
         uint128 available_,
@@ -356,6 +414,10 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Collect all owed tokens to the DAO Safe.
+    ///
+    /// @param manager_ Uniswap v3 NFT position manager
+    /// @param factory_ Uniswap v3 pool factory
+    /// @param args_    JSON path to the collect arguments
     function _appendCollect(
         INonfungiblePositionManager manager_,
         IUniswapV3Factory factory_,
@@ -382,6 +444,9 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Read a pool key and enforce canonical Uniswap token order.
+    ///
+    /// @param args_ JSON path to the pool identifiers
+    /// @return key_ Canonical pool key
     function _readPoolKey(string memory args_) private view returns (PoolKey memory key_) {
         key_.token0 = _address(args_, ".token0");
         key_.token1 = _address(args_, ".token1");
@@ -390,6 +455,12 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Bind an existing NFT to DAO ownership and the reviewed pool.
+    ///
+    /// @param manager_ Uniswap v3 NFT position manager
+    /// @param factory_ Uniswap v3 pool factory
+    /// @param args_    JSON path containing the reviewed pool address
+    /// @param tokenId_ NFT identifier
+    /// @return position_ Verified position details
     function _readPosition(
         INonfungiblePositionManager manager_,
         IUniswapV3Factory factory_,
@@ -419,6 +490,12 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Match the reviewed address against the factory or its deterministic address.
+    ///
+    /// @param factory_     Uniswap v3 pool factory
+    /// @param key_         Canonical pool key
+    /// @param args_        JSON path containing the reviewed pool address
+    /// @param allowCreate_ Whether a not-yet-created pool is permitted
+    /// @return pool_ Verified pool address
     function _requirePool(
         IUniswapV3Factory factory_,
         PoolKey memory key_,
@@ -439,6 +516,10 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Use explicit token amounts or quote the desired liquidity change at the current tick.
+    ///
+    /// @param args_   JSON path to the sizing and minimum arguments
+    /// @param target_ Position and pool to quote
+    /// @return amounts_ Token caps and minima in base units
     function _readAmounts(
         string memory args_,
         Position memory target_
@@ -480,7 +561,13 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Convert integer liquidity and Q64.96 square-root prices to raw token units.
-    ///      Round mint costs up and withdrawal proceeds down, matching the pool.
+    /// @dev Round mint costs up and withdrawal proceeds down, matching the pool.
+    ///
+    /// @param target_    Position and pool to quote
+    /// @param liquidity_ Integer liquidity amount
+    /// @param roundUp_   Whether to round token amounts up
+    /// @return amount0 Token0 amount in base units
+    /// @return amount1 Token1 amount in base units
     function _quoteAmounts(
         Position memory target_,
         uint128 liquidity_,
@@ -508,6 +595,9 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Use the planned initialization price for pools initialized earlier in this batch.
+    ///
+    /// @param pool_ Pool to read
+    /// @return sqrtPriceX96 Current or planned Q64.96 square-root price
     function _sqrtPrice(address pool_) private view returns (uint160 sqrtPriceX96) {
         sqrtPriceX96 = _initialPrice[pool_];
         if (sqrtPriceX96 != 0) return sqrtPriceX96;
@@ -518,6 +608,12 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Read both absolute minima or calculate floors from the quoted token base units.
+    ///
+    /// @param args_    JSON path to minimum amounts or slippage tolerance
+    /// @param quoted0_ Quoted token0 amount in base units
+    /// @param quoted1_ Quoted token1 amount in base units
+    /// @return minimum0 Token0 minimum in base units
+    /// @return minimum1 Token1 minimum in base units
     function _readMinimums(
         string memory args_,
         uint256 quoted0_,
@@ -543,6 +639,8 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Log the pool, NFT range and current liquidity used to build this quote.
+    ///
+    /// @param target_ Position to log
     function _logPosition(Position memory target_) private pure {
         console2.log("  Pool", target_.pool);
         console2.log("  Tick lower");
@@ -553,6 +651,9 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Log raw token caps and minima encoded in the Safe transaction.
+    ///
+    /// @param key_     Canonical pool key
+    /// @param amounts_ Token caps and minima in base units
     function _logAmounts(PoolKey memory key_, Amounts memory amounts_) private view {
         console2.log(
             "  Token0 (address, desired, minimum)",
@@ -574,6 +675,11 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     /// @dev Append the liquidity call between temporary allowances and restoration.
+    ///
+    /// @param manager_ Position manager to approve and call
+    /// @param key_     Canonical pool key
+    /// @param amounts_ Token caps and minima in base units
+    /// @param data_    Encoded liquidity call
     function _appendLiquidityCall(
         address manager_,
         PoolKey memory key_,
@@ -584,28 +690,46 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
         uint256 previous1 = IERC20(key_.token1).allowance(_owner, manager_);
         _approve(key_.token0, manager_, amounts_.desired0);
         _approve(key_.token1, manager_, amounts_.desired1);
+        console2.log("  Adding position manager liquidity call", manager_);
         addToBatch(manager_, data_);
+        console2.log("  Restoring original allowances");
         _approve(key_.token0, manager_, previous0);
         _approve(key_.token1, manager_, previous1);
     }
 
     /// @dev Append an allowance change from the Safe.
+    ///
+    /// @param token_   Token to approve
+    /// @param spender_ Address allowed to spend the tokens
+    /// @param amount_  Allowance in token base units
     function _approve(address token_, address spender_, uint256 amount_) private {
+        console2.log("  Set allowance (token, spender, amount)", token_, spender_, amount_);
         addToBatch(token_, abi.encodeCall(IERC20.approve, (spender_, amount_)));
     }
 
-    /// @dev Require the deadline validated by configure for a liquidity operation.
+    /// @dev Require a nonzero deadline for a liquidity operation.
+    ///
+    /// @param deadline_ Validated Unix timestamp in seconds
+    /// @return uint256 The validated deadline
     function _requireDeadline(uint256 deadline_) private pure returns (uint256) {
         if (deadline_ == 0) revert InvalidBatch();
         return deadline_;
     }
 
     /// @dev Decode an unsigned amount from an operation's arguments.
+    ///
+    /// @param args_  JSON path to the action
+    /// @param field_ Relative JSON path to the unsigned field
+    /// @return uint256 Decoded value
     function _uint(string memory args_, string memory field_) private view returns (uint256) {
         return vm.parseJsonUint(_argsFile, string.concat(args_, field_));
     }
 
     /// @dev Decode an address from an operation's arguments.
+    ///
+    /// @param args_  JSON path to the action
+    /// @param field_ Relative JSON path to the address field
+    /// @return address Resolved nonzero address
     function _address(string memory args_, string memory field_) private view returns (address) {
         return _resolveActionAddress(vm.parseJsonString(_argsFile, string.concat(args_, field_)));
     }
