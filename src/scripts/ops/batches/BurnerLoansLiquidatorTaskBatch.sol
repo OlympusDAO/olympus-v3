@@ -8,6 +8,7 @@ import {IBurnerLoansLiquidatorTask} from "src/policies/interfaces/burnerloans/IB
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 
 // Contracts
+import {console2} from "@forge-std-1.16.2/console2.sol";
 import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 
 /// @notice LiquidatorTask operational controls delegated to burner_loans_admin.
@@ -21,6 +22,7 @@ contract BurnerLoansLiquidatorTaskBatch is MultipleActionBatchScript {
     function _buildAction(string memory action_, string memory path_) internal {
         bytes32 action = keccak256(bytes(action_));
         address target = _envAddressNotZero("olympus.policies.BurnerLoansLiquidatorTask");
+        console2.log("BurnerLoansLiquidatorTask", target);
         if (action == keccak256("setScanLimits")) {
             addToBatch(
                 target,

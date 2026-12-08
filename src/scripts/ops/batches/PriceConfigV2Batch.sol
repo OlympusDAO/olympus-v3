@@ -11,6 +11,7 @@ import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {toSubKeycode} from "src/Submodules.sol";
 
 // Contracts
+import {console2} from "@forge-std-1.16.2/console2.sol";
 import {ChainlinkPriceFeeds} from "src/modules/PRICE/submodules/feeds/ChainlinkPriceFeeds.sol";
 import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 import {TimelockBatchScript} from "src/scripts/ops/lib/TimelockBatchScript.sol";
@@ -27,6 +28,7 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
     function _buildAction(string memory action_, string memory path_) internal {
         bytes32 action = keccak256(bytes(action_));
         address target = _envAddressNotZero(_timelockKey());
+        console2.log("PriceConfigV2", target);
         if (action == keccak256("addAsset")) {
             address asset = _readActionAddress(path_, "asset");
             IPRICEv2.Component[] memory feeds = new IPRICEv2.Component[](1);
@@ -66,6 +68,16 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
                     vm.parseBytes(_readActionString(path_, "encodedUpdate")),
                     (IPRICEv2.UpdateAssetParams, IPriceConfigv2.PriceFeedExpectation[])
                 );
+            console2.log("Update feeds", params.updateFeeds);
+            console2.log("Update strategy", params.updateStrategy);
+            console2.log("Update moving average", params.updateMovingAverage);
+            console2.log("Feed components", params.feeds.length);
+            console2.log("Feed expectations", expectations.length);
+            for (uint256 i; i < expectations.length; ++i) {
+                console2.log("  Feed expectation", i + 1);
+                console2.log("  Expected price", expectations[i].expectedPrice);
+                console2.log("  Tolerance (bps)", expectations[i].toleranceBps);
+            }
             addToBatch(
                 target,
                 abi.encodeCall(

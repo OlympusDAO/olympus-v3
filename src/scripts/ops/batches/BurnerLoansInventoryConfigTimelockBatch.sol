@@ -5,6 +5,7 @@ pragma solidity ^0.8.24;
 import {IBurnerLoansInventoryConfigTimelock} from "src/policies/interfaces/burnerloans/IBurnerLoansInventoryConfigTimelock.sol";
 
 // Contracts
+import {console2} from "@forge-std-1.16.2/console2.sol";
 import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 import {TimelockBatchScript} from "src/scripts/ops/lib/TimelockBatchScript.sol";
 
@@ -18,6 +19,7 @@ contract BurnerLoansInventoryConfigTimelockBatch is TimelockBatchScript, Multipl
     function _buildAction(string memory action_, string memory) internal {
         bytes32 action = keccak256(bytes(action_));
         address target = _envAddressNotZero(_timelockKey());
+        console2.log("Timelock", target);
         if (action == keccak256("queueBurnSurplus")) {
             addToBatch(
                 target,
