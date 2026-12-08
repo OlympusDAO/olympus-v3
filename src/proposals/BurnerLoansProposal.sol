@@ -47,12 +47,12 @@ contract BurnerLoansProposal is GovernorBravoProposal {
                 "- The reviewed contracts are deployed and recorded in the address registry.\n",
                 "- The DAO multisig, as Kernel executor, has installed the OlympusFixedTermLoan (FLOAN) module and activated the following policies without enabling them: DepositManager v1.1 and DepositManagerConfigTimelock; PriceCache; BackingOracle and BackingOracleConfigTimelock; RevenueDistributor, RevenueDistributorConfigTimelock and RevenueDistributorTask; BurnerLoansCore, Config, Inventory, Payout, Risk, Collateral, Debt and Liquidate; BurnerLoansConfigTimelock, RiskConfigTimelock, PayoutConfigTimelock and InventoryConfigTimelock; BurnerLoansLiquidatorTask and BurnerLoansYieldClaimerTask.\n",
                 "- BurnerLoansAuth, BurnerLoansLens and the one-use BurnerLoansActivator are deployed periphery/helpers, rather than Kernel policies.\n",
-                "- Heart and PriceConfigv2 are active and enabled, and Heart already holds HEART_ROLE. PRICE supports OHM. Heart retains the reviewed six-task order: ConvertibleDepositFacility, ReserveMigrator, ReserveWrapper, Operator, YieldRepurchaseFacility and EmissionManager.\n",
+                "- Heart is active and enabled, and already holds HEART_ROLE. PRICE already supports OHM, USDe and sUSDe, including the OHM/sUSDe pool feed. Heart retains the reviewed six-task order: ConvertibleDepositFacility, ReserveMigrator, ReserveWrapper, Operator, YieldRepurchaseFacility and EmissionManager.\n",
                 "- The governance timelock holds ADMIN and controls RolesAdmin. No DAO multisig initial enablement or configuration-operator selection is assumed.\n\n",
                 "## Proposal Steps\n\n",
                 "1. Grant the custody, settlement and automation roles required by Core, Collateral, Debt, Liquidate, LiquidatorTask and YieldClaimerTask. Grant the named lending, inventory, revenue, backing and custody operational roles to the DAO multisig.\n",
                 "2. Grant temporary ADMIN to the one-use activator.\n",
-                "3. Call the activator atomically. It verifies the prepared Kernel membership, immutable target bindings and fresh disabled state; adds USDe PRICE support if absent; initializes BackingOracle to $11.99 per OHM and selects and enables its configuration timelock.\n",
+                "3. Call the activator atomically. It verifies the prepared Kernel membership, immutable target bindings, fresh disabled state and existing PRICE approvals; initializes BackingOracle to $11.99 per OHM and selects and enables its configuration timelock. PRICE configuration is unchanged.\n",
                 "4. Select Core-bound Auth, services and delayed configuration operators. Enable PriceCache, RevenueDistributor, DepositManager v1.1, Inventory, Payout, Risk, Core, Config, Collateral, Debt and Liquidate in dependency order. Configure Treasury-only routes for USDe and sUSDe revenue. Select DepositManager's configuration timelock after manager enablement.\n",
                 "5. Register USDe/sUSDe custody and the USDe market with the published launch parameters. Enable all six lending/revenue/custody configuration timelocks and the LiquidatorTask, YieldClaimerTask and RevenueDistributorTask. Insert these tasks at Heart indexes 3, 4 and 5, respectively, after reserve preparation and immediately before Operator. Existing tasks and their selectors retain relative order.\n",
                 "6. Revoke the activator ADMIN role in the same governance execution. Any failed action rolls back the entire proposal.\n\n",
@@ -141,7 +141,7 @@ contract BurnerLoansProposal is GovernorBravoProposal {
         _grant(admin, roles, EMERGENCY_ROLE, addresses.getAddress("olympus-multisig-emergency"));
 
         // STEP 2: Grant the only temporary role immediately before using it. The activator
-        // needs ADMIN to configure several independent policies and PRICE in one call.
+        // needs ADMIN to configure several independent policies in one call.
         _pushAction(
             address(admin),
             abi.encodeCall(RolesAdmin.grantRole, (ADMIN_ROLE, activator)),

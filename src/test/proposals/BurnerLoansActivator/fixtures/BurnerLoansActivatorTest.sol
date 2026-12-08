@@ -20,7 +20,6 @@ import {OlympusMinter} from "src/modules/MINTR/OlympusMinter.sol";
 import {OlympusRoles} from "src/modules/ROLES/OlympusRoles.sol";
 import {OlympusTreasury} from "src/modules/TRSRY/OlympusTreasury.sol";
 import {ReceiptTokenManager} from "src/policies/deposits/ReceiptTokenManager.sol";
-import {PriceConfigv2} from "src/policies/price/PriceConfig.v2.sol";
 import {RolesAdmin} from "src/policies/RolesAdmin.sol";
 import {BurnerLoansActivator} from "src/proposals/helpers/BurnerLoansActivator.sol";
 import {MockPeriodicTask} from "src/test/bases/PeriodicTaskManager/MockPeriodicTask.sol";
@@ -129,7 +128,6 @@ abstract contract BurnerLoansActivatorTest is Test {
         _graph.riskTimelock = _policy("BurnerLoansRiskConfigTimelock");
         _graph.payoutTimelock = _policy("BurnerLoansPayoutConfigTimelock");
         _graph.inventoryTimelock = _policy("BurnerLoansInventoryConfigTimelock");
-        _graph.priceConfig = address(new PriceConfigv2(_kernel));
         _graph.priceCache = _policy("PriceCache");
         _graph.revenueDistributor = _policy("RevenueDistributor");
         _graph.revenueDistributorTimelock = _policy("RevenueDistributorConfigTimelock");
@@ -151,7 +149,6 @@ abstract contract BurnerLoansActivatorTest is Test {
         _executeLaunchKernelAction(Actions.InstallModule, address(_price));
         _executeLaunchKernelAction(Actions.InstallModule, _graph.floan);
         _executeLaunchKernelAction(Actions.ActivatePolicy, address(_rolesAdmin));
-        _executeLaunchKernelAction(Actions.ActivatePolicy, _graph.priceConfig);
         _executeLaunchKernelAction(Actions.ActivatePolicy, address(_oracle));
         _executeLaunchKernelAction(Actions.ActivatePolicy, address(_oracleQueue));
         address[] memory targets = _deployer.policies();
@@ -179,6 +176,7 @@ abstract contract BurnerLoansActivatorTest is Test {
         _price.setPrice(address(_ohm), 20e18);
         _price.setPrice(address(_usds), 1e18);
         _price.setPrice(address(_usde), 1e18);
+        _price.setPrice(address(_susde), 1e18);
     }
 
     // Shared prerequisites use their own production deployment sequences.

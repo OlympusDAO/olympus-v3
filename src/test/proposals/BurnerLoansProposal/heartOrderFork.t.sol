@@ -117,7 +117,16 @@ contract BurnerLoansHeartOrderForkTest is BurnerLoansForkTest {
             "Controller selection rolls back"
         );
         assertEq(_core.getAssetCount(), 0, "No lending markets created");
-        assertFalse(_price.isAssetApproved(_graph.usde), "USDe PRICE admission rolls back");
+        assertEq(
+            keccak256(abi.encode(_price.getAssetData(_graph.usde))),
+            _usdeConfiguration,
+            "Failed launch preserves existing USDe PRICE configuration"
+        );
+        assertEq(
+            keccak256(abi.encode(_price.getAssetData(_graph.susde))),
+            _susdeConfiguration,
+            "Failed launch preserves existing sUSDe PRICE configuration"
+        );
         assertEq(heart.getPeriodicTaskCount(), 6, "No automation tasks inserted");
         (address task, bytes4 selector) = heart.getPeriodicTaskAtIndex(3);
         assertEq(task, _existingHeartTasks[3], "Failed launch retains Operator identity");

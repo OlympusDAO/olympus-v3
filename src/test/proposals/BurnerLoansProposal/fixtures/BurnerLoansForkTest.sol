@@ -5,7 +5,6 @@ pragma solidity ^0.8.24;
 // forge-lint: disable-start(reentrancy-no-eth)
 
 // Interfaces
-import {IApi3ReaderProxyV1Factory} from "./IApi3ReaderProxyV1Factory.sol";
 import {IPeriodicTaskManager} from "src/bases/interfaces/IPeriodicTaskManager.sol";
 import {AggregatorV2V3Interface} from "src/interfaces/AggregatorV2V3Interface.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
@@ -38,12 +37,14 @@ import {ProposalTest} from "src/test/proposals/ProposalTest.sol";
 /// @dev Real mainnet Kernel, PRICE v1.2, Heart, tokens, vaults and Governor. The deployed Burner
 ///      Loans graph uses the saved deployment sequence and a fresh real BackingOracle.
 ///      External-feed publication cadence is adapted. No launch role, PRICE asset or custody market is seeded.
+///      USDe, sUSDe and the OHM/sUSDe TWAP are already configured on mainnet.
 abstract contract BurnerLoansForkTest is ProposalTest {
-    uint256 internal constant _BLOCK = 26_504_282;
+    uint256 internal constant _BLOCK = 26_583_149;
     address internal constant _WETH = 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2;
     address internal constant _USDE_FEED = 0xa569d910839Ae8865Da8F8e70FfFb0cBA869F961;
     address internal constant _USDE_REDSTONE_FEED = 0xbC5FBcf58CeAEa19D523aBc76515b9AEFb5cfd58;
     address internal constant _USDE_API3_FEED = 0x22a35f4BDD167EAF7Cbf0C0Dc0C2001071714cc6;
+    address internal constant _OHM_SUSDE_POOL = 0xb7b56800403618dB5a7182aBF5cAca434F61B99F;
     IBurnerLoansActivator.Deployment internal _graph;
     BurnerLoansActivator internal _activator;
     BurnerLoansProposal internal _proposal;
@@ -62,6 +63,8 @@ abstract contract BurnerLoansForkTest is ProposalTest {
     bytes32 internal _ohmConfiguration;
     address internal _usds;
     bytes32 internal _usdsConfiguration;
+    bytes32 internal _usdeConfiguration;
+    bytes32 internal _susdeConfiguration;
     address[] internal _existingHeartTasks;
     bytes4[] internal _existingHeartSelectors;
 
@@ -85,7 +88,7 @@ abstract contract BurnerLoansForkTest is ProposalTest {
         // Only the pinned answer is witnessed here; feed timestamps are adapted below.
         // forge-lint: disable-next-item(unused-return)
         (, int256 answer, , , ) = AggregatorV2V3Interface(_USDE_FEED).latestRoundData();
-        assertEq(answer, 99_983_066, "Witness the pinned USDe feed before timestamp adaptation");
+        assertEq(answer, 99_965_900, "Witness the pinned USDe feed before timestamp adaptation");
         _deployGraph();
         assertEq(
             IStakedUSDeV2(_graph.susde).cooldownDuration(),
@@ -99,7 +102,11 @@ abstract contract BurnerLoansForkTest is ProposalTest {
         _inventory = IBurnerLoansInventory(_graph.inventory);
         _lens = IBurnerLoansLens(_graph.lens);
         _prepareKernel();
-        assertFalse(_price.isAssetApproved(_graph.usde), "Fixture does not admit USDe to PRICE");
+        assertTrue(_price.isAssetApproved(_graph.usde), "USDe already approved on mainnet");
+        assertTrue(_price.isAssetApproved(_graph.susde), "sUSDe already approved on mainnet");
+        assertGt(_price.getPrice(_graph.usde), 0, "USDe has a live price");
+        assertGt(_price.getPrice(_graph.susde), 0, "sUSDe has a live price");
+        assertGt(_price.getPrice(_graph.ohm), 0, "OHM has a live price");
         assertEq(_core.getAssetCount(), 0, "Fixture does not configure lending markets");
         assertFalse(IEnabler(_graph.core).isEnabled(), "Fixture does not enable Core");
         assertFalse(
@@ -115,28 +122,18 @@ abstract contract BurnerLoansForkTest is ProposalTest {
         _ohmConfiguration = keccak256(abi.encode(_price.getAssetData(_graph.ohm)));
         _usds = addresses.getAddress("external-tokens-usds");
         _usdsConfiguration = keccak256(abi.encode(_price.getAssetData(_usds)));
+        _usdeConfiguration = keccak256(abi.encode(_price.getAssetData(_graph.usde)));
+        _susdeConfiguration = keccak256(abi.encode(_price.getAssetData(_graph.susde)));
+        _assertOhmSusdeFeed();
         (address[] memory tasks, bytes4[] memory selectors) = IPeriodicTaskManager(_graph.heart)
             .getPeriodicTasks();
         _existingHeartTasks = tasks;
         _existingHeartSelectors = selectors;
         _adaptAssetFeeds(_graph.ohm);
-        // OHM's Uniswap feeds quote against WETH. Keep its observed quotes current during the vote.
+        // OHM's Uniswap feeds quote against WETH and sUSDe. Keep their underlying feed answers current during voting.
         _adaptAssetFeeds(_WETH);
         _adaptAssetFeeds(_usds);
-        _adaptFeed(_USDE_FEED);
-        _adaptFeed(_USDE_REDSTONE_FEED);
-        // A fork that predates the reader can reproduce its permissionless factory deployment
-        // at the published address and retain that block's dAPI data.
-        if (_USDE_API3_FEED.code.length == 0) {
-            address proxy = IApi3ReaderProxyV1Factory(0x1Fe170311Cb13e3bfB96DeC8FAadcf97BF843381)
-                .deployApi3ReaderProxyV1("USDe/USD", 1, "");
-            assertEq(
-                proxy,
-                _USDE_API3_FEED,
-                "Historical factory reproduces the published API3 reader"
-            );
-        }
-        _adaptFeed(_USDE_API3_FEED);
+        _adaptAssetFeeds(_graph.usde);
         vm.expectRevert(IEnabler.NotEnabled.selector);
         // The expected disabled-state revert returns no deposit result.
         // forge-lint: disable-next-item(unused-return)
@@ -190,10 +187,6 @@ abstract contract BurnerLoansForkTest is ProposalTest {
             addresses.getAddress("olympus-policy-heart-1_7")
         );
         _deployer.setDependency("olympus.governance.Timelock", _timelock);
-        _deployer.setDependency(
-            "olympus.policies.OlympusPriceConfigV2",
-            addresses.getAddress("olympus-policy-price-config-2_0")
-        );
         _deployer.setDependency(
             "external.tokens.USDe",
             addresses.getAddress("external-tokens-usde")
@@ -313,6 +306,22 @@ abstract contract BurnerLoansForkTest is ProposalTest {
         for (uint256 i; i < policies.length; ++i)
             _kernel.executeAction(Actions.ActivatePolicy, policies[i]);
         vm.stopPrank();
+    }
+
+    function _assertOhmSusdeFeed() private view {
+        IPRICEv2.Component[] memory feeds = abi.decode(
+            _price.getAssetData(_graph.ohm).feeds,
+            (IPRICEv2.Component[])
+        );
+        bool found;
+        for (uint256 i; i < feeds.length; ++i) {
+            if (fromSubKeycode(feeds[i].target) != fromSubKeycode(toSubKeycode("PRICE.UNIV3")))
+                continue;
+            if (feeds[i].selector != bytes4(0x8807610b)) continue; // getTokenTWAP
+            (address pool, uint32 window) = abi.decode(feeds[i].params, (address, uint32));
+            if (pool == _OHM_SUSDE_POOL && window == 1500) found = true;
+        }
+        assertTrue(found, "Pinned OHM PRICE already uses the OHM/sUSDe TWAP");
     }
 
     function _adaptAssetFeeds(address asset_) private {

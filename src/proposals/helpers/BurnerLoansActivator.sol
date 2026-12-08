@@ -5,14 +5,12 @@ pragma solidity ^0.8.24;
 import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IEnablerV2} from "src/bases/interfaces/IEnablerV2.sol";
 import {IPeriodicTaskManager} from "src/bases/interfaces/IPeriodicTaskManager.sol";
-import {AggregatorV2V3Interface} from "src/interfaces/AggregatorV2V3Interface.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IERC4626} from "src/interfaces/IERC4626.sol";
 import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
 import {IBackingOracleConfigTimelock} from "src/policies/interfaces/IBackingOracleConfigTimelock.sol";
 import {IOperator} from "src/policies/interfaces/IOperator.sol";
-import {IPriceConfigv2} from "src/policies/interfaces/IPriceConfigv2.sol";
 import {IReserveMigrator} from "src/policies/interfaces/IReserveMigrator.sol";
 import {IRevenueDistributor} from "src/policies/interfaces/IRevenueDistributor.sol";
 import {IRevenueDistributorConfigTimelock} from "src/policies/interfaces/IRevenueDistributorConfigTimelock.sol";
@@ -36,14 +34,11 @@ import {IConfigOperator} from "src/policies/interfaces/utils/IConfigOperator.sol
 import {IBurnerLoansActivator} from "src/proposals/helpers/interfaces/IBurnerLoansActivator.sol";
 
 // Libraries
-import {toSubKeycode} from "src/Submodules.sol";
 import {SafeCall} from "src/libraries/SafeCall.sol";
 import {BL_COLLATERAL_POLICY_ROLE, BL_DEBT_POLICY_ROLE, BL_LIQUIDATION_POLICY_ROLE, BL_YIELD_CLAIMER_ROLE} from "src/policies/burnerloans/libraries/LoanActionRoles.sol";
 import {ADMIN_ROLE, BURNER_LOANS_LIQUIDATOR_ROLE, DEPOSIT_OPERATOR_ROLE, HEART_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
-import {SimplePriceFeedStrategy} from "src/modules/PRICE/submodules/strategies/SimplePriceFeedStrategy.sol";
-import {ChainlinkPriceFeeds} from "src/modules/PRICE/submodules/feeds/ChainlinkPriceFeeds.sol";
 import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 import {RevenueDistributorTask} from "src/policies/RevenueDistributorTask.sol";
 import {Kernel, Module, Policy, toKeycode} from "src/Kernel.sol";
@@ -51,8 +46,8 @@ import {BurnerLoansLiquidatorTask} from "src/policies/burnerloans/BurnerLoansLiq
 
 /// @notice Executes the reviewed Burner Loans launch using temporary governance authority.
 /// @dev Deployment, module installation and policy activation precede this contract's one-use launch.
-///      Governance populates the separately deployed backing oracle and admits missing USDe
-///      PRICE support before activation; existing PRICE configurations are retained.
+///      Governance populates the separately deployed backing oracle. OHM, USDe and sUSDe
+///      must already be approved in PRICE; the launch preserves their configuration.
 contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
     /// @dev OHM principal uses 9 decimals. USDe and sUSDe use 18 decimals.
     uint128 internal constant ASSET_DEBT_CAP = 100_000e9; // 100,000 OHM for the USDe market.
@@ -84,16 +79,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
     uint16 internal constant BASELINE_HEART_TASKS_RETURN_BYTES =
         32 * (4 + 2 * BASELINE_HEART_TASK_COUNT);
     uint256 internal constant REQUIRED_ROLE_COUNT = 8;
-    uint256 internal constant USDE_FEED_COUNT = 3;
     uint8 internal constant COLLATERAL_DECIMALS = 18;
-    address internal constant USDE_USD_FEED = 0xa569d910839Ae8865Da8F8e70FfFb0cBA869F961;
-    address internal constant USDE_REDSTONE_FEED = 0xbC5FBcf58CeAEa19D523aBc76515b9AEFb5cfd58;
-    address internal constant USDE_API3_FEED = 0x22a35f4BDD167EAF7Cbf0C0Dc0C2001071714cc6;
-    uint48 internal constant USDE_API3_MAX_AGE = 25 hours; // 24-hour heartbeat plus one-hour grace.
-    uint48 internal constant USDE_FEED_MAX_AGE = 1 days; // 86,400 seconds.
-    uint256 internal constant USDE_EXPECTED_PRICE = 1e18; // $1 in 18-decimal PRICE units.
-    uint16 internal constant USDE_PRICE_TOLERANCE_BPS = 100; // 1% admission tolerance.
-    uint16 internal constant USDE_PRICE_DEVIATION_BPS = 100; // Exclude feeds more than 1% from the benchmark.
     uint256 internal constant INITIAL_BACKING = 1199e16; // $11.99 per OHM, 18 decimals.
 
     /// @inheritdoc IBurnerLoansActivator
@@ -123,7 +109,6 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
     address internal immutable _RISK_TIMELOCK;
     address internal immutable _PAYOUT_TIMELOCK;
     address internal immutable _INVENTORY_TIMELOCK;
-    address internal immutable _PRICE_CONFIG;
     address internal immutable _PRICE_CACHE;
     address internal immutable _REVENUE_DISTRIBUTOR;
     address internal immutable _REVENUE_DISTRIBUTOR_TIMELOCK;
@@ -163,7 +148,6 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         _RISK_TIMELOCK = deployment_.riskTimelock;
         _PAYOUT_TIMELOCK = deployment_.payoutTimelock;
         _INVENTORY_TIMELOCK = deployment_.inventoryTimelock;
-        _PRICE_CONFIG = deployment_.priceConfig;
         _PRICE_CACHE = deployment_.priceCache;
         _REVENUE_DISTRIBUTOR = deployment_.revenueDistributor;
         _REVENUE_DISTRIBUTOR_TIMELOCK = deployment_.revenueDistributorTimelock;
@@ -174,7 +158,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         _BACKING_ORACLE = deployment_.backingOracle;
         _BACKING_ORACLE_TIMELOCK = deployment_.backingOracleTimelock;
         _validateBindings();
-        // Reviewed mainnet baseline at block 26,504,282. Zero selects execute().
+        // Reviewed mainnet baseline at block 26,583,149. Zero selects execute().
         address[] memory tasks = new address[](BASELINE_HEART_TASK_COUNT);
         tasks[0] = 0xEBDe552D851DD6Dfd3D360C596D3F4aF6e5F9678; // ConvertibleDepositFacility
         tasks[1] = 0x986b99579BEc7B990331474b66CcDB94Fa2419F5; // ReserveMigrator
@@ -246,12 +230,6 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         );
         if (!success || keccak256(tasks) != _HEART_TASKS_HASH)
             revert BurnerLoansActivator_InvalidPrerequisite(heart);
-        // PRICE admission needs the existing configuration policy active and enabled even
-        // when USDe is already registered and no addAsset call would otherwise exercise it.
-        if (
-            !installedKernel.isPolicyActive(Policy(_PRICE_CONFIG)) ||
-            !IEnabler(_PRICE_CONFIG).isEnabled()
-        ) revert BurnerLoansActivator_InvalidPrerequisite(_PRICE_CONFIG);
         // The installed loan ledger must be the exact module fixed in Core's deployment.
         if (
             address(installedKernel.getModuleForKeycode(toKeycode("FLOAN"))) != _FLOAN ||
@@ -262,10 +240,13 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
             IBurnerLoansCore(_CORE).getAssetCount() != 0 ||
             IDepositManager(_DEPOSIT_MANAGER).getConfiguredAssets().length != 0
         ) revert BurnerLoansActivator_InvalidPrerequisite(_CORE);
-        // OHM must already be priced. Launch adds only missing USDe support.
+        // Pricing is prepared separately. Launch does not change PRICE configuration.
         IPRICEv2 price = IPRICEv2(address(installedKernel.getModuleForKeycode(toKeycode("PRICE"))));
-        if (!price.isAssetApproved(_OHM))
-            revert BurnerLoansActivator_InvalidPrerequisite(address(price));
+        if (
+            !price.isAssetApproved(_OHM) ||
+            !price.isAssetApproved(_USDE) ||
+            !price.isAssetApproved(_SUSDE)
+        ) revert BurnerLoansActivator_InvalidPrerequisite(address(price));
     }
 
     /// @inheritdoc IBurnerLoansActivator
@@ -279,8 +260,6 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         isActivated = true;
         _validatePrerequisites();
         _validateRoles();
-        // PRICE admission precedes custody and market registration, which consume its support.
-        _addUsdeToPrice();
         _enableAndBind();
         // Custody and lending both use synchronous underlying withdrawals.
         _configureAsset(_USDE, _SUSDE);
@@ -320,55 +299,6 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
             if (!roles.hasRole(holders[i], required[i]))
                 revert BurnerLoansActivator_InvalidPrerequisite(holders[i]);
         }
-    }
-
-    function _addUsdeToPrice() private {
-        IPRICEv2 price = IPRICEv2(address(Kernel(_KERNEL).getModuleForKeycode(toKeycode("PRICE"))));
-        // Preserve a prior admission. Adding a new feed validates its live answer; neither
-        // path warms PriceCache, whose pairs refresh when lending operations need them.
-        if (price.isAssetApproved(_USDE)) return;
-        address[USDE_FEED_COUNT] memory sources = [
-            USDE_USD_FEED,
-            USDE_REDSTONE_FEED,
-            USDE_API3_FEED
-        ];
-        IPRICEv2.Component[] memory feeds = new IPRICEv2.Component[](USDE_FEED_COUNT);
-        IPriceConfigv2.PriceFeedExpectation[]
-            memory expectations = new IPriceConfigv2.PriceFeedExpectation[](USDE_FEED_COUNT);
-        for (uint256 i; i < sources.length; ++i) {
-            feeds[i] = IPRICEv2.Component({
-                target: toSubKeycode("PRICE.CHAINLINK"), // All three providers expose the Chainlink ABI.
-                selector: ChainlinkPriceFeeds.getOneFeedPrice.selector,
-                params: abi.encode(
-                    ChainlinkPriceFeeds.OneFeedParams({
-                        feed: AggregatorV2V3Interface(sources[i]),
-                        updateThreshold: i == 2 ? USDE_API3_MAX_AGE : USDE_FEED_MAX_AGE
-                    })
-                )
-            });
-            expectations[i] = IPriceConfigv2.PriceFeedExpectation({
-                expectedPrice: USDE_EXPECTED_PRICE,
-                toleranceBps: USDE_PRICE_TOLERANCE_BPS
-            });
-        }
-        // Match USDS: discard failed/outlying sources, then average at least two valid prices.
-        // Prices use 18 decimals; the deviation parameter is 100 basis points (1%).
-        IPRICEv2.Component memory strategy = IPRICEv2.Component({
-            target: toSubKeycode("PRICE.SIMPLESTRATEGY"),
-            selector: SimplePriceFeedStrategy.getAveragePriceExcludingDeviations.selector,
-            params: abi.encode(USDE_PRICE_DEVIATION_BPS, true)
-        });
-        IPriceConfigv2(_PRICE_CONFIG).addAsset(
-            _USDE, // Underlying collateral asset to price.
-            false, // Do not store a moving average.
-            false, // Do not use a moving average in price resolution.
-            0, // Moving-average duration: unused, in seconds.
-            0, // Last observation timestamp: no observation history is seeded.
-            new uint256[](0), // No historical observations.
-            strategy, // Strict average after excluding 1% deviations.
-            feeds, // Independent Chainlink, RedStone and API3 USDe/USD feeds.
-            expectations // Admission-time expected price and tolerance for that feed.
-        );
     }
 
     function _enableAndBind() private {
@@ -470,7 +400,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         IEnabler(_REVENUE_DISTRIBUTOR_TASK).enable("");
         // New indexes 3/4/5: finish custody/reserve preparation, then liquidate defaults,
         // collect yield and distribute revenue immediately before Operator operates.
-        // Mainnet baseline at block 26,504,282; existing selectors remain unchanged:
+        // Mainnet baseline at block 26,583,149; existing selectors remain unchanged:
         // Task                            Existing index -> Revised index
         // ConvertibleDepositFacility                 0   -> 0
         // ReserveMigrator                            1   -> 1
@@ -509,8 +439,6 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         _deployed(_HEART);
         _deployed(_USDE);
         _deployed(_SUSDE);
-        _deployed(_PRICE_CONFIG);
-        _bound(address(Policy(_PRICE_CONFIG).kernel()) == _KERNEL, _PRICE_CONFIG);
         address[] memory targets = _policies();
         for (uint256 i; i < targets.length; ++i) {
             _deployed(targets[i]);

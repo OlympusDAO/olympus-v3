@@ -305,9 +305,10 @@ RolesAdmin; holding an operational role does not permit granting it to others.
 
 ### PRICE configuration
 
-The OCG activator admits USDe when needed. No USDe args file or separate preparation batch is
-required. `PriceConfigV2Batch` remains a generic admission script for future operations; each
-`addAsset` action admits a single asset. sUSDe needs no separate PRICE admission.
+USDe and sUSDe pricing, including the OHM/sUSDe pool feed for OHM, is already configured on
+mainnet. The Burner Loans OCG activator requires existing PRICE approvals and makes no PRICE
+configuration changes. `PriceConfigV2Batch` remains a generic admission script for future
+operations; each `addAsset` action admits a single asset.
 
 The `queueUpdateAsset` action in `PriceConfigV2Batch.sendActions` takes `asset` and `encodedUpdate`, the ABI encoding of
 `(IPRICEv2.UpdateAssetParams, IPriceConfigv2.PriceFeedExpectation[])`. `queueRemoveAsset` takes

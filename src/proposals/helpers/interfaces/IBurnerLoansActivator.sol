@@ -27,7 +27,6 @@ interface IBurnerLoansActivator {
         address riskTimelock;
         address payoutTimelock;
         address inventoryTimelock;
-        address priceConfig;
         address priceCache;
         address revenueDistributor;
         address revenueDistributorTimelock;

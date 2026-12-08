@@ -123,7 +123,7 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
             1199e16,
             "OCG initializes $11.99 backing per OHM"
         );
-        assertTrue(_price.isAssetApproved(_graph.usde), "Governance admits USDe into PRICE");
+        assertTrue(_price.isAssetApproved(_graph.usde), "USDe remains approved in PRICE");
         assertEq(_core.getAssetCount(), 1, "Governance configures one lending market");
         assertFalse(_core.isAssetRegistered(_usds), "USDS has no market");
         assertTrue(
@@ -169,6 +169,16 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
             _usdsConfiguration,
             "Existing USDS PRICE configuration is preserved"
         );
+        assertEq(
+            keccak256(abi.encode(_price.getAssetData(_graph.usde))),
+            _usdeConfiguration,
+            "Existing USDe PRICE configuration is preserved"
+        );
+        assertEq(
+            keccak256(abi.encode(_price.getAssetData(_graph.susde))),
+            _susdeConfiguration,
+            "Existing sUSDe PRICE configuration is preserved"
+        );
         assertFalse(
             IDepositManager(_graph.depositManager)
                 .getAssetConfiguration(IERC20(_usds))
@@ -195,7 +205,7 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
         assertFalse(_roles.hasRole(_dao, ADMIN_ROLE), "DAO does not receive general ADMIN");
         _assertTimelocks();
         _assertRevenueRoutes();
-        _assertPriceAdmission();
+        _assertPriceConfiguration();
         _assertExistingHeartSnapshot();
         _assertHeartOrder();
 
@@ -321,7 +331,7 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
         }
     }
 
-    function _assertPriceAdmission() private view {
+    function _assertPriceConfiguration() private view {
         IPRICEv2.Asset memory asset = _price.getAssetData(_graph.usde);
         assertFalse(asset.storeMovingAverage, "USDe stores no moving average");
         assertFalse(asset.useMovingAverage, "USDe uses no moving average");
@@ -368,7 +378,7 @@ contract BurnerLoansProposalForkTest is BurnerLoansForkTest {
         for (uint256 i; i < targets.length; ++i) {
             assertTrue(
                 targets[i] != 0x5c69f61D384e41b55699C3B10523Ed81c5ef9cbd,
-                "PRICE admission is inside the atomic activator call"
+                "Launch has no PRICE configuration action"
             );
         }
     }

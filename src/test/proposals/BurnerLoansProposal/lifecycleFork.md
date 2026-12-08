@@ -11,7 +11,7 @@ collateral assets use 18 decimals. External feed timestamps are adapted across g
 | ID | Initial state / caller | Execution and authoritative effects | Test |
 | --- | --- | --- | --- |
 | BLPF-P03 | Launched USDe market; borrower | Deposit, borrow, extend, partial and full repay, and withdraw underlying USDe. Verify previews, token deltas and FLOAN/Core/Inventory/custody liabilities. | Covered: [test][test_givenLaunchedUsde_whenBorrowerServicesLoan] |
-| BLPF-P13 | Mainnet block 26,504,282; real vault cooldown is zero; borrower | Deposit USDe into real sUSDe custody and withdraw the credited collateral immediately; check the actual USDe received and clear custody liabilities | Covered: [test][test_givenZeroCooldown_whenBorrowerDepositsAndWithdrawsUsde] |
+| BLPF-P13 | Mainnet block 26,583,149; real vault cooldown is zero; borrower | Deposit USDe into real sUSDe custody and withdraw the credited collateral immediately; check the actual USDe received and clear custody liabilities | Covered: [test][test_givenZeroCooldown_whenBorrowerDepositsAndWithdrawsUsde] |
 | BLPF-P04 | Empty inventory; DAO provider authorized by OCG | Provider supplies OHM, borrower uses idle liquidity plus minted shortfall; repay restores provider claim and burns only minted excess | Covered: [test][test_givenProviderSuppliedOhm_whenBorrowerUsesMintedShortfall] |
 | BLPF-P05 | Expired USDe debt; keeper | Liquidate the position; actual output-token allocations reach keeper and Treasury, principal and custody liabilities close | Covered: [test][test_givenExpiredLoan_whenKeeperLiquidates] |
 | BLPF-P06 | Real vault deposits; Heart | Zero-yield and controlled positive-yield task runs preserve liabilities and route actual output through RevenueDistributor to Treasury; full Heart beat retains prior tasks/order | Covered: [test][test_givenVaultYield_whenHeartTasksRun] |
@@ -19,7 +19,7 @@ collateral assets use 18 decimals. External feed timestamps are adapted across g
 | BLPF-P09 | Empty OHM/USDe cache; PriceCacherTask added at the front of Heart in the fork; 2,500,000 task gas and 1,200,000 gas per pair | The pair advances from round zero to one and Heart finishes the beat | Covered: [test][test_givenLaunchedMarket_whenPriceCacherRunsInHeart_thenRefreshesPair] |
 | BLPF-T02 | OHM/USDe pair; 1,000,000 task gas and 400,000 gas per pair | The task emits `PairCacheFailed` with a zero selector. The cache round stays at zero and Heart finishes the beat | Covered: [test][test_whenPairGasIsTooLow_thenHeartCompletesWithoutRefreshing] |
 
-The shared fixture pins mainnet block 26,504,282 and checks that the real sUSDe vault reports
+The shared fixture pins mainnet block 26,583,149 and checks that the real sUSDe vault reports
 zero cooldown before running the proposal. The immediate-withdrawal case also checks the vault
 after governance executes.
 

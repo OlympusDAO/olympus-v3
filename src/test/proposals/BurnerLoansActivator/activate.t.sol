@@ -640,12 +640,16 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
     }
 
     // Scenarios: BLAUNCH-S07.
-    function test_givenPriceConfigInactive_whenTimelockActivates_reverts() public {
-        _executeLaunchKernelAction(Actions.DeactivatePolicy, _graph.priceConfig);
+    function test_givenUsdePriceSupportMissing_whenTimelockActivates_reverts() public {
+        vm.mockCall(
+            address(_price),
+            abi.encodeCall(IPRICEv2.isAssetApproved, (_graph.usde)),
+            abi.encode(false)
+        );
         vm.expectRevert(
             abi.encodeWithSelector(
                 IBurnerLoansActivator.BurnerLoansActivator_InvalidPrerequisite.selector,
-                _graph.priceConfig
+                address(_price)
             )
         );
         _activate();
@@ -666,13 +670,16 @@ contract BurnerLoansActivatorActivateTest is BurnerLoansActivatorTest {
     }
 
     // Scenarios: BLAUNCH-S08.
-    function test_givenPriceConfigDisabled_whenTimelockActivates_reverts() public {
-        vm.prank(_launchAdmin);
-        IEnabler(_graph.priceConfig).disable("");
+    function test_givenSusdePriceSupportMissing_whenTimelockActivates_reverts() public {
+        vm.mockCall(
+            address(_price),
+            abi.encodeCall(IPRICEv2.isAssetApproved, (_graph.susde)),
+            abi.encode(false)
+        );
         vm.expectRevert(
             abi.encodeWithSelector(
                 IBurnerLoansActivator.BurnerLoansActivator_InvalidPrerequisite.selector,
-                _graph.priceConfig
+                address(_price)
             )
         );
         _activate();

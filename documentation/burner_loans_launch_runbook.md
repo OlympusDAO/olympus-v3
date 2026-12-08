@@ -98,7 +98,7 @@ The OCG activator selects the backing queue, initializes the oracle to **$11.99 
 (`11_990_000_000_000_000_000`, 18 decimals), then enables the queue in the same transaction.
 The DAO multisig has no ADMIN authority to call `enable` or `setConfigOperator`.
 The proposal grants DAO `backing_admin` for delayed updates and grace-period recovery.
-Heart and PriceConfigv2 must be active and enabled. PRICE must already support OHM.
+Heart must be active and enabled. PRICE must already support OHM, USDe and sUSDe.
 Heart must already hold `heart`; proposal construction rejects a missing role rather than adding
 a redundant grant. With every other permanent launch role absent, the action list has exactly 15
 actions, including the new DAO `deposit_manager_admin` grant and final helper ADMIN revocation.
@@ -131,11 +131,12 @@ reviewed deployment addresses. `olympus-policy-deposit-manager` is the new v1.1 
 `olympus-policy-deposit-manager-1_0` remains the old one. Check the activator's constructor
 arguments against the deployment log and proposal addresses.
 
-The activator admits USDe through existing PriceConfigv2 if it is not approved already. The
-Chainlink and RedStone USDe/USD feeds must be no older than one day; the API3 reader must be no
-older than 25 hours. Each feed must meet the $1 +/-1% admission bounds. The strict deviation
-strategy then averages at least two valid prices after excluding 1% deviations; see the
-[asset configuration](./price.md#assets). No DAO PRICE preparation batch or USDe args file is required.
+Verify that PRICE still approves OHM, USDe and sUSDe, that all three return live prices,
+and that OHM's feed array retains the OHM/sUSDe TWAP. These prerequisites were confirmed at
+mainnet block 26,583,149. The activator requires the three approvals but makes no PRICE
+configuration changes. The Chainlink and RedStone USDe/USD feeds must be no older than one day;
+the API3 reader must be no older than 25 hours. The strict deviation strategy averages at
+least two valid prices after excluding 1% deviations; see the [asset configuration](./price.md#assets).
 sUSDe is the custody vault. Borrowers receive underlying USDe on withdrawal. Verify that sUSDe
 still reports zero cooldown before executing the launch:
 
@@ -157,7 +158,7 @@ FOUNDRY_PROFILE=deploy ./src/scripts/proposals/printInputs.sh --file src/proposa
 
 The proposal grants custody, settlement and automation roles, delegates DAO operational roles,
 grants temporary activator ADMIN, executes the fixed launch and revokes activator ADMIN.
-The activator initializes BackingOracle and its queue, configures USDe PRICE admission, sets Auth
+The activator initializes BackingOracle and its queue, preserves existing PRICE configuration, sets Auth
 and service bindings, configures USDe/sUSDe custody and the lending market, and enables the
 configuration timelocks, revenue routes and Heart tasks. Confirm the
 resulting action list fits the Governor's 15-action limit and confirm the proposal identifier before submission.
@@ -180,7 +181,7 @@ deploy profile.
 
 ## 4. Heart ordering
 
-The mainnet fork at block **26,504,282** has the following six tasks. The three new tasks run
+The mainnet fork at block **26,583,149** has the following six tasks. The three new tasks run
 after ConvertibleDepositFacility, ReserveMigrator and ReserveWrapper, immediately before Operator:
 liquidate defaults, collect yield, then distribute the resulting receipts. Existing task order and
 custom selectors are retained. Re-read the live list before approving deployment.
@@ -216,7 +217,7 @@ Confirm the approved USDe custody and market settings, the required Core action 
 configuration timelocks, the recorded Heart order and revocation of the helper ADMIN role. Check
 that USDS has no launch market or custody registration and that the LiquidatorTask only scans USDe.
 The lifecycle fork suite covers deposit, borrow, extend, repay, withdraw, liquidate, provider funding
-and automation. The withdrawal fork checks immediate USDe redemption at mainnet block 26,504,282.
+and automation. The withdrawal fork checks immediate USDe redemption at mainnet block 26,583,149.
 
 ### Deploy and enable Composites
 

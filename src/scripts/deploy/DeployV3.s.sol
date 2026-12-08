@@ -2304,7 +2304,6 @@ contract DeployV3 is WithEnvironment {
         console2.log("  riskTimelock", d.riskTimelock);
         console2.log("  payoutTimelock", d.payoutTimelock);
         console2.log("  inventoryTimelock", d.inventoryTimelock);
-        console2.log("  priceConfig", d.priceConfig);
         console2.log("  priceCache", d.priceCache);
         console2.log("  revenueDistributor", d.revenueDistributor);
         console2.log("  revenueDistributorTimelock", d.revenueDistributorTimelock);
@@ -2352,7 +2351,6 @@ contract DeployV3 is WithEnvironment {
         d.inventoryTimelock = _getAddressNotZero(
             "olympus.policies.BurnerLoansInventoryConfigTimelock"
         );
-        d.priceConfig = _getAddressNotZero("olympus.policies.OlympusPriceConfigV2");
         d.priceCache = _getAddressNotZero("olympus.policies.PriceCache");
         d.revenueDistributor = _getAddressNotZero("olympus.policies.RevenueDistributor");
         d.revenueDistributorTimelock = _getAddressNotZero(
