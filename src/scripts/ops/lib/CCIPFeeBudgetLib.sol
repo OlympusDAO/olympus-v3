@@ -17,6 +17,7 @@ import {ICCIPFeeRouter} from "src/scripts/ops/interfaces/ICCIPFeeRouter.sol";
 import {ICCIPFeeTypeAndVersion} from "src/scripts/ops/interfaces/ICCIPFeeTypeAndVersion.sol";
 
 // Libraries
+import {Strings} from "@openzeppelin-5.7.0/utils/Strings.sol";
 import {CCIPConfigLib} from "src/scripts/ops/lib/CCIPConfigLib.sol";
 import {ChainUtils} from "src/scripts/ops/lib/ChainUtils.sol";
 
@@ -146,6 +147,8 @@ library CCIPFeeBudgetLib {
         address ohm = _envAddress(env_, localChain_, _OHM_KEY);
         uint64 destSelector = CCIPConfigLib.chainSelector(env_, remoteChain_);
 
+        // The router resolves a separate on-ramp for each destination.
+        // forge-lint: disable-next-line(calls-loop)
         address onRamp = ICCIPFeeRouter(router).getOnRamp(destSelector);
         require(
             onRamp != address(0),
@@ -205,11 +208,11 @@ library CCIPFeeBudgetLib {
                 " -> ",
                 remoteChain_,
                 " has no enabled OHM token entry (the applicable value is the chain default ",
-                _VM.toString(overhead),
+                Strings.toString(overhead),
                 "; ",
                 source,
                 "); request an enabled OHM fee entry of at least ",
-                _VM.toString(uint256(OHM_MIN_DEST_GAS_OVERHEAD)),
+                Strings.toString(OHM_MIN_DEST_GAS_OVERHEAD),
                 " from Chainlink before opening the route"
             )
         );
@@ -221,11 +224,11 @@ library CCIPFeeBudgetLib {
                 " -> ",
                 remoteChain_,
                 " is ",
-                _VM.toString(overhead),
+                Strings.toString(overhead),
                 " (",
                 source,
                 "), below the required ",
-                _VM.toString(uint256(OHM_MIN_DEST_GAS_OVERHEAD)),
+                Strings.toString(OHM_MIN_DEST_GAS_OVERHEAD),
                 "; request an enabled OHM fee entry from Chainlink before opening the route"
             )
         );
@@ -258,7 +261,7 @@ library CCIPFeeBudgetLib {
                 "the reverse lane ",
                 reverseLane,
                 " needs an enabled OHM entry of at least ",
-                _VM.toString(uint256(OHM_MIN_DEST_GAS_OVERHEAD)),
+                Strings.toString(OHM_MIN_DEST_GAS_OVERHEAD),
                 " on the Solana fee quoter, which this tooling cannot read; confirm it before opening the route"
             );
         return
@@ -285,7 +288,6 @@ library CCIPFeeBudgetLib {
     /// @return version The parsed string; meaningless when `ok` is false.
     /// @return ok Whether the string had the expected form.
     // Kept as a named parser so that the format it accepts can be tested on its own
-    // forge-lint: disable-next-item(internal-function-used-once)
     function parseTypeAndVersion(
         string memory raw_
     ) internal pure returns (TypeAndVersion memory version, bool ok) {
@@ -300,8 +302,6 @@ library CCIPFeeBudgetLib {
                 break;
             }
         }
-        // The boolean literals below are the `ok` element of the returned tuple, not conditions
-        // forge-lint: disable-start(boolean-cst)
         if (split == length || split == 0) return (version, false);
 
         (uint256 major, uint256 majorDigits, uint256 next) = _parseDigits(raw, split + 1);
@@ -318,7 +318,6 @@ library CCIPFeeBudgetLib {
             TypeAndVersion({raw: raw_, family: string(family), major: major, minor: minor}),
             true
         );
-        // forge-lint: disable-end(boolean-cst)
     }
 
     // ========== INTERNAL ========== //
@@ -334,8 +333,8 @@ library CCIPFeeBudgetLib {
             target_.code.length != 0,
             string.concat("CCIPFeeBudgetLib: the ", label_, " of the lane ", lane_, " has no code")
         );
-        // The return is measured and decoded by hand
-        // forge-lint: disable-next-item(low-level-calls)
+        // Read the version from each lane's target and check the raw return before decoding.
+        // forge-lint: disable-next-item(low-level-calls,calls-loop)
         (bool ok, bytes memory data) = target_.staticcall(
             abi.encodeCall(ICCIPFeeTypeAndVersion.typeAndVersion, ())
         );
@@ -378,8 +377,8 @@ library CCIPFeeBudgetLib {
         address ohm_,
         string memory lane_
     ) private view returns (uint32 overhead, bool isTokenEntry, string memory source) {
-        // The return is read raw: its length differs by generation
-        // forge-lint: disable-next-item(low-level-calls)
+        // Resolve this lane's quoter from the raw on-ramp config, whose length varies by generation.
+        // forge-lint: disable-next-item(low-level-calls,calls-loop)
         (bool ok, bytes memory data) = onRamp_.staticcall(
             abi.encodeCall(ICCIPFeeOnRampConfig.getDynamicConfig, ())
         );
@@ -451,8 +450,8 @@ library CCIPFeeBudgetLib {
         string memory versions_,
         string memory lane_
     ) private view returns (uint32 overhead, bool isTokenEntry, string memory source) {
-        // The return is shape-checked word by word before a field is read
-        // forge-lint: disable-next-item(low-level-calls)
+        // Read this destination's config and check the raw layout before using its fields.
+        // forge-lint: disable-next-item(low-level-calls,calls-loop)
         (bool ok, bytes memory destConfig) = feeQuoter_.staticcall(
             abi.encodeCall(ICCIPFeeQuoter20.getDestChainConfig, (destSelector_))
         );
@@ -474,8 +473,8 @@ library CCIPFeeBudgetLib {
         );
         _requireChainFamily(destConfig, _FEE_QUOTER_DEST_FAMILY_WORD, lane_);
 
-        // The return is shape-checked word by word before a field is read
-        // forge-lint: disable-next-item(low-level-calls)
+        // Read the destination-specific OHM fee entry and check the raw layout.
+        // forge-lint: disable-next-item(low-level-calls,calls-loop)
         (bool entryOk, bytes memory entry) = feeQuoter_.staticcall(
             abi.encodeCall(ICCIPFeeQuoter20.getTokenTransferFeeConfig, (destSelector_, ohm_))
         );
@@ -501,9 +500,8 @@ library CCIPFeeBudgetLib {
             lane_
         );
         if (_word(entry, _FEE_QUOTER_ENTRY_ENABLED_WORD) == _TRUE_WORD) {
-            // casting to 'uint32' is safe because the word is checked to fit 32 bits above; the
-            // literal is the `isTokenEntry` element of the returned tuple, not a condition.
-            // forge-lint: disable-next-item(unsafe-typecast,boolean-cst)
+            // Casting to uint32 is safe because the word is checked to fit 32 bits above.
+            // forge-lint: disable-next-item(unsafe-typecast)
             return (
                 uint32(_word(entry, _FEE_QUOTER_ENTRY_GAS_WORD)),
                 true,
@@ -518,9 +516,8 @@ library CCIPFeeBudgetLib {
             "getDestChainConfig().defaultTokenDestGasOverhead",
             lane_
         );
-        // casting to 'uint32' is safe because the word is checked to fit 32 bits above; the
-        // literal is the `isTokenEntry` element of the returned tuple, not a condition.
-        // forge-lint: disable-next-item(unsafe-typecast,boolean-cst)
+        // Casting to uint32 is safe because the word is checked to fit 32 bits above.
+        // forge-lint: disable-next-item(unsafe-typecast)
         return (
             uint32(_word(destConfig, _FEE_QUOTER_DEST_DEFAULT_GAS_WORD)),
             false,
@@ -537,8 +534,8 @@ library CCIPFeeBudgetLib {
         address ohm_,
         string memory lane_
     ) private view returns (uint32 overhead, bool isTokenEntry, string memory source) {
-        // The return is shape-checked word by word before a field is read
-        // forge-lint: disable-next-item(low-level-calls)
+        // Read the dedicated on-ramp's OHM fee entry and check the raw layout.
+        // forge-lint: disable-next-item(low-level-calls,calls-loop)
         (bool ok, bytes memory data) = onRamp_.staticcall(
             abi.encodeCall(ICCIPFeeOnRamp15.getTokenTransferFeeConfig, (ohm_))
         );
@@ -558,9 +555,8 @@ library CCIPFeeBudgetLib {
             lane_
         );
         if (_word(data, _LEGACY_ENTRY_ENABLED_WORD) == _TRUE_WORD) {
-            // casting to 'uint32' is safe because the word is checked to fit 32 bits above; the
-            // literal is the `isTokenEntry` element of the returned tuple, not a condition.
-            // forge-lint: disable-next-item(unsafe-typecast,boolean-cst)
+            // Casting to uint32 is safe because the word is checked to fit 32 bits above.
+            // forge-lint: disable-next-item(unsafe-typecast)
             return (
                 uint32(_word(data, _LEGACY_ENTRY_GAS_WORD)),
                 true,
@@ -568,8 +564,8 @@ library CCIPFeeBudgetLib {
             );
         }
 
-        // The return is shape-checked word by word before a field is read
-        // forge-lint: disable-next-item(low-level-calls)
+        // Read the dedicated on-ramp's fallback overhead and check the raw config layout.
+        // forge-lint: disable-next-item(low-level-calls,calls-loop)
         (ok, data) = onRamp_.staticcall(abi.encodeCall(ICCIPFeeOnRamp15.getDynamicConfig, ()));
         _requireWords(ok, data, _LEGACY_DYNAMIC_CONFIG_WORDS, "getDynamicConfig", lane_);
         _requireWordFits(
@@ -579,9 +575,8 @@ library CCIPFeeBudgetLib {
             "getDynamicConfig().defaultTokenDestGasOverhead",
             lane_
         );
-        // casting to 'uint32' is safe because the word is checked to fit 32 bits above; the
-        // literal is the `isTokenEntry` element of the returned tuple, not a condition.
-        // forge-lint: disable-next-item(unsafe-typecast,boolean-cst)
+        // Casting to uint32 is safe because the word is checked to fit 32 bits above.
+        // forge-lint: disable-next-item(unsafe-typecast)
         return (
             uint32(_word(data, _LEGACY_DYNAMIC_DEFAULT_GAS_WORD)),
             false,
@@ -609,9 +604,9 @@ library CCIPFeeBudgetLib {
                 " on the lane ",
                 lane_,
                 " returned ",
-                _VM.toString(data_.length / _WORD_BYTES),
+                Strings.toString(data_.length / _WORD_BYTES),
                 " words, expected ",
-                _VM.toString(words_)
+                Strings.toString(words_)
             )
         );
     }
@@ -652,7 +647,7 @@ library CCIPFeeBudgetLib {
                 "CCIPFeeBudgetLib: getDestChainConfig().chainFamilySelector on the lane ",
                 lane_,
                 " is ",
-                _VM.toString(word),
+                Strings.toHexString(uint256(word), _WORD_BYTES),
                 ", expected the EVM family; the layout or the destination differs from the supported one"
             )
         );
@@ -701,9 +696,13 @@ library CCIPFeeBudgetLib {
     ) private view returns (address value) {
         string memory path = string.concat(".current.", chain_, ".", key_);
         require(
+            // Check the chain-specific key to retain the missing-key diagnostic.
+            // forge-lint: disable-next-line(calls-loop)
             _VM.keyExistsJson(env_, path),
             string.concat("CCIPFeeBudgetLib: missing env.json key ", path)
         );
+        // The address comes from this chain's entry in the supplied environment.
+        // forge-lint: disable-next-line(calls-loop)
         value = _VM.parseJsonAddress(env_, path);
         require(value != address(0), string.concat("CCIPFeeBudgetLib: zero address for ", path));
     }
