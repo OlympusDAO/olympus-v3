@@ -5,8 +5,10 @@
                 "actions": [
                     {
                         "action": "stakeProceeds",
-                        "amountUsde": "0",
-                        "recipient": "0xa8687A15D4BE32CC8F0a8a7B9704a4C3993D9613"
+                        "amount": "0",
+                        "quoteToken": "external.tokens.USDe",
+                        "recipient": "olympus.modules.OlympusTreasury",
+                        "stakingContract": "external.tokens.sUSDe"
                     }
                 ]
             },

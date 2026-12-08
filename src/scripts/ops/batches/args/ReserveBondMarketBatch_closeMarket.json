@@ -6,6 +6,7 @@
                     {
                         "action": "closeMarket",
                         "marketId": 0,
+                        "quoteToken": "external.tokens.USDe",
                         "revokeUnusedAllowance": true
                     }
                 ]

@@ -15,12 +15,12 @@ import {Safe} from "@safe-utils-0.0.23/Safe.sol";
 
 // Contracts
 import {Test} from "@forge-std-1.16.2/Test.sol";
-import {ERC20} from "@solmate-6.2.0/tokens/ERC20.sol";
 import {OwnerManager} from "safe-smart-account/base/OwnerManager.sol";
 import {Kernel, toKeycode} from "src/Kernel.sol";
 import {BondAggregator} from "src/test/lib/bonds/BondAggregator.sol";
-import {ReserveBondMarketBatchHarness} from "src/test/ops/ReserveBondMarketBatch.t.sol";
+import {ReserveBondMarketBatchHarness} from "src/test/ops/ReserveBondMarketBatchHarness.sol";
 
+/// @notice Mainnet fork tests for reserve bond batch execution through the DAO Safe.
 contract ReserveBondMarketBatchForkTest is Test {
     using Safe for Safe.Client;
 
@@ -40,6 +40,7 @@ contract ReserveBondMarketBatchForkTest is Test {
 
     Safe.Client internal _safeClient;
 
+    /// @notice Select the pinned mainnet fork and mock the launch prices.
     function setUp() public {
         // Keep the Safe's balance, Teller allowance, markets and fees reproducible.
         if (block.chainid != 1) vm.createSelectFork("mainnet", _FORK_BLOCK);
@@ -60,6 +61,7 @@ contract ReserveBondMarketBatchForkTest is Test {
         );
     }
 
+    /// @notice Verify market creation, purchase, closure, staking and claim redemption through the deployed contracts.
     function test_launchPurchaseCloseAndRedeem() public {
         // Launch at 23:59 UTC after using the full two-hour Safe signing window.
         uint256 purchaseTime = (vm.getBlockTimestamp() / 1 days + 2) * 1 days - 1 minutes;
@@ -118,9 +120,9 @@ contract ReserveBondMarketBatchForkTest is Test {
         uint256 expectedShares = _SUSDE.previewDeposit(_USDE_PAID);
         close.build(
             string.concat(
-                '{"functions":[{"name":"sendActions","args":{"actions":[{"action":"closeMarket","marketId":',
+                '{"functions":[{"name":"sendActions","args":{"actions":[{"action":"closeMarket","quoteToken":"external.tokens.USDe","marketId":',
                 vm.toString(marketId),
-                ',"revokeUnusedAllowance":true},{"action":"stakeProceeds","amountUsde":"',
+                ',"revokeUnusedAllowance":true},{"action":"stakeProceeds","quoteToken":"external.tokens.USDe","stakingContract":"external.tokens.sUSDe","amount":"',
                 vm.toString(_USDE_PAID),
                 '","recipient":"',
                 vm.toString(_TREASURY),
@@ -138,7 +140,10 @@ contract ReserveBondMarketBatchForkTest is Test {
         );
 
         IBondFixedTermTeller teller = IBondFixedTermTeller(_TELLER);
-        uint256 claim = teller.getTokenId(ERC20(address(_OHM)), expiry);
+        // BondFixedTermTeller identifies claims by underlying token and UTC maturity day.
+        uint256 claim = uint256(
+            keccak256(abi.encodePacked(address(_OHM), expiry / uint48(1 days)))
+        );
         vm.warp(expiry - 1);
         vm.expectRevert(abi.encodeWithSignature("Teller_TokenNotMatured(uint48)", expiry));
         vm.prank(bonder);
@@ -149,6 +154,7 @@ contract ReserveBondMarketBatchForkTest is Test {
         assertEq(_OHM.balanceOf(bonder), payout, "claim should redeem after market closure");
     }
 
+    /// @notice Verify actual purchase amounts at the discounted floor with differing token decimals.
     function test_whenSdaHasDecayedToFloor_purchaseUsesQuoteAndPayoutDecimals() public {
         uint256 marketId = _AGGREGATOR.marketCounter();
         assertTrue(_executeBatch(_launchBatch()), "Safe should execute launch MultiSend");
@@ -193,6 +199,7 @@ contract ReserveBondMarketBatchForkTest is Test {
         );
     }
 
+    /// @notice Verify failed OHM approval rolls back market creation in the Safe batch.
     function test_launchRevertsAtomicallyWhenApprovalCallFails() public {
         uint256 marketId = _AGGREGATOR.marketCounter();
         ReserveBondMarketBatchHarness launch = _launchBatch();
@@ -213,6 +220,7 @@ contract ReserveBondMarketBatchForkTest is Test {
         );
     }
 
+    /// @notice Verify the staking template deposits proceeds and credits shares directly to Treasury.
     function test_stakeProceedsCreditsTreasury() public {
         deal(address(_USDE), _SAFE, _USDE_PAID);
         uint256 startingShares = _SUSDE.balanceOf(_TREASURY);
@@ -226,8 +234,8 @@ contract ReserveBondMarketBatchForkTest is Test {
         stake.build(
             vm.replace(
                 args,
-                '"amountUsde": "0"',
-                string.concat('"amountUsde": "', vm.toString(_USDE_PAID), '"')
+                '"amount": "0"',
+                string.concat('"amount": "', vm.toString(_USDE_PAID), '"')
             )
         );
         assertTrue(_executeBatch(stake), "Safe should execute the sUSDe sweep");
@@ -239,6 +247,9 @@ contract ReserveBondMarketBatchForkTest is Test {
         );
     }
 
+    /// @notice Build a launch batch from the checked-in args template with a nonzero capacity.
+    ///
+    /// @return batch Harness containing queued creation and approval calls
     function _launchBatch() internal returns (ReserveBondMarketBatchHarness batch) {
         batch = new ReserveBondMarketBatchHarness();
         // Read the checked-in launch template so its defaults are exercised by the fork tests.
@@ -255,6 +266,10 @@ contract ReserveBondMarketBatchForkTest is Test {
         );
     }
 
+    /// @notice Simulate the queued calls through the DAO Safe.
+    ///
+    /// @param  batch_ Harness containing the queued calls
+    /// @return bool   Whether Safe execution succeeded
     function _executeBatch(ReserveBondMarketBatchHarness batch_) internal returns (bool) {
         (address[] memory targets, bytes[] memory data) = batch_.actions();
         return
