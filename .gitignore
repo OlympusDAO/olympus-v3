@@ -1,10 +1,11 @@
 /out/
 /out-solar/
 /cache-solar/
+.context/
 cache/
 .gen-perms/
 .gen_perms.*.sol
-node_modules/
+node_modules
 .pnpm-store/
 .env
 .env.*
@@ -41,9 +42,9 @@ broadcast/**/*-latest.json
 broadcast/**/dry-run/
 broadcast/multi/
 
-src/test/sim/in/*.json
-src/test/sim/out/*.json
-src/test/sim/sims/*.t.sol
+src/deprecated/test/sim/in/*.json
+src/deprecated/test/sim/out/*.json
+src/deprecated/test/sim/sims/*.t.sol
 .env_deploy*
 docs/
 # Written by shell/test_coverage.sh
@@ -52,7 +53,7 @@ lcov.info
 coverage.log
 genhtml.log
 /solidity-metrics.html
-dependencies/
+dependencies
 
 .idea
 

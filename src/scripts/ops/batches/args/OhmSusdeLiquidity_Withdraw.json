@@ -1,21 +1,24 @@
 {
-    "deadline": 0,
-    "steps": [
+    "functions": [
         {
             "args": {
-                "liquidityPercent": 5000,
-                "pool": "0x0858e2B0F9D75f7300B38D64482aC2C8DF06a755",
-                "slippageBps": 100,
-                "tokenId": 954195
+                "actions": [
+                    {
+                        "action": "decreaseLiquidity",
+                        "liquidityPercent": 5000,
+                        "pool": "0x0858e2B0F9D75f7300B38D64482aC2C8DF06a755",
+                        "slippageBps": 100,
+                        "tokenId": 954195
+                    },
+                    {
+                        "action": "collect",
+                        "pool": "0x0858e2B0F9D75f7300B38D64482aC2C8DF06a755",
+                        "tokenId": 954195
+                    }
+                ],
+                "deadline": 0
             },
-            "function": "decreaseLiquidity"
-        },
-        {
-            "args": {
-                "pool": "0x0858e2B0F9D75f7300B38D64482aC2C8DF06a755",
-                "tokenId": 954195
-            },
-            "function": "collect"
+            "name": "sendActions"
         }
     ]
 }

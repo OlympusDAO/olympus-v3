@@ -9,7 +9,7 @@ cd_repo_root
 roots=(src/*.sol)
 for root in src/*/; do
     case "$root" in
-        src/test/ | src/scripts/ | src/proposals/) continue ;;
+        src/test/ | src/scripts/ | src/proposals/ | src/deprecated/) continue ;;
     esac
     roots+=("$root")
 done

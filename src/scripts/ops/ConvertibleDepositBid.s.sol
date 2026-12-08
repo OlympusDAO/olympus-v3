@@ -15,12 +15,18 @@ import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.
 import {IDepositPositionManager} from "src/modules/DEPOS/IDepositPositionManager.sol";
 import {IDepositRedemptionVault} from "src/policies/interfaces/deposits/IDepositRedemptionVault.sol";
 
+// Contracts
+import {ConvertibleDepositAuctioneer} from "src/policies/deposits/ConvertibleDepositAuctioneer.sol";
+import {ConvertibleDepositFacility} from "src/policies/deposits/ConvertibleDepositFacility.sol";
+
 // Mocks for testnet use
 import {MockERC20} from "@solmate-6.2.0/test/utils/mocks/MockERC20.sol";
 
 /// @notice Automated script for bidding in ConvertibleDepositAuctioneer and converting positions
 /// @dev    This script provides a streamlined interface with automatic parameter calculation
 contract ConvertibleDepositBid is WithEnvironment {
+    error ConvertibleDepositBid_ZeroDepositManager(address facility);
+
     // ========== CONSTANTS ========== //
 
     /// @notice Slippage tolerance for minimum OHM out (5%)
@@ -52,11 +58,14 @@ contract ConvertibleDepositBid is WithEnvironment {
 
     /// @notice Validate that the caller is not the foundry default deployer
     function _validateCaller() internal view {
+        // Tell the operator how to select a sender.
+        // forge-lint: disable-start(custom-errors)
         // solhint-disable-next-line gas-custom-errors
         require(
             msg.sender != address(0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38),
             "Cannot use the default foundry deployer address, specify using --sender"
         );
+        // forge-lint: disable-end(custom-errors)
     }
 
     function _setUp(string memory chain_) internal {
@@ -66,9 +75,12 @@ contract ConvertibleDepositBid is WithEnvironment {
         usds = _envAddressNotZero("external.tokens.USDS");
         ohm = _envAddressNotZero("olympus.legacy.OHM");
         auctioneer = _envAddressNotZero("olympus.policies.ConvertibleDepositAuctioneer");
-        facility = _envAddressNotZero("olympus.policies.ConvertibleDepositFacility");
-        receiptTokenManager = _envAddressNotZero("olympus.periphery.ReceiptTokenManager");
-        depositManager = _envAddressNotZero("olympus.policies.DepositManager");
+        facility = address(ConvertibleDepositAuctioneer(auctioneer).CD_FACILITY());
+        depositManager = address(ConvertibleDepositFacility(facility).DEPOSIT_MANAGER());
+        if (depositManager == address(0)) revert ConvertibleDepositBid_ZeroDepositManager(facility);
+        // The script caches this address for the current invocation only.
+        // forge-lint: disable-next-line(missing-events-access-control)
+        receiptTokenManager = address(IDepositManager(depositManager).getReceiptTokenManager());
         deposModule = _envAddressNotZero("olympus.modules.OlympusDepositPositionManager");
         depositRedemptionVault = _envAddressNotZero("olympus.policies.DepositRedemptionVault");
 
@@ -178,17 +190,21 @@ contract ConvertibleDepositBid is WithEnvironment {
         console2.log("  Minted USDS:", balanceAfter - balanceBefore);
     }
 
-    /// @notice Approve USDS spending by the auctioneer
+    /// @notice Approve USDS spending by the auctioneer's deposit manager
     function _approveUSDS(uint256 amount_) internal {
         console2.log("\n2. Approving USDS spending");
 
         vm.broadcast();
+        // Preserve legacy approval behavior; the subsequent bid consumes this allowance.
+        // forge-lint: disable-next-line(unused-return)
         IERC20(usds).approve(depositManager, amount_);
 
         console2.log("  Approved", amount_, "USDS for depositManager");
     }
 
     /// @notice Submit the bid to the auctioneer
+    // Result fields belong to the off-chain script, not protocol authorization state.
+    // forge-lint: disable-next-item(missing-events-access-control)
     function _submitBid(uint8 depositPeriod_, uint256 bidAmount_, uint256 minOhmOut_) internal {
         console2.log("\n3. Submitting bid");
 
@@ -223,14 +239,19 @@ contract ConvertibleDepositBid is WithEnvironment {
         );
         console2.log("  Receipt token balance:", receiptBalance);
 
+        // Keep the CLI message for an insufficient receipt balance.
+        // forge-lint: disable-start(custom-errors)
         // solhint-disable-next-line gas-custom-errors
         require(receiptBalance >= lastActualAmount, "Insufficient receipt tokens received");
+        // forge-lint: disable-end(custom-errors)
         console2.log("  Receipt tokens verified");
     }
 
     // ========== INTERNAL CONVERSION FUNCTIONS ========== //
 
     /// @notice Get all convertible positions for a user
+    // Read-only search over the user's enumerated positions.
+    // forge-lint: disable-next-item(calls-loop)
     function _getConvertiblePositions(
         address user_,
         uint8 depositPeriod_
@@ -307,6 +328,8 @@ contract ConvertibleDepositBid is WithEnvironment {
         console2.log("\n1. Approving receipt token spending");
 
         vm.broadcast();
+        // Preserve legacy approval behavior; the following custody operation consumes it.
+        // forge-lint: disable-next-line(unused-return)
         IReceiptTokenManager(receiptTokenManager).approve(depositManager, receiptTokenId_, amount_);
 
         console2.log("  Approved deposit manager to spend receipt tokens");
@@ -349,8 +372,11 @@ contract ConvertibleDepositBid is WithEnvironment {
         console2.log("  Expected OHM minted:", expectedOhmOut_);
         console2.log("  Actual OHM minted:", lastConvertedTokenOut);
 
+        // Keep the CLI message for a conversion that mints no OHM.
+        // forge-lint: disable-start(custom-errors)
         // solhint-disable-next-line gas-custom-errors
         require(lastConvertedTokenOut > 0, "No OHM tokens minted");
+        // forge-lint: disable-end(custom-errors)
         console2.log("  OHM tokens successfully minted");
     }
 
@@ -360,6 +386,8 @@ contract ConvertibleDepositBid is WithEnvironment {
     /// @param chain_ The chain to interact with
     /// @param depositPeriod_ The deposit period in months
     /// @param amount_ Amount of receipt tokens to redeem
+    // Preserve the legacy receipt approval flow; redemption consumes the allowance.
+    // forge-lint: disable-next-item(unused-return)
     function startRedemption(
         string memory chain_,
         uint8 depositPeriod_,
@@ -468,6 +496,8 @@ contract ConvertibleDepositBid is WithEnvironment {
         // Approve DepositManager to spend receipt tokens
         console2.log("Approving DepositManager to spend receipt tokens");
         vm.broadcast();
+        // Preserve legacy approval behavior; the following custody operation consumes it.
+        // forge-lint: disable-next-line(unused-return)
         IReceiptTokenManager(receiptTokenManager).approve(depositManager, receiptTokenId, amount_);
 
         // Preview the reclaim

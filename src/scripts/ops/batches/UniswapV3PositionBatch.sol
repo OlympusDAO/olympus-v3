@@ -18,14 +18,15 @@ import {LiquidityAmounts} from "@uniswap-v3-periphery-1.4.2/libraries/LiquidityA
 import {FullMath} from "src/libraries/FullMath.sol";
 
 // Contracts
-import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 
 /// @notice Propose ordered Uniswap v3 position operations through the DAO Safe.
-contract UniswapV3PositionBatch is BatchScriptV2 {
+contract UniswapV3PositionBatch is MultipleActionBatchScript {
     using SafeCast for int256;
     using SafeCast for uint256;
 
     uint256 internal constant _BPS = 10_000;
+    string private constant _ACTION_ARGS = ".functions[?(@.name == 'sendActions')].args";
 
     // Canonical pool init code hash from the Uniswap v3 SDK.
     bytes32 internal constant _POOL_INIT_CODE_HASH =
@@ -64,19 +65,9 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
     error PoolNotInitialized(address pool);
     error PoolBalanceBelowMinimum(address pool, address token, uint256 balance, uint256 minimum);
 
-    /// @notice Propose the reviewed operations in one atomic DAO Safe batch.
-    /// @dev Reverts on an empty batch, an expired deadline or an invalid operation.
-    ///      Mint, add-liquidity and remove-liquidity operations require a deadline.
-    /// @param useDaoMS_ Whether to select the DAO Safe
-    /// @param argsFile_ Path to the ordered operations and any deadline
-    /// @param ledgerDerivationPath_ Ledger signer path
-    function configure(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        _buildBatch(useDaoMS_, false);
-        proposeBatch();
+    /// @dev Build the reviewed actions for one atomic DAO Safe batch.
+    function _buildActions() internal override {
+        _buildBatch(false);
     }
 
     /// @notice Quote liquidity operations using the current fork state without proposing transactions.
@@ -88,19 +79,19 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         string calldata argsFile_,
         string calldata ledgerDerivationPath_
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        _buildBatch(useDaoMS_, true);
+        if (!useDaoMS_) revert DaoSafeRequired();
+        _buildBatch(true);
         console2.log("Quote complete");
     }
 
-    /// @dev Build the fixed calldata and log its quotes. Only configure requires a fresh deadline.
-    /// @param useDaoMS_ Whether the DAO Safe was selected
+    /// @dev Build the fixed calldata and log its quotes. Only sendActions requires a fresh deadline.
     /// @param quoteOnly_ Whether to accept an unset or expired deadline for a quote
-    function _buildBatch(bool useDaoMS_, bool quoteOnly_) private {
-        if (!useDaoMS_ || !_isMultiSig) revert DaoSafeRequired();
-        if (!vm.keyExistsJson(_argsFile, ".steps[0]")) revert InvalidBatch();
+    function _buildBatch(bool quoteOnly_) private {
+        if (!_isMultiSig || _owner != _envAddressNotZero("olympus.multisig.dao"))
+            revert DaoSafeRequired();
         uint256 deadline;
-        if (vm.keyExistsJson(_argsFile, ".deadline")) {
-            deadline = _uint("", ".deadline");
+        if (vm.keyExistsJson(_argsFile, string.concat(_ACTION_ARGS, ".deadline"))) {
+            deadline = _uint(_ACTION_ARGS, ".deadline");
             if (!quoteOnly_ && deadline <= vm.getBlockTimestamp()) revert InvalidBatch();
         }
         if (quoteOnly_) deadline = vm.getBlockTimestamp();
@@ -110,28 +101,28 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         INonfungiblePositionManager manager = INonfungiblePositionManager(
             _envAddressNotZero("external.uniswap.UniswapV3NonfungiblePositionManager")
         );
-        _appendSteps(manager, IUniswapV3Factory(manager.factory()), deadline);
+        _appendActions(manager, IUniswapV3Factory(manager.factory()), deadline);
     }
 
     // These off-chain reads and validation errors build the reviewed list of Safe calls.
     // forge-lint: disable-start(calls-loop,require-revert-in-loop)
     /// @dev Decode named arguments in array order and append each operation.
-    function _appendSteps(
+    function _appendActions(
         INonfungiblePositionManager manager_,
         IUniswapV3Factory factory_,
         uint256 deadline_
     ) private {
-        for (uint256 i; ; ++i) {
-            string memory step = string.concat(".steps[", vm.toString(i), "]");
-            if (!vm.keyExistsJson(_argsFile, step)) break;
-            string memory operation = vm.parseJsonString(
-                _argsFile,
-                string.concat(step, ".function")
-            );
-            string memory args = string.concat(step, ".args");
+        NamedAction[] memory actions = abi.decode(
+            _readActions("NamedAction(string action)"),
+            (NamedAction[])
+        );
+        if (actions.length == 0) revert InvalidBatch();
+        for (uint256 i; i < actions.length; ++i) {
+            string memory args = string.concat(_ACTION_ARGS, ".actions[", vm.toString(i), "]");
+            string memory operation = actions[i].action;
             bytes32 name = keccak256(bytes(operation));
 
-            console2.log("Uniswap v3 batch step", i + 1, operation);
+            console2.log("Action", i + 1, operation);
             if (name == keccak256("createPool")) {
                 _appendCreatePool(manager_, factory_, args);
             } else if (name == keccak256("assertPoolBalance")) {
@@ -616,7 +607,7 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
 
     /// @dev Decode an address from an operation's arguments.
     function _address(string memory args_, string memory field_) private view returns (address) {
-        return vm.parseJsonAddress(_argsFile, string.concat(args_, field_));
+        return _resolveActionAddress(vm.parseJsonString(_argsFile, string.concat(args_, field_)));
     }
     // forge-lint: disable-end(calls-loop,require-revert-in-loop)
 }

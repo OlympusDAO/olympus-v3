@@ -24,6 +24,7 @@ import {UniswapV2PoolTokenPrice} from "src/modules/PRICE/submodules/feeds/Uniswa
 import {UniswapV3Price} from "src/modules/PRICE/submodules/feeds/UniswapV3Price.sol";
 import {OlympusHeart} from "src/policies/Heart.sol";
 import {PriceConfigv2} from "src/policies/price/PriceConfig.v2.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 import {TimelockBatchScript} from "src/scripts/ops/lib/TimelockBatchScript.sol";
 
 // Utilities
@@ -31,7 +32,7 @@ import {stdJson} from "@forge-std-1.16.2/StdJson.sol";
 
 /// @notice Add, update and remove PRICE assets through the existing PriceConfigv2 policy.
 /// @dev Updates and removals use the policy's delayed queue.
-contract PriceConfigV2Batch is TimelockBatchScript {
+contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
     using SafeCast for uint256;
     using stdJson for string;
 
@@ -50,7 +51,6 @@ contract PriceConfigV2Batch is TimelockBatchScript {
     }
 
     error EmptyConfiguration();
-    error UnsupportedStep(string operation);
     error InvalidArguments(string path);
     error InvalidComponent(string path);
     error UnsupportedFunction(string submodule, string functionName);
@@ -59,62 +59,47 @@ contract PriceConfigV2Batch is TimelockBatchScript {
 
     uint64 internal _firstQueuedAction;
 
-    /// @notice Propose ordered PRICE operations in one Safe transaction.
-    /// @dev    Requires a nonempty top-level steps array.
-    ///
-    /// @param  useDaoMS_             Use the DAO Safe when true
-    /// @param  argsFile_             Path to the JSON arguments file
-    /// @param  ledgerDerivationPath_ Ledger signer path used to propose the Safe transaction
-    function configure(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        _requireFields(".", 1);
-        uint256 count = _arrayLength(".steps");
-        if (count == 0) revert EmptyConfiguration();
-        for (uint256 i; i < count; ++i) {
-            _appendStep(_indexKey(".steps", i), i + 1);
-        }
-        proposeBatch();
+    /// @dev Build the nonempty ordered PRICE actions before proposing the Safe transaction.
+    function _buildActions() internal override {
+        string memory key = _functionArgs("sendActions");
+        _requireFields(key, 1);
+        if (_arrayLength(string.concat(key, ".actions")) == 0) revert EmptyConfiguration();
+        _buildNamedActions(_appendAction);
     }
 
-    // Decode each operation in order and reject unknown operations before proposing to the Safe.
-    // forge-lint: disable-next-item(calls-loop,require-revert-in-loop)
-    /// @dev    Encode one named step and append it to the current Safe batch.
+    /// @dev    Encode one named action and append it to the current Safe batch.
     ///
-    /// @param  step_       JSON path to the step
-    /// @param  stepNumber_ One-based step number shown in the logs
-    function _appendStep(string memory step_, uint256 stepNumber_) internal {
-        _requireFields(step_, 2);
-        string memory operation = vm.parseJsonString(_argsFile, string.concat(step_, ".function"));
-        string memory args = string.concat(step_, ".args");
-        bytes32 operationHash = keccak256(bytes(operation));
+    /// @param  action_ Name of the action
+    /// @param  path_ Relative JSON path to the action
+    function _appendAction(string memory action_, string memory path_) internal {
+        string memory args = string.concat(_functionArgs("sendActions"), ".", path_);
+        bytes32 operationHash = keccak256(bytes(action_));
 
-        console2.log("PRICE batch step", stepNumber_, operation);
         if (operationHash == keccak256("addAsset")) {
+            _requireFields(args, _ADD_ASSET_FIELDS + 1);
             _addAssetCall(_readAssetAdd(args));
         } else if (operationHash == keccak256("assertUniswapV3Twap")) {
             _appendUniswapV3TwapCheck(args);
         } else if (operationHash == keccak256("queueUpdateAsset")) {
+            _requireFields(args, _UPDATE_ASSET_FIELDS + 1);
             _queueUpdateCall(_readAssetUpdate(args));
         } else if (operationHash == keccak256("queueRemoveAsset")) {
-            _requireFields(args, 1);
-            _queueRemoveCall(vm.parseJsonAddress(_argsFile, string.concat(args, ".asset")));
+            _requireFields(args, 2);
+            _queueRemoveCall(_readActionAddress(path_, "asset"));
         } else {
-            revert UnsupportedStep(operation);
+            revert MultipleActionBatchScript_UnsupportedAction(action_);
         }
     }
 
-    // Each check reads its configured pool and stops proposal creation if it is unready.
-    // forge-lint: disable-next-item(calls-loop,require-revert-in-loop)
     /// @dev Check active cardinality at proposal time and require the TWAP call to succeed in the Safe.
     /// @param args_ JSON path to the pool and TWAP arguments
     function _appendUniswapV3TwapCheck(string memory args_) internal {
-        _requireFields(args_, 4);
-        address asset = vm.parseJsonAddress(_argsFile, string.concat(args_, ".asset"));
+        _requireFields(args_, 5);
+        address asset = _resolveActionAddress(
+            vm.parseJsonString(_argsFile, string.concat(args_, ".asset"))
+        );
         IUniswapV3Pool pool = IUniswapV3Pool(
-            vm.parseJsonAddress(_argsFile, string.concat(args_, ".pool"))
+            _resolveActionAddress(vm.parseJsonString(_argsFile, string.concat(args_, ".pool")))
         );
         uint16 minimum = vm
             .parseJsonUint(_argsFile, string.concat(args_, ".minimumObservationCardinality"))
@@ -169,6 +154,7 @@ contract PriceConfigV2Batch is TimelockBatchScript {
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
         console2.log("PriceConfigV2Batch: addAsset");
         string memory assetConfigKey = string.concat(_functionArgs("addAsset"), ".assetConfig");
+        _requireFields(assetConfigKey, _ADD_ASSET_FIELDS);
         _addAssetCall(_readAssetAdd(assetConfigKey));
         proposeBatch();
     }
@@ -178,16 +164,11 @@ contract PriceConfigV2Batch is TimelockBatchScript {
     /// @param  key_ JSON path to the admission
     /// @return asset_ Typed admission arguments
     function _readAssetAdd(string memory key_) internal view returns (AssetArgs memory asset_) {
-        _requireFields(key_, _ADD_ASSET_FIELDS);
         asset_ = _readAssetArgs(key_, key_);
         if (asset_.expectations.length != asset_.params.feeds.length)
-            // Reject the full proposal if any step has mismatched expectations.
-            // forge-lint: disable-next-line(require-revert-in-loop)
             revert InvalidArguments(string.concat(key_, ".expectations"));
     }
 
-    // Add and update steps share the same configuration fields at different JSON paths.
-    // forge-lint: disable-next-item(calls-loop)
     /// @dev    Read the fields shared by asset additions and updates.
     ///
     /// @param  key_       Path to the asset and its expectations
@@ -197,7 +178,9 @@ contract PriceConfigV2Batch is TimelockBatchScript {
         string memory key_,
         string memory paramsKey_
     ) internal view returns (AssetArgs memory asset_) {
-        asset_.asset = vm.parseJsonAddress(_argsFile, string.concat(key_, ".asset"));
+        asset_.asset = _resolveActionAddress(
+            vm.parseJsonString(_argsFile, string.concat(key_, ".asset"))
+        );
         asset_.expectations = _readExpectations(key_);
 
         IPRICEv2.UpdateAssetParams memory params;
@@ -261,18 +244,17 @@ contract PriceConfigV2Batch is TimelockBatchScript {
         string calldata ledgerDerivationPath_
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
         console2.log("PriceConfigV2Batch: queueUpdateAsset");
-        _queueUpdateCall(_readAssetUpdate(_functionArgs("queueUpdateAsset")));
+        string memory key = _functionArgs("queueUpdateAsset");
+        _requireFields(key, _UPDATE_ASSET_FIELDS);
+        _queueUpdateCall(_readAssetUpdate(key));
         proposeBatch();
     }
 
-    // Each update step has its own typed argument object.
-    // forge-lint: disable-next-item(calls-loop)
     /// @dev    Read the update flags, configuration and feed expectations.
     ///
     /// @param  key_ Path to the update arguments
     /// @return update_ Typed policy update
     function _readAssetUpdate(string memory key_) internal view returns (AssetArgs memory update_) {
-        _requireFields(key_, _UPDATE_ASSET_FIELDS);
         string memory paramsKey = string.concat(key_, ".params");
         _requireFields(paramsKey, 10);
         update_ = _readAssetArgs(key_, paramsKey);
@@ -290,8 +272,6 @@ contract PriceConfigV2Batch is TimelockBatchScript {
         );
         uint256 expectedCount = update_.params.updateFeeds ? update_.params.feeds.length : 0;
         if (update_.expectations.length != expectedCount)
-            // Reject the full proposal if any step has mismatched expectations.
-            // forge-lint: disable-next-line(require-revert-in-loop)
             revert InvalidArguments(string.concat(key_, ".expectations"));
     }
 
@@ -361,8 +341,6 @@ contract PriceConfigV2Batch is TimelockBatchScript {
         );
     }
 
-    // Read the first action ID once, before simulating any queued steps.
-    // forge-lint: disable-next-item(calls-loop)
     /// @dev    Record the next action ID before simulating the first queued operation.
     function _markQueueStart() internal {
         if (_firstQueuedAction == 0) _firstQueuedAction = _priceConfig().nextActionId();
@@ -425,7 +403,6 @@ contract PriceConfigV2Batch is TimelockBatchScript {
         }
     }
 
-    // forge-lint: disable-next-item(calls-loop,require-revert-in-loop)
     /// @dev    Count elements in a JSON array and reject other value types.
     ///
     /// @param  key_ JSON path to the array

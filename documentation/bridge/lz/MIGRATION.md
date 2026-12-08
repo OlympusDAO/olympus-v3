@@ -3,6 +3,10 @@
 
 # LZ Bridge Migration Flow
 
+This is the historical LayerZero V2 rollout plan. Use the [CCIP runbook](../ccip/RUNBOOK.md)
+for the live bridge. The LayerZero deployer and its deployment sequences are in the
+[source archive](../../../src/deprecated/README.md).
+
 Step-by-step operational sequence for replacing `CrossChainBridge` (LZ V1) with `LZBridgeGateway` + `LZEndpointDelegate` + `LZCrossChainBridge` + `LZBridgeAndDelegateConfig` (LZ V2).
 
 The `LZBridgeAndDelegateConfig` policy is expected to hold the `bridge_configurator` role on the gateway and the LZ endpoint delegate, and to be pinned as the `configurator` of the periphery bridge. After bootstrap, every `bridge_configurator`-gated mutator on the gateway / delegate and every configurator-gated setter on the periphery bridge is reached only through the policy's timelock queue.
@@ -77,7 +81,7 @@ At this point: users cannot bridge via old bridges (send blocked) and cannot bri
 ### 5\. Calculate and set bridged supply on Ethereum
 
 1. **`shell/calc_bridged_supply.sh`** — verifies all old bridges are disabled, checks for in-flight LZ V1 messages and unretried failed messages, cross-checks via LayerZero Scan API, and computes the initial bridged supply (sum of OHM totalSupply across non-canonical chains). Fill the output value into the `LZBridgeGatewayBatch` args file.
-2. If the script reports unretried failed messages: **`shell/retry_failed_messages.sh \--account \<name\>`** — retries failed LZ V1 messages by calling `retryMessage()` on each destination bridge. Reads `shell/failed_messages.json` generated in step 1 (payloads are auto-fetched where possible; fill in missing ones from LayerZero Scan or `MessageFailed` event logs). `retryMessage()` is permissionless. After retrying, re-run `calc_bridged_supply.sh` to confirm a clean state.
+2. If the script reports unretried failed messages: **`src/deprecated/shell/retry_failed_messages.sh \--account \<name\>`** — retries failed LZ V1 messages by calling `retryMessage()` on each destination bridge. Reads `shell/failed_messages.json` generated in step 1 (payloads are auto-fetched where possible; fill in missing ones from LayerZero Scan or `MessageFailed` event logs). `retryMessage()` is permissionless. After retrying, re-run `calc_bridged_supply.sh` to confirm a clean state.
 3. **`LZBridgeGatewayBatch.initBridgedSupply()`** — writes the bridged supply to the new gateway via the one-shot `initializeBridgedSupply()` bootstrap. Must be done before non-canonical bridges go live.
 
 ### 6\. Configure and activate non-canonical bridges

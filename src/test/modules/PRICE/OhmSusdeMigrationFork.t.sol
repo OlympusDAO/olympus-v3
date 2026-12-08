@@ -124,7 +124,7 @@ contract OhmSusdeMigrationForkTest is Test {
         PriceConfigV2BatchHarness batch = new PriceConfigV2BatchHarness();
         // Loading the address book and simulating multiple transactions can exceed the fork's gas cap.
         vm.pauseGasMetering();
-        batch.configure(true, _PRICE_ARGS, "");
+        batch.sendActions(true, _PRICE_ARGS, "");
         vm.resumeGasMetering();
         assertEq(CONFIG.nextActionId(), actionId, "Safe simulation must roll back the preview");
         (address[] memory targets, bytes[] memory calls) = batch.calls();
@@ -173,7 +173,7 @@ contract OhmSusdeMigrationForkTest is Test {
         uint256 susdeBefore = IERC20(SUSDE).balanceOf(address(pool_));
         UniswapV3PositionBatchHarness batch = new UniswapV3PositionBatchHarness();
         vm.pauseGasMetering();
-        batch.configure(true, _PREPARE_ARGS, "");
+        batch.sendActions(true, _PREPARE_ARGS, "");
         vm.resumeGasMetering();
 
         (, , , , uint16 targetAfterPreview, , ) = pool_.slot0();

@@ -35,7 +35,7 @@ Verify the destination pool and both token balance floors in the args.
 [Pool preparation args](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Prepare.json)
 
 ```sh
-./shell/safeBatchV2.sh --contract UniswapV3PositionBatch --function configure \
+./shell/safeBatchV2.sh --contract UniswapV3PositionBatch --function sendActions \
   --chain mainnet --multisig true --ledger LEDGER_INDEX --broadcast false \
   --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Prepare.json
 ```
@@ -62,7 +62,7 @@ step. Keep the other steps in their original order.
 [PriceConfig args](../src/scripts/ops/batches/args/PriceConfigV2_OhmSusdeReplace.json)
 
 ```sh
-./shell/safeBatchV2.sh --contract PriceConfigV2Batch --function configure \
+./shell/safeBatchV2.sh --contract PriceConfigV2Batch --function sendActions \
   --chain mainnet --multisig true --ledger LEDGER_INDEX --broadcast false \
   --args src/scripts/ops/batches/args/PriceConfigV2_OhmSusdeReplace.json
 ```
@@ -144,7 +144,7 @@ tokens already collectible, including accrued fees. Add these to the quoted
 principal to estimate the assets collected in this tranche.
 
 Set `deadline` to a fresh Unix timestamp in seconds, then run the same
-command with `--function configure`. This simulates the ordered Safe batch
+command with `--function sendActions`. This simulates the ordered Safe batch
 and validates heartbeats. Review the fixed liquidity and minimum amounts
 in the proposal. Repeat with `--broadcast true` when approved.
 
@@ -198,7 +198,7 @@ amounts to suit the settled tranche.
 ```
 
 Review the desired amounts, expected token use, minima and Safe balances.
-Set a fresh deadline and run `configure` with `--broadcast false` to
+Set a fresh deadline and run `sendActions` with `--broadcast false` to
 simulate. Submit with `--broadcast true` when approved. To create a position
 with a different range, use a `mint` step with the pool, canonical token
 addresses, fee tier, range and desired amounts or absolute liquidity.
@@ -214,7 +214,10 @@ liquidity and verify the next heartbeat after the final liquidity addition.
 
 ## Uniswap v3 batch arguments
 
-The batch accepts ordered `steps` with a `function` and an `args` object.
+The batch reads an ordered `actions` array from the `sendActions` entry in
+the standard `functions` wrapper. Each action has a string `action` and
+its action-specific fields. Set `deadline` alongside `actions` in the
+same `args` object. The `quote` entry point reads this same configuration.
 All token amounts use raw token units, such as 9 decimals for OHM and 18
 for sUSDe. Liquidity is the Uniswap integer liquidity value, independent
 of token decimals. Percentages and slippage tolerances use basis points.
@@ -277,7 +280,8 @@ bash shell/quote-ohm-susde-tick.sh --block 26534204
 
 ## PriceConfig arguments reference
 
-Set `steps` in call order. Each entry has `function` and `args`. Use `addAsset` with a full
+Set `actions` in call order in `sendActions.args` within the `functions` wrapper.
+Each entry has an `action` string and action-specific fields. Use `addAsset` with a full
 asset configuration, `queueUpdateAsset` with `asset`, `params` and `expectations`, or
 `queueRemoveAsset` with `asset`. Every queue call gets its own ID and delay.
 Use `queueUpdateAsset` to change an asset's feed array. `queueRemoveAsset` queues removal
@@ -292,7 +296,7 @@ update fields under `queueUpdateAsset.args` in the wrapper's `functions` array.
 
 ### PRICE feed and strategy objects
 
-Put feed objects in `addAsset.args.feeds` or `queueUpdateAsset.args.params.feeds`. Put the strategy object in the corresponding `strategy` field. Each named component has `submodule`, `function` and `params`. Use `{}` for a strategy field with no strategy, or when the update leaves the strategy unchanged. For a function with no parameters, use `"params": {}`.
+Put feed objects in the `feeds` field of an `addAsset` action or in `params.feeds` of a `queueUpdateAsset` action. Put the strategy object in the corresponding `strategy` field. Each named component has `submodule`, `function` and `params`. Use `{}` for a strategy field with no strategy, or when the update leaves the strategy unchanged. For a function with no parameters, use `"params": {}`.
 
 The script checks the function against the submodule and checks the parameter names and types. Feed and strategy functions go in their respective fields.
 

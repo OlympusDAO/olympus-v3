@@ -7,20 +7,16 @@ pragma solidity ^0.8.15;
 
 // Contracts
 import {ModuleWithSubmodules} from "src/Submodules.sol";
-import {OlympusBoostedLiquidityRegistry} from "src/modules/BLREG/OlympusBoostedLiquidityRegistry.sol";
 import {OlympusClearinghouseRegistry} from "src/modules/CHREG/OlympusClearinghouseRegistry.sol";
 import {OlympusDepositPositionManager} from "src/modules/DEPOS/OlympusDepositPositionManager.sol";
 import {OlympusGovDelegation} from "src/modules/DLGTE/OlympusGovDelegation.sol";
-import {OlympusInstructions} from "src/modules/INSTR/OlympusInstructions.sol";
 import {OlympusMinter} from "src/modules/MINTR/OlympusMinter.sol";
 import {OlympusPrice} from "src/modules/PRICE/OlympusPrice.sol";
 import {OlympusPricev1_2} from "src/modules/PRICE/OlympusPrice.v1_2.sol";
 import {OlympusPricev2} from "src/modules/PRICE/OlympusPrice.v2.sol";
-import {OlympusRange} from "src/modules/RANGE/OlympusRange.sol";
 import {OlympusContractRegistry} from "src/modules/RGSTY/OlympusContractRegistry.sol";
 import {OlympusRoles} from "src/modules/ROLES/OlympusRoles.sol";
 import {OlympusTreasury} from "src/modules/TRSRY/OlympusTreasury.sol";
-import {OlympusVotes} from "src/modules/VOTES/OlympusVotes.sol";
 
 /// @notice Selectors of the functions that each module gates with the `permissioned` modifier.
 /// @dev    The lists are derived from the compiler AST, which is the only compiler output that
@@ -35,15 +31,6 @@ library ModulePermissions {
         selectors[0] = ModuleWithSubmodules.installSubmodule.selector;
         selectors[1] = ModuleWithSubmodules.upgradeSubmodule.selector;
         selectors[2] = ModuleWithSubmodules.execOnSubmodule.selector;
-    }
-
-    /// @notice Selectors that {OlympusBoostedLiquidityRegistry} gates with the `permissioned`
-    ///         modifier.
-    /// @return selectors The selectors, in the order the contract declares them.
-    function olympusBoostedLiquidityRegistry() internal pure returns (bytes4[] memory selectors) {
-        selectors = new bytes4[](2);
-        selectors[0] = OlympusBoostedLiquidityRegistry.addVault.selector;
-        selectors[1] = OlympusBoostedLiquidityRegistry.removeVault.selector;
     }
 
     /// @notice Selectors that {OlympusClearinghouseRegistry} gates with the `permissioned`
@@ -86,13 +73,6 @@ library ModulePermissions {
         selectors[2] = OlympusGovDelegation.rescindDelegations.selector;
         selectors[3] = OlympusGovDelegation.applyDelegations.selector;
         selectors[4] = OlympusGovDelegation.setMaxDelegateAddresses.selector;
-    }
-
-    /// @notice Selectors that {OlympusInstructions} gates with the `permissioned` modifier.
-    /// @return selectors The selectors, in the order the contract declares them.
-    function olympusInstructions() internal pure returns (bytes4[] memory selectors) {
-        selectors = new bytes4[](1);
-        selectors[0] = OlympusInstructions.store.selector;
     }
 
     /// @notice Selectors that {OlympusMinter} gates with the `permissioned` modifier.
@@ -140,18 +120,6 @@ library ModulePermissions {
         selectors[6] = OlympusPricev2.updateAsset.selector;
     }
 
-    /// @notice Selectors that {OlympusRange} gates with the `permissioned` modifier.
-    /// @return selectors The selectors, in the order the contract declares them.
-    function olympusRange() internal pure returns (bytes4[] memory selectors) {
-        selectors = new bytes4[](6);
-        selectors[0] = OlympusRange.updateCapacity.selector;
-        selectors[1] = OlympusRange.updatePrices.selector;
-        selectors[2] = OlympusRange.regenerate.selector;
-        selectors[3] = OlympusRange.updateMarket.selector;
-        selectors[4] = OlympusRange.setSpreads.selector;
-        selectors[5] = OlympusRange.setThresholdFactor.selector;
-    }
-
     /// @notice Selectors that {OlympusRoles} gates with the `permissioned` modifier.
     /// @return selectors The selectors, in the order the contract declares them.
     function olympusRoles() internal pure returns (bytes4[] memory selectors) {
@@ -174,18 +142,5 @@ library ModulePermissions {
         selectors[7] = OlympusTreasury.setDebt.selector;
         selectors[8] = OlympusTreasury.deactivate.selector;
         selectors[9] = OlympusTreasury.activate.selector;
-    }
-
-    /// @notice Selectors that {OlympusVotes} gates with the `permissioned` modifier.
-    /// @return selectors The selectors, in the order the contract declares them.
-    function olympusVotes() internal pure returns (bytes4[] memory selectors) {
-        selectors = new bytes4[](7);
-        selectors[0] = OlympusVotes.deposit.selector;
-        selectors[1] = OlympusVotes.mint.selector;
-        selectors[2] = OlympusVotes.withdraw.selector;
-        selectors[3] = OlympusVotes.redeem.selector;
-        selectors[4] = OlympusVotes.transfer.selector;
-        selectors[5] = OlympusVotes.transferFrom.selector;
-        selectors[6] = OlympusVotes.resetActionTimestamp.selector;
     }
 }

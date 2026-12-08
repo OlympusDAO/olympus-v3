@@ -3,6 +3,9 @@
 
 # Gateway Upgrade Notes
 
+These notes describe the archived LayerZero V2 gateway. See the
+[CCIP runbook](../ccip/RUNBOOK.md) for the active bridge.
+
 ## `isReceiveEnabled`
 
 The `LZBridgeGateway.isReceiveEnabled` flag is provided for use during future gateway replacements, so that a disabled old gateway can continue delivering in-flight LZ messages instead of reverting them.
