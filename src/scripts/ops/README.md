@@ -259,8 +259,11 @@ BackingOracle target.
 
 Use `--function sendActions` for the named operations in the table. Each args file has a single
 `sendActions` entry, with an ordered `args.actions` array. Put the previous function name in
-each action's `action` field and keep its named argument fields alongside it. Repeated actions are
-allowed and use their own arguments. The examples in `batches/args` show the fields for each script;
+each action's `action` field and keep its named argument fields alongside it. Repeated action names
+can use different arguments, subject to the target's validation and timelock conflict keys. For
+example, two `queueSetAssetDebtCap` calls for the same asset conflict even if their amounts differ.
+Execute or cancel the pending action before queueing another change to the same key; independent
+assets or setters can be queued together. The examples in `batches/args` show the fields for each script;
 copy the relevant example, remove unneeded actions, and replace all placeholders with reviewed values.
 Examples are not executable governance plans.
 
