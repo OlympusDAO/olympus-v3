@@ -11,97 +11,79 @@ import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {toSubKeycode} from "src/Submodules.sol";
 
 // Contracts
-import {console2} from "@forge-std-1.16.2/console2.sol";
 import {ChainlinkPriceFeeds} from "src/modules/PRICE/submodules/feeds/ChainlinkPriceFeeds.sol";
-import {PriceConfigv2} from "src/policies/price/PriceConfig.v2.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 import {TimelockBatchScript} from "src/scripts/ops/lib/TimelockBatchScript.sol";
 
 /// @notice Add, update and remove PRICE assets through the existing PriceConfigv2 policy.
 /// @dev Updates and removals use the policy's delayed queue.
-contract PriceConfigV2Batch is TimelockBatchScript {
+contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
     using SafeCast for uint256;
 
-    /// @notice Admit the asset and single-feed parameters supplied in the args file.
-    function addAsset(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("PriceConfigV2Batch: addAsset");
-        PriceConfigv2 config = PriceConfigv2(
-            _envAddressNotZero("olympus.policies.OlympusPriceConfigV2")
-        );
-        address asset = _readBatchArgAddress("addAsset", "asset");
-        IPRICEv2.Component[] memory feeds = new IPRICEv2.Component[](1);
-        feeds[0] = IPRICEv2.Component({
-            target: toSubKeycode("PRICE.CHAINLINK"),
-            selector: ChainlinkPriceFeeds.getOneFeedPrice.selector,
-            params: abi.encode(
-                ChainlinkPriceFeeds.OneFeedParams({
-                    feed: AggregatorV2V3Interface(_readBatchArgAddress("addAsset", "feed")),
-                    updateThreshold: _readBatchArgUint256("addAsset", "maximumAge").toUint48()
-                })
-            )
-        });
-        IPRICEv2.Component memory strategy = IPRICEv2.Component({
-            target: toSubKeycode(bytes20(0)),
-            selector: bytes4(0),
-            params: new bytes(0)
-        });
-        IPriceConfigv2.PriceFeedExpectation[]
-            memory expectations = new IPriceConfigv2.PriceFeedExpectation[](1);
-        expectations[0] = IPriceConfigv2.PriceFeedExpectation({
-            expectedPrice: _readBatchArgUint256("addAsset", "expectedPrice"),
-            toleranceBps: _readBatchArgUint256("addAsset", "toleranceBps").toUint16()
-        });
-        addToBatch(
-            address(config),
-            abi.encodeCall(
-                IPriceConfigv2.addAsset,
-                (asset, false, false, 0, 0, new uint256[](0), strategy, feeds, expectations)
-            )
-        );
-        proposeBatch();
+    function _buildActions() internal override {
+        _buildNamedActions(_buildAction);
     }
 
-    /// @notice Queue a complete update with typed params and matching feed expectations.
-    function queueUpdateAsset(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("PriceConfigV2Batch: queueUpdateAsset");
-        (
-            IPRICEv2.UpdateAssetParams memory params,
-            IPriceConfigv2.PriceFeedExpectation[] memory expectations
-        ) = abi.decode(
-                vm.parseBytes(_readBatchArgString("queueUpdateAsset", "encodedUpdate")),
-                (IPRICEv2.UpdateAssetParams, IPriceConfigv2.PriceFeedExpectation[])
+    function _buildAction(string memory action_, string memory path_) internal {
+        bytes32 action = keccak256(bytes(action_));
+        address target = _envAddressNotZero(_timelockKey());
+        if (action == keccak256("addAsset")) {
+            address asset = _readActionAddress(path_, "asset");
+            IPRICEv2.Component[] memory feeds = new IPRICEv2.Component[](1);
+            feeds[0] = IPRICEv2.Component({
+                target: toSubKeycode("PRICE.CHAINLINK"),
+                selector: ChainlinkPriceFeeds.getOneFeedPrice.selector,
+                params: abi.encode(
+                    ChainlinkPriceFeeds.OneFeedParams({
+                        feed: AggregatorV2V3Interface(_readActionAddress(path_, "feed")),
+                        updateThreshold: _readActionUint256(path_, "maximumAge").toUint48()
+                    })
+                )
+            });
+            IPRICEv2.Component memory strategy = IPRICEv2.Component({
+                target: toSubKeycode(bytes20(0)),
+                selector: bytes4(0),
+                params: new bytes(0)
+            });
+            IPriceConfigv2.PriceFeedExpectation[]
+                memory expectations = new IPriceConfigv2.PriceFeedExpectation[](1);
+            expectations[0] = IPriceConfigv2.PriceFeedExpectation({
+                expectedPrice: _readActionUint256(path_, "expectedPrice"),
+                toleranceBps: _readActionUint256(path_, "toleranceBps").toUint16()
+            });
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IPriceConfigv2.addAsset,
+                    (asset, false, false, 0, 0, new uint256[](0), strategy, feeds, expectations)
+                )
             );
-        addToBatch(
-            _envAddressNotZero("olympus.policies.OlympusPriceConfigV2"),
-            abi.encodeCall(
-                IPriceConfigv2.queueUpdateAsset,
-                (_readBatchArgAddress("queueUpdateAsset", "asset"), params, expectations)
-            )
-        );
-        proposeBatch();
-    }
-
-    function queueRemoveAsset(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("PriceConfigV2Batch: queueRemoveAsset");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.OlympusPriceConfigV2"),
-            abi.encodeCall(
-                IPriceConfigv2.queueRemoveAsset,
-                (_readBatchArgAddress("queueRemoveAsset", "asset"))
-            )
-        );
-        proposeBatch();
+        } else if (action == keccak256("queueUpdateAsset")) {
+            (
+                IPRICEv2.UpdateAssetParams memory params,
+                IPriceConfigv2.PriceFeedExpectation[] memory expectations
+            ) = abi.decode(
+                    vm.parseBytes(_readActionString(path_, "encodedUpdate")),
+                    (IPRICEv2.UpdateAssetParams, IPriceConfigv2.PriceFeedExpectation[])
+                );
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IPriceConfigv2.queueUpdateAsset,
+                    (_readActionAddress(path_, "asset"), params, expectations)
+                )
+            );
+        } else if (action == keccak256("queueRemoveAsset")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IPriceConfigv2.queueRemoveAsset,
+                    (_readActionAddress(path_, "asset"))
+                )
+            );
+        } else {
+            revert MultipleActionBatchScript_UnsupportedAction(action_);
+        }
     }
 
     function _timelockKey() internal pure override returns (string memory) {

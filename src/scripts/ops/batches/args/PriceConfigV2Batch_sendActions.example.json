@@ -1,0 +1,28 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "addAsset",
+                        "asset": "<address or env key>",
+                        "expectedPrice": "<expected price in PRICE base units>",
+                        "feed": "<address or env key>",
+                        "maximumAge": "<seconds>",
+                        "toleranceBps": "<basis points>"
+                    },
+                    {
+                        "action": "queueUpdateAsset",
+                        "asset": "<address or env key>",
+                        "encodedUpdate": "<ABI-encoded hex data>"
+                    },
+                    {
+                        "action": "queueRemoveAsset",
+                        "asset": "<address or env key>"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

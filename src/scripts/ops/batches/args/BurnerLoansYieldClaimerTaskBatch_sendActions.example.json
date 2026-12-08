@@ -1,0 +1,27 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "setExecutionGasLimit",
+                        "executionGasLimit": "<gas limit>"
+                    },
+                    {
+                        "action": "setMinimumGasToAttempt",
+                        "minimumGasToAttempt": "<gas>"
+                    },
+                    {
+                        "action": "setGasReserve",
+                        "gasReserve": "<gas>"
+                    },
+                    {
+                        "action": "setNextAssetIndex",
+                        "index": "<index>"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

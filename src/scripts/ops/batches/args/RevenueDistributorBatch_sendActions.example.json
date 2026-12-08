@@ -1,0 +1,20 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "distribute",
+                        "asset": "<address or env key>"
+                    },
+                    {
+                        "action": "transferPendingPayout",
+                        "asset": "<address or env key>",
+                        "recipient": "<address or env key>"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

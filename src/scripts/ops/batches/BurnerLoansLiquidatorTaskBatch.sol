@@ -8,104 +8,64 @@ import {IBurnerLoansLiquidatorTask} from "src/policies/interfaces/burnerloans/IB
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 
 // Contracts
-import {console2} from "@forge-std-1.16.2/console2.sol";
-import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 
 /// @notice LiquidatorTask operational controls delegated to burner_loans_admin.
-contract BurnerLoansLiquidatorTaskBatch is BatchScriptV2 {
+contract BurnerLoansLiquidatorTaskBatch is MultipleActionBatchScript {
     using SafeCast for uint256;
 
-    /// @notice setScanLimits; downstream validation and pause semantics remain authoritative.
-    function setScanLimits(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansLiquidatorTaskBatch: setScanLimits");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansLiquidatorTask"),
-            abi.encodeCall(
-                IBurnerLoansLiquidatorTask.setScanLimits,
-                (
-                    _readBatchArgUint256("setScanLimits", "maxBorrowersToCheck").toUint16(),
-                    _readBatchArgUint256("setScanLimits", "maxBorrowersToLiquidate").toUint8()
+    function _buildActions() internal override {
+        _buildNamedActions(_buildAction);
+    }
+
+    function _buildAction(string memory action_, string memory path_) internal {
+        bytes32 action = keccak256(bytes(action_));
+        address target = _envAddressNotZero("olympus.policies.BurnerLoansLiquidatorTask");
+        if (action == keccak256("setScanLimits")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansLiquidatorTask.setScanLimits,
+                    (
+                        _readActionUint256(path_, "maxBorrowersToCheck").toUint16(),
+                        _readActionUint256(path_, "maxBorrowersToLiquidate").toUint8()
+                    )
                 )
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice setExecutionGasLimit; downstream validation and pause semantics remain authoritative.
-    function setExecutionGasLimit(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansLiquidatorTaskBatch: setExecutionGasLimit");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansLiquidatorTask"),
-            abi.encodeCall(
-                IBurnerLoansLiquidatorTask.setExecutionGasLimit,
-                (_readBatchArgUint256("setExecutionGasLimit", "executionGasLimit").toUint32())
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice setNextAssetIndex; downstream validation and pause semantics remain authoritative.
-    function setNextAssetIndex(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansLiquidatorTaskBatch: setNextAssetIndex");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansLiquidatorTask"),
-            abi.encodeCall(
-                IBurnerLoansLiquidatorTask.setNextAssetIndex,
-                (_readBatchArgUint256("setNextAssetIndex", "index"))
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice setExpiredAssetCursor; downstream validation and pause semantics remain authoritative.
-    function setExpiredAssetCursor(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansLiquidatorTaskBatch: setExpiredAssetCursor");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansLiquidatorTask"),
-            abi.encodeCall(
-                IBurnerLoansLiquidatorTask.setExpiredAssetCursor,
-                (
-                    _readBatchArgAddress("setExpiredAssetCursor", "asset"),
-                    _readBatchArgUint256("setExpiredAssetCursor", "index")
+            );
+        } else if (action == keccak256("setExecutionGasLimit")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansLiquidatorTask.setExecutionGasLimit,
+                    (_readActionUint256(path_, "executionGasLimit").toUint32())
                 )
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice setUnhealthyAssetCursor; downstream validation and pause semantics remain authoritative.
-    function setUnhealthyAssetCursor(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansLiquidatorTaskBatch: setUnhealthyAssetCursor");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansLiquidatorTask"),
-            abi.encodeCall(
-                IBurnerLoansLiquidatorTask.setUnhealthyAssetCursor,
-                (
-                    _readBatchArgAddress("setUnhealthyAssetCursor", "asset"),
-                    _readBatchArgUint256("setUnhealthyAssetCursor", "index")
+            );
+        } else if (action == keccak256("setNextAssetIndex")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansLiquidatorTask.setNextAssetIndex,
+                    (_readActionUint256(path_, "index"))
                 )
-            )
-        );
-        proposeBatch();
+            );
+        } else if (action == keccak256("setExpiredAssetCursor")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansLiquidatorTask.setExpiredAssetCursor,
+                    (_readActionAddress(path_, "asset"), _readActionUint256(path_, "index"))
+                )
+            );
+        } else if (action == keccak256("setUnhealthyAssetCursor")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansLiquidatorTask.setUnhealthyAssetCursor,
+                    (_readActionAddress(path_, "asset"), _readActionUint256(path_, "index"))
+                )
+            );
+        } else {
+            revert MultipleActionBatchScript_UnsupportedAction(action_);
+        }
     }
 }

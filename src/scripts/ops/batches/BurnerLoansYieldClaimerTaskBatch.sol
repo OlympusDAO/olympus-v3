@@ -8,78 +8,53 @@ import {IBurnerLoansYieldClaimerTask} from "src/policies/interfaces/burnerloans/
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 
 // Contracts
-import {console2} from "@forge-std-1.16.2/console2.sol";
-import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 
 /// @notice YieldClaimerTask operational controls delegated to burner_loans_admin.
-contract BurnerLoansYieldClaimerTaskBatch is BatchScriptV2 {
+contract BurnerLoansYieldClaimerTaskBatch is MultipleActionBatchScript {
     using SafeCast for uint256;
 
-    /// @notice setExecutionGasLimit; downstream validation and pause semantics remain authoritative.
-    function setExecutionGasLimit(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansYieldClaimerTaskBatch: setExecutionGasLimit");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansYieldClaimerTask"),
-            abi.encodeCall(
-                IBurnerLoansYieldClaimerTask.setExecutionGasLimit,
-                (_readBatchArgUint256("setExecutionGasLimit", "executionGasLimit").toUint32())
-            )
-        );
-        proposeBatch();
+    function _buildActions() internal override {
+        _buildNamedActions(_buildAction);
     }
 
-    /// @notice setMinimumGasToAttempt; downstream validation and pause semantics remain authoritative.
-    function setMinimumGasToAttempt(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansYieldClaimerTaskBatch: setMinimumGasToAttempt");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansYieldClaimerTask"),
-            abi.encodeCall(
-                IBurnerLoansYieldClaimerTask.setMinimumGasToAttempt,
-                (_readBatchArgUint256("setMinimumGasToAttempt", "minimumGasToAttempt").toUint32())
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice setGasReserve; downstream validation and pause semantics remain authoritative.
-    function setGasReserve(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansYieldClaimerTaskBatch: setGasReserve");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansYieldClaimerTask"),
-            abi.encodeCall(
-                IBurnerLoansYieldClaimerTask.setGasReserve,
-                (_readBatchArgUint256("setGasReserve", "gasReserve").toUint32())
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice setNextAssetIndex; downstream validation and pause semantics remain authoritative.
-    function setNextAssetIndex(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansYieldClaimerTaskBatch: setNextAssetIndex");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansYieldClaimerTask"),
-            abi.encodeCall(
-                IBurnerLoansYieldClaimerTask.setNextAssetIndex,
-                (_readBatchArgUint256("setNextAssetIndex", "index"))
-            )
-        );
-        proposeBatch();
+    function _buildAction(string memory action_, string memory path_) internal {
+        bytes32 action = keccak256(bytes(action_));
+        address target = _envAddressNotZero("olympus.policies.BurnerLoansYieldClaimerTask");
+        if (action == keccak256("setExecutionGasLimit")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansYieldClaimerTask.setExecutionGasLimit,
+                    (_readActionUint256(path_, "executionGasLimit").toUint32())
+                )
+            );
+        } else if (action == keccak256("setMinimumGasToAttempt")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansYieldClaimerTask.setMinimumGasToAttempt,
+                    (_readActionUint256(path_, "minimumGasToAttempt").toUint32())
+                )
+            );
+        } else if (action == keccak256("setGasReserve")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansYieldClaimerTask.setGasReserve,
+                    (_readActionUint256(path_, "gasReserve").toUint32())
+                )
+            );
+        } else if (action == keccak256("setNextAssetIndex")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansYieldClaimerTask.setNextAssetIndex,
+                    (_readActionUint256(path_, "index"))
+                )
+            );
+        } else {
+            revert MultipleActionBatchScript_UnsupportedAction(action_);
+        }
     }
 }

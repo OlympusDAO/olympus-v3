@@ -1,0 +1,14 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "<queueBurnSurplus or queueRescueSurplus>"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

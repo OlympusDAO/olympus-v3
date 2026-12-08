@@ -46,32 +46,32 @@ these Kernel actions through governance. Create a reviewed args file, for exampl
 {
   "functions": [
     {
-      "name": "executeActions",
+      "name": "sendActions",
       "args": {
         "actions": [
-          {"action": 0, "target": "olympus.modules.OlympusFixedTermLoan"},
-          {"action": 2, "target": "olympus.policies.BackingOracle"},
-          {"action": 2, "target": "olympus.policies.BackingOracleConfigTimelock"},
-          {"action": 2, "target": "olympus.policies.DepositManager"},
-          {"action": 2, "target": "olympus.policies.DepositManagerConfigTimelock"},
-          {"action": 2, "target": "olympus.policies.RevenueDistributor"},
-          {"action": 2, "target": "olympus.policies.RevenueDistributorConfigTimelock"},
-          {"action": 2, "target": "olympus.policies.RevenueDistributorTask"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansInventory"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansPayout"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansRisk"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansCore"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansConfig"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansCollateral"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansDebt"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansLiquidate"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansConfigTimelock"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansRiskConfigTimelock"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansPayoutConfigTimelock"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansInventoryConfigTimelock"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansLiquidatorTask"},
-          {"action": 2, "target": "olympus.policies.BurnerLoansYieldClaimerTask"},
-          {"action": 2, "target": "olympus.policies.PriceCache"}
+          {"action": "installModule", "target": "olympus.modules.OlympusFixedTermLoan"},
+          {"action": "activatePolicy", "target": "olympus.policies.BackingOracle"},
+          {"action": "activatePolicy", "target": "olympus.policies.BackingOracleConfigTimelock"},
+          {"action": "activatePolicy", "target": "olympus.policies.DepositManager"},
+          {"action": "activatePolicy", "target": "olympus.policies.DepositManagerConfigTimelock"},
+          {"action": "activatePolicy", "target": "olympus.policies.RevenueDistributor"},
+          {"action": "activatePolicy", "target": "olympus.policies.RevenueDistributorConfigTimelock"},
+          {"action": "activatePolicy", "target": "olympus.policies.RevenueDistributorTask"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansInventory"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansPayout"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansRisk"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansCore"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansConfig"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansCollateral"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansDebt"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansLiquidate"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansConfigTimelock"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansRiskConfigTimelock"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansPayoutConfigTimelock"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansInventoryConfigTimelock"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansLiquidatorTask"},
+          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansYieldClaimerTask"},
+          {"action": "activatePolicy", "target": "olympus.policies.PriceCache"}
         ]
       }
     }
@@ -81,13 +81,13 @@ these Kernel actions through governance. Create a reviewed args file, for exampl
 
 Every listed target is queued. Omit modules already installed and policies already active after
 checking their addresses and state; duplicate or invalid operations fail Kernel simulation.
-Use action `1` for reviewed module replacements and action `3` for policy removal.
+Use `upgradeModule` for reviewed module replacements and `deactivatePolicy` for policy removal.
 The Kernel has no module-removal action.
 
 For a Safe that is the current Kernel executor:
 
 ```bash
-./shell/safeBatchV2.sh --contract KernelBatch --function executeActions --chain mainnet --multisig true --ledger 5 --env .env --args path/to/reviewed-kernel.json
+./shell/safeBatchV2.sh --contract KernelBatch --function sendActions --chain mainnet --multisig true --ledger 5 --env .env --args path/to/reviewed-kernel.json
 ```
 
 The batch installs the module before activating the policies. Review simulations including
@@ -110,13 +110,13 @@ All seven queues are policies activated in the Kernel. Their immutable target an
 
 | Queue | Target | Deployment sequence | Kernel setup batch | Binding and enablement |
 | --- | --- | --- | --- | --- |
-| BurnerLoansConfigTimelock | BurnerLoansConfig | `burner_loans.json` | KernelBatch.executeActions | Activator |
-| BurnerLoansRiskConfigTimelock | BurnerLoansRisk | `burner_loans.json` | KernelBatch.executeActions | Activator |
-| BurnerLoansPayoutConfigTimelock | BurnerLoansPayout | `burner_loans.json` | KernelBatch.executeActions | Activator |
-| BurnerLoansInventoryConfigTimelock | BurnerLoansInventory | `burner_loans.json` | KernelBatch.executeActions | Activator |
-| RevenueDistributorConfigTimelock | RevenueDistributor | `revenue_distributor.json` | KernelBatch.executeActions | Activator |
-| DepositManagerConfigTimelock | DepositManager v1.1 | `deposit_manager_v1_1.json` | KernelBatch.executeActions | Enable manager, select queue as ADMIN, then enable queue |
-| BackingOracleConfigTimelock | BackingOracle | `backing_oracle.json` | KernelBatch.executeActions | Activator |
+| BurnerLoansConfigTimelock | BurnerLoansConfig | `burner_loans.json` | KernelBatch.sendActions | Activator |
+| BurnerLoansRiskConfigTimelock | BurnerLoansRisk | `burner_loans.json` | KernelBatch.sendActions | Activator |
+| BurnerLoansPayoutConfigTimelock | BurnerLoansPayout | `burner_loans.json` | KernelBatch.sendActions | Activator |
+| BurnerLoansInventoryConfigTimelock | BurnerLoansInventory | `burner_loans.json` | KernelBatch.sendActions | Activator |
+| RevenueDistributorConfigTimelock | RevenueDistributor | `revenue_distributor.json` | KernelBatch.sendActions | Activator |
+| DepositManagerConfigTimelock | DepositManager v1.1 | `deposit_manager_v1_1.json` | KernelBatch.sendActions | Enable manager, select queue as ADMIN, then enable queue |
+| BackingOracleConfigTimelock | BackingOracle | `backing_oracle.json` | KernelBatch.sendActions | Activator |
 
 OCG grants the DAO multisig `burner_loans_admin`, `backing_admin`,
 `revenue_distributor_admin`, `deposit_manager_admin` and `burner_loans_inventory_provider`. The first four authorize
@@ -268,8 +268,8 @@ payloads in `data`; initial enable takes each target's required payload. Restore
 shared dependencies first. Shared custody, oracle, distributor, cache and Heart have separate roles
 and can use the same generic batch with their respective authorized caller.
 
-For a delayed custody-cap change, use `DepositManagerConfigTimelockBatch.queueSetAssetDepositCap`
-with `asset` and `cap` in its matching args entry. The DAO proposes using `deposit_manager_admin`;
+For a delayed custody-cap change, use `DepositManagerConfigTimelockBatch.sendActions` with a
+`queueSetAssetDepositCap` action containing `asset` and `cap` in `args.actions`. The DAO proposes using `deposit_manager_admin`;
 any caller executes the actual queued ID after the one-day delay. Generic `queueBatch` supports
 the existing admitted cap/minimum/share/period/rescue settings; it cannot replace the controller.
 The recorded proposer or Emergency can cancel while the queue and manager are paused or the

@@ -10,168 +10,104 @@ import {IBurnerLoansRisk} from "src/policies/interfaces/burnerloans/IBurnerLoans
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 
 // Contracts
-import {console2} from "@forge-std-1.16.2/console2.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 import {TimelockBatchScript} from "src/scripts/ops/lib/TimelockBatchScript.sol";
 
 /// @notice Config timelock templates. Queue, execute and emergency cancel are separate runs.
 /// @dev Target selector admission and execution-time commitments remain enforced by the queue.
-contract BurnerLoansConfigTimelockBatch is TimelockBatchScript {
+contract BurnerLoansConfigTimelockBatch is TimelockBatchScript, MultipleActionBatchScript {
     using SafeCast for uint256;
 
-    /// @notice Queue SetAssetDebtCap using the required args file.
-    function queueSetAssetDebtCap(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansConfigTimelockBatch: queueSetAssetDebtCap");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansConfigTimelock.queueSetAssetDebtCap,
-                (
-                    _readBatchArgAddress("queueSetAssetDebtCap", "asset"),
-                    _readBatchArgUint256("queueSetAssetDebtCap", "debtCapOhm").toUint128()
-                )
-            )
-        );
-        proposeBatch();
+    function _buildActions() internal override {
+        _buildNamedActions(_buildAction);
     }
 
-    /// @notice Queue SetAssetWithdrawAsShares using the required args file.
-    function queueSetAssetWithdrawAsShares(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansConfigTimelockBatch: queueSetAssetWithdrawAsShares");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansConfigTimelock.queueSetAssetWithdrawAsShares,
-                (
-                    _readBatchArgAddress("queueSetAssetWithdrawAsShares", "asset"),
-                    _readBatchArgBool("queueSetAssetWithdrawAsShares", "withdrawAsShares")
-                )
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice Queue Rescue using the required args file.
-    function queueRescue(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansConfigTimelockBatch: queueRescue");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansConfigTimelock.queueRescue,
-                (
-                    _readBatchArgAddress("queueRescue", "token"),
-                    _readBatchArgAddress("queueRescue", "destination")
-                )
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice Queue SetAssetFeeConfig using the required args file.
-    function queueSetAssetFeeConfig(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansConfigTimelockBatch: queueSetAssetFeeConfig");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansConfigTimelock.queueSetAssetFeeConfig,
-                (
-                    _readBatchArgAddress("queueSetAssetFeeConfig", "asset"),
-                    IBurnerLoansRisk.AssetFeeConfig({
-                        baseFeeBps: _readBatchArgUint256("queueSetAssetFeeConfig", "baseFeeBps")
-                            .toUint16(),
-                        kinkBps: _readBatchArgUint256("queueSetAssetFeeConfig", "kinkBps")
-                            .toUint16(),
-                        preKinkSlopeBps: _readBatchArgUint256(
-                            "queueSetAssetFeeConfig",
-                            "preKinkSlopeBps"
-                        ).toUint16(),
-                        postKinkSlopeBps: _readBatchArgUint256(
-                            "queueSetAssetFeeConfig",
-                            "postKinkSlopeBps"
-                        ).toUint16()
-                    })
-                )
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice Queue SetAssetRiskConfig using the required args file.
-    function queueSetAssetRiskConfig(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansConfigTimelockBatch: queueSetAssetRiskConfig");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansConfigTimelock.queueSetAssetRiskConfig,
-                (
-                    _readBatchArgAddress("queueSetAssetRiskConfig", "asset"),
-                    IBurnerLoansRisk.AssetRiskConfigInput({
-                        maxLtvBps: _readBatchArgUint256("queueSetAssetRiskConfig", "maxLtvBps")
-                            .toUint16(),
-                        backingMultiplierBps: _readBatchArgUint256(
-                            "queueSetAssetRiskConfig",
-                            "backingMultiplierBps"
-                        ).toUint16(),
-                        keeperRewardBps: _readBatchArgUint256(
-                            "queueSetAssetRiskConfig",
-                            "keeperRewardBps"
-                        ).toUint16(),
-                        termLength: _readBatchArgUint256("queueSetAssetRiskConfig", "termLength")
-                            .toUint48(),
-                        maxMaturityHorizon: _readBatchArgUint256(
-                            "queueSetAssetRiskConfig",
-                            "maxMaturityHorizon"
-                        ).toUint48(),
-                        maxKeeperReward: _readBatchArgUint256(
-                            "queueSetAssetRiskConfig",
-                            "maxKeeperReward"
-                        ).toUint128()
-                    })
-                )
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice Queue Batch using the required args file.
-    function queueBatch(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansConfigTimelockBatch: queueBatch");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansConfigTimelock.queueBatch,
-                (
-                    abi.decode(
-                        vm.parseBytes(_readBatchArgString("queueBatch", "encodedActions")),
-                        (ITimelockBatchQueue.BatchAction[])
+    function _buildAction(string memory action_, string memory path_) internal {
+        bytes32 action = keccak256(bytes(action_));
+        address target = _envAddressNotZero(_timelockKey());
+        if (action == keccak256("queueSetAssetDebtCap")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansConfigTimelock.queueSetAssetDebtCap,
+                    (
+                        _readActionAddress(path_, "asset"),
+                        _readActionUint256(path_, "debtCapOhm").toUint128()
                     )
                 )
-            )
-        );
-        proposeBatch();
+            );
+        } else if (action == keccak256("queueSetAssetWithdrawAsShares")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansConfigTimelock.queueSetAssetWithdrawAsShares,
+                    (_readActionAddress(path_, "asset"), _readActionBool(path_, "withdrawAsShares"))
+                )
+            );
+        } else if (action == keccak256("queueRescue")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansConfigTimelock.queueRescue,
+                    (_readActionAddress(path_, "token"), _readActionAddress(path_, "destination"))
+                )
+            );
+        } else if (action == keccak256("queueSetAssetFeeConfig")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansConfigTimelock.queueSetAssetFeeConfig,
+                    (
+                        _readActionAddress(path_, "asset"),
+                        IBurnerLoansRisk.AssetFeeConfig({
+                            baseFeeBps: _readActionUint256(path_, "baseFeeBps").toUint16(),
+                            kinkBps: _readActionUint256(path_, "kinkBps").toUint16(),
+                            preKinkSlopeBps: _readActionUint256(path_, "preKinkSlopeBps")
+                                .toUint16(),
+                            postKinkSlopeBps: _readActionUint256(path_, "postKinkSlopeBps")
+                                .toUint16()
+                        })
+                    )
+                )
+            );
+        } else if (action == keccak256("queueSetAssetRiskConfig")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansConfigTimelock.queueSetAssetRiskConfig,
+                    (
+                        _readActionAddress(path_, "asset"),
+                        IBurnerLoansRisk.AssetRiskConfigInput({
+                            maxLtvBps: _readActionUint256(path_, "maxLtvBps").toUint16(),
+                            backingMultiplierBps: _readActionUint256(path_, "backingMultiplierBps")
+                                .toUint16(),
+                            keeperRewardBps: _readActionUint256(path_, "keeperRewardBps")
+                                .toUint16(),
+                            termLength: _readActionUint256(path_, "termLength").toUint48(),
+                            maxMaturityHorizon: _readActionUint256(path_, "maxMaturityHorizon")
+                                .toUint48(),
+                            maxKeeperReward: _readActionUint256(path_, "maxKeeperReward")
+                                .toUint128()
+                        })
+                    )
+                )
+            );
+        } else if (action == keccak256("queueBatch")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansConfigTimelock.queueBatch,
+                    (
+                        abi.decode(
+                            vm.parseBytes(_readActionString(path_, "encodedActions")),
+                            (ITimelockBatchQueue.BatchAction[])
+                        )
+                    )
+                )
+            );
+        } else {
+            revert MultipleActionBatchScript_UnsupportedAction(action_);
+        }
     }
 
     function _timelockKey() internal pure override returns (string memory) {

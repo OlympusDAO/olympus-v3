@@ -5,38 +5,32 @@ pragma solidity ^0.8.24;
 import {IBurnerLoansInventoryConfigTimelock} from "src/policies/interfaces/burnerloans/IBurnerLoansInventoryConfigTimelock.sol";
 
 // Contracts
-import {console2} from "@forge-std-1.16.2/console2.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 import {TimelockBatchScript} from "src/scripts/ops/lib/TimelockBatchScript.sol";
 
 /// @notice Inventory timelock templates. Queue, execute and emergency cancel are separate runs.
 /// @dev Target selector admission and execution-time commitments remain enforced by the queue.
-contract BurnerLoansInventoryConfigTimelockBatch is TimelockBatchScript {
-    /// @notice Queue BurnSurplus using the required args file.
-    function queueBurnSurplus(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansInventoryConfigTimelockBatch: queueBurnSurplus");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansInventoryConfigTimelock"),
-            abi.encodeCall(IBurnerLoansInventoryConfigTimelock.queueBurnSurplus, ())
-        );
-        proposeBatch();
+contract BurnerLoansInventoryConfigTimelockBatch is TimelockBatchScript, MultipleActionBatchScript {
+    function _buildActions() internal override {
+        _buildNamedActions(_buildAction);
     }
 
-    /// @notice Queue RescueSurplus using the required args file.
-    function queueRescueSurplus(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansInventoryConfigTimelockBatch: queueRescueSurplus");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansInventoryConfigTimelock"),
-            abi.encodeCall(IBurnerLoansInventoryConfigTimelock.queueRescueSurplus, ())
-        );
-        proposeBatch();
+    function _buildAction(string memory action_, string memory) internal {
+        bytes32 action = keccak256(bytes(action_));
+        address target = _envAddressNotZero(_timelockKey());
+        if (action == keccak256("queueBurnSurplus")) {
+            addToBatch(
+                target,
+                abi.encodeCall(IBurnerLoansInventoryConfigTimelock.queueBurnSurplus, ())
+            );
+        } else if (action == keccak256("queueRescueSurplus")) {
+            addToBatch(
+                target,
+                abi.encodeCall(IBurnerLoansInventoryConfigTimelock.queueRescueSurplus, ())
+            );
+        } else {
+            revert MultipleActionBatchScript_UnsupportedAction(action_);
+        }
     }
 
     function _timelockKey() internal pure override returns (string memory) {

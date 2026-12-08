@@ -9,71 +9,38 @@ import {IBurnerLoansInventory} from "src/policies/interfaces/burnerloans/IBurner
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 
 // Contracts
-import {console2} from "@forge-std-1.16.2/console2.sol";
-import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 
 /// @notice Inventory funding and mint-approval operations, simulated with the provider Safe.
-contract BurnerLoansInventoryBatch is BatchScriptV2 {
-    function supply(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansInventoryBatch: supply");
-        uint128 amount = SafeCast.toUint128(_readBatchArgUint256("supply", "amount"));
-        address ohm = IBurnerLoansInventory(
-            _envAddressNotZero("olympus.policies.BurnerLoansInventory")
-        ).ohm();
-        addToBatch(
-            ohm,
-            abi.encodeCall(
-                IERC20.approve,
-                (_envAddressNotZero("olympus.policies.BurnerLoansInventory"), 0)
-            )
-        );
-        addToBatch(
-            ohm,
-            abi.encodeCall(
-                IERC20.approve,
-                (_envAddressNotZero("olympus.policies.BurnerLoansInventory"), amount)
-            )
-        );
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansInventory"),
-            abi.encodeCall(IBurnerLoansInventory.supply, (amount))
-        );
-        proposeBatch();
+contract BurnerLoansInventoryBatch is MultipleActionBatchScript {
+    function _buildActions() internal override {
+        _buildNamedActions(_buildAction);
     }
 
-    function withdraw(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansInventoryBatch: withdraw");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansInventory"),
-            abi.encodeCall(
-                IBurnerLoansInventory.withdraw,
-                (
-                    SafeCast.toUint128(_readBatchArgUint256("withdraw", "amount")),
-                    _readBatchArgAddress("withdraw", "recipient")
+    function _buildAction(string memory action_, string memory path_) internal {
+        bytes32 action = keccak256(bytes(action_));
+        address target = _envAddressNotZero("olympus.policies.BurnerLoansInventory");
+        if (action == keccak256("supply")) {
+            uint128 amount = SafeCast.toUint128(_readActionUint256(path_, "amount"));
+            address ohm = IBurnerLoansInventory(target).ohm();
+            addToBatch(ohm, abi.encodeCall(IERC20.approve, (target, 0)));
+            addToBatch(ohm, abi.encodeCall(IERC20.approve, (target, amount)));
+            addToBatch(target, abi.encodeCall(IBurnerLoansInventory.supply, (amount)));
+        } else if (action == keccak256("withdraw")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansInventory.withdraw,
+                    (
+                        SafeCast.toUint128(_readActionUint256(path_, "amount")),
+                        _readActionAddress(path_, "recipient")
+                    )
                 )
-            )
-        );
-        proposeBatch();
-    }
-
-    function syncMintApproval(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansInventoryBatch: syncMintApproval");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansInventory"),
-            abi.encodeCall(IBurnerLoansInventory.syncMintApproval, ())
-        );
-        proposeBatch();
+            );
+        } else if (action == keccak256("syncMintApproval")) {
+            addToBatch(target, abi.encodeCall(IBurnerLoansInventory.syncMintApproval, ()));
+        } else {
+            revert MultipleActionBatchScript_UnsupportedAction(action_);
+        }
     }
 }

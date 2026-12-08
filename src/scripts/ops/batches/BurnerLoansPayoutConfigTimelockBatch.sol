@@ -9,110 +9,74 @@ import {IBurnerLoansPayoutConfigTimelock} from "src/policies/interfaces/burnerlo
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 
 // Contracts
-import {console2} from "@forge-std-1.16.2/console2.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 import {TimelockBatchScript} from "src/scripts/ops/lib/TimelockBatchScript.sol";
 
 /// @notice Payout timelock templates. Queue, execute and emergency cancel are separate runs.
 /// @dev Target selector admission and execution-time commitments remain enforced by the queue.
-contract BurnerLoansPayoutConfigTimelockBatch is TimelockBatchScript {
+contract BurnerLoansPayoutConfigTimelockBatch is TimelockBatchScript, MultipleActionBatchScript {
     using SafeCast for uint256;
 
-    /// @notice Queue SetSendFeesToDistributor using the required args file.
-    function queueSetSendFeesToDistributor(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansPayoutConfigTimelockBatch: queueSetSendFeesToDistributor");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansPayoutConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansPayoutConfigTimelock.queueSetSendFeesToDistributor,
-                (_readBatchArgBool("queueSetSendFeesToDistributor", "enabled"))
-            )
-        );
-        proposeBatch();
+    function _buildActions() internal override {
+        _buildNamedActions(_buildAction);
     }
 
-    /// @notice Queue SetSendYieldToDistributor using the required args file.
-    function queueSetSendYieldToDistributor(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansPayoutConfigTimelockBatch: queueSetSendYieldToDistributor");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansPayoutConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansPayoutConfigTimelock.queueSetSendYieldToDistributor,
-                (_readBatchArgBool("queueSetSendYieldToDistributor", "enabled"))
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice Queue Rescue using the required args file.
-    function queueRescue(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansPayoutConfigTimelockBatch: queueRescue");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansPayoutConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansPayoutConfigTimelock.queueRescue,
-                (
-                    _readBatchArgAddress("queueRescue", "token"),
-                    _readBatchArgAddress("queueRescue", "destination")
+    function _buildAction(string memory action_, string memory path_) internal {
+        bytes32 action = keccak256(bytes(action_));
+        address target = _envAddressNotZero(_timelockKey());
+        if (action == keccak256("queueSetSendFeesToDistributor")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansPayoutConfigTimelock.queueSetSendFeesToDistributor,
+                    (_readActionBool(path_, "enabled"))
                 )
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice Queue RescuePendingPayout using the required args file.
-    function queueRescuePendingPayout(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansPayoutConfigTimelockBatch: queueRescuePendingPayout");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansPayoutConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansPayoutConfigTimelock.queueRescuePendingPayout,
-                (
-                    _readBatchArgAddress("queueRescuePendingPayout", "token"),
-                    _readBatchArgAddress("queueRescuePendingPayout", "recipient"),
-                    _readBatchArgAddress("queueRescuePendingPayout", "destination"),
-                    _readBatchArgUint256("queueRescuePendingPayout", "amount")
+            );
+        } else if (action == keccak256("queueSetSendYieldToDistributor")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansPayoutConfigTimelock.queueSetSendYieldToDistributor,
+                    (_readActionBool(path_, "enabled"))
                 )
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice Queue Batch using the required args file.
-    function queueBatch(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansPayoutConfigTimelockBatch: queueBatch");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansPayoutConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansPayoutConfigTimelock.queueBatch,
-                (
-                    abi.decode(
-                        vm.parseBytes(_readBatchArgString("queueBatch", "encodedActions")),
-                        (ITimelockBatchQueue.BatchAction[])
+            );
+        } else if (action == keccak256("queueRescue")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansPayoutConfigTimelock.queueRescue,
+                    (_readActionAddress(path_, "token"), _readActionAddress(path_, "destination"))
+                )
+            );
+        } else if (action == keccak256("queueRescuePendingPayout")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansPayoutConfigTimelock.queueRescuePendingPayout,
+                    (
+                        _readActionAddress(path_, "token"),
+                        _readActionAddress(path_, "recipient"),
+                        _readActionAddress(path_, "destination"),
+                        _readActionUint256(path_, "amount")
                     )
                 )
-            )
-        );
-        proposeBatch();
+            );
+        } else if (action == keccak256("queueBatch")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansPayoutConfigTimelock.queueBatch,
+                    (
+                        abi.decode(
+                            vm.parseBytes(_readActionString(path_, "encodedActions")),
+                            (ITimelockBatchQueue.BatchAction[])
+                        )
+                    )
+                )
+            );
+        } else {
+            revert MultipleActionBatchScript_UnsupportedAction(action_);
+        }
     }
 
     function _timelockKey() internal pure override returns (string memory) {

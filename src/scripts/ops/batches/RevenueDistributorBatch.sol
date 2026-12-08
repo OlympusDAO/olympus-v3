@@ -5,45 +5,32 @@ pragma solidity ^0.8.24;
 import {IRevenueDistributor} from "src/policies/interfaces/IRevenueDistributor.sol";
 
 // Contracts
-import {console2} from "@forge-std-1.16.2/console2.sol";
-import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 
 /// @notice Shared revenue infrastructure operations; target authorization is checked in simulation.
-contract RevenueDistributorBatch is BatchScriptV2 {
-    /// @notice Distribute an asset using its current routes.
-    function distribute(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("RevenueDistributorBatch: distribute");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.RevenueDistributor"),
-            abi.encodeCall(
-                IRevenueDistributor.distribute,
-                (_readBatchArgAddress("distribute", "asset"))
-            )
-        );
-        proposeBatch();
+contract RevenueDistributorBatch is MultipleActionBatchScript {
+    function _buildActions() internal override {
+        _buildNamedActions(_buildAction);
     }
 
-    /// @notice Retry the exact outstanding recipient entitlement.
-    function transferPendingPayout(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("RevenueDistributorBatch: transferPendingPayout");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.RevenueDistributor"),
-            abi.encodeCall(
-                IRevenueDistributor.transferPendingPayout,
-                (
-                    _readBatchArgAddress("transferPendingPayout", "asset"),
-                    _readBatchArgAddress("transferPendingPayout", "recipient")
+    function _buildAction(string memory action_, string memory path_) internal {
+        bytes32 action = keccak256(bytes(action_));
+        address target = _envAddressNotZero("olympus.policies.RevenueDistributor");
+        if (action == keccak256("distribute")) {
+            addToBatch(
+                target,
+                abi.encodeCall(IRevenueDistributor.distribute, (_readActionAddress(path_, "asset")))
+            );
+        } else if (action == keccak256("transferPendingPayout")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IRevenueDistributor.transferPendingPayout,
+                    (_readActionAddress(path_, "asset"), _readActionAddress(path_, "recipient"))
                 )
-            )
-        );
-        proposeBatch();
+            );
+        } else {
+            revert MultipleActionBatchScript_UnsupportedAction(action_);
+        }
     }
 }

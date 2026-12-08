@@ -9,88 +9,61 @@ import {IBurnerLoansRiskConfigTimelock} from "src/policies/interfaces/burnerloan
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 
 // Contracts
-import {console2} from "@forge-std-1.16.2/console2.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 import {TimelockBatchScript} from "src/scripts/ops/lib/TimelockBatchScript.sol";
 
 /// @notice Risk timelock templates. Queue, execute and emergency cancel are separate runs.
 /// @dev Target selector admission and execution-time commitments remain enforced by the queue.
-contract BurnerLoansRiskConfigTimelockBatch is TimelockBatchScript {
+contract BurnerLoansRiskConfigTimelockBatch is TimelockBatchScript, MultipleActionBatchScript {
     using SafeCast for uint256;
 
-    /// @notice Queue SetReferralFeeBps using the required args file.
-    function queueSetReferralFeeBps(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansRiskConfigTimelockBatch: queueSetReferralFeeBps");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansRiskConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansRiskConfigTimelock.queueSetReferralFeeBps,
-                (_readBatchArgUint256("queueSetReferralFeeBps", "bps").toUint16())
-            )
-        );
-        proposeBatch();
+    function _buildActions() internal override {
+        _buildNamedActions(_buildAction);
     }
 
-    /// @notice Queue SetReferrerAllowed using the required args file.
-    function queueSetReferrerAllowed(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansRiskConfigTimelockBatch: queueSetReferrerAllowed");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansRiskConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansRiskConfigTimelock.queueSetReferrerAllowed,
-                (
-                    _readBatchArgAddress("queueSetReferrerAllowed", "referrer"),
-                    _readBatchArgBool("queueSetReferrerAllowed", "allowed")
+    function _buildAction(string memory action_, string memory path_) internal {
+        bytes32 action = keccak256(bytes(action_));
+        address target = _envAddressNotZero(_timelockKey());
+        if (action == keccak256("queueSetReferralFeeBps")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansRiskConfigTimelock.queueSetReferralFeeBps,
+                    (_readActionUint256(path_, "bps").toUint16())
                 )
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice Queue SetPriceCacheMaxAge using the required args file.
-    function queueSetPriceCacheMaxAge(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansRiskConfigTimelockBatch: queueSetPriceCacheMaxAge");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansRiskConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansRiskConfigTimelock.queueSetPriceCacheMaxAge,
-                (_readBatchArgUint256("queueSetPriceCacheMaxAge", "age").toUint48())
-            )
-        );
-        proposeBatch();
-    }
-
-    /// @notice Queue Batch using the required args file.
-    function queueBatch(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        console2.log("BurnerLoansRiskConfigTimelockBatch: queueBatch");
-        addToBatch(
-            _envAddressNotZero("olympus.policies.BurnerLoansRiskConfigTimelock"),
-            abi.encodeCall(
-                IBurnerLoansRiskConfigTimelock.queueBatch,
-                (
-                    abi.decode(
-                        vm.parseBytes(_readBatchArgString("queueBatch", "encodedActions")),
-                        (ITimelockBatchQueue.BatchAction[])
+            );
+        } else if (action == keccak256("queueSetReferrerAllowed")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansRiskConfigTimelock.queueSetReferrerAllowed,
+                    (_readActionAddress(path_, "referrer"), _readActionBool(path_, "allowed"))
+                )
+            );
+        } else if (action == keccak256("queueSetPriceCacheMaxAge")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansRiskConfigTimelock.queueSetPriceCacheMaxAge,
+                    (_readActionUint256(path_, "age").toUint48())
+                )
+            );
+        } else if (action == keccak256("queueBatch")) {
+            addToBatch(
+                target,
+                abi.encodeCall(
+                    IBurnerLoansRiskConfigTimelock.queueBatch,
+                    (
+                        abi.decode(
+                            vm.parseBytes(_readActionString(path_, "encodedActions")),
+                            (ITimelockBatchQueue.BatchAction[])
+                        )
                     )
                 )
-            )
-        );
-        proposeBatch();
+            );
+        } else {
+            revert MultipleActionBatchScript_UnsupportedAction(action_);
+        }
     }
 
     function _timelockKey() internal pure override returns (string memory) {
