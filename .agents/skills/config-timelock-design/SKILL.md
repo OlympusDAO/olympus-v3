@@ -16,7 +16,7 @@ This pattern allows an operational multisig to manage a bounded configuration su
 
 The intended flow is: the operational multisig holds a product proposer role; it queues a visible operation; the notice period gives the emergency multisig time to inspect and cancel a dangerous operation; after the delay, anyone may execute an uncancelled operation within its execution window. The target grants delegated authority to the configuration timelock as its config operator, not directly to the proposing multisig. Verify actual role/operator wiring; granting that multisig direct operator or ADMIN authority would bypass this protection for the affected setters.
 
-The intervention window matters if the operational multisig is compromised or an exploit enables a harmful configuration proposal. The emergency multisig uses EMERGENCY cancellation authority to remove the pending intent before execution. Cancellation can also occur after the notice period while the action is still pending. It cannot undo an executed action, and cancelling one action does not itself revoke a compromised proposer's authority.
+The intervention window matters if the operational multisig is compromised or an exploit enables a harmful configuration proposal. The emergency multisig uses EMERGENCY cancellation authority to remove the pending intent before execution. The recorded proposer can also withdraw its own pending intent, including after losing its queueing role. Cancellation can also occur after the notice period while the action is still pending. It cannot undo an executed action, and cancelling one action does not itself revoke a compromised proposer's authority.
 
 Queue-time validation rejects operations that are currently invalid; state commitments reject changed assumptions. Neither proves that an otherwise valid configuration is safe governance intent. Monitoring queued operations and retaining a usable emergency cancellation path are part of the protection. Describe these actors as intended role holders, and verify deployment-specific assignments rather than assuming every proposer or ADMIN address is a particular multisig or OCG contract.
 
@@ -73,7 +73,7 @@ Treat queue membership, queue enablement, target membership and target enablemen
 | Execute ordinary configuration | Yes | Yes | Revalidate current readiness and delegated authority; no proposer-role requirement on the executor |
 | Enable / reEnable queue | Yes | Transition prerequisites | Consumed interfaces compatible, same Kernel, target Policy active, queue selected as operator; target may be paused. reEnable also checks initialization/history/grace |
 | Disable queue | Either | Must currently be enabled | No target reads; preserve pending actions and keys |
-| Cancel action | Yes | Either | No target or operator reads; require EMERGENCY |
+| Cancel action | Yes | Either | No target or operator reads; recorded proposer or current EMERGENCY holder |
 | Framework hooks / queue getters | Follow framework/read semantics | Follow framework/read semantics | No blanket operational-target gate |
 
 ### Binding, activation and startup
@@ -94,7 +94,7 @@ Require target Kernel activity for every admitted configuration or recovery sele
 
 Local target enablement is operation-specific. Ordinary configuration respects the operational pause; explicit recovery exceptions can preserve custody/claim repair without reopening ordinary operations. Inspect each target selector's modifiers and internal checks, document why it requires enablement or permits pause, and use matching queue-time validators/previews. Keep authoritative checks at execution. See the [precedents table](references/precedents.md#shared-lifecycle-and-selector-specific-target-requirements) for product examples.
 
-EMERGENCY cancellation requires own Kernel activity and remains available while locally disabled, with no target or operator reads. Cancellation removes intent and releases locks without executing it. Expiry alone retains keys, and a broken target may prevent queue re-enablement; neither should strand the emergency cancellation path. Own Policy inactivity still blocks cancellation. ADMIN alone is not a cancellation role.
+By default, cancellation is available to the recorded proposer or a current EMERGENCY holder, including after expiry. The proposer retains this authority after losing its queueing role. Cancellation requires own Kernel activity and remains available while locally disabled, with no target or operator reads. Cancellation removes intent and releases locks without executing it. Expiry alone retains keys, and a broken target may prevent queue re-enablement; neither should strand the cancellation path. Own Policy inactivity still blocks cancellation. ADMIN alone is not a cancellation role. Existing products may define different cancellation authority and lifecycle gates; inspect the concrete queue and document its exceptions.
 
 Apply ordinary admission before input validation/no-ops where the product uses that convention. Preserve the shared queue's earlier nonexistent/terminal/time errors and inherited lifecycle transition ordering. Own inactivity, own pause, incompatible target, unavailable target and lost operator selection are separate failures; choose errors from the actual interfaces and policy-lifecycle conventions.
 
