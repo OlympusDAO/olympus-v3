@@ -28,7 +28,7 @@ is not changed by these actions.
 ## Kernel batch: uninstall only the approved policies
 
 [KernelBatch arguments](args/KernelBatch_retireLegacyPolicies_mainnet.json) use the existing
-`KernelBatch.executeActions` entry point. The old Heart and old EmissionManager have explicit
+`KernelBatch.sendActions` entry point. The old Heart and old EmissionManager have explicit
 versioned aliases (`OlympusHeartV1_6` and `EmissionManagerV1_1`) in the mainnet environment to
 avoid resolving their current replacements. Heart reports version 1.6 on-chain; the earlier
 EmissionManager is identified as v1.1 by the existing ConvertibleDeposit governance proposal
@@ -52,7 +52,7 @@ requested cleanup as complete merely because the three Kernel actions succeed.
 ## TreasuryCustodian batch: clear Operator withdrawal approval
 
 [TreasuryCustodianBatch arguments](args/TreasuryCustodian_revokeOperatorWithdrawApproval_mainnet.json)
-use `TreasuryCustodianBatch.executeActions` to make one zero-value call from DAO MS to TreasuryCustodian
+use `TreasuryCustodianBatch.sendActions` to make one zero-value call from DAO MS to TreasuryCustodian
 `0xC9518AC915e46D707585116451Dc19c164513Ccf`:
 
 - Action: `setWithdrawerApproval`, desired amount `"0"`.
@@ -77,7 +77,7 @@ preview uses the same `BatchScriptV2` flow as KernelBatch:
 
 ```bash
 forge script --profile multisig src/scripts/ops/batches/TreasuryCustodianBatch.sol:TreasuryCustodianBatch \
-    --sig 'executeActions(bool,string,string)' true \
+    --sig 'sendActions(bool,string,string)' true \
     src/scripts/ops/batches/args/TreasuryCustodian_revokeOperatorWithdrawApproval_mainnet.json '' \
     --rpc-url mainnet --sender 0x245cc372C84B3645Bf0Ffe6538620B04a217988B
 ```
@@ -130,7 +130,8 @@ The resulting state had:
   unchanged and active; current Heart enabled, Operator internally inactive.
 - Old EmissionManager's mint approval unchanged, demonstrating the separate cleanup requirement.
 
-The actual `KernelBatch.executeActions` signer-free preview at block 26,576,526 also passed
+The actual signer-free preview using the then-named `KernelBatch.executeActions` at block
+26,576,526 also passed
 all three Kernel calls and all three current Heart beats across a 24-hour cycle. The script
 restored its snapshot and skipped the multisig proposal. It used read-only remappings to
 installed dependencies in a sibling worktree with an identical lockfile. The preview
@@ -144,7 +145,8 @@ decoded and re-simulated. All three Kernel removals and the approval reduction s
 the Operator's sUSDS approval became zero, the treasury balance did not change, and Operator
 remained installed. At block 26,576,967 the final `setWithdrawerApproval` step with desired
 amount zero was re-simulated; the approval was zero and treasury custody was unchanged.
-The final `TreasuryCustodianBatch.executeActions` signer-free preview at that block passed the
+The final signer-free preview using the then-named `TreasuryCustodianBatch.executeActions` at
+that block passed the
 action simulation and all three Heart beats, restored the snapshot, and skipped proposal
 submission. Its preview reported Safe nonce 2007 (informational only),
 MultiSend target `0x40A2aCCbd92BCA938b02010E17A5b8929b49130D`, calldata hash

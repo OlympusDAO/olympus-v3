@@ -11,7 +11,7 @@
                     }
                 ]
             },
-            "name": "executeActions"
+            "name": "sendActions"
         }
     ]
 }

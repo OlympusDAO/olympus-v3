@@ -8,7 +8,7 @@
                     {"action": "deactivatePolicy", "target": "olympus.policies.EmissionManagerV1_1"}
                 ]
             },
-            "name": "executeActions"
+            "name": "sendActions"
         }
     ]
 }

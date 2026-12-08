@@ -60,7 +60,7 @@ function name. The scripts simulate the target calls in order before any submiss
 
 ### Ordered action batches
 
-Scripts inheriting `MultipleActionBatchScript` share the `executeActions` entry point and read an
+Scripts inheriting `MultipleActionBatchScript` share the `sendActions` entry point and read an
 ordered `actions` array from its `args` object. Each action has a string `action` and fields
 defined by the concrete script; the complete batch is encoded and simulated before submission.
 Address fields in actions accept either a nonzero `0x`-prefixed address or an environment key
@@ -69,7 +69,7 @@ resolved from `env.json`.
 
 ### Kernel membership
 
-Run `KernelBatch` with `--function executeActions`. Each action has a `target` address or key
+Run `KernelBatch` with `--function sendActions`. Each action has a `target` address or key
 relative to the selected chain in `src/scripts/env.json` and an action name: `installModule`, `upgradeModule`,
 `activatePolicy`, or `deactivatePolicy` (on-chain enum values 0 through 3). The selected Safe
 or EOA must be the Kernel executor.
@@ -84,7 +84,7 @@ Update older KernelBatch args using numeric action values to the named action va
 {
     "functions": [
         {
-            "name": "executeActions",
+            "name": "sendActions",
             "args": {
                 "actions": [
                     {"action": "upgradeModule", "target": "olympus.modules.ExampleModule"},
@@ -99,7 +99,7 @@ Update older KernelBatch args using numeric action values to the named action va
 
 ### Treasury approval targets
 
-Run `TreasuryCustodianBatch` with `--function executeActions` and an ordered `actions` array inside
+Run `TreasuryCustodianBatch` with `--function sendActions` and an ordered `actions` array inside
 the usual `functions`/`args` wrapper. The caller must hold the `custodian` role. Each action uses
 `action` `setWithdrawerApproval` or `setDebtorApproval`, specifies the approved `account` and
 `token` as addresses or keys in the selected chain's environment, and gives the desired final `amount` in
@@ -116,7 +116,7 @@ desired amount after simulation, including unchanged approvals in a mixed batch.
 {
     "functions": [
         {
-            "name": "executeActions",
+            "name": "sendActions",
             "args": {
                 "actions": [
                     {
