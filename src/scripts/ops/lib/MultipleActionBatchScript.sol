@@ -10,9 +10,20 @@ import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
 ///      array contains the ordered actions, each with a string action and action-specific fields.
 ///      Derived scripts validate and encode every action before simulating or proposing the batch.
 abstract contract MultipleActionBatchScript is BatchScriptV2 {
+    /// @notice Thrown when a raw action address is malformed or zero.
+    ///
+    /// @param input Raw address supplied for the action
     error MultipleActionBatchScript_InvalidAddress(string input);
+
+    /// @notice Thrown by a derived script when it does not support an action name.
+    ///
+    /// @param action Unsupported action name
     error MultipleActionBatchScript_UnsupportedAction(string action);
 
+    /// @notice Minimal typed schema for dispatching actions with different fields.
+    /// @dev Additional fields are read from the original JSON by index.
+    ///
+    /// @param action Name of the action to dispatch
     struct NamedAction {
         string action;
     }
@@ -66,7 +77,10 @@ abstract contract MultipleActionBatchScript is BatchScriptV2 {
     }
 
     /// @notice Build heterogeneous actions in their reviewed order.
+    /// @dev Requires a string action field on every entry, regardless of its other fields.
     /// @dev Scripts with a uniform action schema may use _readActions directly instead.
+    ///
+    /// @param buildAction_ Callback receiving the action name and its indexed JSON path
     function _buildNamedActions(
         function(string memory, string memory) internal buildAction_
     ) internal {
@@ -82,7 +96,12 @@ abstract contract MultipleActionBatchScript is BatchScriptV2 {
         }
     }
 
-    /// @dev Read each action's required fields by index, including repeated actions with the same name.
+    /// @notice Read, resolve and log an action's required address field.
+    /// @dev Reads by index, including repeated actions with the same name.
+    ///
+    /// @param path_ Indexed JSON path relative to args
+    /// @param key_  Name of the required address field
+    /// @return value Resolved nonzero address
     function _readActionAddress(
         string memory path_,
         string memory key_
@@ -93,6 +112,11 @@ abstract contract MultipleActionBatchScript is BatchScriptV2 {
         console2.log(key_, value);
     }
 
+    /// @notice Read and log an action's required uint256 field.
+    ///
+    /// @param path_ Indexed JSON path relative to args
+    /// @param key_  Name of the required uint256 field
+    /// @return value Decoded unsigned integer
     function _readActionUint256(
         string memory path_,
         string memory key_
@@ -101,6 +125,11 @@ abstract contract MultipleActionBatchScript is BatchScriptV2 {
         console2.log(key_, value);
     }
 
+    /// @notice Read and log an action's required boolean field.
+    ///
+    /// @param path_ Indexed JSON path relative to args
+    /// @param key_  Name of the required boolean field
+    /// @return value Decoded boolean
     function _readActionBool(
         string memory path_,
         string memory key_
@@ -109,6 +138,11 @@ abstract contract MultipleActionBatchScript is BatchScriptV2 {
         console2.log(key_, value);
     }
 
+    /// @notice Read and log an action's required string field.
+    ///
+    /// @param path_ Indexed JSON path relative to args
+    /// @param key_  Name of the required string field
+    /// @return value Decoded string
     function _readActionString(
         string memory path_,
         string memory key_
@@ -117,5 +151,6 @@ abstract contract MultipleActionBatchScript is BatchScriptV2 {
         console2.log(key_, value);
     }
 
+    /// @notice Validate and encode the derived script's ordered actions for the batch.
     function _buildActions() internal virtual;
 }
