@@ -1,0 +1,16 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "closeMarket",
+                        "marketId": 0,
+                        "revokeUnusedAllowance": true
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

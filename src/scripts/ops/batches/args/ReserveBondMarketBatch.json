@@ -2,29 +2,20 @@
     "functions": [
         {
             "args": {
-                "capacityOhm": "0",
-                "debtBuffer": 100000,
-                "depositIntervalSeconds": 14400,
-                "marketDurationSeconds": 93600,
-                "maxDiscountBps": 500,
-                "minLaunchSpotUsdePerOhm": "15500000000000000000",
-                "vestingSeconds": 691200
+                "actions": [
+                    {
+                        "action": "launchMarket",
+                        "capacityOhm": "0",
+                        "debtBuffer": 100000,
+                        "depositIntervalSeconds": 14400,
+                        "marketDurationSeconds": 93600,
+                        "maxDiscountBps": 500,
+                        "minLaunchSpotUsdePerOhm": "15500000000000000000",
+                        "vestingSeconds": 691200
+                    }
+                ]
             },
-            "name": "launchMarket"
-        },
-        {
-            "args": {
-                "marketId": 0,
-                "revokeUnusedAllowance": true
-            },
-            "name": "closeMarket"
-        },
-        {
-            "args": {
-                "amountUsde": "0",
-                "recipient": "0xa8687A15D4BE32CC8F0a8a7B9704a4C3993D9613"
-            },
-            "name": "stakeProceeds"
+            "name": "sendActions"
         }
     ]
 }

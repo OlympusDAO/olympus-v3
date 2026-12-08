@@ -7,7 +7,7 @@ The DAO Safe opens a Bond Protocol fixed-term SDA for USDe in and OHM out. The T
 
 ## Prepare the launch
 
-Copy the [args template](../src/scripts/ops/batches/args/ReserveBondMarketBatch.json) and set the values for the new market.
+Copy the [launch args template](../src/scripts/ops/batches/args/ReserveBondMarketBatch.json) and set the values for the new market. Each batch uses `sendActions` with an ordered `args.actions` array containing named actions and their fields.
 
 | Field | Unit or meaning |
 | --- | --- |
@@ -29,7 +29,7 @@ Simulate with a reviewed args file and a DAO Safe signer account.
 
 ```sh
 ./shell/safeBatchV2.sh --chain mainnet --contract ReserveBondMarketBatch \
-    --function launchMarket --multisig true --account <signer-account> \
+    --function sendActions --multisig true --account <signer-account> \
     --args src/scripts/ops/batches/args/<reviewed-args>.json
 ```
 
@@ -43,5 +43,7 @@ The sale opens when the Safe executes. The SDA requires at least 24 hours betwee
 
 ## Close the market or stake proceeds
 
-- Run `closeMarket` with the executed market ID. Set `revokeUnusedAllowance` to clear unused OHM allowance in the close batch. The script checks for other live DAO-funded markets sharing the Teller before clearing allowance. Repeat that check just before Safe execution. Existing claims remain redeemable.
-- Run `stakeProceeds` with an approved `amountUsde` in 18-decimal USDe base units and the intended sUSDe `recipient`. The template uses the Olympus Treasury and a placeholder amount of zero. Review the expected shares before signing.
+- Use the [close args template](../src/scripts/ops/batches/args/ReserveBondMarketBatch_closeMarket.json) with `--function sendActions` and the executed market ID. Set `revokeUnusedAllowance` to clear unused OHM allowance in the close batch. The script checks for other live DAO-funded markets sharing the Teller before clearing allowance. Repeat that check just before Safe execution. Existing claims remain redeemable.
+- Use the [staking args template](../src/scripts/ops/batches/args/ReserveBondMarketBatch_stakeProceeds.json) with `--function sendActions`, an approved `amountUsde` in 18-decimal USDe base units and the intended sUSDe `recipient`. The template uses the Olympus Treasury and a placeholder amount of zero. The recipient can be a nonzero address or a chain environment key. Review the expected shares before signing.
+
+The actions execute in the order supplied. A close and a staking action can share a batch. Launches and allowance revocations must be submitted in separate batches when more than one action would change the shared OHM Teller allowance. Wait for the first batch to execute before preparing the next one, so the generation-time checks see the updated allowance and live markets.

@@ -298,6 +298,8 @@ path = [
     "src/scripts/ops/batches/args/MockPriceFeedConfig_DAI_ETH.json",
     "src/scripts/ops/batches/args/MockPriceFeedConfig_OHM_ETH.json",
     "src/scripts/ops/batches/args/ReserveBondMarketBatch.json",
+    "src/scripts/ops/batches/args/ReserveBondMarketBatch_closeMarket.json",
+    "src/scripts/ops/batches/args/ReserveBondMarketBatch_stakeProceeds.json",
     "src/scripts/ops/batches/args/TreasuryCustodian_revokeOperatorWithdrawApproval_mainnet.json",
     "src/scripts/ops/batches/args/V1MigratorConfig_setMerkleRoot.json",
 ]

@@ -1,0 +1,16 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "stakeProceeds",
+                        "amountUsde": "0",
+                        "recipient": "0xa8687A15D4BE32CC8F0a8a7B9704a4C3993D9613"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

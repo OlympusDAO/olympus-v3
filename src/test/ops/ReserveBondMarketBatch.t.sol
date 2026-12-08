@@ -18,21 +18,12 @@ import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {Test} from "@forge-std-1.16.2/Test.sol";
 import {toKeycode} from "src/Kernel.sol";
 import {ReserveBondMarketBatch} from "src/scripts/ops/batches/ReserveBondMarketBatch.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 
 contract ReserveBondMarketBatchHarness is ReserveBondMarketBatch {
-    function queueLaunchFromArgs(string calldata args_) external {
+    function build(string calldata args_) external {
         _prepare(args_);
-        _queueLaunchMarket();
-    }
-
-    function queueCloseFromArgs(string calldata args_) external {
-        _prepare(args_);
-        _queueCloseMarket();
-    }
-
-    function queueStakeFromArgs(string calldata args_) external {
-        _prepare(args_);
-        _queueStakeProceeds();
+        _buildActions();
     }
 
     function _prepare(string calldata args_) internal {
@@ -58,7 +49,7 @@ contract ReserveBondMarketBatchHarness is ReserveBondMarketBatch {
 }
 
 contract ReserveBondMarketBatchTest is Test {
-    // Each public entry point selects the DAO Safe or rejects the policy multisig. The fork suite
+    // sendActions selects the DAO Safe or rejects a different owner. The fork suite
     // tests the queued calls through the DAO Safe for market creation, closure and staking.
     // Launch validates pricing, capacity, timing and shared allowance. Close validates market
     // identity and allowance revocation. Stake validates amount, recipient and vault preview.
@@ -109,19 +100,101 @@ contract ReserveBondMarketBatchTest is Test {
         vm.mockCall(_SUSDE, abi.encodeCall(IERC4626.asset, ()), abi.encode(_USDE));
     }
 
-    function test_whenLaunchUsesPolicyMultisig_reverts() public {
+    function test_whenOwnerIsNotDaoMultisig_reverts(address caller_) public {
+        vm.assume(
+            caller_ != _SAFE && caller_ != address(0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38)
+        );
+        vm.chainId(1);
+        vm.pauseGasMetering();
         vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_DaoRequired.selector);
-        _batch.launchMarket(false, "", "");
+        vm.prank(caller_);
+        _batch.sendActions(false, "", "");
+        vm.resumeGasMetering();
     }
 
-    function test_whenCloseUsesPolicyMultisig_reverts() public {
-        vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_DaoRequired.selector);
-        _batch.closeMarket(false, "", "");
+    function test_whenActionsAreEmpty() public {
+        _batch.build(_wrapActions(""));
+        assertEq(_batch.actionCount(), 0, "empty action list should queue no calls");
     }
 
-    function test_whenStakeUsesPolicyMultisig_reverts() public {
-        vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_DaoRequired.selector);
-        _batch.stakeProceeds(false, "", "");
+    function test_whenActionIsUnsupported_reverts() public {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                MultipleActionBatchScript.MultipleActionBatchScript_UnsupportedAction.selector,
+                "unknown"
+            )
+        );
+        _batch.build(_wrapActions('{"action":"unknown"}'));
+    }
+
+    function test_whenTwoLaunchActions_reverts() public {
+        _mockSpot(16e18);
+        string memory launch = _launchAction(15.50e18, 500, 1 days, 7 days);
+        vm.expectRevert(
+            ReserveBondMarketBatch.ReserveBondMarketBatch_MultipleTellerAllowanceChanges.selector
+        );
+        _batch.build(_wrapActions(string.concat(launch, ",", launch)));
+        assertEq(_batch.actionCount(), 0, "rejected action list should queue no calls");
+    }
+
+    function test_whenLaunchAndRevocationAreCombined_reverts(bool launchFirst_) public {
+        _mockSpot(16e18);
+        _mockMarket(_MARKET_ID, _SAFE, address(0), _OHM, _USDE);
+        string memory launch = _launchAction(15.50e18, 500, 1 days, 7 days);
+        string memory close = _closeAction(_MARKET_ID, true);
+        string memory args = launchFirst_
+            ? string.concat(launch, ",", close)
+            : string.concat(close, ",", launch);
+        vm.expectRevert(
+            ReserveBondMarketBatch.ReserveBondMarketBatch_MultipleTellerAllowanceChanges.selector
+        );
+        _batch.build(_wrapActions(args));
+        assertEq(_batch.actionCount(), 0, "rejected action list should queue no calls");
+    }
+
+    function test_whenTwoRevocationsAreCombined_reverts() public {
+        _mockMarket(_MARKET_ID, _SAFE, address(0), _OHM, _USDE);
+        _mockMarket(_MARKET_ID + 1, _SAFE, address(0), _OHM, _USDE);
+        vm.expectRevert(
+            ReserveBondMarketBatch.ReserveBondMarketBatch_MultipleTellerAllowanceChanges.selector
+        );
+        _batch.build(
+            _wrapActions(
+                string.concat(
+                    _closeAction(_MARKET_ID, true),
+                    ",",
+                    _closeAction(_MARKET_ID + 1, true)
+                )
+            )
+        );
+        assertEq(_batch.actionCount(), 0, "rejected action list should queue no calls");
+    }
+
+    function test_whenClosingAndStakingAreCombined() public {
+        _mockMarket(_MARKET_ID, _SAFE, address(0), _OHM, _USDE);
+        vm.mockCall(_SUSDE, abi.encodeCall(IERC4626.previewDeposit, (1e18)), abi.encode(1e18));
+        _batch.build(
+            _wrapActions(
+                string.concat(_closeAction(_MARKET_ID, true), ",", _stakeAction(1e18, _SAFE))
+            )
+        );
+        assertEq(_batch.actionCount(), 4, "close and stake should queue four calls in order");
+        (address target, bytes memory data) = _batch.action(0);
+        assertEq(target, _OHM, "first call should target OHM");
+        assertEq(data, abi.encodeCall(IERC20.approve, (_TELLER, 0)), "revoke before closing");
+        (target, data) = _batch.action(1);
+        assertEq(target, _AUCTIONEER, "second call should target auctioneer");
+        assertEq(
+            data,
+            abi.encodeCall(IBondAuctioneer.closeMarket, (_MARKET_ID)),
+            "close before staking"
+        );
+        (target, data) = _batch.action(2);
+        assertEq(target, _USDE, "third call should target USDe");
+        assertEq(data, abi.encodeCall(IERC20.approve, (_SUSDE, 1e18)), "approve before depositing");
+        (target, data) = _batch.action(3);
+        assertEq(target, _SUSDE, "last call should target the vault");
+        assertEq(data, abi.encodeCall(IERC4626.deposit, (1e18, _SAFE)), "deposit last");
     }
 
     function test_whenSpotBelowLaunchThreshold_reverts() public {
@@ -133,7 +206,7 @@ contract ReserveBondMarketBatchTest is Test {
                 15.50e18
             )
         );
-        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
+        _batch.build(_args(15.50e18, 500, 1 days, 7 days));
         assertEq(_batch.actionCount(), 0, "rejected launch should queue no calls");
     }
 
@@ -148,13 +221,13 @@ contract ReserveBondMarketBatchTest is Test {
             reason
         );
         vm.expectRevert(reason);
-        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
+        _batch.build(_args(15.50e18, 500, 1 days, 7 days));
         assertEq(_batch.actionCount(), 0, "unavailable pair price should queue no calls");
     }
 
     function test_whenSpotEqualsLaunchThreshold() public {
         _mockSpot(15.50e18);
-        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
+        _batch.build(_args(15.50e18, 500, 1 days, 7 days));
         IBondSDA.MarketParams memory market = _marketParams();
         // 15.50 × 95% = 14.725 USDe per OHM. The SDA price scale for this pair is 36 decimals.
         assertEq(market.formattedMinimumPrice, 14.725e36, "floor should use discount at threshold");
@@ -162,7 +235,7 @@ contract ReserveBondMarketBatchTest is Test {
 
     function test_whenSpotAboveLaunchThreshold() public {
         _mockSpot(16e18);
-        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
+        _batch.build(_args(15.50e18, 500, 1 days, 7 days));
         assertEq(_batch.actionCount(), 2, "launch should add creation and approval");
         IBondSDA.MarketParams memory market = _marketParams();
         assertEq(address(market.payoutToken), _OHM, "payout should be OHM");
@@ -185,7 +258,7 @@ contract ReserveBondMarketBatchTest is Test {
 
     function test_whenUsingDifferentMarketArgs() public {
         _mockSpot(20e18);
-        _batch.queueLaunchFromArgs(_args(19e18, 250, 2 days, 14 days));
+        _batch.build(_args(19e18, 250, 2 days, 14 days));
         IBondSDA.MarketParams memory market = _marketParams();
         // 20 × 97.5% = 19.50 USDe per OHM, at the 36-decimal SDA price scale.
         assertEq(market.formattedMinimumPrice, 19.50e36, "floor should use the supplied discount");
@@ -206,7 +279,7 @@ contract ReserveBondMarketBatchTest is Test {
                 1e9
             )
         );
-        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
+        _batch.build(_args(15.50e18, 500, 1 days, 7 days));
     }
 
     function test_givenOtherDaoFundedMarketSharesTeller_whenLaunching_reverts() public {
@@ -218,7 +291,7 @@ contract ReserveBondMarketBatchTest is Test {
                 _MARKET_ID
             )
         );
-        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
+        _batch.build(_args(15.50e18, 500, 1 days, 7 days));
         assertEq(_batch.actionCount(), 0, "shared Teller should prevent launch calls");
     }
 
@@ -226,7 +299,7 @@ contract ReserveBondMarketBatchTest is Test {
         _mockSpot(16e18);
         _mockOtherDaoFundedMarket(_MARKET_ID);
         _mockMarket(_MARKET_ID, makeAddr("other owner"), address(0), _OHM, _USDE);
-        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
+        _batch.build(_args(15.50e18, 500, 1 days, 7 days));
         assertEq(_batch.actionCount(), 2, "another owner's market should permit launch");
     }
 
@@ -234,7 +307,7 @@ contract ReserveBondMarketBatchTest is Test {
         _mockSpot(16e18);
         _mockOtherDaoFundedMarket(_MARKET_ID);
         _mockMarket(_MARKET_ID, _SAFE, makeAddr("callback"), _OHM, _USDE);
-        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
+        _batch.build(_args(15.50e18, 500, 1 days, 7 days));
         assertEq(_batch.actionCount(), 2, "callback-funded market should permit launch");
     }
 
@@ -252,7 +325,7 @@ contract ReserveBondMarketBatchTest is Test {
             abi.encodeCall(IBondAuctioneer.getTeller, ()),
             abi.encode(makeAddr("other teller"))
         );
-        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 7 days));
+        _batch.build(_args(15.50e18, 500, 1 days, 7 days));
         assertEq(_batch.actionCount(), 2, "different Teller should permit launch");
     }
 
@@ -265,14 +338,14 @@ contract ReserveBondMarketBatchTest is Test {
                 _MARKET_ID + 1
             )
         );
-        _batch.queueCloseFromArgs(_closeArgs(_MARKET_ID, true));
+        _batch.build(_closeArgs(_MARKET_ID, true));
         assertEq(_batch.actionCount(), 0, "shared Teller should prevent allowance revocation");
     }
 
     function test_givenOtherDaoFundedMarketSharesTeller_whenKeepingAllowance() public {
         _mockMarket(_MARKET_ID, _SAFE, address(0), _OHM, _USDE);
         _mockOtherDaoFundedMarket(_MARKET_ID + 1);
-        _batch.queueCloseFromArgs(_closeArgs(_MARKET_ID, false));
+        _batch.build(_closeArgs(_MARKET_ID, false));
         assertEq(_batch.actionCount(), 1, "only market closure should be queued");
         (address target, bytes memory data) = _batch.action(0);
         assertEq(target, _AUCTIONEER, "the close should target the auctioneer");
@@ -291,7 +364,7 @@ contract ReserveBondMarketBatchTest is Test {
                 _MARKET_ID
             )
         );
-        _batch.queueCloseFromArgs(_closeArgs(_MARKET_ID, false));
+        _batch.build(_closeArgs(_MARKET_ID, false));
     }
 
     function test_whenMarketIdIsUint256MaxAndAbsent_reverts() public {
@@ -303,36 +376,57 @@ contract ReserveBondMarketBatchTest is Test {
                 marketId
             )
         );
-        _batch.queueCloseFromArgs(_closeArgs(marketId, false));
+        _batch.build(_closeArgs(marketId, false));
     }
 
     function test_whenStakeAmountIsZero_reverts() public {
         vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidStake.selector);
-        _batch.queueStakeFromArgs(_stakeArgs(0, _SAFE));
+        _batch.build(_stakeArgs(0, _SAFE));
     }
 
     function test_whenStakeRecipientIsZero_reverts() public {
-        vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidStake.selector);
-        _batch.queueStakeFromArgs(_stakeArgs(1e18, address(0)));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                MultipleActionBatchScript.MultipleActionBatchScript_InvalidAddress.selector,
+                vm.toString(address(0))
+            )
+        );
+        _batch.build(_stakeArgs(1e18, address(0)));
+    }
+
+    function test_whenStakeRecipientIsEnvironmentKey() public {
+        vm.mockCall(_SUSDE, abi.encodeCall(IERC4626.previewDeposit, (1e18)), abi.encode(1e18));
+        _batch.build(
+            _wrapActions(
+                '{"action":"stakeProceeds","amountUsde":"1000000000000000000","recipient":"olympus.multisig.dao"}'
+            )
+        );
+        (address target, bytes memory data) = _batch.action(1);
+        assertEq(target, _SUSDE, "deposit should target the vault");
+        assertEq(
+            data,
+            abi.encodeCall(IERC4626.deposit, (1e18, _SAFE)),
+            "resolve the recipient from env"
+        );
     }
 
     function test_whenVaultAssetIsWrong_reverts() public {
         vm.mockCall(_SUSDE, abi.encodeCall(IERC4626.asset, ()), abi.encode(_OHM));
         vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidStake.selector);
-        _batch.queueStakeFromArgs(_stakeArgs(1e18, _SAFE));
+        _batch.build(_stakeArgs(1e18, _SAFE));
     }
 
     function test_whenPreviewReturnsZeroShares_reverts() public {
         vm.mockCall(_SUSDE, abi.encodeCall(IERC4626.previewDeposit, (1)), abi.encode(0));
         vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidStake.selector);
-        _batch.queueStakeFromArgs(_stakeArgs(1, _SAFE));
+        _batch.build(_stakeArgs(1, _SAFE));
     }
 
     function test_whenStakeAmountIsUint256Max() public {
         uint256 amount = type(uint256).max;
         // Stub the vault preview to isolate how the script forwards the full input amount.
         vm.mockCall(_SUSDE, abi.encodeCall(IERC4626.previewDeposit, (amount)), abi.encode(1));
-        _batch.queueStakeFromArgs(_stakeArgs(amount, _SAFE));
+        _batch.build(_stakeArgs(amount, _SAFE));
         (address target, bytes memory data) = _batch.action(1);
         assertEq(target, _SUSDE, "deposit should target the vault");
         assertEq(data, abi.encodeCall(IERC4626.deposit, (amount, _SAFE)), "deposit full amount");
@@ -345,54 +439,54 @@ contract ReserveBondMarketBatchTest is Test {
             '"capacityOhm":"0"'
         );
         vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidMarketArgs.selector);
-        _batch.queueLaunchFromArgs(args);
+        _batch.build(args);
     }
 
     function test_whenThresholdIsZero_reverts() public {
         vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidMarketArgs.selector);
-        _batch.queueLaunchFromArgs(_args(0, 500, 1 days, 7 days));
+        _batch.build(_args(0, 500, 1 days, 7 days));
     }
 
     function test_whenVestingIsZero_reverts() public {
         vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidMarketArgs.selector);
-        _batch.queueLaunchFromArgs(_args(15.50e18, 500, 1 days, 0));
+        _batch.build(_args(15.50e18, 500, 1 days, 0));
     }
 
     function test_whenDiscountIsZero() public {
         _mockSpot(16e18);
-        _batch.queueLaunchFromArgs(_args(15.50e18, 0, 1 days, 7 days));
+        _batch.build(_args(15.50e18, 0, 1 days, 7 days));
         // 16 × 100% = 16 USDe per OHM, at the 36-decimal SDA price scale.
         assertEq(_marketParams().formattedMinimumPrice, 16e36, "floor should equal spot");
     }
 
     function test_whenDiscountIsJustBelowOneHundredPercent() public {
         _mockSpot(16e18);
-        _batch.queueLaunchFromArgs(_args(15.50e18, 9_999, 1 days, 7 days));
+        _batch.build(_args(15.50e18, 9_999, 1 days, 7 days));
         // 16 × 0.01% = 0.0016 USDe per OHM, at the 36-decimal SDA price scale.
         assertEq(_marketParams().formattedMinimumPrice, 0.0016e36, "floor should retain one bp");
     }
 
     function test_whenDiscountIsOneHundredPercent_reverts() public {
         vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidMarketArgs.selector);
-        _batch.queueLaunchFromArgs(_args(15.50e18, 10_000, 1 days, 7 days));
+        _batch.build(_args(15.50e18, 10_000, 1 days, 7 days));
     }
 
     function test_whenDepositIntervalIsZero_reverts() public {
         string memory args = _argsWithDepositInterval(0);
         vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidMarketArgs.selector);
-        _batch.queueLaunchFromArgs(args);
+        _batch.build(args);
     }
 
     function test_whenDepositIntervalEqualsDuration() public {
         _mockSpot(16e18);
-        _batch.queueLaunchFromArgs(_argsWithDepositInterval(1 days));
+        _batch.build(_argsWithDepositInterval(1 days));
         assertEq(_marketParams().depositInterval, 1 days, "interval should equal duration");
     }
 
     function test_whenDepositIntervalExceedsDurationByOneSecond_reverts() public {
         string memory args = _argsWithDepositInterval(1 days + 1 seconds);
         vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidMarketArgs.selector);
-        _batch.queueLaunchFromArgs(args);
+        _batch.build(args);
     }
 
     function test_whenCapacityIsUint256Max_reverts() public {
@@ -409,7 +503,7 @@ contract ReserveBondMarketBatchTest is Test {
                 type(uint256).max
             )
         );
-        _batch.queueLaunchFromArgs(args);
+        _batch.build(args);
     }
 
     function test_whenThresholdIsUint256Max_reverts() public {
@@ -421,12 +515,12 @@ contract ReserveBondMarketBatchTest is Test {
                 type(uint256).max
             )
         );
-        _batch.queueLaunchFromArgs(_args(type(uint256).max, 500, 1 days, 7 days));
+        _batch.build(_args(type(uint256).max, 500, 1 days, 7 days));
     }
 
     function test_whenDiscountIsUint256Max_reverts() public {
         vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidMarketArgs.selector);
-        _batch.queueLaunchFromArgs(_args(15.50e18, type(uint256).max, 1 days, 7 days));
+        _batch.build(_args(15.50e18, type(uint256).max, 1 days, 7 days));
     }
 
     function test_whenDurationIsUint256Max_reverts() public {
@@ -460,7 +554,7 @@ contract ReserveBondMarketBatchTest is Test {
         vm.expectRevert(
             abi.encodeWithSelector(SafeCast.SafeCastOverflowedUintDowncast.selector, bits_, maximum)
         );
-        _batch.queueLaunchFromArgs(args);
+        _batch.build(args);
     }
 
     function _mockOtherDaoFundedMarket(uint256 id_) internal {
@@ -494,24 +588,35 @@ contract ReserveBondMarketBatchTest is Test {
     }
 
     function _closeArgs(uint256 marketId_, bool revoke_) internal pure returns (string memory) {
+        return _wrapActions(_closeAction(marketId_, revoke_));
+    }
+
+    function _closeAction(uint256 marketId_, bool revoke_) internal pure returns (string memory) {
         return
             string.concat(
-                '{"functions":[{"name":"closeMarket","args":{"marketId":"',
+                '{"action":"closeMarket","marketId":"',
                 vm.toString(marketId_),
                 '","revokeUnusedAllowance":',
                 vm.toString(revoke_),
-                "}}]}"
+                "}"
             );
     }
 
     function _stakeArgs(uint256 amount_, address recipient_) internal pure returns (string memory) {
+        return _wrapActions(_stakeAction(amount_, recipient_));
+    }
+
+    function _stakeAction(
+        uint256 amount_,
+        address recipient_
+    ) internal pure returns (string memory) {
         return
             string.concat(
-                '{"functions":[{"name":"stakeProceeds","args":{"amountUsde":"',
+                '{"action":"stakeProceeds","amountUsde":"',
                 vm.toString(amount_),
                 '","recipient":"',
                 vm.toString(recipient_),
-                '"}}]}'
+                '"}'
             );
     }
 
@@ -545,9 +650,27 @@ contract ReserveBondMarketBatchTest is Test {
         uint256 duration_,
         uint256 vesting_
     ) internal pure returns (string memory) {
+        return _wrapActions(_launchAction(threshold_, discountBps_, duration_, vesting_));
+    }
+
+    function _wrapActions(string memory actions_) internal pure returns (string memory) {
         return
             string.concat(
-                '{"functions":[{"name":"launchMarket","args":{"capacityOhm":"1000000000000",',
+                '{"functions":[{"name":"sendActions","args":{"actions":[',
+                actions_,
+                "]}}]}"
+            );
+    }
+
+    function _launchAction(
+        uint256 threshold_,
+        uint256 discountBps_,
+        uint256 duration_,
+        uint256 vesting_
+    ) internal pure returns (string memory) {
+        return
+            string.concat(
+                '{"action":"launchMarket","capacityOhm":"1000000000000",',
                 '"minLaunchSpotUsdePerOhm":"',
                 vm.toString(threshold_),
                 '","maxDiscountBps":',
@@ -556,7 +679,7 @@ contract ReserveBondMarketBatchTest is Test {
                 vm.toString(duration_),
                 ',"vestingSeconds":',
                 vm.toString(vesting_),
-                ',"depositIntervalSeconds":14400,"debtBuffer":100000}}]}'
+                ',"depositIntervalSeconds":14400,"debtBuffer":100000}'
             );
     }
 }

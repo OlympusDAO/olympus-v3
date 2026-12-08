@@ -18,10 +18,10 @@ import {FullMath} from "src/libraries/FullMath.sol";
 // Contracts
 import {ERC20} from "@solmate-6.2.0/tokens/ERC20.sol";
 import {Kernel, toKeycode} from "src/Kernel.sol";
-import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
+import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 
 /// @notice Opens and closes a DAO-funded USDe reserve bond market and stakes the proceeds.
-contract ReserveBondMarketBatch is BatchScriptV2 {
+contract ReserveBondMarketBatch is MultipleActionBatchScript {
     error ReserveBondMarketBatch_DaoRequired();
     error ReserveBondMarketBatch_InvalidMarketArgs();
     error ReserveBondMarketBatch_SpotBelowMinimum(uint256 spot, uint256 minimum);
@@ -30,52 +30,43 @@ contract ReserveBondMarketBatch is BatchScriptV2 {
     error ReserveBondMarketBatch_OtherFundedMarket(uint256 marketId);
     error ReserveBondMarketBatch_InvalidMarket(uint256 marketId);
     error ReserveBondMarketBatch_InvalidStake();
+    error ReserveBondMarketBatch_MultipleTellerAllowanceChanges();
 
     uint256 internal constant _BASIS_POINTS = 10_000;
     uint256 internal constant _BOND_PRICE_SCALE = 1e36;
 
-    modifier onlyDaoBatch(bool useDaoMS_) {
-        _requireDao(useDaoMS_);
-        _;
+    bool internal _queuedTellerAllowanceChange;
+
+    /// @inheritdoc MultipleActionBatchScript
+    function _buildActions() internal override {
+        if (_owner != _envAddressNotZero("olympus.multisig.dao"))
+            revert ReserveBondMarketBatch_DaoRequired();
+        _buildNamedActions(_buildAction);
     }
 
-    function _requireDao(bool useDaoMS_) internal pure {
-        if (!useDaoMS_) revert ReserveBondMarketBatch_DaoRequired();
+    function _buildAction(string memory action_, string memory path_) internal {
+        bytes32 action = keccak256(bytes(action_));
+        if (action == keccak256("launchMarket")) {
+            _queueLaunchMarket(path_);
+        } else if (action == keccak256("closeMarket")) {
+            _queueCloseMarket(path_);
+        } else if (action == keccak256("stakeProceeds")) {
+            _queueStakeProceeds(path_);
+        } else {
+            revert MultipleActionBatchScript_UnsupportedAction(action_);
+        }
     }
 
-    /// @notice Queue a fixed-term SDA and approve its OHM capacity from the DAO Safe.
-    /// @dev Batch generation reverts if the current PRICE quote is below the args threshold.
-    function launchMarket(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external onlyDaoBatch(useDaoMS_) setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        _queueLaunchMarket();
-        proposeBatch();
+    function _queueTellerAllowanceChange() internal {
+        // Allowance and live-market checks use the state before batch execution.
+        if (_queuedTellerAllowanceChange)
+            revert ReserveBondMarketBatch_MultipleTellerAllowanceChanges();
+        _queuedTellerAllowanceChange = true;
     }
 
-    /// @notice Close a DAO-owned USDe reserve bond market and optionally revoke its OHM allowance.
-    function closeMarket(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external onlyDaoBatch(useDaoMS_) setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        _queueCloseMarket();
-        proposeBatch();
-    }
-
-    /// @notice Deposit a specified amount of the Safe's USDe into sUSDe for the reviewed recipient.
-    function stakeProceeds(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external onlyDaoBatch(useDaoMS_) setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        _queueStakeProceeds();
-        proposeBatch();
-    }
-
-    function _queueLaunchMarket() internal {
-        IBondSDA.MarketParams memory market = _readMarketParams();
+    function _queueLaunchMarket(string memory path_) internal {
+        _queueTellerAllowanceChange();
+        IBondSDA.MarketParams memory market = _readMarketParams(path_);
         IBondSDA auctioneer = _auctioneer();
         address teller = address(auctioneer.getTeller());
         uint256 balance = market.payoutToken.balanceOf(_owner);
@@ -95,21 +86,20 @@ contract ReserveBondMarketBatch is BatchScriptV2 {
         );
     }
 
-    function _readMarketParams() internal view returns (IBondSDA.MarketParams memory market) {
-        string memory operation = "launchMarket";
+    function _readMarketParams(
+        string memory path_
+    ) internal view returns (IBondSDA.MarketParams memory market) {
         market.payoutToken = ERC20(_envAddressNotZero("olympus.legacy.OHM"));
         market.quoteToken = ERC20(_envAddressNotZero("external.tokens.USDe"));
-        market.capacity = _readBatchArgUint256(operation, "capacityOhm");
-        market.vesting = SafeCast.toUint48(_readBatchArgUint256(operation, "vestingSeconds"));
-        market.debtBuffer = SafeCast.toUint32(_readBatchArgUint256(operation, "debtBuffer"));
+        market.capacity = _readActionUint256(path_, "capacityOhm");
+        market.vesting = SafeCast.toUint48(_readActionUint256(path_, "vestingSeconds"));
+        market.debtBuffer = SafeCast.toUint32(_readActionUint256(path_, "debtBuffer"));
         market.depositInterval = SafeCast.toUint32(
-            _readBatchArgUint256(operation, "depositIntervalSeconds")
+            _readActionUint256(path_, "depositIntervalSeconds")
         );
-        uint256 minimumSpot = _readBatchArgUint256(operation, "minLaunchSpotUsdePerOhm");
-        uint256 discountBps = _readBatchArgUint256(operation, "maxDiscountBps");
-        uint32 duration = SafeCast.toUint32(
-            _readBatchArgUint256(operation, "marketDurationSeconds")
-        );
+        uint256 minimumSpot = _readActionUint256(path_, "minLaunchSpotUsdePerOhm");
+        uint256 discountBps = _readActionUint256(path_, "maxDiscountBps");
+        uint32 duration = SafeCast.toUint32(_readActionUint256(path_, "marketDurationSeconds"));
         if (
             market.capacity == 0 ||
             market.vesting == 0 ||
@@ -148,9 +138,9 @@ contract ReserveBondMarketBatch is BatchScriptV2 {
         console2.log("Market conclusion:", market.conclusion);
     }
 
-    function _queueCloseMarket() internal {
-        uint256 marketId = _readBatchArgUint256("closeMarket", "marketId");
-        bool revokeAllowance = _readBatchArgBool("closeMarket", "revokeUnusedAllowance");
+    function _queueCloseMarket(string memory path_) internal {
+        uint256 marketId = _readActionUint256(path_, "marketId");
+        bool revokeAllowance = _readActionBool(path_, "revokeUnusedAllowance");
         IBondSDA auctioneer = _auctioneer();
         // Vesting and max payout are not needed to identify the market.
         // forge-lint: disable-start(unused-return)
@@ -164,6 +154,7 @@ contract ReserveBondMarketBatch is BatchScriptV2 {
             address(quote) != _envAddressNotZero("external.tokens.USDe")
         ) revert ReserveBondMarketBatch_InvalidMarket(marketId);
         if (revokeAllowance) {
+            _queueTellerAllowanceChange();
             address teller = address(auctioneer.getTeller());
             _requireNoOtherFundedMarket(auctioneer, teller, payout, marketId);
             addToBatch(address(payout), abi.encodeCall(IERC20.approve, (teller, 0)));
@@ -194,14 +185,12 @@ contract ReserveBondMarketBatch is BatchScriptV2 {
         }
     }
 
-    function _queueStakeProceeds() internal {
-        string memory operation = "stakeProceeds";
-        uint256 amount = _readBatchArgUint256(operation, "amountUsde");
-        address recipient = _readBatchArgAddress(operation, "recipient");
+    function _queueStakeProceeds(string memory path_) internal {
+        uint256 amount = _readActionUint256(path_, "amountUsde");
+        address recipient = _readActionAddress(path_, "recipient");
         address usde = _envAddressNotZero("external.tokens.USDe");
         IERC4626 vault = IERC4626(_envAddressNotZero("external.tokens.sUSDe"));
-        if (amount == 0 || recipient == address(0) || vault.asset() != usde)
-            revert ReserveBondMarketBatch_InvalidStake();
+        if (amount == 0 || vault.asset() != usde) revert ReserveBondMarketBatch_InvalidStake();
         uint256 shares = vault.previewDeposit(amount);
         if (shares == 0) revert ReserveBondMarketBatch_InvalidStake();
         console2.log("Expected sUSDe shares:", shares);

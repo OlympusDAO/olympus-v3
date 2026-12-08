@@ -109,16 +109,28 @@ contract ReserveBondMarketBatchForkTest is Test {
         );
 
         ReserveBondMarketBatchHarness close = new ReserveBondMarketBatchHarness();
-        close.queueCloseFromArgs(
+        uint256 startingShares = _SUSDE.balanceOf(_TREASURY);
+        uint256 expectedShares = _SUSDE.previewDeposit(_USDE_PAID);
+        close.build(
             string.concat(
-                '{"functions":[{"name":"closeMarket","args":{"marketId":',
+                '{"functions":[{"name":"sendActions","args":{"actions":[{"action":"closeMarket","marketId":',
                 vm.toString(marketId),
-                ',"revokeUnusedAllowance":true}}]}'
+                ',"revokeUnusedAllowance":true},{"action":"stakeProceeds","amountUsde":"',
+                vm.toString(_USDE_PAID),
+                '","recipient":"',
+                vm.toString(_TREASURY),
+                '"}]}}]}'
             )
         );
-        assertTrue(_executeBatch(close), "Safe should execute close MultiSend");
+        assertTrue(_executeBatch(close), "Safe should execute close and stake MultiSend");
         assertFalse(_AUCTIONEER.isLive(marketId), "close should stop purchases");
         assertEq(_OHM.allowance(_SAFE, _TELLER), 0, "close should remove leftover allowance");
+        assertEq(_USDE.balanceOf(_SAFE), startingUsde, "stake should spend the bond proceeds");
+        assertEq(
+            _SUSDE.balanceOf(_TREASURY) - startingShares,
+            expectedShares,
+            "Treasury should receive the previewed shares"
+        );
 
         IBondFixedTermTeller teller = IBondFixedTermTeller(_TELLER);
         uint256 claim = teller.getTokenId(ERC20(address(_OHM)), expiry);
@@ -201,13 +213,16 @@ contract ReserveBondMarketBatchForkTest is Test {
         uint256 startingShares = _SUSDE.balanceOf(_TREASURY);
         uint256 expectedShares = _SUSDE.previewDeposit(_USDE_PAID);
         ReserveBondMarketBatchHarness stake = new ReserveBondMarketBatchHarness();
-        stake.queueStakeFromArgs(
-            string.concat(
-                '{"functions":[{"name":"stakeProceeds","args":{"amountUsde":"',
-                vm.toString(_USDE_PAID),
-                '","recipient":"',
-                vm.toString(_TREASURY),
-                '"}}]}'
+        // Read the production staking template and substitute the reviewed test amount.
+        // forge-lint: disable-next-line(unsafe-cheatcode)
+        string memory args = vm.readFile(
+            "src/scripts/ops/batches/args/ReserveBondMarketBatch_stakeProceeds.json"
+        );
+        stake.build(
+            vm.replace(
+                args,
+                '"amountUsde": "0"',
+                string.concat('"amountUsde": "', vm.toString(_USDE_PAID), '"')
             )
         );
         assertTrue(_executeBatch(stake), "Safe should execute the sUSDe sweep");
@@ -226,7 +241,7 @@ contract ReserveBondMarketBatchForkTest is Test {
         string memory args = vm.readFile(
             "src/scripts/ops/batches/args/ReserveBondMarketBatch.json"
         );
-        batch.queueLaunchFromArgs(
+        batch.build(
             vm.replace(
                 args,
                 '"capacityOhm": "0"',
