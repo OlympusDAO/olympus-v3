@@ -1,0 +1,17 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "account": "olympus.policies.Operator",
+                        "action": "setWithdrawerApproval",
+                        "amount": "0",
+                        "token": "external.tokens.sUSDS"
+                    }
+                ]
+            },
+            "name": "executeActions"
+        }
+    ]
+}

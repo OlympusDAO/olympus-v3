@@ -299,10 +299,13 @@ path = [
     "src/scripts/ops/batches/args/ConfigureUSDSDepositPeriod.json",
     "src/scripts/ops/batches/args/ConvertibleDepositLimitOrders.json",
     "src/scripts/ops/batches/args/DeployOracles_OHM_USDS.json",
+    "src/scripts/ops/batches/args/KernelBatch_retireBoostedLiquidity_mainnet.json",
+    "src/scripts/ops/batches/args/KernelBatch_retireLegacyPolicies_mainnet.json",
     "src/deprecated/scripts/ops/batches/args/LZBridgeGatewayBatch_initBridgedSupply.json",
     "src/scripts/ops/batches/args/MigrationProposalSetup_OHMv1ToMigrate.json",
     "src/scripts/ops/batches/args/MockPriceFeedConfig_DAI_ETH.json",
     "src/scripts/ops/batches/args/MockPriceFeedConfig_OHM_ETH.json",
+    "src/scripts/ops/batches/args/TreasuryCustodian_revokeOperatorWithdrawApproval_mainnet.json",
     "src/scripts/ops/batches/args/V1MigratorConfig_setMerkleRoot.json",
 ]
 precedence = "closest"
