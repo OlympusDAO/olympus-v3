@@ -7,7 +7,7 @@
                     {"action": "deactivatePolicy", "target": "olympus.policies.BLVaultManagerLusd"}
                 ]
             },
-            "name": "executeActions"
+            "name": "sendActions"
         }
     ]
 }

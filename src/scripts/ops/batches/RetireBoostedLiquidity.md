@@ -48,7 +48,7 @@ required), so owner exits have not been rehearsed against freshly enumerated clo
 
 ## Remove only the two manager policies (DAO MS)
 
-Use the existing `KernelBatch.executeActions` with
+Use the existing `KernelBatch.sendActions` with
 [KernelBatch_retireBoostedLiquidity_mainnet.json](args/KernelBatch_retireBoostedLiquidity_mainnet.json).
 The DAO MS must be the Kernel executor. The two operations have zero ETH value and are ordered:
 
@@ -79,7 +79,7 @@ For a signer-free Foundry preview, with dependencies installed and a mainnet RPC
 
 ```bash
 forge script --profile multisig src/scripts/ops/batches/KernelBatch.sol:KernelBatch \
-    --sig 'executeActions(bool,string,string)' true \
+    --sig 'sendActions(bool,string,string)' true \
     src/scripts/ops/batches/args/KernelBatch_retireBoostedLiquidity_mainnet.json '' \
     --rpc-url mainnet --sender 0x245cc372C84B3645Bf0Ffe6538620B04a217988B
 ```
@@ -106,7 +106,8 @@ Reactivating only Lido's Kernel membership restored its burn path without settin
 flag or increasing the mint approval or registry count; the simulated grant/burn/revoke followed
 by Kernel deactivation again succeeded.
 
-The actual `KernelBatch.executeActions` Foundry preview at block 26,576,377 also succeeded, with
+The actual Foundry preview using the then-named `KernelBatch.executeActions` at block
+26,576,377 also succeeded, with
 the DAO MS as owner, both actions resolved from the args file, both calls simulated successfully,
 and all three Heart beats over a 24-hour cycle validated. The script restored the snapshot
 and explicitly skipped proposing the multisig transaction. The preview used existing installed

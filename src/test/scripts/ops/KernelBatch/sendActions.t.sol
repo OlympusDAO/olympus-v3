@@ -34,7 +34,7 @@ contract KernelBatchHarness is KernelBatch {
     }
 }
 
-contract KernelBatchExecuteActionsTest is Test {
+contract KernelBatchSendActionsTest is Test {
     KernelBatchHarness internal _script;
     address internal _kernel;
 
@@ -46,7 +46,7 @@ contract KernelBatchExecuteActionsTest is Test {
     function _args(string memory actions_) internal pure returns (string memory) {
         return
             string.concat(
-                '{"functions":[{"name":"executeActions","args":{"actions":[',
+                '{"functions":[{"name":"sendActions","args":{"actions":[',
                 actions_,
                 "]}}]}"
             );
