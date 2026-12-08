@@ -1,0 +1,67 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {"action": "installModule", "target": "olympus.modules.OlympusFixedTermLoan"},
+                    {"action": "activatePolicy", "target": "olympus.policies.BackingOracle"},
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.BackingOracleConfigTimelock"
+                    },
+                    {"action": "activatePolicy", "target": "olympus.policies.DepositManager"},
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.DepositManagerConfigTimelock"
+                    },
+                    {"action": "activatePolicy", "target": "olympus.policies.RevenueDistributor"},
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.RevenueDistributorConfigTimelock"
+                    },
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.RevenueDistributorTask"
+                    },
+                    {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansInventory"},
+                    {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansPayout"},
+                    {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansRisk"},
+                    {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansCore"},
+                    {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansConfig"},
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.BurnerLoansCollateral"
+                    },
+                    {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansDebt"},
+                    {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansLiquidate"},
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.BurnerLoansConfigTimelock"
+                    },
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.BurnerLoansRiskConfigTimelock"
+                    },
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.BurnerLoansPayoutConfigTimelock"
+                    },
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.BurnerLoansInventoryConfigTimelock"
+                    },
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.BurnerLoansLiquidatorTask"
+                    },
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.BurnerLoansYieldClaimerTask"
+                    },
+                    {"action": "activatePolicy", "target": "olympus.policies.PriceCache"}
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

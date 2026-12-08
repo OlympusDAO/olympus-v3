@@ -39,45 +39,8 @@ Deploy Composites separately after the [OCG launch](#deploy-and-enable-composite
 ## 2. Prepare Kernel membership
 
 Use `KernelBatch` with the actual Kernel executor. If the executor is the OCG timelock, submit
-these Kernel actions through governance. Create a reviewed args file, for example
-`path/to/reviewed-kernel.json`, with ordered keys from the selected chain in `src/scripts/env.json`:
-
-```json
-{
-  "functions": [
-    {
-      "name": "sendActions",
-      "args": {
-        "actions": [
-          {"action": "installModule", "target": "olympus.modules.OlympusFixedTermLoan"},
-          {"action": "activatePolicy", "target": "olympus.policies.BackingOracle"},
-          {"action": "activatePolicy", "target": "olympus.policies.BackingOracleConfigTimelock"},
-          {"action": "activatePolicy", "target": "olympus.policies.DepositManager"},
-          {"action": "activatePolicy", "target": "olympus.policies.DepositManagerConfigTimelock"},
-          {"action": "activatePolicy", "target": "olympus.policies.RevenueDistributor"},
-          {"action": "activatePolicy", "target": "olympus.policies.RevenueDistributorConfigTimelock"},
-          {"action": "activatePolicy", "target": "olympus.policies.RevenueDistributorTask"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansInventory"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansPayout"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansRisk"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansCore"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansConfig"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansCollateral"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansDebt"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansLiquidate"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansConfigTimelock"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansRiskConfigTimelock"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansPayoutConfigTimelock"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansInventoryConfigTimelock"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansLiquidatorTask"},
-          {"action": "activatePolicy", "target": "olympus.policies.BurnerLoansYieldClaimerTask"},
-          {"action": "activatePolicy", "target": "olympus.policies.PriceCache"}
-        ]
-      }
-    }
-  ]
-}
-```
+these Kernel actions through governance. Review the [mainnet Kernel preparation args](../src/scripts/ops/batches/args/KernelBatch_prepareBurnerLoans_mainnet.json),
+which contain the ordered keys from `src/scripts/env.json`.
 
 Every listed target is queued. Omit modules already installed and policies already active after
 checking their addresses and state; duplicate or invalid operations fail Kernel simulation.
@@ -87,7 +50,7 @@ The Kernel has no module-removal action.
 For a Safe that is the current Kernel executor:
 
 ```bash
-./shell/safeBatchV2.sh --contract KernelBatch --function sendActions --chain mainnet --multisig true --ledger 5 --env .env --args path/to/reviewed-kernel.json
+./shell/safeBatchV2.sh --contract KernelBatch --function sendActions --chain mainnet --multisig true --ledger 5 --env .env --args src/scripts/ops/batches/args/KernelBatch_prepareBurnerLoans_mainnet.json
 ```
 
 The batch installs the module before activating the policies. Review simulations including

@@ -292,6 +292,7 @@ path = [
     "src/scripts/ops/batches/args/BurnerLoansRiskConfigTimelockBatch_sendActions.example.json",
     "src/scripts/ops/batches/args/BurnerLoansYieldClaimerTaskBatch_sendActions.example.json",
     "src/scripts/ops/batches/args/DepositManagerConfigTimelockBatch_sendActions.example.json",
+    "src/scripts/ops/batches/args/KernelBatch_prepareBurnerLoans_mainnet.json",
     "src/scripts/ops/batches/args/PriceConfigV2Batch_sendActions.example.json",
     "src/scripts/ops/batches/args/RevenueDistributorBatch_sendActions.example.json",
     "src/scripts/ops/batches/args/RevenueDistributorConfigTimelockBatch_sendActions.example.json",
