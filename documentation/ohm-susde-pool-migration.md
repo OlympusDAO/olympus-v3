@@ -127,14 +127,29 @@ action starts a fresh notice period. The earlier asset admissions still apply.
 ## 4. Withdraw the first tranche
 
 Verify the DAO owns the source position and that it belongs to the retiring
-pool. Quote `decreaseLiquidity` and `collect` together to include accrued fees.
-Set the NFT ID, withdrawal minima and a fresh Unix deadline. For a
-one-sided withdrawal, keep a positive minimum on the expected token.
+pool. [Withdrawal args](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Withdraw.json)
+select NFT 954195 and quote a withdrawal of 50% of its current liquidity,
+followed by collection to the DAO Safe. The example uses 100 bps (1%)
+slippage. Review the fraction and tolerance before using these args.
 
-For the first tranche, set `decreaseLiquidity` to half the live NFT's
-liquidity, rounded down. Follow it with `collect` to the DAO Safe. Recheck
-the position before execution. If it changed after simulation, refresh the
-liquidity amount and withdrawal bounds.
+```sh
+./shell/safeBatchV2.sh --contract UniswapV3PositionBatch --function quote \
+  --chain mainnet --multisig true --ledger LEDGER_INDEX --broadcast false \
+  --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Withdraw.json
+```
+
+The quote logs the current NFT range and liquidity, the requested withdrawal,
+principal amounts and minimum token receipts. The collect step logs the
+tokens already collectible, including accrued fees. Add these to the quoted
+principal to estimate the assets collected in this tranche.
+
+Set `deadline` to a fresh Unix timestamp in seconds, then run the same
+command with `--function configure`. This simulates the ordered Safe batch
+and validates heartbeats. Review the fixed liquidity and minimum amounts
+in the proposal. Repeat with `--broadcast true` when approved.
+
+For a one-sided withdrawal, keep a positive minimum on the expected token.
+If the position or quote changes before execution, refresh the args.
 
 Confirm the Safe received the OHM and sUSDS and that the old NFT retains
 the intended liquidity. The first collect can return accrued fees for the
@@ -142,17 +157,17 @@ entire position.
 
 ## 5. Rebalance OHM and sUSDe in the DAO Safe
 
-Use the withdrawal receipt and actual Safe balances to price the intended
-mint at the live OHM/sUSDe tick and selected range. Calculate how much OHM
-and sUSDe the mint requires. Offset those amounts against the tokens already
+Use the withdrawal receipt and actual Safe balances to quote the intended
+liquidity addition at the live OHM/sUSDe tick and selected range. Calculate how much OHM
+and sUSDe the addition requires. Offset those amounts against the tokens already
 available for this tranche.
 
 If the source returns mostly sUSDS, split the collected sUSDS between
 sUSDS → OHM and sUSDS → sUSDe according to the two shortfalls. A roughly
 equal USD split can fit a position that needs similar value on both sides
-when little OHM or sUSDe is available. Use the actual mint quote to size
+when little OHM or sUSDe is available. Use the actual liquidity quote to size
 both trades. If the source returns mostly OHM, the main shortfall may be
-sUSDe. Fund any remaining shortfall before proposing the mint.
+sUSDe. Fund any remaining shortfall before proposing the liquidity addition.
 
 Choose and verify each route with a fresh on-chain quote or simulation.
 Use separate Safe transactions for trades. For large conversions, plan
@@ -168,19 +183,68 @@ At Ethereum block 26,534,395, the first half withdrawal collected about
 about 285,834 OHM and 0.002632 sUSDS in the same-block simulation. Requote
 the current position before choosing how much to trade.
 
-## 6. Mint the tranche and repeat for the remainder
+## 6. Increase or mint liquidity and repeat for the remainder
 
-Requote the mint after the trades have settled. Set the range, desired
-amounts, minima and fresh deadline using the Safe balances and current tick.
-Use the position manager's `mint` with the DAO Safe as the recipient.
+Requote after the trades have settled using the Safe balances and current tick.
+[Increase args](../src/scripts/ops/batches/args/OhmSusdeLiquidity_Increase.json)
+select the existing DAO NFT 1414398. The example targets a 50% increase in its
+current liquidity with 1% slippage. Choose the percentage or explicit
+amounts to suit the settled tranche.
 
-Confirm the Safe owns the new NFT, the pool has the intended in-range depth
-and the next scheduled heartbeat stores an OHM observation.
+```sh
+./shell/safeBatchV2.sh --contract UniswapV3PositionBatch --function quote \
+  --chain mainnet --multisig true --ledger LEDGER_INDEX --broadcast false \
+  --args src/scripts/ops/batches/args/OhmSusdeLiquidity_Increase.json
+```
+
+Review the desired amounts, expected token use, minima and Safe balances.
+Set a fresh deadline and run `configure` with `--broadcast false` to
+simulate. Submit with `--broadcast true` when approved. To create a position
+with a different range, use a `mint` step with the pool, canonical token
+addresses, fee tier, range and desired amounts or absolute liquidity.
+The Safe receives the NFT.
+
+Confirm the Safe owns the destination NFT, its liquidity increased as
+intended, and the next scheduled heartbeat stores an OHM observation.
 
 After the first tranche settles, reread the old NFT's remaining liquidity.
 Refresh the withdrawal minima and deadline, then repeat the withdrawal,
-rebalance and mint for the remainder. Confirm the old NFT has zero
-liquidity and verify the next heartbeat after the final mint.
+rebalance and liquidity addition for the remainder. Confirm the old NFT has zero
+liquidity and verify the next heartbeat after the final liquidity addition.
+
+## Uniswap v3 batch arguments
+
+The batch accepts ordered `steps` with a `function` and an `args` object.
+All token amounts use raw token units, such as 9 decimals for OHM and 18
+for sUSDe. Liquidity is the Uniswap integer liquidity value, independent
+of token decimals. Percentages and slippage tolerances use basis points.
+
+| Operation | Required sizing arguments |
+| --- | --- |
+| `decreaseLiquidity` | `pool`, `tokenId`, and either `liquidity` or `liquidityPercent` |
+| `increaseLiquidity` | `pool`, `tokenId`, and either `liquidity`, `liquidityPercent`, or both desired token amounts |
+| `mint` | `pool`, `token0`, `token1`, `fee`, `tickLower`, `tickUpper`, and either `liquidity` or both desired token amounts |
+| `collect` | `pool` and `tokenId` |
+
+For minting or increasing liquidity with explicit token caps, use
+`amount0Desired` and `amount1Desired`. For mint, increase or decrease,
+provide either both `amount0Min` and `amount1Min` or `slippageBps`.
+`slippageBps` must be less than 10,000. Minima calculated from the quote
+round down and mint costs round up in token base units.
+
+For example, `liquidityPercent: 5000` means half the current NFT liquidity
+for a decrease and an additional half for an increase. An increase can
+exceed 10,000 bps. A decrease cannot. An absolute `liquidity` value is
+supported for both, including an empty position when increasing.
+The quoted desired token caps and minima are fixed when the Safe proposal
+is constructed. The NFT manager calculates the actual minted liquidity
+from those caps and the pool price at execution.
+
+The quote entry point accepts an unset or expired deadline. The checked-in
+withdraw and increase args have a zero deadline so they require an
+explicit fresh deadline before they can generate a proposal. Calculate
+percentages from the position at batch construction; if targeting the
+remainder of an earlier operation, build a fresh batch after it settles.
 
 ## Calculate the initial tick
 

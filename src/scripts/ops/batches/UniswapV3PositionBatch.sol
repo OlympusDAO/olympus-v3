@@ -12,7 +12,10 @@ import {IPoolInitializer} from "@uniswap-v3-periphery-1.4.2/interfaces/IPoolInit
 // Libraries
 import {console2} from "@forge-std-1.16.2/console2.sol";
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
+import {SqrtPriceMath} from "@uniswap-v3-core-1.0.1/libraries/SqrtPriceMath.sol";
 import {TickMath} from "@uniswap-v3-core-1.0.1/libraries/TickMath.sol";
+import {LiquidityAmounts} from "@uniswap-v3-periphery-1.4.2/libraries/LiquidityAmounts.sol";
+import {FullMath} from "src/libraries/FullMath.sol";
 
 // Contracts
 import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
@@ -41,7 +44,15 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         uint256 minimum1;
     }
 
-    mapping(address pool => bool initializes) private _initializesPool;
+    struct Position {
+        PoolKey key;
+        address pool;
+        int24 tickLower;
+        int24 tickUpper;
+        uint128 liquidity;
+    }
+
+    mapping(address pool => uint160 sqrtPriceX96) private _initialPrice;
 
     error DaoSafeRequired();
     error InvalidBatch();
@@ -64,19 +75,42 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         string calldata argsFile_,
         string calldata ledgerDerivationPath_
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
+        _buildBatch(useDaoMS_, false);
+        proposeBatch();
+    }
+
+    /// @notice Quote liquidity operations using the current fork state without proposing transactions.
+    /// @param useDaoMS_ Whether to select the DAO Safe
+    /// @param argsFile_ Path to the ordered operations
+    /// @param ledgerDerivationPath_ Ledger signer path (unused for proposals in quote mode)
+    function quote(
+        bool useDaoMS_,
+        string calldata argsFile_,
+        string calldata ledgerDerivationPath_
+    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
+        _buildBatch(useDaoMS_, true);
+        console2.log("Quote complete");
+    }
+
+    /// @dev Build the fixed calldata and log its quotes. Only configure requires a fresh deadline.
+    /// @param useDaoMS_ Whether the DAO Safe was selected
+    /// @param quoteOnly_ Whether to accept an unset or expired deadline for a quote
+    function _buildBatch(bool useDaoMS_, bool quoteOnly_) private {
         if (!useDaoMS_ || !_isMultiSig) revert DaoSafeRequired();
         if (!vm.keyExistsJson(_argsFile, ".steps[0]")) revert InvalidBatch();
         uint256 deadline;
         if (vm.keyExistsJson(_argsFile, ".deadline")) {
             deadline = _uint("", ".deadline");
-            if (deadline <= vm.getBlockTimestamp()) revert InvalidBatch();
+            if (!quoteOnly_ && deadline <= vm.getBlockTimestamp()) revert InvalidBatch();
         }
+        if (quoteOnly_) deadline = vm.getBlockTimestamp();
+        console2.log("Uniswap v3 quote block", block.number);
+        if (!quoteOnly_ && deadline != 0) console2.log("Batch deadline", deadline);
 
         INonfungiblePositionManager manager = INonfungiblePositionManager(
             _envAddressNotZero("external.uniswap.UniswapV3NonfungiblePositionManager")
         );
         _appendSteps(manager, IUniswapV3Factory(manager.factory()), deadline);
-        proposeBatch();
     }
 
     // These off-chain reads and validation errors build the reviewed list of Safe calls.
@@ -97,6 +131,7 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
             string memory args = string.concat(step, ".args");
             bytes32 name = keccak256(bytes(operation));
 
+            console2.log("Uniswap v3 batch step", i + 1, operation);
             if (name == keccak256("createPool")) {
                 _appendCreatePool(manager_, factory_, args);
             } else if (name == keccak256("assertPoolBalance")) {
@@ -134,14 +169,18 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
             }
         }
         int24 tick = vm.parseJsonInt(_argsFile, string.concat(args_, ".initialTick")).toInt24();
+        uint160 sqrtPriceX96 = TickMath.getSqrtRatioAtTick(tick);
+        console2.log("  Creating pool", pool);
+        console2.log("  Initial tick");
+        console2.logInt(tick);
         addToBatch(
             address(manager_),
             abi.encodeCall(
                 IPoolInitializer.createAndInitializePoolIfNecessary,
-                (key.token0, key.token1, key.fee, TickMath.getSqrtRatioAtTick(tick))
+                (key.token0, key.token1, key.fee, sqrtPriceX96)
             )
         );
-        _initializesPool[pool] = true;
+        _initialPrice[pool] = sqrtPriceX96;
     }
 
     /// @dev Verify pool initialization and check both token balances in base units.
@@ -173,7 +212,7 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         address pool = _address(args_, ".pool");
         uint16 cardinality = _uint(args_, ".cardinality").toUint16();
         if (cardinality == 0) revert InvalidLiquidityTerms();
-        if (_initializesPool[pool]) {
+        if (_initialPrice[pool] != 0) {
             console2.log(
                 "Adding observation cardinality target after pool initialization (pool, target)",
                 pool,
@@ -213,19 +252,22 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         string memory args_,
         uint256 deadline_
     ) private {
-        PoolKey memory key = _readPoolKey(args_);
-        _requirePool(factory_, key, args_, true);
-        Amounts memory amounts = _readAmounts(args_);
-        int24 lower = vm.parseJsonInt(_argsFile, string.concat(args_, ".tickLower")).toInt24();
-        int24 upper = vm.parseJsonInt(_argsFile, string.concat(args_, ".tickUpper")).toInt24();
-        if (lower >= upper) revert InvalidLiquidityTerms();
+        Position memory target;
+        target.key = _readPoolKey(args_);
+        target.pool = _requirePool(factory_, target.key, args_, true);
+        target.tickLower = vm.parseJsonInt(_argsFile, string.concat(args_, ".tickLower")).toInt24();
+        target.tickUpper = vm.parseJsonInt(_argsFile, string.concat(args_, ".tickUpper")).toInt24();
+        if (target.tickLower >= target.tickUpper) revert InvalidLiquidityTerms();
+        _logPosition(target);
+        Amounts memory amounts = _readAmounts(args_, target);
+        _logAmounts(target.key, amounts);
         INonfungiblePositionManager.MintParams memory position = INonfungiblePositionManager
             .MintParams({
-                token0: key.token0,
-                token1: key.token1,
-                fee: key.fee,
-                tickLower: lower,
-                tickUpper: upper,
+                token0: target.key.token0,
+                token1: target.key.token1,
+                fee: target.key.fee,
+                tickLower: target.tickLower,
+                tickUpper: target.tickUpper,
                 amount0Desired: amounts.desired0,
                 amount1Desired: amounts.desired1,
                 amount0Min: amounts.minimum0,
@@ -235,7 +277,7 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
             });
         _appendLiquidityCall(
             address(manager_),
-            key,
+            target.key,
             amounts,
             abi.encodeCall(manager_.mint, (position))
         );
@@ -249,8 +291,10 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         uint256 deadline_
     ) private {
         uint256 tokenId = _uint(args_, ".tokenId");
-        (PoolKey memory key, ) = _readPosition(manager_, factory_, args_, tokenId);
-        Amounts memory amounts = _readAmounts(args_);
+        Position memory target = _readPosition(manager_, factory_, args_, tokenId);
+        _logPosition(target);
+        Amounts memory amounts = _readAmounts(args_, target);
+        _logAmounts(target.key, amounts);
         INonfungiblePositionManager.IncreaseLiquidityParams
             memory position = INonfungiblePositionManager.IncreaseLiquidityParams({
                 tokenId: tokenId,
@@ -262,7 +306,7 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
             });
         _appendLiquidityCall(
             address(manager_),
-            key,
+            target.key,
             amounts,
             abi.encodeCall(manager_.increaseLiquidity, (position))
         );
@@ -276,14 +320,15 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         uint256 deadline_
     ) private {
         uint256 tokenId = _uint(args_, ".tokenId");
-        (, uint128 available) = _readPosition(manager_, factory_, args_, tokenId);
-        uint128 liquidity = _readLiquidityToWithdraw(args_, available);
-        uint256 minimum0 = _uint(args_, ".amount0Min");
-        uint256 minimum1 = _uint(args_, ".amount1Min");
-        if (liquidity == 0 || liquidity > available || (minimum0 == 0 && minimum1 == 0))
-            revert InvalidLiquidityTerms();
-        console2.log("Withdrawing liquidity from NFT", tokenId);
-        console2.log("Uniswap liquidity to withdraw", liquidity);
+        Position memory target = _readPosition(manager_, factory_, args_, tokenId);
+        uint128 liquidity = _readLiquidity(args_, target.liquidity, false);
+        if (liquidity == 0 || liquidity > target.liquidity) revert InvalidLiquidityTerms();
+        _logPosition(target);
+        console2.log("  Liquidity to withdraw", liquidity);
+        (uint256 amount0, uint256 amount1) = _quoteAmounts(target, liquidity, false);
+        (uint256 minimum0, uint256 minimum1) = _readMinimums(args_, amount0, amount1);
+        console2.log("  Token0 principal (quote, minimum)", amount0, minimum0);
+        console2.log("  Token1 principal (quote, minimum)", amount1, minimum1);
         addToBatch(
             address(manager_),
             abi.encodeCall(
@@ -301,10 +346,11 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         );
     }
 
-    /// @dev Accept one absolute amount or a share in basis points. Round the share down.
-    function _readLiquidityToWithdraw(
+    /// @dev Accept one absolute liquidity amount or a share in basis points, rounded down.
+    function _readLiquidity(
         string memory args_,
-        uint128 available_
+        uint128 available_,
+        bool increasing_
     ) private view returns (uint128) {
         bool hasAmount = vm.keyExistsJson(_argsFile, string.concat(args_, ".liquidity"));
         bool hasPercent = vm.keyExistsJson(_argsFile, string.concat(args_, ".liquidityPercent"));
@@ -312,10 +358,10 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         if (hasAmount) return _uint(args_, ".liquidity").toUint128();
 
         uint256 bps = _uint(args_, ".liquidityPercent");
-        if (bps == 0 || bps > _BPS) revert InvalidLiquidityTerms();
-
-        // Uniswap liquidity uses integer units. The product fits in uint256 for any uint128 liquidity.
-        return ((uint256(available_) * bps) / _BPS).toUint128();
+        if (bps == 0 || (!increasing_ && bps > _BPS)) revert InvalidLiquidityTerms();
+        console2.log("  Liquidity percentage (bps)", bps);
+        // Uniswap liquidity is an integer; floor the percentage before casting to uint128.
+        return FullMath.mulDiv(available_, bps, _BPS).toUint128();
     }
 
     /// @dev Collect all owed tokens to the DAO Safe.
@@ -325,21 +371,23 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         string memory args_
     ) private {
         uint256 tokenId = _uint(args_, ".tokenId");
-        _readPosition(manager_, factory_, args_, tokenId);
-        addToBatch(
-            address(manager_),
-            abi.encodeCall(
-                manager_.collect,
-                (
-                    INonfungiblePositionManager.CollectParams({
-                        tokenId: tokenId,
-                        recipient: _owner,
-                        amount0Max: type(uint128).max,
-                        amount1Max: type(uint128).max
-                    })
-                )
-            )
-        );
+        Position memory target = _readPosition(manager_, factory_, args_, tokenId);
+        _logPosition(target);
+        console2.log("  Collect all owed tokens to Safe", _owner);
+        INonfungiblePositionManager.CollectParams memory params = INonfungiblePositionManager
+            .CollectParams({
+                tokenId: tokenId,
+                recipient: _owner,
+                amount0Max: type(uint128).max,
+                amount1Max: type(uint128).max
+            });
+        // Collect on a rollback snapshot to include fees accrued since the last NFT update.
+        uint256 snapshot = vm.snapshotState();
+        vm.prank(_owner);
+        (uint256 owed0, uint256 owed1) = manager_.collect(params);
+        if (!vm.revertToStateAndDelete(snapshot)) revert InvalidBatch();
+        console2.log("  Already collectible before batch (token0, token1)", owed0, owed1);
+        addToBatch(address(manager_), abi.encodeCall(manager_.collect, (params)));
     }
 
     /// @dev Read a pool key and enforce canonical Uniswap token order.
@@ -356,15 +404,27 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         IUniswapV3Factory factory_,
         string memory args_,
         uint256 tokenId_
-    ) private view returns (PoolKey memory key_, uint128 liquidity_) {
+    ) private view returns (Position memory position_) {
         if (manager_.ownerOf(tokenId_) != _owner) revert InvalidPosition(tokenId_);
         // The other return fields are unrelated to the NFT's pool and liquidity.
         // forge-lint: disable-start(unused-return)
-        (, , key_.token0, key_.token1, key_.fee, , , liquidity_, , , , ) = manager_.positions(
-            tokenId_
-        );
+        (
+            ,
+            ,
+            position_.key.token0,
+            position_.key.token1,
+            position_.key.fee,
+            position_.tickLower,
+            position_.tickUpper,
+            position_.liquidity,
+            ,
+            ,
+            ,
+
+        ) = manager_.positions(tokenId_);
         // forge-lint: disable-end(unused-return)
-        _requirePool(factory_, key_, args_, false);
+        position_.pool = _requirePool(factory_, position_.key, args_, false);
+        console2.log("  Position NFT", tokenId_);
     }
 
     /// @dev Match the reviewed address against the factory or its deterministic address.
@@ -387,17 +447,139 @@ contract UniswapV3PositionBatch is BatchScriptV2 {
         if (expected == address(0) || expected != pool_) revert InvalidPool(expected, pool_);
     }
 
-    /// @dev Read maximum spends and minimum use in token base units.
-    function _readAmounts(string memory args_) private view returns (Amounts memory amounts_) {
-        amounts_.desired0 = _uint(args_, ".amount0Desired");
-        amounts_.desired1 = _uint(args_, ".amount1Desired");
-        amounts_.minimum0 = _uint(args_, ".amount0Min");
-        amounts_.minimum1 = _uint(args_, ".amount1Min");
-        if (
-            (amounts_.minimum0 == 0 && amounts_.minimum1 == 0) ||
-            amounts_.minimum0 > amounts_.desired0 ||
-            amounts_.minimum1 > amounts_.desired1
-        ) revert InvalidLiquidityTerms();
+    /// @dev Use explicit token amounts or quote the desired liquidity change at the current tick.
+    function _readAmounts(
+        string memory args_,
+        Position memory target_
+    ) private view returns (Amounts memory amounts_) {
+        bool hasDesired0 = vm.keyExistsJson(_argsFile, string.concat(args_, ".amount0Desired"));
+        bool hasDesired1 = vm.keyExistsJson(_argsFile, string.concat(args_, ".amount1Desired"));
+        bool hasLiquidity = vm.keyExistsJson(_argsFile, string.concat(args_, ".liquidity")) ||
+            vm.keyExistsJson(_argsFile, string.concat(args_, ".liquidityPercent"));
+        if (hasDesired0 != hasDesired1 || hasDesired0 == hasLiquidity)
+            revert InvalidLiquidityTerms();
+
+        if (hasLiquidity) {
+            uint128 liquidity = _readLiquidity(args_, target_.liquidity, true);
+            if (liquidity == 0 || liquidity > type(uint128).max - target_.liquidity)
+                revert InvalidLiquidityTerms();
+            console2.log("  Target liquidity increase", liquidity);
+            (amounts_.desired0, amounts_.desired1) = _quoteAmounts(target_, liquidity, true);
+        } else {
+            amounts_.desired0 = _uint(args_, ".amount0Desired");
+            amounts_.desired1 = _uint(args_, ".amount1Desired");
+        }
+
+        // The NFT manager derives liquidity from the actual token caps at execution.
+        uint128 quotedLiquidity = LiquidityAmounts.getLiquidityForAmounts(
+            _sqrtPrice(target_.pool),
+            TickMath.getSqrtRatioAtTick(target_.tickLower),
+            TickMath.getSqrtRatioAtTick(target_.tickUpper),
+            amounts_.desired0,
+            amounts_.desired1
+        );
+        if (quotedLiquidity == 0 || quotedLiquidity > type(uint128).max - target_.liquidity)
+            revert InvalidLiquidityTerms();
+        console2.log("  Quoted liquidity increase", quotedLiquidity);
+        (uint256 quoted0, uint256 quoted1) = _quoteAmounts(target_, quotedLiquidity, true);
+        console2.log("  Quoted token use (token0, token1)", quoted0, quoted1);
+        (amounts_.minimum0, amounts_.minimum1) = _readMinimums(args_, quoted0, quoted1);
+        if (amounts_.minimum0 > amounts_.desired0 || amounts_.minimum1 > amounts_.desired1)
+            revert InvalidLiquidityTerms();
+    }
+
+    /// @dev Convert integer liquidity and Q64.96 square-root prices to raw token units.
+    ///      Round mint costs up and withdrawal proceeds down, matching the pool.
+    function _quoteAmounts(
+        Position memory target_,
+        uint128 liquidity_,
+        bool roundUp_
+    ) private view returns (uint256 amount0, uint256 amount1) {
+        uint160 current = _sqrtPrice(target_.pool);
+        uint160 lower = TickMath.getSqrtRatioAtTick(target_.tickLower);
+        uint160 upper = TickMath.getSqrtRatioAtTick(target_.tickUpper);
+        if (current < upper) {
+            amount0 = SqrtPriceMath.getAmount0Delta(
+                current < lower ? lower : current,
+                upper,
+                liquidity_,
+                roundUp_
+            );
+        }
+        if (current > lower) {
+            amount1 = SqrtPriceMath.getAmount1Delta(
+                lower,
+                current > upper ? upper : current,
+                liquidity_,
+                roundUp_
+            );
+        }
+    }
+
+    /// @dev Use the planned initialization price for pools initialized earlier in this batch.
+    function _sqrtPrice(address pool_) private view returns (uint160 sqrtPriceX96) {
+        sqrtPriceX96 = _initialPrice[pool_];
+        if (sqrtPriceX96 != 0) return sqrtPriceX96;
+        if (pool_.code.length == 0) revert PoolNotCreated(pool_);
+        // forge-lint: disable-next-line(unused-return)
+        (sqrtPriceX96, , , , , , ) = IUniswapV3Pool(pool_).slot0();
+        if (sqrtPriceX96 == 0) revert PoolNotInitialized(pool_);
+    }
+
+    /// @dev Read both absolute minima or calculate floors from the quoted token base units.
+    function _readMinimums(
+        string memory args_,
+        uint256 quoted0_,
+        uint256 quoted1_
+    ) private view returns (uint256 minimum0, uint256 minimum1) {
+        bool hasMinimum0 = vm.keyExistsJson(_argsFile, string.concat(args_, ".amount0Min"));
+        bool hasMinimum1 = vm.keyExistsJson(_argsFile, string.concat(args_, ".amount1Min"));
+        bool hasSlippage = vm.keyExistsJson(_argsFile, string.concat(args_, ".slippageBps"));
+        if (hasMinimum0 != hasMinimum1 || hasMinimum0 == hasSlippage)
+            revert InvalidLiquidityTerms();
+        if (hasSlippage) {
+            uint256 bps = _uint(args_, ".slippageBps");
+            if (bps >= _BPS) revert InvalidLiquidityTerms();
+            // Token base units multiplied by the retained fraction; round down.
+            minimum0 = FullMath.mulDiv(quoted0_, _BPS - bps, _BPS);
+            minimum1 = FullMath.mulDiv(quoted1_, _BPS - bps, _BPS);
+            console2.log("  Slippage tolerance (bps)", bps);
+        } else {
+            minimum0 = _uint(args_, ".amount0Min");
+            minimum1 = _uint(args_, ".amount1Min");
+        }
+        if (minimum0 == 0 && minimum1 == 0) revert InvalidLiquidityTerms();
+    }
+
+    /// @dev Log the pool, NFT range and current liquidity used to build this quote.
+    function _logPosition(Position memory target_) private pure {
+        console2.log("  Pool", target_.pool);
+        console2.log("  Tick lower");
+        console2.logInt(target_.tickLower);
+        console2.log("  Tick upper");
+        console2.logInt(target_.tickUpper);
+        console2.log("  Current position liquidity", target_.liquidity);
+    }
+
+    /// @dev Log raw token caps and minima encoded in the Safe transaction.
+    function _logAmounts(PoolKey memory key_, Amounts memory amounts_) private view {
+        console2.log(
+            "  Token0 (address, desired, minimum)",
+            key_.token0,
+            amounts_.desired0,
+            amounts_.minimum0
+        );
+        console2.log(
+            "  Token1 (address, desired, minimum)",
+            key_.token1,
+            amounts_.desired1,
+            amounts_.minimum1
+        );
+        console2.log(
+            "  Safe token balances (token0, token1)",
+            IERC20(key_.token0).balanceOf(_owner),
+            IERC20(key_.token1).balanceOf(_owner)
+        );
     }
 
     /// @dev Append the liquidity call between temporary allowances and restoration.

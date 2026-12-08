@@ -1,0 +1,14 @@
+{
+    "deadline": 0,
+    "steps": [
+        {
+            "args": {
+                "liquidityPercent": 5000,
+                "pool": "0xb7b56800403618dB5a7182aBF5cAca434F61B99F",
+                "slippageBps": 100,
+                "tokenId": 1414398
+            },
+            "function": "increaseLiquidity"
+        }
+    ]
+}
