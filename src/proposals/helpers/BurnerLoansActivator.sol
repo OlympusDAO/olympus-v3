@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.24;
 
 // Interfaces
@@ -174,7 +174,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         _BACKING_ORACLE = deployment_.backingOracle;
         _BACKING_ORACLE_TIMELOCK = deployment_.backingOracleTimelock;
         _validateBindings();
-        // Reviewed mainnet baseline at block 25,973,712. Zero selects execute().
+        // Reviewed mainnet baseline at block 26,504,282. Zero selects execute().
         address[] memory tasks = new address[](BASELINE_HEART_TASK_COUNT);
         tasks[0] = 0xEBDe552D851DD6Dfd3D360C596D3F4aF6e5F9678; // ConvertibleDepositFacility
         tasks[1] = 0x986b99579BEc7B990331474b66CcDB94Fa2419F5; // ReserveMigrator
@@ -470,7 +470,7 @@ contract BurnerLoansActivator is IBurnerLoansActivator, IERC165 {
         IEnabler(_REVENUE_DISTRIBUTOR_TASK).enable("");
         // New indexes 3/4/5: finish custody/reserve preparation, then liquidate defaults,
         // collect yield and distribute revenue immediately before Operator operates.
-        // Mainnet baseline at block 25,973,712; existing selectors remain unchanged:
+        // Mainnet baseline at block 26,504,282; existing selectors remain unchanged:
         // Task                            Existing index -> Revised index
         // ConvertibleDepositFacility                 0   -> 0
         // ReserveMigrator                            1   -> 1
