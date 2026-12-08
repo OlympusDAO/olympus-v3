@@ -35,7 +35,7 @@ contract TreasuryCustodianBatchHarness is TreasuryCustodianBatch {
     }
 }
 
-contract TreasuryCustodianBatchExecuteActionsTest is Test {
+contract TreasuryCustodianBatchSendActionsTest is Test {
     string internal constant WITHDRAW = "setWithdrawerApproval";
     string internal constant DEBT = "setDebtorApproval";
     string internal constant ACCOUNT_KEY = "olympus.policies.Operator";
@@ -61,7 +61,7 @@ contract TreasuryCustodianBatchExecuteActionsTest is Test {
     function _args(string memory actions_) internal pure returns (string memory) {
         return
             string.concat(
-                '{"functions":[{"name":"executeActions","args":{"actions":[',
+                '{"functions":[{"name":"sendActions","args":{"actions":[',
                 actions_,
                 "]}}]}"
             );
