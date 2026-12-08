@@ -23,6 +23,7 @@ contract BurnerLoansLiquidatorTaskBatch is MultipleActionBatchScript {
         bytes32 action = keccak256(bytes(action_));
         address target = _envAddressNotZero("olympus.policies.BurnerLoansLiquidatorTask");
         console2.log("BurnerLoansLiquidatorTask", target);
+        console2.log("Action:", action_);
         if (action == keccak256("setScanLimits")) {
             addToBatch(
                 target,

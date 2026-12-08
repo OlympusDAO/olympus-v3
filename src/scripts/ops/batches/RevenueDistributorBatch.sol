@@ -18,6 +18,7 @@ contract RevenueDistributorBatch is MultipleActionBatchScript {
         bytes32 action = keccak256(bytes(action_));
         address target = _envAddressNotZero("olympus.policies.RevenueDistributor");
         console2.log("RevenueDistributor", target);
+        console2.log("Action:", action_);
         if (action == keccak256("distribute")) {
             addToBatch(
                 target,

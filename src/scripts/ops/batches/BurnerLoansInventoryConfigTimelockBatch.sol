@@ -20,12 +20,15 @@ contract BurnerLoansInventoryConfigTimelockBatch is TimelockBatchScript, Multipl
         bytes32 action = keccak256(bytes(action_));
         address target = _envAddressNotZero(_timelockKey());
         console2.log("Timelock", target);
+        console2.log("Action:", action_);
         if (action == keccak256("queueBurnSurplus")) {
+            console2.log("OHM", IBurnerLoansInventoryConfigTimelock(target).inventory().ohm());
             addToBatch(
                 target,
                 abi.encodeCall(IBurnerLoansInventoryConfigTimelock.queueBurnSurplus, ())
             );
         } else if (action == keccak256("queueRescueSurplus")) {
+            console2.log("OHM", IBurnerLoansInventoryConfigTimelock(target).inventory().ohm());
             addToBatch(
                 target,
                 abi.encodeCall(IBurnerLoansInventoryConfigTimelock.queueRescueSurplus, ())

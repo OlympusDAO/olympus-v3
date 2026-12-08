@@ -8,7 +8,7 @@ import {IPriceConfigv2} from "src/policies/interfaces/IPriceConfigv2.sol";
 
 // Libraries
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
-import {toSubKeycode} from "src/Submodules.sol";
+import {fromSubKeycode, toSubKeycode} from "src/Submodules.sol";
 
 // Contracts
 import {console2} from "@forge-std-1.16.2/console2.sol";
@@ -29,6 +29,7 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         bytes32 action = keccak256(bytes(action_));
         address target = _envAddressNotZero(_timelockKey());
         console2.log("PriceConfigV2", target);
+        console2.log("Action:", action_);
         if (action == keccak256("addAsset")) {
             address asset = _readActionAddress(path_, "asset");
             IPRICEv2.Component[] memory feeds = new IPRICEv2.Component[](1);
@@ -61,6 +62,7 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
                 )
             );
         } else if (action == keccak256("queueUpdateAsset")) {
+            address asset = _readActionAddress(path_, "asset");
             (
                 IPRICEv2.UpdateAssetParams memory params,
                 IPriceConfigv2.PriceFeedExpectation[] memory expectations
@@ -71,7 +73,20 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
             console2.log("Update feeds", params.updateFeeds);
             console2.log("Update strategy", params.updateStrategy);
             console2.log("Update moving average", params.updateMovingAverage);
+            console2.log("Use moving average", params.useMovingAverage);
+            console2.log("Store moving average", params.storeMovingAverage);
+            console2.log("Moving average duration", params.movingAverageDuration);
+            console2.log("Last observation time", params.lastObservationTime);
+            console2.log("Observations", params.observations.length);
+            for (uint256 i; i < params.observations.length; ++i)
+                console2.log("  Observation", i + 1, params.observations[i]);
+            console2.log("Strategy component");
+            _logComponent(params.strategy);
             console2.log("Feed components", params.feeds.length);
+            for (uint256 i; i < params.feeds.length; ++i) {
+                console2.log("  Feed component", i + 1);
+                _logComponent(params.feeds[i]);
+            }
             console2.log("Feed expectations", expectations.length);
             for (uint256 i; i < expectations.length; ++i) {
                 console2.log("  Feed expectation", i + 1);
@@ -80,10 +95,7 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
             }
             addToBatch(
                 target,
-                abi.encodeCall(
-                    IPriceConfigv2.queueUpdateAsset,
-                    (_readActionAddress(path_, "asset"), params, expectations)
-                )
+                abi.encodeCall(IPriceConfigv2.queueUpdateAsset, (asset, params, expectations))
             );
         } else if (action == keccak256("queueRemoveAsset")) {
             addToBatch(
@@ -96,6 +108,15 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         } else {
             revert MultipleActionBatchScript_UnsupportedAction(action_);
         }
+    }
+
+    function _logComponent(IPRICEv2.Component memory component_) private pure {
+        console2.log("    Submodule key");
+        console2.logBytes20(fromSubKeycode(component_.target));
+        console2.log("    Selector");
+        console2.logBytes4(component_.selector);
+        console2.log("    Parameters");
+        console2.logBytes(component_.params);
     }
 
     function _timelockKey() internal pure override returns (string memory) {

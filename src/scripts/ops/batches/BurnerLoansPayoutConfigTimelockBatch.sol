@@ -3,13 +3,16 @@ pragma solidity ^0.8.24;
 
 // Interfaces
 import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQueue.sol";
+import {IBurnerLoansPayout} from "src/policies/interfaces/burnerloans/IBurnerLoansPayout.sol";
 import {IBurnerLoansPayoutConfigTimelock} from "src/policies/interfaces/burnerloans/IBurnerLoansPayoutConfigTimelock.sol";
 
 // Libraries
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
+import {Strings} from "@openzeppelin-5.7.0/utils/Strings.sol";
 
 // Contracts
 import {console2} from "@forge-std-1.16.2/console2.sol";
+import {ConfigTimelockActionLog} from "src/scripts/ops/lib/ConfigTimelockActionLog.sol";
 import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 import {TimelockBatchScript} from "src/scripts/ops/lib/TimelockBatchScript.sol";
 
@@ -26,6 +29,7 @@ contract BurnerLoansPayoutConfigTimelockBatch is TimelockBatchScript, MultipleAc
         bytes32 action = keccak256(bytes(action_));
         address target = _envAddressNotZero(_timelockKey());
         console2.log("Timelock", target);
+        console2.log("Action:", action_);
         if (action == keccak256("queueSetSendFeesToDistributor")) {
             addToBatch(
                 target,
@@ -71,8 +75,7 @@ contract BurnerLoansPayoutConfigTimelockBatch is TimelockBatchScript, MultipleAc
             console2.log("Sub-actions to queue atomically", actions.length);
             for (uint256 i; i < actions.length; ++i) {
                 console2.log("  Sub-action target", i + 1, actions[i].target);
-                console2.log("  Selector");
-                console2.logBytes4(actions[i].selector);
+                _logSubAction(actions[i]);
             }
             addToBatch(
                 target,
@@ -80,6 +83,32 @@ contract BurnerLoansPayoutConfigTimelockBatch is TimelockBatchScript, MultipleAc
             );
         } else {
             revert MultipleActionBatchScript_UnsupportedAction(action_);
+        }
+    }
+
+    // For display only; the timelock remains authoritative for validation and execution.
+    function _logSubAction(ITimelockBatchQueue.BatchAction memory action_) private pure {
+        bytes4 selector = action_.selector;
+        bytes memory payload = action_.payload;
+        if (selector == IBurnerLoansPayout.setSendFeesToDistributor.selector) {
+            console2.log("  Function: setSendFeesToDistributor");
+            ConfigTimelockActionLog.logBool(payload, 0, "  enabled:");
+        } else if (selector == IBurnerLoansPayout.setSendYieldToDistributor.selector) {
+            console2.log("  Function: setSendYieldToDistributor");
+            ConfigTimelockActionLog.logBool(payload, 0, "  enabled:");
+        } else if (selector == IBurnerLoansPayout.rescue.selector) {
+            console2.log("  Function: rescue");
+            ConfigTimelockActionLog.logAddress(payload, 0, "  Token:");
+            ConfigTimelockActionLog.logAddress(payload, 1, "  destination:");
+        } else if (selector == IBurnerLoansPayout.rescuePendingPayout.selector) {
+            console2.log("  Function: rescuePendingPayout");
+            ConfigTimelockActionLog.logAddress(payload, 0, "  Token:");
+            ConfigTimelockActionLog.logAddress(payload, 1, "  recipient:");
+            ConfigTimelockActionLog.logAddress(payload, 2, "  destination:");
+            ConfigTimelockActionLog.logUint(payload, 3, "  amount:");
+        } else {
+            console2.log("  Unknown selector", Strings.toHexString(uint32(selector), 4));
+            console2.logBytes(payload);
         }
     }
 

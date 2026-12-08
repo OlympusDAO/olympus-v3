@@ -23,6 +23,7 @@ contract BurnerLoansYieldClaimerTaskBatch is MultipleActionBatchScript {
         bytes32 action = keccak256(bytes(action_));
         address target = _envAddressNotZero("olympus.policies.BurnerLoansYieldClaimerTask");
         console2.log("BurnerLoansYieldClaimerTask", target);
+        console2.log("Action:", action_);
         if (action == keccak256("setExecutionGasLimit")) {
             addToBatch(
                 target,

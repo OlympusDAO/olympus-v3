@@ -22,6 +22,7 @@ contract BurnerLoansInventoryBatch is MultipleActionBatchScript {
         bytes32 action = keccak256(bytes(action_));
         address target = _envAddressNotZero("olympus.policies.BurnerLoansInventory");
         console2.log("BurnerLoansInventory", target);
+        console2.log("Action:", action_);
         if (action == keccak256("supply")) {
             uint128 amount = SafeCast.toUint128(_readActionUint256(path_, "amount"));
             address ohm = IBurnerLoansInventory(target).ohm();
@@ -33,6 +34,7 @@ contract BurnerLoansInventoryBatch is MultipleActionBatchScript {
             console2.log("Supply OHM amount", amount);
             addToBatch(target, abi.encodeCall(IBurnerLoansInventory.supply, (amount)));
         } else if (action == keccak256("withdraw")) {
+            console2.log("OHM", IBurnerLoansInventory(target).ohm());
             addToBatch(
                 target,
                 abi.encodeCall(
@@ -44,6 +46,7 @@ contract BurnerLoansInventoryBatch is MultipleActionBatchScript {
                 )
             );
         } else if (action == keccak256("syncMintApproval")) {
+            console2.log("OHM", IBurnerLoansInventory(target).ohm());
             addToBatch(target, abi.encodeCall(IBurnerLoansInventory.syncMintApproval, ()));
         } else {
             revert MultipleActionBatchScript_UnsupportedAction(action_);

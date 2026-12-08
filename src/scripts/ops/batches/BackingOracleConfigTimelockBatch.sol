@@ -19,6 +19,7 @@ contract BackingOracleConfigTimelockBatch is TimelockBatchScript, MultipleAction
         bytes32 action = keccak256(bytes(action_));
         address target = _envAddressNotZero(_timelockKey());
         console2.log("Timelock", target);
+        console2.log("Action:", action_);
         if (action == keccak256("queueSetBacking")) {
             addToBatch(
                 target,
