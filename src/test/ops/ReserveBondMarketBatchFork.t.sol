@@ -47,11 +47,16 @@ contract ReserveBondMarketBatchForkTest is Test {
         _safeClient.initialize(_SAFE);
         Kernel kernel = Kernel(0x2286d7f9639e8158FaD1169e76d1FbC38247f54b);
         IPRICEv2 price = IPRICEv2(address(kernel.getModuleForKeycode(toKeycode("PRICE"))));
-        // Control only the pair quote. Market, Safe, tokens and Teller use their deployed code.
+        // Control pricing. Market, Safe, tokens and Teller use their deployed code.
         vm.mockCall(
             address(price),
             abi.encodeWithSignature("getPriceIn(address,address)", address(_OHM), address(_USDE)),
             abi.encode(16e18)
+        );
+        vm.mockCall(
+            address(price),
+            abi.encodeWithSignature("getPrice(address)", address(_USDE)),
+            abi.encode(1e18)
         );
     }
 

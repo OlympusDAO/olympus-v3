@@ -13,6 +13,7 @@ Copy the [launch args template](../src/scripts/ops/batches/args/ReserveBondMarke
 | --- | --- |
 | `capacityOhm` | OHM base units with 9 decimals. Replace the placeholder zero with the approved payout budget. |
 | `minLaunchSpotUsdePerOhm` | USDe per whole OHM in PRICE units with 18 decimals. |
+| `backingUsdPerOhm` | Reviewed USD backing per whole OHM in PRICE units with 18 decimals. Replace the illustrative $12 value with the approved backing before launch. |
 | `maxDiscountBps` | Hundredths of a percent. 500 means 5%. |
 | `marketDurationSeconds` | Time from batch generation to the absolute market conclusion. The 26-hour template gives the Safe up to two hours to sign and execute. |
 | `vestingSeconds` | Nominal time from each purchase to redemption. The Teller rounds maturity down to midnight UTC. The template uses eight days so every purchase waits at least seven full days. |
@@ -23,7 +24,9 @@ The prior [EmissionManager reserve market 557](https://etherscan.io/tx/0x3d60410
 
 The SDA raises the configured debt buffer to its effective minimum when necessary. This minimum is the greater of the auctioneer's `minDebtBuffer()` and the maximum payout divided by the initial target debt, scaled by 100,000 and rounded down. Review the resulting market's maximum debt before signing.
 
-The script reads `PRICE.getPriceIn(OHM, USDe)` before assembling any Safe calls. If PRICE cannot quote the pair or spot is below the threshold, the script reverts. The same quote sets the opening price. The floor is the opening price discounted by the configured percentage, rounded up in Bond Protocol's price scale. With spot at 16.00, the template threshold and discount produce a 16.00 opening price and a 15.20 floor.
+The script reads `PRICE.getPriceIn(OHM, USDe)` before assembling any Safe calls. If PRICE cannot quote the pair or spot is below the launch threshold, the script reverts. The same quote sets the opening price. The floor is the opening price discounted by the configured percentage, rounded up in Bond Protocol's price scale. With spot at 16.00, the template threshold and discount produce a 16.00 opening price and a 15.20 floor.
+
+The script also reads the USD price of USDe from PRICE and converts the opening price and discounted floor to USD per OHM. Either price below the reviewed backing causes a revert, even if spot satisfies the USDe launch threshold. For example, with $12 backing and USDe at $1, a spot of 12.50 USDe and a 5% discount would produce an $11.875 floor. The backing check rejects this even if the launch threshold permits 12.50 USDe. Reduce the configured discount to keep the floor at or above backing. Both backing and the exchange-rate conversion are generation-time values. Review them again before Safe execution.
 
 Simulate with a reviewed args file and a DAO Safe signer account.
 

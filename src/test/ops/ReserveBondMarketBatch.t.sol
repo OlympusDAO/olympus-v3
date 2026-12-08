@@ -97,6 +97,7 @@ contract ReserveBondMarketBatchTest is Test {
         vm.mockCall(_OHM, abi.encodeCall(IERC20.decimals, ()), abi.encode(9));
         vm.mockCall(_USDE, abi.encodeCall(IERC20.decimals, ()), abi.encode(18));
         vm.mockCall(_price, abi.encodeCall(IPRICEv2.decimals, ()), abi.encode(18));
+        _mockUsdePrice(1e18);
         vm.mockCall(_SUSDE, abi.encodeCall(IERC4626.asset, ()), abi.encode(_USDE));
     }
 
@@ -208,6 +209,144 @@ contract ReserveBondMarketBatchTest is Test {
         );
         _batch.build(_args(15.50e18, 500, 1 days, 7 days));
         assertEq(_batch.actionCount(), 0, "rejected launch should queue no calls");
+    }
+
+    function test_whenSpotIsBelowBacking_reverts() public {
+        _mockSpot(12e18 - 1);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ReserveBondMarketBatch.ReserveBondMarketBatch_SpotBelowBacking.selector,
+                12e18 - 1,
+                12e18
+            )
+        );
+        _batch.build(_args(1e18, 0, 1 days, 7 days));
+        assertEq(_batch.actionCount(), 0, "spot below backing should queue no calls");
+    }
+
+    function test_whenSpotEqualsBackingAndDiscountIsZero() public {
+        _mockSpot(12e18);
+        _batch.build(_args(1e18, 0, 1 days, 7 days));
+        // 12 USDe × 100% = 12 USDe, at the 36-decimal SDA price scale.
+        assertEq(_marketParams().formattedMinimumPrice, 12e36, "floor may equal backing");
+    }
+
+    function test_whenDiscountedFloorIsBelowBacking_reverts() public {
+        _mockSpot(12.5e18);
+        // 12.50 USD × 95% = 11.875 USD, below the 12 USD backing.
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ReserveBondMarketBatch.ReserveBondMarketBatch_FloorBelowBacking.selector,
+                11.875e18,
+                12e18
+            )
+        );
+        _batch.build(_args(1e18, 500, 1 days, 7 days));
+        assertEq(_batch.actionCount(), 0, "floor below backing should queue no calls");
+    }
+
+    function test_whenDiscountedFloorIsOnePriceUnitBelowBacking_reverts() public {
+        _mockSpot(12.5e18 - 1);
+        // Multiplying by 96% and converting to PRICE units rounds down to 12e18 - 1.
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ReserveBondMarketBatch.ReserveBondMarketBatch_FloorBelowBacking.selector,
+                12e18 - 1,
+                12e18
+            )
+        );
+        _batch.build(_args(1e18, 400, 1 days, 7 days));
+    }
+
+    function test_whenDiscountedFloorEqualsBacking() public {
+        _mockSpot(12.5e18);
+        _batch.build(_args(1e18, 400, 1 days, 7 days));
+        // 12.50 USD × 96% = 12 USD, at the 36-decimal SDA price scale.
+        assertEq(
+            _marketParams().formattedMinimumPrice,
+            12e36,
+            "floor may equal backing with discount"
+        );
+    }
+
+    function test_whenUsdeIsBelowOneDollar_whenSpotUsdIsBelowBacking_reverts() public {
+        _mockUsdePrice(0.8e18);
+        _mockSpot(14e18);
+        // 14 USDe/OHM × 0.80 USD/USDe = 11.20 USD/OHM.
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ReserveBondMarketBatch.ReserveBondMarketBatch_SpotBelowBacking.selector,
+                11.2e18,
+                12e18
+            )
+        );
+        _batch.build(_args(1e18, 0, 1 days, 7 days));
+    }
+
+    function test_whenUsdeIsBelowOneDollar_whenFloorUsdIsBelowBacking_reverts() public {
+        _mockUsdePrice(0.8e18);
+        _mockSpot(15e18);
+        // 15 USDe/OHM × 0.80 USD/USDe × 95% = 11.40 USD/OHM.
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ReserveBondMarketBatch.ReserveBondMarketBatch_FloorBelowBacking.selector,
+                11.4e18,
+                12e18
+            )
+        );
+        _batch.build(_args(1e18, 500, 1 days, 7 days));
+    }
+
+    function test_whenUsdeIsAboveOneDollar_whenFloorUsdEqualsBacking() public {
+        _mockUsdePrice(1.2e18);
+        _mockSpot(10e18);
+        _batch.build(_args(1e18, 0, 1 days, 7 days));
+        // 10 USDe/OHM × 1.20 USD/USDe = 12 USD/OHM.
+        assertEq(
+            _marketParams().formattedMinimumPrice,
+            10e36,
+            "USD backing should allow lower USDe unit price"
+        );
+    }
+
+    function test_whenBackingIsZero_reverts() public {
+        vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidMarketArgs.selector);
+        _batch.build(_argsWithBacking(0, 500));
+    }
+
+    function test_whenBackingIsUint256Max_reverts() public {
+        _mockSpot(16e18);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ReserveBondMarketBatch.ReserveBondMarketBatch_SpotBelowBacking.selector,
+                16e18,
+                type(uint256).max
+            )
+        );
+        _batch.build(_argsWithBacking(type(uint256).max, 500));
+    }
+
+    function test_whenBackingIsAtOrBelowDiscountedFloor(uint256 backing_) public {
+        // The floor is 16 USD × 95% = 15.20 USD at the mocked USDe price of $1.
+        backing_ = bound(backing_, 1, 15.20e18);
+        _mockSpot(16e18);
+        _batch.build(_argsWithBacking(backing_, 500));
+        assertEq(
+            _marketParams().formattedMinimumPrice,
+            15.20e36,
+            "backing check should preserve the configured floor"
+        );
+    }
+
+    function test_whenUsdeUsdPriceUnavailable_reverts() public {
+        _mockSpot(16e18);
+        bytes memory reason = abi.encodeWithSelector(
+            IPRICEv2.PRICE_AssetNotApproved.selector,
+            _USDE
+        );
+        vm.mockCallRevert(_price, abi.encodeWithSignature("getPrice(address)", _USDE), reason);
+        vm.expectRevert(reason);
+        _batch.build(_args(15.50e18, 500, 1 days, 7 days));
     }
 
     function test_whenPairPriceUnavailable_reverts() public {
@@ -461,7 +600,7 @@ contract ReserveBondMarketBatchTest is Test {
 
     function test_whenDiscountIsJustBelowOneHundredPercent() public {
         _mockSpot(16e18);
-        _batch.build(_args(15.50e18, 9_999, 1 days, 7 days));
+        _batch.build(_argsWithBacking(0.0016e18, 9_999));
         // 16 × 0.01% = 0.0016 USDe per OHM, at the 36-decimal SDA price scale.
         assertEq(_marketParams().formattedMinimumPrice, 0.0016e36, "floor should retain one bp");
     }
@@ -628,6 +767,26 @@ contract ReserveBondMarketBatchTest is Test {
         );
     }
 
+    function _mockUsdePrice(uint256 price_) internal {
+        vm.mockCall(
+            _price,
+            abi.encodeWithSignature("getPrice(address)", _USDE),
+            abi.encode(price_)
+        );
+    }
+
+    function _argsWithBacking(
+        uint256 backing_,
+        uint256 discountBps_
+    ) internal pure returns (string memory) {
+        return
+            vm.replace(
+                _args(15.50e18, discountBps_, 1 days, 7 days),
+                '"backingUsdPerOhm":"12000000000000000000"',
+                string.concat('"backingUsdPerOhm":"', vm.toString(backing_), '"')
+            );
+    }
+
     function _argsWithDepositInterval(uint256 interval_) internal pure returns (string memory) {
         return
             vm.replace(
@@ -671,6 +830,7 @@ contract ReserveBondMarketBatchTest is Test {
         return
             string.concat(
                 '{"action":"launchMarket","capacityOhm":"1000000000000",',
+                '"backingUsdPerOhm":"12000000000000000000",',
                 '"minLaunchSpotUsdePerOhm":"',
                 vm.toString(threshold_),
                 '","maxDiscountBps":',
