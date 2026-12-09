@@ -72,6 +72,7 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
     }
 
     mapping(address pool => uint160 sqrtPriceX96) private _initialPrice;
+    mapping(uint256 tokenId => uint128 liquidity) private _plannedWithdrawals;
 
     error DaoSafeRequired();
     error InvalidBatch();
@@ -191,6 +192,11 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
         }
         int24 tick = vm.parseJsonInt(_argsFile, string.concat(args_, ".initialTick")).toInt24();
         uint160 sqrtPriceX96 = TickMath.getSqrtRatioAtTick(tick);
+        if (_initialPrice[pool] != 0) {
+            if (_initialPrice[pool] != sqrtPriceX96) revert InvalidLiquidityTerms();
+            console2.log("Skipping pool already planned for initialization", pool);
+            return;
+        }
         console2.log("  Creating pool", pool);
         console2.log("  Initial tick");
         console2.logInt(tick);
@@ -291,7 +297,15 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
         target.pool = _requirePool(factory_, target.key, args_, true);
         target.tickLower = vm.parseJsonInt(_argsFile, string.concat(args_, ".tickLower")).toInt24();
         target.tickUpper = vm.parseJsonInt(_argsFile, string.concat(args_, ".tickUpper")).toInt24();
-        if (target.tickLower >= target.tickUpper) revert InvalidLiquidityTerms();
+        int24 spacing = target.pool.code.length == 0
+            ? factory_.feeAmountTickSpacing(target.key.fee)
+            : IUniswapV3Pool(target.pool).tickSpacing();
+        if (
+            spacing <= 0 ||
+            target.tickLower >= target.tickUpper ||
+            target.tickLower % spacing != 0 ||
+            target.tickUpper % spacing != 0
+        ) revert InvalidLiquidityTerms();
         _logPosition(target);
         Amounts memory amounts = _readAmounts(args_, target);
         _logAmounts(target.key, amounts);
@@ -366,9 +380,12 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
         uint256 tokenId = _uint(args_, ".tokenId");
         Position memory target = _readPosition(manager_, factory_, args_, tokenId);
         uint128 liquidity = _readLiquidity(args_, target.liquidity, false);
-        if (liquidity == 0 || liquidity > target.liquidity) revert InvalidLiquidityTerms();
+        uint128 remaining = target.liquidity - _plannedWithdrawals[tokenId];
+        if (liquidity == 0 || liquidity > remaining) revert InvalidLiquidityTerms();
+        _plannedWithdrawals[tokenId] += liquidity;
         _logPosition(target);
         console2.log("  Liquidity to withdraw", liquidity);
+        console2.log("  Remaining liquidity after planned withdrawals", remaining - liquidity);
         (uint256 amount0, uint256 amount1) = _quoteAmounts(target, liquidity, false);
         (uint256 minimum0, uint256 minimum1) = _readMinimums(args_, amount0, amount1);
         console2.log("  Token0 principal (quote, minimum)", amount0, minimum0);
@@ -674,7 +691,7 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
         );
     }
 
-    /// @dev Append the liquidity call between temporary allowances and restoration.
+    /// @dev Append the liquidity call between temporary approvals and their revocation.
     ///
     /// @param manager_ Position manager to approve and call
     /// @param key_     Canonical pool key
@@ -686,15 +703,13 @@ contract UniswapV3PositionBatch is MultipleActionBatchScript {
         Amounts memory amounts_,
         bytes memory data_
     ) private {
-        uint256 previous0 = IERC20(key_.token0).allowance(_owner, manager_);
-        uint256 previous1 = IERC20(key_.token1).allowance(_owner, manager_);
         _approve(key_.token0, manager_, amounts_.desired0);
         _approve(key_.token1, manager_, amounts_.desired1);
         console2.log("  Adding position manager liquidity call", manager_);
         addToBatch(manager_, data_);
-        console2.log("  Restoring original allowances");
-        _approve(key_.token0, manager_, previous0);
-        _approve(key_.token1, manager_, previous1);
+        console2.log("  Revoking position manager allowances");
+        _approve(key_.token0, manager_, 0);
+        _approve(key_.token1, manager_, 0);
     }
 
     /// @dev Append an allowance change from the Safe.

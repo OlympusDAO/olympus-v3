@@ -214,6 +214,7 @@ Confirm the Safe owns the destination NFT, its liquidity increased as
 intended, and the next scheduled heartbeat stores an OHM observation.
 
 After the first tranche settles, reread the old NFT's remaining liquidity.
+Set `liquidityPercent` to 10,000 bps or use the exact remaining `liquidity`.
 Refresh the withdrawal minima and deadline, then repeat the withdrawal,
 rebalance and liquidity addition for the remainder. Confirm the old NFT has zero
 liquidity and verify the next heartbeat after the final liquidity addition.
@@ -254,6 +255,9 @@ withdraw and increase args have a zero deadline so they require an
 explicit fresh deadline before they can generate a proposal. Calculate
 percentages from the position at batch construction; if targeting the
 remainder of an earlier operation, build a fresh batch after it settles.
+Total withdrawals for one NFT in a batch cannot exceed its initial liquidity.
+Liquidity additions set the position manager's token allowances to the
+reviewed caps, then revoke both allowances after the call.
 
 ## Calculate the initial tick (historical reference)
 

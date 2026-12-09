@@ -773,6 +773,7 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         PRICEv2 price = config.PRICE();
         uint8 decimals = price.decimals();
         uint256 originalTimestamp = vm.getBlockTimestamp();
+        OlympusHeart heart = OlympusHeart(_envAddressNotZero("olympus.policies.OlympusHeart"));
         address[] memory assets = price.getAssets();
         for (uint256 i; i < assets.length; ++i) {
             IPRICEv2.Component[] memory feeds = abi.decode(
@@ -794,7 +795,19 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
                 if (params.updateFeeds) _replayAssetQuotes(price, decimals, asset, params.feeds);
             }
             // The supported queue calls all share the batch's timestamp and the policy's delay.
-            vm.warp(config.getQueuedAction(_firstQueuedAction).executableAt);
+            uint256 executableAt = config.getQueuedAction(_firstQueuedAction).executableAt;
+            uint256 nextBeat = uint256(heart.lastBeat()) + heart.frequency();
+            // Rehearse scheduled heartbeats so stored moving averages remain fresh at maturity.
+            while (nextBeat <= executableAt) {
+                if (vm.getBlockTimestamp() < nextBeat) vm.warp(nextBeat);
+                console2.log(
+                    "  Rehearsing heartbeat before queued execution",
+                    vm.getBlockTimestamp()
+                );
+                heart.beat();
+                nextBeat = uint256(heart.lastBeat()) + heart.frequency();
+            }
+            vm.warp(executableAt);
             console2.log("  Timelock rehearsal timestamp", vm.getBlockTimestamp());
             for (uint64 id = _firstQueuedAction; id < end; ++id) {
                 console2.log("  Simulating execution of queued action", id);
@@ -802,7 +815,6 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
             }
         }
 
-        OlympusHeart heart = OlympusHeart(_envAddressNotZero("olympus.policies.OlympusHeart"));
         _executeHeartBeats(heart, heart.lastBeat(), heart.frequency());
         vm.clearMockedCalls();
         vm.warp(originalTimestamp);

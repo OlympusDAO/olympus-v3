@@ -85,8 +85,9 @@ This allows `ERC7726OracleCloneable`, `MorphoOracleFactory`, and `ChainlinkOracl
 USDS, USDe, wETH and OHM use the same strict aggregation strategy with the
 thresholds shown in the asset table. The strategy discards zero quotes and
 quotes outside the deviation threshold, then averages the remaining values.
-It uses the midpoint when exactly two quotes are nonzero and the median when
-three or more are nonzero. Price resolution requires at least two valid quotes.
+The deviation benchmark is the midpoint when exactly two quotes are nonzero
+and the median when three or more are nonzero. Price resolution requires at
+least two valid quotes and returns the average of the retained quotes.
 
 sUSDS and sUSDe each use one ERC-4626 feed. The feed multiplies the underlying
 asset's USD price by the assets per share reported by `convertToAssets`.
