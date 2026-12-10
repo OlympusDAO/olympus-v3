@@ -125,6 +125,44 @@ Keep the heartbeat check on for the final batch before ending maintenance.
 Run `HeartPeriodicTasksConfig.verifyHeartbeats(address)` on a fork with `forge script`.
 Do not use the broadcast flag. This runs three Heart beats without mocking oracle quotes.
 
+### Test tokens and vaults
+
+In a `DeployV3` sequence, set `type` to `MockToken` or `MockERC4626`. The sequence entry's
+`name` is the registry key under `external.tokens`. Both types take `name` and `symbol` in
+`args`. The vault also takes `asset`, the underlying token's registry key.
+
+Use `MockTokenBatch.sendActions` on testnets to fund test tokens and vaults:
+
+- `mint`: set `token`, `recipient` and `amount` in token base units.
+- `deposit`: set `vault`, `recipient` and `amount` in underlying base units. The script reads
+  the vault's underlying token, approves the amount and deposits it.
+
+Minting directly into a vault raises assets per share without minting more shares.
+
+### Roles and ownership
+
+Use these actions with `RolesAdminBatch.sendActions`:
+
+- `grantRole` or `revokeRole`: set `role` and `holder`.
+- `pushNewAdmin`: set `newAdmin`.
+- `pullNewAdmin`: run a separate batch from the pending admin. No extra fields are needed.
+
+The script skips roles already in the desired state. It rejects duplicate role/holder pairs,
+self-handoffs and conflicting pending admins. It checks the roles and admin after the batch.
+
+Use `OwnershipBatch.sendActions` with contracts that expose `owner()` and the right ownership
+methods. Choose the action to match the contract:
+
+- `transferOwnershipSingleStep`: set `target` and `newOwner` for a single-step transfer.
+- `transferOwnershipTwoStep`: set `target` and `newOwner` for a two-step transfer.
+- `acceptOwnership`: set `target` and `previousOwner`. Run from the pending owner.
+
+Each target may appear only once in a batch. The script checks the owner and, for two-step
+transfers, the pending owner.
+
+Use `ChangeKernelExecutor.s.sol` separately to change the Kernel executor. Confirm the new
+executor and admin can act before revoking the old roles. These operations do not move funds.
+
 ### Treasury approval targets
 
 Run `TreasuryCustodianBatch` with `--function sendActions` and an ordered `actions` array inside

@@ -96,8 +96,8 @@ receipts before moving to the next step.
    On broadcast, the script writes the feed to `current.sepolia.external.chainlink.ohmUsdPriceFeed`.
    It also writes the module, submodule and policy addresses. Previews leave the registry intact.
    Check all receipts, the PRICE version and bindings, and the feed owner and timestamp.
-   The registry writer needs the project's Prettier tools. They are missing from this checkout.
-   Check that they are available before any approved broadcast.
+   The registry writer needs the project's Prettier tools. Check that they are available before
+   any approved broadcast.
 
    ```bash
    ./shell/deployV3.sh --chain sepolia --ledger "$DEPLOYER_LEDGER_INDEX" --env .env --sequence "$SEQ/price_v1_2_deploy_sepolia.json" --broadcast false
@@ -171,14 +171,117 @@ use the new DAO Safe with `--multisig true --ledger "$SAFE_OWNER_LEDGER_INDEX"`.
 ./shell/safeBatchV2.sh --contract MockPriceFeedConfig --function configurePriceFeed --chain sepolia --multisig false --account "$OLD_DEPLOYER_ACCOUNT" --env .env --args "$ARGS/MockPriceFeedConfig_OHM_USD_sepolia.json"
 ```
 
-## Handoff to Burner Loans
+## Stage 1b USDe and sUSDe setup
+
+Sepolia's canonical USDe has 1,300 tokens in circulation. The old deployer holds none.
+Use synthetic test tokens for this setup. `OwnedERC20` lets the owner mint more USDe. The
+OpenZeppelin-based `MockERC4626` vault uses that token as its underlying asset.
+
+1. Preview the deployment of the empty token and vault. The old deployer owns USDe.
+
+   ```bash
+   ./shell/deployV3.sh --chain sepolia --ledger "$DEPLOYER_LEDGER_INDEX" --env .env --sequence "$SEQ/usde_assets_deploy_sepolia.json" --broadcast false
+   ```
+
+   After approval, broadcast and check the receipts. The script writes `external.tokens.USDe`
+   and `external.tokens.sUSDe` to the registry. Check the token owner and vault asset.
+
+2. Preview the seed batch from the old deployer. It mints 99,900 USDe, deposits 1,000 USDe
+   for vault shares, then mints another 100 USDe into the vault. The initial rate is about
+   1.1 USDe per share. The old deployer holds the 1,000 shares and 98,900 liquid USDe.
+
+   ```bash
+   ./shell/safeBatchV2.sh --contract MockTokenBatch --function sendActions --chain sepolia --multisig false --account "$OLD_DEPLOYER_ACCOUNT" --env .env --args "$ARGS/MockTokenBatch_seedUSDe_sepolia.json" --broadcast false
+   ```
+
+   After broadcast, check the four receipts, token supply (100,000 USDe), vault assets
+   (1,100 USDe), share supply (1,000 sUSDe), balances and conversion rate. Do not rerun the
+   mint actions after they confirm.
+
+3. Use the existing Sepolia Chainlink USDe/USD feed at `0x55ec7c3ed0d7CB5DF4d3d8bfEd2ecaf28b4638fb`.
+   It reports 8 decimals and was fresh at the last check. The args use a 90,000-second freshness
+   limit and a 1% quote tolerance. Check the feed and refresh expected prices before the preview.
+   The feed tracks canonical USDe, not the synthetic token.
+
+   `PriceConfigV2Batch` adds USDe first, then sUSDe. The vault adapter derives the sUSDe price
+   from the underlying price and the vault's actual conversion rate. It needs no separate sUSDe
+   market feed. Neither asset stores a moving average.
+
+   ```bash
+   ./shell/safeBatchV2.sh --contract PriceConfigV2Batch --function sendActions --chain sepolia --multisig false --account "$OLD_DEPLOYER_ACCOUNT" --env .env --args "$ARGS/PriceConfigV2Batch_addUSDe_sepolia.json" --broadcast false
+   ```
+
+   All three heartbeat checks must pass before broadcast. Confirm both assets are approved,
+   their prices match the reviewed quotes, and OHM still returns $30. Run the three unmocked
+   fork beats again. The keeper stays off.
+
+   To raise the vault exchange rate later, the USDe owner can mint underlying directly into
+   the vault. Minting underlying without issuing shares increases assets per share.
+
+## Stage 2 Burner Loans handoff
 
 Send the updated registry to the separate `feat/burner-loans-sepolia` worktree. Include the
-confirmed PRICE v1.2, PriceConfigv2, Chainlink/ERC4626 submodule and mock feed addresses.
+confirmed PRICE v1.2, PriceConfigv2, Chainlink/ERC4626 submodule, mock OHM feed and both USDe
+token addresses. Confirm USDe and sUSDe are registered in PRICE.
 Confirm Heart has six tasks and uses the active, disabled EmissionManager. Confirm the old
 price getters work and all three fork beats pass. Do not deploy Burner Loans here.
 The DAO Safe migration is a separate operation with its own receipt checks. This repair does
-not change roles, ownership or the Kernel executor.
+not change roles or the Kernel executor.
+
+## Stage 3 DAO Safe handoff
+
+Do not run this stage until Burner Loans deployment and configuration pass their checks. Verify
+the new Safe, its signers, threshold and nonce. Check the current fifteen DAO roles against
+`RolesAdminBatch_prepareDaoHandoff_sepolia.json` and `RolesAdminBatch_revokeOldDaoRoles_sepolia.json`.
+The old deployer still holds the ten pre-Burner Loans roles. The remaining five are for Stage 2.
+Keep the emergency Safe's roles intact.
+
+At the start of Stage 3, set `current.sepolia.olympus.multisig.dao` to the verified new Safe
+`0x9766A436275D62138e65e715167cF850A5d1D8cf`. The handoff args use this key for the new owner.
+Keep `olympus.config.KernelExecutor` and `olympus.config.RoleAdmin` unchanged until their
+transitions confirm. Do not change the DAO key during Stage 1 or Stage 2.
+
+The sUSDe vault has no owner or admin. Transfer USDe ownership to hand over its mint function.
+This does not transfer USDe tokens, sUSDe shares or other funds held by the old deployer.
+
+1. From the old deployer, grant the reviewed roles to the new Safe. Nominate it as the new
+   RolesAdmin administrator. Transfer ownership of the OHM mock feed and test USDe, and
+   nominate the Safe as the Composites owner. The roles batch rejects a self-handoff if the
+   DAO key still points to the old deployer. Check the receipts before proceeding.
+
+   ```bash
+   ./shell/safeBatchV2.sh --contract RolesAdminBatch --function sendActions --chain sepolia --multisig false --account "$OLD_DEPLOYER_ACCOUNT" --env .env --args "$ARGS/RolesAdminBatch_prepareDaoHandoff_sepolia.json" --broadcast false
+   ./shell/safeBatchV2.sh --contract OwnershipBatch --function sendActions --chain sepolia --multisig false --account "$OLD_DEPLOYER_ACCOUNT" --env .env --args "$ARGS/OwnershipBatch_prepareDaoHandoff_sepolia.json" --broadcast false
+   ```
+
+2. After the preparation receipts confirm, the Safe accepts RolesAdmin and Composites.
+
+   ```bash
+   ./shell/safeBatchV2.sh --contract RolesAdminBatch --function sendActions --chain sepolia --multisig true --ledger "$SAFE_OWNER_LEDGER_INDEX" --env .env --args "$ARGS/RolesAdminBatch_acceptDaoHandoff_sepolia.json" --broadcast false
+   ./shell/safeBatchV2.sh --contract OwnershipBatch --function sendActions --chain sepolia --multisig true --ledger "$SAFE_OWNER_LEDGER_INDEX" --env .env --args "$ARGS/OwnershipBatch_acceptDaoHandoff_sepolia.json" --broadcast false
+   ```
+
+   Confirm the Safe executes both batches. Check the new admin, owners and pending fields.
+
+3. From the old deployer, change the Kernel executor to the Safe. The existing script reads
+   the DAO address from the registry. Preview first.
+
+   ```bash
+   forge script --profile deploy src/scripts/ops/ChangeKernelExecutor.s.sol:ChangeKernelExecutorScript --rpc-url sepolia --account "$OLD_DEPLOYER_ACCOUNT" --sender 0x1A5309F208f161a393E8b5A253de8Ab894A67188
+   ```
+
+   Check both authorities on chain after the receipts confirm. Set the two config keys to
+   the confirmed addresses.
+
+4. Confirm the Safe holds all reviewed roles and can administer the protocol. Only then revoke
+   the old deployer's roles through the Safe.
+
+   ```bash
+   ./shell/safeBatchV2.sh --contract RolesAdminBatch --function sendActions --chain sepolia --multisig true --ledger "$SAFE_OWNER_LEDGER_INDEX" --env .env --args "$ARGS/RolesAdminBatch_revokeOldDaoRoles_sepolia.json" --broadcast false
+   ```
+
+   Confirm the new roles and emergency roles remain, the old roles are gone, and the three
+   fork beats pass. Run the Burner Loans verifier again.
 
 ## Stage 1 no-broadcast validation
 
@@ -211,13 +314,11 @@ forge script --profile deploy src/scripts/deploy/DeployV3.s.sol:DeployV3 --sig '
 forge lint --report-unused-suppressions src/scripts/ops/batches/KernelBatch.sol src/scripts/ops/batches/PriceConfigV2Batch.sol src/scripts/ops/batches/HeartPeriodicTasksConfig.sol src/scripts/ops/lib/BatchScriptV2.sol src/scripts/deploy/DeployV3.s.sol
 ```
 
-## Remaining steps
+## Execution status
 
-- Complete the coordinator review and verify the signers.
-- Obtain approval to deploy the feed and contracts. Check the receipts and registry addresses.
-- Update the last observation timestamp. Preview each batch against the deployed addresses.
-- Obtain approval for the ordered EOA calls. Confirm each receipt.
-- Run the final check on a fresh fork.
+Stage 1 PRICE repair completed on 10 December 2026. All 19 transactions succeeded. Three
+unmocked fork beats passed. The target price was $30. Both PriceConfig policies stay active.
+Emissions stay off.
 
-We installed no dependencies, ran no full test suite and published no Git changes.
-The Burner Loans checkout and DAO Safe handoff are outside this repair.
+Stage 1b still needs approval, deployment, PRICE configuration and final fork checks. Stage 2
+and Stage 3 follow separately.
