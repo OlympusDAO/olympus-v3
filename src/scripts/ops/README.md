@@ -97,6 +97,34 @@ Update older KernelBatch args using numeric action values to the named action va
 }
 ```
 
+### PRICE submodule installation
+
+Use `installSubmodule` in `PriceConfigV2Batch.sendActions` to install a new submodule.
+Set `submodule` to an address or a registry key. Place the install action before `addAsset`
+in the same batch if the asset needs it.
+
+Use `queueUpgradeSubmodule` with the same field to replace an existing submodule by keycode.
+The script tests the upgrade after the delay and checks the heartbeats. PriceConfigv2 cannot
+remove a submodule. Chainlink fields `feed`, `firstFeed` and `secondFeed` also accept an address
+or a registry key.
+
+### Replace a Heart task
+
+Use `HeartPeriodicTasksConfig.replacePeriodicTask` with `oldTask` and `newTask` (literal
+addresses), `index` (zero-based) and `selector` (four bytes). Use `0x00000000` for the task's
+standard selector. The script checks the old task at that index and replaces it. It then checks
+the full list of tasks and selectors in order.
+
+### Testnet maintenance
+
+During testnet maintenance, set `skipHeartbeatValidation: true` next to the function's
+`name` and `args` to skip its heartbeat check. Only supported testnets allow this flag.
+The script still runs the calls and checks their results. By default it checks all three beats.
+Keep the heartbeat check on for the final batch before ending maintenance.
+
+Run `HeartPeriodicTasksConfig.verifyHeartbeats(address)` on a fork with `forge script`.
+Do not use the broadcast flag. This runs three Heart beats without mocking oracle quotes.
+
 ### Treasury approval targets
 
 Run `TreasuryCustodianBatch` with `--function sendActions` and an ordered `actions` array inside

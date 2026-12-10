@@ -1,0 +1,53 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "installSubmodule",
+                        "submodule": "olympus.submodules.PRICE.ChainlinkPriceFeeds"
+                    },
+                    {
+                        "action": "installSubmodule",
+                        "submodule": "olympus.submodules.PRICE.ERC4626Price"
+                    },
+                    {
+                        "action": "addAsset",
+                        "asset": "olympus.legacy.OHM",
+                        "expectations": [
+                            {
+                                "expectedPrice": "30000000000000000000",
+                                "toleranceBps": 0
+                            }
+                        ],
+                        "feeds": [
+                            {
+                                "function": "getOneFeedPrice",
+                                "params": {
+                                    "feed": "external.chainlink.ohmUsdPriceFeed",
+                                    "updateThreshold": 86400
+                                },
+                                "submodule": "PRICE.CHAINLINK"
+                            }
+                        ],
+                        "lastObservationTime": 1796807399,
+                        "movingAverageDuration": 7000,
+                        "observations": [
+                            "30000000000000000000",
+                            "30000000000000000000",
+                            "30000000000000000000",
+                            "30000000000000000000",
+                            "30000000000000000000",
+                            "30000000000000000000",
+                            "30000000000000000000"
+                        ],
+                        "storeMovingAverage": true,
+                        "strategy": {},
+                        "useMovingAverage": false
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

@@ -121,6 +121,7 @@ contract DeployV3 is WithEnvironment {
     error DeployV3_NoDeployments();
     error DeployV3_DefaultDeployer();
     error DeployV3_InvalidCoolerParameters();
+    error DeployV3_InvalidMockPriceFeed();
 
     // TODOs
     // [ ] Shift per-deployment functions into separate files, so we don't have import hell
@@ -1236,6 +1237,35 @@ contract DeployV3 is WithEnvironment {
         vm.broadcast();
         priceFeed.setDescription("OHMv2 / ETH");
 
+        return (address(priceFeed), "external.chainlink");
+    }
+
+    /// @notice Deploy and set up a mock OHM/USD feed for testnets, then transfer ownership to the DAO.
+    function deployohmUsdPriceFeed() public returns (address, string memory) {
+        int256 initialPrice = sequenceFile.readInt(
+            ".sequence[?(@.name == 'ohmUsdPriceFeed')].args.initialPrice"
+        );
+        if (!ChainUtils._isTestnetChain(chain) || initialPrice <= 0)
+            revert DeployV3_InvalidMockPriceFeed();
+        address owner = _getAddressNotZero("olympus.multisig.dao");
+        console2.log("Deploying OHM/USD mock feed, owner", owner);
+        console2.logInt(initialPrice);
+        vm.broadcast();
+        MockPriceFeedOwned priceFeed = new MockPriceFeedOwned();
+        vm.broadcast();
+        priceFeed.setDecimals(_MOCK_PRICE_FEED_DECIMALS);
+        vm.broadcast();
+        priceFeed.setDescription("OHM / USD");
+        vm.broadcast();
+        priceFeed.setLatestAnswer(initialPrice);
+        vm.broadcast();
+        priceFeed.setTimestamp(vm.getBlockTimestamp());
+        vm.broadcast();
+        priceFeed.setRoundId(1);
+        vm.broadcast();
+        priceFeed.setAnsweredInRound(1);
+        vm.broadcast();
+        priceFeed.transferOwnership(owner);
         return (address(priceFeed), "external.chainlink");
     }
 
