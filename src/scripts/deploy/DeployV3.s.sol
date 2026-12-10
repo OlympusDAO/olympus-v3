@@ -99,6 +99,7 @@ import {PriceCache} from "src/policies/price/PriceCache.sol";
 
 // Test mocks
 import {MockPriceFeedOwned} from "src/test/mocks/MockPriceFeedOwned.sol";
+import {MockERC4626} from "@solmate-6.2.0/test/utils/mocks/MockERC4626.sol";
 
 // Migration contracts
 import {OwnedERC20} from "src/external/OwnedERC20.sol";
@@ -122,6 +123,7 @@ contract DeployV3 is WithEnvironment {
     error DeployV3_DefaultDeployer();
     error DeployV3_InvalidCoolerParameters();
     error DeployV3_InvalidMockPriceFeed();
+    error DeployV3_InvalidUSDeFixture();
 
     // TODOs
     // [ ] Shift per-deployment functions into separate files, so we don't have import hell
@@ -1267,6 +1269,76 @@ contract DeployV3 is WithEnvironment {
         vm.broadcast();
         priceFeed.transferOwnership(owner);
         return (address(priceFeed), "external.chainlink");
+    }
+
+    /// @notice Deploy synthetic USDe on Sepolia. Mint the vault seed to the deployer and the rest to the DAO.
+    function deployUSDe() public returns (address, string memory) {
+        uint256 mintAmount = _readDeploymentArgUint256("USDe", "mintAmount");
+        uint256 seedAmount = _readDeploymentArgUint256("sUSDe", "seedAmount");
+        uint256 yieldAmount = _readDeploymentArgUint256("sUSDe", "yieldAmount");
+        if (
+            block.chainid != ChainUtils.CHAIN_SEPOLIA ||
+            seedAmount == 0 ||
+            mintAmount <= seedAmount + yieldAmount ||
+            _envAddress("external.tokens.USDe") != address(0) ||
+            _envAddress("external.tokens.sUSDe") != address(0)
+        ) revert DeployV3_InvalidUSDeFixture();
+
+        address dao = _getAddressNotZero("olympus.multisig.dao");
+        address deployer = _getDeployer();
+        console2.log("Mint test USDe (18 decimals)", mintAmount);
+        vm.startBroadcast();
+        OwnedERC20 token = new OwnedERC20("Sepolia synthetic USDe", "testUSDe", deployer);
+        token.mint(deployer, seedAmount);
+        token.mint(dao, mintAmount - seedAmount - yieldAmount);
+        vm.stopBroadcast();
+        if (token.owner() != deployer || token.totalSupply() != mintAmount - yieldAmount)
+            revert DeployV3_InvalidUSDeFixture();
+        return (address(token), "external.tokens");
+    }
+
+    /// @notice Deploy the synthetic sUSDe vault and deposit its initial assets for the DAO.
+    function deploysUSDe() public returns (address, string memory) {
+        address tokenAddress = deployedTo["external.tokens.USDe"];
+        if (block.chainid != ChainUtils.CHAIN_SEPOLIA || tokenAddress == address(0))
+            revert DeployV3_InvalidUSDeFixture();
+        OwnedERC20 token = OwnedERC20(tokenAddress);
+        uint256 seedAmount = _readDeploymentArgUint256("sUSDe", "seedAmount");
+        uint256 yieldAmount = _readDeploymentArgUint256("sUSDe", "yieldAmount");
+        uint256 mintAmount = _readDeploymentArgUint256("USDe", "mintAmount");
+        address dao = _getAddressNotZero("olympus.multisig.dao");
+        address deployer = _getDeployer();
+        console2.log("Seed test sUSDe (18 decimals)", seedAmount);
+        console2.log("Initial test vault yield (18 decimals)", yieldAmount);
+        vm.startBroadcast();
+        MockERC4626 vault = new MockERC4626(
+            ERC20(tokenAddress),
+            "Sepolia synthetic staked USDe",
+            "testSUSDe"
+        );
+        if (!token.approve(address(vault), seedAmount)) revert DeployV3_InvalidUSDeFixture();
+        uint256 shares = vault.deposit(seedAmount, dao);
+        token.mint(address(vault), yieldAmount);
+        token.transferOwnership(dao);
+        vm.stopBroadcast();
+        if (
+            address(vault.asset()) != tokenAddress ||
+            shares != seedAmount ||
+            vault.previewRedeem(shares) != seedAmount + yieldAmount ||
+            vault.totalAssets() != seedAmount + yieldAmount ||
+            token.owner() != dao ||
+            token.totalSupply() != mintAmount ||
+            // Check the exact balances of the new test tokens.
+            // forge-lint: disable-next-line(incorrect-strict-equality)
+            token.balanceOf(dao) != mintAmount - seedAmount - yieldAmount ||
+            token.allowance(deployer, address(vault)) != 0 ||
+            // forge-lint: disable-next-line(incorrect-strict-equality)
+            (deployer != dao && token.balanceOf(deployer) != 0) ||
+            // forge-lint: disable-next-line(incorrect-strict-equality)
+            vault.balanceOf(dao) != shares
+        ) revert DeployV3_InvalidUSDeFixture();
+        console2.log("Underlying per 1e18 shares", vault.convertToAssets(1e18));
+        return (address(vault), "external.tokens");
     }
 
     // ===== OCG ACTIVATOR CONTRACTS ===== //

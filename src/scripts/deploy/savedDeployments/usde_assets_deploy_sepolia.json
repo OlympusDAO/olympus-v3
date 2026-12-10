@@ -1,0 +1,17 @@
+{
+    "sequence": [
+        {
+            "name": "USDe",
+            "args": {
+                "mintAmount": "100000000000000000000000"
+            }
+        },
+        {
+            "name": "sUSDe",
+            "args": {
+                "seedAmount": "1000000000000000000000",
+                "yieldAmount": "100000000000000000000"
+            }
+        }
+    ]
+}
