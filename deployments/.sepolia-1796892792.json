@@ -1,0 +1,7 @@
+{
+    "external.chainlink.ohmUsdPriceFeed": "0x999c2635Ea6Cd0cA5aBF893602C0290761d6ea27",
+    "olympus.modules.OlympusPriceV1": "0xF489F38BF8d98A5C10a030f8C16624f6764CD27A",
+    "olympus.policies.OlympusPriceConfigV2": "0x321C6428668606f242d19c19C8FBeDaA5C33AC02",
+    "olympus.submodules.PRICE.ChainlinkPriceFeeds": "0x1b1FB8C6E0420C6595a016Dd8AD962176aa564c9",
+    "olympus.submodules.PRICE.ERC4626Price": "0x0c4127D9eBf5114Ce8f7E4b4346ffF1F56b37359"
+}
