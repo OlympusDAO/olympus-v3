@@ -30,7 +30,7 @@
                                 "submodule": "PRICE.CHAINLINK"
                             }
                         ],
-                        "lastObservationTime": 1796807399,
+                        "lastObservationTime": 1796893679,
                         "movingAverageDuration": 7000,
                         "observations": [
                             "30000000000000000000",
