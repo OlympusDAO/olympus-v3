@@ -15,6 +15,7 @@ import {SafeCast} from "src/libraries/SafeCast.sol";
 
 // Interfaces
 import {IERC20 as ChainlinkIERC20} from "@chainlink-ccip-1.6.0/vendor/openzeppelin-solidity/v4.8.3/contracts/token/ERC20/IERC20.sol";
+import {IERC20 as OpenZeppelinIERC20} from "@openzeppelin-5.7.0/token/ERC20/IERC20.sol";
 import {IDistributor} from "src/policies/interfaces/IDistributor.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IgOHM} from "src/interfaces/IgOHM.sol";
@@ -99,7 +100,7 @@ import {PriceCache} from "src/policies/price/PriceCache.sol";
 
 // Test mocks
 import {MockPriceFeedOwned} from "src/test/mocks/MockPriceFeedOwned.sol";
-import {MockERC4626} from "@solmate-6.2.0/test/utils/mocks/MockERC4626.sol";
+import {MockERC4626} from "src/test/mocks/MockERC4626.sol";
 
 // Migration contracts
 import {OwnedERC20} from "src/external/OwnedERC20.sol";
@@ -123,7 +124,8 @@ contract DeployV3 is WithEnvironment {
     error DeployV3_DefaultDeployer();
     error DeployV3_InvalidCoolerParameters();
     error DeployV3_InvalidMockPriceFeed();
-    error DeployV3_InvalidUSDeFixture();
+    /// @notice Thrown when a mock token deployment uses a production chain or an existing registry key.
+    error DeployV3_InvalidMockToken();
 
     // TODOs
     // [ ] Shift per-deployment functions into separate files, so we don't have import hell
@@ -189,6 +191,10 @@ contract DeployV3 is WithEnvironment {
         for (uint256 i; i < len; i++) {
             // Get deploy deploy args from contract name
             string memory name = deployments[i];
+            // Use the optional type to select a shared deploy function.
+            string memory typePath = string.concat(".sequence[?(@.name == '", name, "')].type");
+            bool typed = sequenceFile.keyExists(typePath);
+            string memory deploymentType = typed ? sequenceFile.readString(typePath) : name;
 
             // Announce
             console2.log("\n");
@@ -197,14 +203,19 @@ contract DeployV3 is WithEnvironment {
             console2.log("\n");
 
             // e.g. a deployment named CCIPBurnMintTokenPool would require the following function: deployCCIPBurnMintTokenPool()
+            string memory signature = string.concat(
+                "deploy",
+                deploymentType,
+                typed ? "(string)" : "()"
+            );
             // ABI selectors are exactly the leading four bytes of the signature hash.
             // forge-lint: disable-next-line(unsafe-typecast)
-            bytes4 selector = bytes4(keccak256(bytes(string.concat("deploy", name, "()"))));
+            bytes4 selector = bytes4(keccak256(bytes(signature)));
 
             // Dispatch each handler by name in deployment order.
             // forge-lint: disable-start(calls-loop,low-level-calls)
             (bool success, bytes memory data) = address(this).call(
-                abi.encodeWithSelector(selector)
+                typed ? abi.encodeWithSelector(selector, name) : abi.encodeWithSelector(selector)
             );
             // forge-lint: disable-end(calls-loop,low-level-calls)
             // Later deployments can depend on this address.
@@ -1271,74 +1282,50 @@ contract DeployV3 is WithEnvironment {
         return (address(priceFeed), "external.chainlink");
     }
 
-    /// @notice Deploy synthetic USDe on Sepolia. Mint the vault seed to the deployer and the rest to the DAO.
-    function deployUSDe() public returns (address, string memory) {
-        uint256 mintAmount = _readDeploymentArgUint256("USDe", "mintAmount");
-        uint256 seedAmount = _readDeploymentArgUint256("sUSDe", "seedAmount");
-        uint256 yieldAmount = _readDeploymentArgUint256("sUSDe", "yieldAmount");
-        if (
-            block.chainid != ChainUtils.CHAIN_SEPOLIA ||
-            seedAmount == 0 ||
-            mintAmount <= seedAmount + yieldAmount ||
-            _envAddress("external.tokens.USDe") != address(0) ||
-            _envAddress("external.tokens.sUSDe") != address(0)
-        ) revert DeployV3_InvalidUSDeFixture();
-
-        address dao = _getAddressNotZero("olympus.multisig.dao");
-        address deployer = _getDeployer();
-        console2.log("Mint test USDe (18 decimals)", mintAmount);
-        vm.startBroadcast();
-        OwnedERC20 token = new OwnedERC20("Sepolia synthetic USDe", "testUSDe", deployer);
-        token.mint(deployer, seedAmount);
-        token.mint(dao, mintAmount - seedAmount - yieldAmount);
-        vm.stopBroadcast();
-        if (token.owner() != deployer || token.totalSupply() != mintAmount - yieldAmount)
-            revert DeployV3_InvalidUSDeFixture();
+    /// @notice Deploy a mintable token owned by the DAO on a testnet.
+    /// @dev Reverts if the chain is not a testnet or the registry key is already set.
+    ///
+    /// @param deploymentName_ Name of the sequence entry and registry key
+    /// @return address Address of the new token
+    /// @return string Registry key prefix
+    function deployMockToken(
+        string calldata deploymentName_
+    ) public returns (address, string memory) {
+        _validateMockTokenDeployment(deploymentName_);
+        string memory name = _readDeploymentArgString(deploymentName_, "name");
+        string memory symbol = _readDeploymentArgString(deploymentName_, "symbol");
+        address owner = _getAddressNotZero("olympus.multisig.dao");
+        vm.broadcast();
+        OwnedERC20 token = new OwnedERC20(name, symbol, owner);
         return (address(token), "external.tokens");
     }
 
-    /// @notice Deploy the synthetic sUSDe vault and deposit its initial assets for the DAO.
-    function deploysUSDe() public returns (address, string memory) {
-        address tokenAddress = deployedTo["external.tokens.USDe"];
-        if (block.chainid != ChainUtils.CHAIN_SEPOLIA || tokenAddress == address(0))
-            revert DeployV3_InvalidUSDeFixture();
-        OwnedERC20 token = OwnedERC20(tokenAddress);
-        uint256 seedAmount = _readDeploymentArgUint256("sUSDe", "seedAmount");
-        uint256 yieldAmount = _readDeploymentArgUint256("sUSDe", "yieldAmount");
-        uint256 mintAmount = _readDeploymentArgUint256("USDe", "mintAmount");
-        address dao = _getAddressNotZero("olympus.multisig.dao");
-        address deployer = _getDeployer();
-        console2.log("Seed test sUSDe (18 decimals)", seedAmount);
-        console2.log("Initial test vault yield (18 decimals)", yieldAmount);
-        vm.startBroadcast();
-        MockERC4626 vault = new MockERC4626(
-            ERC20(tokenAddress),
-            "Sepolia synthetic staked USDe",
-            "testSUSDe"
-        );
-        if (!token.approve(address(vault), seedAmount)) revert DeployV3_InvalidUSDeFixture();
-        uint256 shares = vault.deposit(seedAmount, dao);
-        token.mint(address(vault), yieldAmount);
-        token.transferOwnership(dao);
-        vm.stopBroadcast();
-        if (
-            address(vault.asset()) != tokenAddress ||
-            shares != seedAmount ||
-            vault.previewRedeem(shares) != seedAmount + yieldAmount ||
-            vault.totalAssets() != seedAmount + yieldAmount ||
-            token.owner() != dao ||
-            token.totalSupply() != mintAmount ||
-            // Check the exact balances of the new test tokens.
-            // forge-lint: disable-next-line(incorrect-strict-equality)
-            token.balanceOf(dao) != mintAmount - seedAmount - yieldAmount ||
-            token.allowance(deployer, address(vault)) != 0 ||
-            // forge-lint: disable-next-line(incorrect-strict-equality)
-            (deployer != dao && token.balanceOf(deployer) != 0) ||
-            // forge-lint: disable-next-line(incorrect-strict-equality)
-            vault.balanceOf(dao) != shares
-        ) revert DeployV3_InvalidUSDeFixture();
-        console2.log("Underlying per 1e18 shares", vault.convertToAssets(1e18));
+    /// @notice Deploy a test vault for the specified underlying token.
+    /// @dev Reverts if the chain is not a testnet, the registry key is set or the asset is missing.
+    ///
+    /// @param deploymentName_ Name of the sequence entry and registry key
+    /// @return address Address of the new vault
+    /// @return string Registry key prefix
+    function deployMockERC4626(
+        string calldata deploymentName_
+    ) public returns (address, string memory) {
+        _validateMockTokenDeployment(deploymentName_);
+        string memory name = _readDeploymentArgString(deploymentName_, "name");
+        string memory symbol = _readDeploymentArgString(deploymentName_, "symbol");
+        address token = _getAddressNotZero(_readDeploymentArgString(deploymentName_, "asset"));
+        vm.broadcast();
+        MockERC4626 vault = new MockERC4626(OpenZeppelinIERC20(token), name, symbol);
         return (address(vault), "external.tokens");
+    }
+
+    /// @notice Check that the chain is a testnet and the token registry key is unused.
+    ///
+    /// @param deploymentName_ Name of the registry key under external.tokens
+    function _validateMockTokenDeployment(string memory deploymentName_) internal view {
+        if (
+            !ChainUtils._isTestnetChain(chain) ||
+            _envAddress(string.concat("external.tokens.", deploymentName_)) != address(0)
+        ) revert DeployV3_InvalidMockToken();
     }
 
     // ===== OCG ACTIVATOR CONTRACTS ===== //
