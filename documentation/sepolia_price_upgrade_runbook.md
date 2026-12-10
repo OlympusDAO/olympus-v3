@@ -320,5 +320,9 @@ Stage 1 PRICE repair completed on 10 December 2026. All 19 transactions succeede
 unmocked fork beats passed. The target price was $30. Both PriceConfig policies stay active.
 Emissions stay off.
 
-Stage 1b still needs approval, deployment, PRICE configuration and final fork checks. Stage 2
-and Stage 3 follow separately.
+Stage 1b completed on 10 December 2026. All eight transactions succeeded. The vault holds
+1,100 USDe for 1,000 sUSDe shares. The old deployer holds 98,900 liquid USDe.
+At the final price check after block 12308380, USDe was $0.99974021 and sUSDe was about
+$1.09971423. OHM was $30. Three unmocked fork beats passed with a $30 target price.
+
+Stage 2 is ready to start. The keeper and emissions stay off. Stage 3 follows Burner Loans.
