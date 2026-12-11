@@ -18,6 +18,10 @@ The development tools are listed in `mise.toml`:
 With [mise](https://mise.jdx.dev/), run `mise trust` and `mise install` from the repository root.
 Use `mise exec --` before a command when your shell does not activate mise.
 
+Run `pnpm skill:validate <skill-directory>` to validate a skill's frontmatter and scaffold
+placeholders. Run `pnpm test:skills` to test the Node.js validator. Its YAML parser is a pinned
+development dependency, so skill validation does not require Python packages.
+
 Run `pnpm install` to install all dependencies.
 
 ## Compilers
@@ -48,6 +52,9 @@ File exclusions are configured in `biome.json`, `.taplo.toml`, and `.editorconfi
 Biome and Taplo are installed through pnpm. CI installs the pinned shfmt executable.
 Prettier still formats Solidity and any HTML files outside the generated report exclusions.
 The existing `pnpm prettier` commands remain aliases for the formatting commands.
+
+`pnpm lint` and `pnpm lint:check` run Forge lint at all levels, including informational,
+gas, and code-size notes. Forge lint diagnostics are nonblocking.
 
 Configure foundry settings in foundry.toml.
 

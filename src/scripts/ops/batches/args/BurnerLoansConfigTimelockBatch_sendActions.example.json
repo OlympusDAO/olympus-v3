@@ -1,0 +1,48 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "queueSetAssetDebtCap",
+                        "asset": "<address or env key>",
+                        "debtCapOhm": "<amount in OHM base units>"
+                    },
+                    {
+                        "action": "queueSetAssetWithdrawAsShares",
+                        "asset": "<address or env key>",
+                        "withdrawAsShares": false
+                    },
+                    {
+                        "action": "queueRescue",
+                        "destination": "<address or env key>",
+                        "token": "<address or env key>"
+                    },
+                    {
+                        "action": "queueSetAssetFeeConfig",
+                        "asset": "<address or env key>",
+                        "baseFeeBps": "<basis points>",
+                        "kinkBps": "<basis points>",
+                        "postKinkSlopeBps": "<basis points>",
+                        "preKinkSlopeBps": "<basis points>"
+                    },
+                    {
+                        "action": "queueSetAssetRiskConfig",
+                        "asset": "<address or env key>",
+                        "backingMultiplierBps": "<basis points>",
+                        "keeperRewardBps": "<basis points>",
+                        "maxKeeperReward": "<amount in OHM base units>",
+                        "maxLtvBps": "<basis points>",
+                        "maxMaturityHorizon": "<seconds>",
+                        "termLength": "<seconds>"
+                    },
+                    {
+                        "action": "queueBatch",
+                        "encodedActions": "<ABI-encoded hex data>"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

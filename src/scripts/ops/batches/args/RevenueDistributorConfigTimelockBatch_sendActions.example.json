@@ -1,0 +1,37 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "queueDisableAssetRoutes",
+                        "asset": "<address or env key>"
+                    },
+                    {
+                        "action": "queueRescue",
+                        "asset": "<address or env key>",
+                        "destination": "<address or env key>"
+                    },
+                    {
+                        "action": "queueRescuePendingPayout",
+                        "amount": "<amount in token base units>",
+                        "asset": "<address or env key>",
+                        "destination": "<address or env key>",
+                        "recipient": "<address or env key>"
+                    },
+                    {
+                        "action": "queueSetAssetRoutes",
+                        "asset": "<address or env key>",
+                        "encodedRoutes": "<ABI-encoded hex data>",
+                        "repurchaseBps": "<basis points>"
+                    },
+                    {
+                        "action": "queueBatch",
+                        "encodedActions": "<ABI-encoded hex data>"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

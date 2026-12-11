@@ -1,0 +1,20 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "queueSetAssetDepositCap",
+                        "asset": "<address or env key>",
+                        "cap": "<amount in token base units>"
+                    },
+                    {
+                        "action": "queueBatch",
+                        "encodedActions": "<ABI-encoded hex data>"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

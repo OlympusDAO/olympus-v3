@@ -1,0 +1,34 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "setScanLimits",
+                        "maxBorrowersToCheck": "<borrower count>",
+                        "maxBorrowersToLiquidate": "<borrower count>"
+                    },
+                    {
+                        "action": "setExecutionGasLimit",
+                        "executionGasLimit": "<gas limit>"
+                    },
+                    {
+                        "action": "setNextAssetIndex",
+                        "index": "<index>"
+                    },
+                    {
+                        "action": "setExpiredAssetCursor",
+                        "asset": "<address or env key>",
+                        "index": "<index>"
+                    },
+                    {
+                        "action": "setUnhealthyAssetCursor",
+                        "asset": "<address or env key>",
+                        "index": "<index>"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

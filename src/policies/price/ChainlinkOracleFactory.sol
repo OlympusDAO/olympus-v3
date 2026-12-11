@@ -25,7 +25,8 @@ contract ChainlinkOracleFactory is BaseOracleFactory {
     // ========== CONSTRUCTOR ========== //
 
     /// @notice Constructs a new ChainlinkOracleFactory
-    /// @dev    Reverts if `priceCache_` is not a valid IPriceCache policy for this Kernel.
+    /// @dev Reverts if:
+    ///      - priceCache_ is not a valid IPriceCache policy for this Kernel.
     ///
     /// @param  kernel_ The Kernel address
     /// @param  priceCache_ The price cache policy address

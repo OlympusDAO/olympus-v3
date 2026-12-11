@@ -1,0 +1,66 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "addAsset",
+                        "asset": "<address or env key>",
+                        "expectations": [
+                            {"expectedPrice": "1000000000000000000", "toleranceBps": 100}
+                        ],
+                        "feeds": [
+                            {
+                                "function": "getOneFeedPrice",
+                                "params": {
+                                    "feed": "<address or env key>",
+                                    "updateThreshold": 86400
+                                },
+                                "submodule": "PRICE.CHAINLINK"
+                            }
+                        ],
+                        "lastObservationTime": 0,
+                        "movingAverageDuration": 0,
+                        "observations": [],
+                        "storeMovingAverage": false,
+                        "strategy": {},
+                        "useMovingAverage": false
+                    },
+                    {
+                        "action": "queueUpdateAsset",
+                        "asset": "<address or env key>",
+                        "expectations": [
+                            {"expectedPrice": "1000000000000000000", "toleranceBps": 100}
+                        ],
+                        "params": {
+                            "feeds": [
+                                {
+                                    "function": "getOneFeedPrice",
+                                    "params": {
+                                        "feed": "<address or env key>",
+                                        "updateThreshold": 86400
+                                    },
+                                    "submodule": "PRICE.CHAINLINK"
+                                }
+                            ],
+                            "lastObservationTime": 0,
+                            "movingAverageDuration": 0,
+                            "observations": [],
+                            "storeMovingAverage": false,
+                            "strategy": {},
+                            "updateFeeds": true,
+                            "updateMovingAverage": false,
+                            "updateStrategy": false,
+                            "useMovingAverage": false
+                        }
+                    },
+                    {
+                        "action": "queueRemoveAsset",
+                        "asset": "<address or env key>"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

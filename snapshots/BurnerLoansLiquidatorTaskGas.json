@@ -1,0 +1,19 @@
+{
+    "eligible-1": "575997",
+    "eligible-100": "9429244",
+    "eligible-25": "2326464",
+    "eligible-255": "32412586",
+    "eligible-50": "4419524",
+    "eligible-51": "4508595",
+    "healthy-1": "260557",
+    "healthy-100": "5857773",
+    "healthy-100-disjoint": "7279780",
+    "healthy-1000": "61168566",
+    "healthy-25": "1608595",
+    "healthy-50": "3018832",
+    "healthy-500": "29455582",
+    "late-expired-expiry-first-heart": "2873079",
+    "late-expired-unhealthy-first-heart": "4188219",
+    "late-unhealthy-expiry-first-heart": "5495936",
+    "late-unhealthy-unhealthy-first-heart": "4192543"
+}

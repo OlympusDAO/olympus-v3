@@ -61,7 +61,7 @@ jobs:
         strategy:
             fail-fast: true
             matrix:
-                group: [bridge, other]
+                group: [burner-loans, bridge, other]
 
         steps:
             - name: Checkout

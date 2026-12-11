@@ -1,0 +1,35 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "queueRescue",
+                        "destination": "<address or env key>",
+                        "token": "<address or env key>"
+                    },
+                    {
+                        "action": "queueRescuePendingPayout",
+                        "amount": "<amount in token base units>",
+                        "destination": "<address or env key>",
+                        "recipient": "<address or env key>",
+                        "token": "<address or env key>"
+                    },
+                    {
+                        "action": "queueSetSendFeesToDistributor",
+                        "enabled": false
+                    },
+                    {
+                        "action": "queueSetSendYieldToDistributor",
+                        "enabled": false
+                    },
+                    {
+                        "action": "queueBatch",
+                        "encodedActions": "<ABI-encoded hex data>"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

@@ -1,0 +1,15 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "queueSetBacking",
+                        "backing": "<new reserve value per OHM (18 decimals)>"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

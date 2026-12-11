@@ -1,0 +1,28 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "queueSetReferralFeeBps",
+                        "bps": "<basis points>"
+                    },
+                    {
+                        "action": "queueSetReferrerAllowed",
+                        "allowed": false,
+                        "referrer": "<address or env key>"
+                    },
+                    {
+                        "action": "queueSetPriceCacheMaxAge",
+                        "age": "<seconds>"
+                    },
+                    {
+                        "action": "queueBatch",
+                        "encodedActions": "<ABI-encoded hex data>"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

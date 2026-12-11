@@ -97,7 +97,7 @@ contract ConvertibleDepositFacilityCreatePositionTest is ConvertibleDepositFacil
         givenAddressHasReserveToken(recipient, RESERVE_TOKEN_AMOUNT)
     {
         // Expect revert
-        vm.expectRevert("TRANSFER_FROM_FAILED");
+        _expectRevertReserveTokenInsufficientAllowance();
 
         // Call function
         _createPosition(recipient, RESERVE_TOKEN_AMOUNT, CONVERSION_PRICE, false, false);

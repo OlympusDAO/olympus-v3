@@ -1,0 +1,23 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "supply",
+                        "amount": "<amount in OHM base units>"
+                    },
+                    {
+                        "action": "withdraw",
+                        "amount": "<amount in OHM base units>",
+                        "recipient": "<address or env key>"
+                    },
+                    {
+                        "action": "syncMintApproval"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

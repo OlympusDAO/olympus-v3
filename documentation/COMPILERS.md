@@ -27,7 +27,11 @@ version during compilation. The profile pins the actual Solar release. All profi
   own creation code. Run scripts that embed locally compiled creation code through the release
   tooling with `FOUNDRY_PROFILE=deploy`.
 - Coverage inherits Solar from `default` and uses `--ir-minimum` with reduced fuzz and invariant
-  budgets. Changing compilers can change source mappings and report totals.
+  budgets. Changing compilers can change source mappings and report totals. Fork tests such as
+  the Burner Loans external-routes suite select their own pinned mainnet fork when needed.
+  Coverage uses the `mainnet` RPC alias and its `ALCHEMY_API_KEY` for those tests.
+  In a fixed-seed comparison, both compilers passed all 217 library tests. Solar reported
+  48 of 70 branches covered in `src/libraries/`, and Solc reported 43 of 70.
 
 ## Size and gas checks
 
@@ -44,7 +48,8 @@ canonical snapshots. The repository test wrapper requires the deploy profile and
 release before it runs with snapshot emission enabled. For a raw Forge snapshot command, select
 the Solc deploy profile explicitly.
 
-CI runs the bridge and remaining gas tests in parallel on separate runners with a cache per group. Each job fails if `pnpm run test:gas:check` detects changed or new snapshot files.
+CI runs the Burner Loans, bridge, and remaining gas tests in parallel on separate runners with
+a cache per group. Each job fails if `pnpm run test:gas:check` detects changed or new snapshot files.
 New test paths fall into a group by name. Forge follows imports across groups, so each group also
 selects which test paths run.
 Locally, run all groups in series with `pnpm run test:gas:sharded`, or pass one group name to

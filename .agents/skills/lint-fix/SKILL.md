@@ -1,6 +1,6 @@
 ---
 name: lint-fix
-description: Guide for addressing linter notes in the Olympus V3 codebase. Run this after every coding task.
+description: Guide for addressing Forge lint notes and Solc compiler warnings in Olympus V3. Run this after every coding task.
 ---
 
 <!-- SPDX-FileCopyrightText: Olympus Association -->
@@ -8,7 +8,7 @@ description: Guide for addressing linter notes in the Olympus V3 codebase. Run t
 
 # Linter Note Resolution Guide
 
-This guide covers how to address forge-lint notes in the Olympus V3 codebase.
+This guide covers Forge lint notes and Solc compiler warnings in the Olympus V3 codebase.
 
 ## Important: Run After Every Coding Task
 
@@ -21,6 +21,24 @@ pnpm run lint:check
 # Or run full lint which will auto-fix some issues
 pnpm run lint
 ```
+
+## Solc Compiler Warnings
+
+Read compiler diagnostics even when the command succeeds. The default profile uses Solar for
+ordinary checks. The `deploy` profile uses the pinned Solc release and can emit warnings that
+`forge lint` and Solar leave unreported. To reproduce a Solc warning, build the affected file,
+including a test file if that is where the diagnostic appeared.
+
+```bash
+forge build --profile deploy --no-cache path/to/File.sol
+```
+
+Treat warning 6335 as a request to rename an identifier before a future compiler reserves the name.
+For example, rename `bytes memory error` and its references to `expectedRevert` in a revert
+assertion. Keep custom error declarations such as `error RegistrationFailed();`. Rebuild the same
+file with Solc to verify that the warning is gone. Flag any rename that would change an external
+interface for review before applying it. Forge lint suppression comments apply only to Forge lint
+rules.
 
 ## Scope: Focus on Current Work
 
@@ -73,7 +91,20 @@ The approach to fixing linter notes depends on whether the contract is deployed 
 
 ## In-Development Contracts: Fix the Code
 
-For contracts still in development, **always fix the linter note** by refactoring the code rather than suppressing it.
+For contracts still in development, fix the linter note in code whenever a behavior-preserving
+improvement exists. Do not suppress a defect or replace a useful check with a weaker one.
+
+Use a narrowly scoped, documented exception when the flagged operation is intentional and a
+refactor would only obscure or alter its required behavior. Examples include inclusive grant
+deadlines compared against `block.timestamp`, deliberately reading one element of a tuple,
+bounded fuzz casts, and ignoring a return value when a test asserts an exact revert or authoritative
+state instead. Controlled callback tests may also need the external call/effect ordering they test.
+
+Before adding an exception, check the actual rule, call path and existing tests. State the reason
+beside the directive and disable only the relevant rule over the smallest useful scope. Do not use
+global configuration changes, dummy assignments, redundant assertions or a new abstraction merely
+to silence a note. Existing justified exceptions should be preserved during formatting or fixture
+moves; ordinary accidental warnings still require a code fix.
 
 ### Common Fixes
 
