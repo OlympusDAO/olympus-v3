@@ -11,7 +11,7 @@ import {ITimelockQueue} from "src/policies/interfaces/utils/ITimelockQueue.sol";
 
 // Libraries
 import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
-import {SubKeycode, toSubKeycode} from "src/Submodules.sol";
+import {ModuleWithSubmodules, SubKeycode, Submodule, toSubKeycode} from "src/Submodules.sol";
 
 // Contracts
 import {console2} from "@forge-std-1.16.2/console2.sol";
@@ -77,7 +77,22 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         string memory args = string.concat(_functionArgs("sendActions"), ".", path_);
         bytes32 operationHash = keccak256(bytes(action_));
 
-        if (operationHash == keccak256("addAsset")) {
+        if (operationHash == keccak256("installSubmodule")) {
+            _requireFields(args, 2);
+            address submodule = _readActionAddress(path_, "submodule");
+            addToBatch(
+                address(_priceConfig()),
+                abi.encodeCall(IPriceConfigv2.installSubmodule, (submodule))
+            );
+        } else if (operationHash == keccak256("queueUpgradeSubmodule")) {
+            _requireFields(args, 2);
+            address submodule = _readActionAddress(path_, "submodule");
+            _markQueueStart();
+            addToBatch(
+                address(_priceConfig()),
+                abi.encodeCall(IPriceConfigv2.queueUpgradeSubmodule, (submodule))
+            );
+        } else if (operationHash == keccak256("addAsset")) {
             _requireFields(args, _ADD_ASSET_FIELDS + 1);
             _addAssetCall(_readAssetAdd(args));
         } else if (operationHash == keccak256("assertUniswapV3Twap")) {
@@ -585,7 +600,9 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
                 abi.encode(
                     ChainlinkPriceFeeds.OneFeedParams({
                         feed: AggregatorV2V3Interface(
-                            vm.parseJsonAddress(_argsFile, string.concat(key_, ".feed"))
+                            _resolveActionAddress(
+                                vm.parseJsonString(_argsFile, string.concat(key_, ".feed"))
+                            )
                         ),
                         updateThreshold: vm
                             .parseJsonUint(_argsFile, string.concat(key_, ".updateThreshold"))
@@ -606,13 +623,17 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         params_ = abi.encode(
             ChainlinkPriceFeeds.TwoFeedParams({
                 firstFeed: AggregatorV2V3Interface(
-                    vm.parseJsonAddress(_argsFile, string.concat(key_, ".firstFeed"))
+                    _resolveActionAddress(
+                        vm.parseJsonString(_argsFile, string.concat(key_, ".firstFeed"))
+                    )
                 ),
                 firstUpdateThreshold: vm
                     .parseJsonUint(_argsFile, string.concat(key_, ".firstUpdateThreshold"))
                     .toUint48(),
                 secondFeed: AggregatorV2V3Interface(
-                    vm.parseJsonAddress(_argsFile, string.concat(key_, ".secondFeed"))
+                    _resolveActionAddress(
+                        vm.parseJsonString(_argsFile, string.concat(key_, ".secondFeed"))
+                    )
                 ),
                 secondUpdateThreshold: vm
                     .parseJsonUint(_argsFile, string.concat(key_, ".secondUpdateThreshold"))
@@ -774,17 +795,18 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         uint8 decimals = price.decimals();
         uint256 originalTimestamp = vm.getBlockTimestamp();
         OlympusHeart heart = OlympusHeart(_envAddressNotZero("olympus.policies.OlympusHeart"));
+        uint64 end = _firstQueuedAction == 0 ? 0 : config.nextActionId();
+        address[] memory upgrades = _queuedUpgrades(config, end);
         address[] memory assets = price.getAssets();
         for (uint256 i; i < assets.length; ++i) {
             IPRICEv2.Component[] memory feeds = abi.decode(
                 price.getAssetData(assets[i]).feeds,
                 (IPRICEv2.Component[])
             );
-            _replayAssetQuotes(price, decimals, assets[i], feeds);
+            _replayAssetQuotes(price, decimals, assets[i], feeds, upgrades);
         }
 
         if (_firstQueuedAction != 0) {
-            uint64 end = config.nextActionId();
             for (uint64 id = _firstQueuedAction; id < end; ++id) {
                 ITimelockQueue.QueuedAction memory action = config.getQueuedAction(id);
                 if (action.selector != IPRICEv2.updateAsset.selector) continue;
@@ -792,7 +814,8 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
                     action.payload,
                     (address, IPRICEv2.UpdateAssetParams, IPriceConfigv2.PriceFeedExpectation[])
                 );
-                if (params.updateFeeds) _replayAssetQuotes(price, decimals, asset, params.feeds);
+                if (params.updateFeeds)
+                    _replayAssetQuotes(price, decimals, asset, params.feeds, upgrades);
             }
             // The supported queue calls all share the batch's timestamp and the policy's delay.
             uint256 executableAt = config.getQueuedAction(_firstQueuedAction).executableAt;
@@ -820,17 +843,32 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         vm.warp(originalTimestamp);
     }
 
+    /// @dev Find the queued submodules before advancing to the time of the upgrade.
+    function _queuedUpgrades(
+        PriceConfigv2 config_,
+        uint64 end_
+    ) internal view returns (address[] memory upgrades_) {
+        upgrades_ = new address[](end_ - _firstQueuedAction);
+        for (uint64 id = _firstQueuedAction; id < end_; ++id) {
+            ITimelockQueue.QueuedAction memory action = config_.getQueuedAction(id);
+            if (action.selector == ModuleWithSubmodules.upgradeSubmodule.selector)
+                upgrades_[id - _firstQueuedAction] = abi.decode(action.payload, (address));
+        }
+    }
+
     /// @dev    Hold the observed off-chain submodule responses constant across a time warp.
     ///
     /// @param  price_    PRICE module used to resolve submodules
     /// @param  decimals_ PRICE output decimal scale
     /// @param  asset_    Asset whose feed responses are captured
     /// @param  feeds_    Feed components to read and replay
+    /// @param  upgrades_ Submodules queued for upgrade in this batch
     function _replayAssetQuotes(
         PRICEv2 price_,
         uint8 decimals_,
         address asset_,
-        IPRICEv2.Component[] memory feeds_
+        IPRICEv2.Component[] memory feeds_,
+        address[] memory upgrades_
     ) internal {
         for (uint256 i; i < feeds_.length; ++i) {
             IPRICEv2.Component memory feed = feeds_[i];
@@ -843,10 +881,22 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
                 decimals_,
                 feed.params
             );
-            (bool success, bytes memory result) = submodule.staticcall(data);
-            if (success) vm.mockCall(submodule, data, result);
-            else vm.mockCallRevert(submodule, data, result);
+            _replayQuote(submodule, data);
+            // Record the new submodule's quote now, before the delayed upgrade takes effect.
+            for (uint256 j; j < upgrades_.length; ++j) {
+                address replacement = upgrades_[j];
+                if (
+                    replacement != address(0) &&
+                    SubKeycode.unwrap(Submodule(replacement).SUBKEYCODE()) == target
+                ) _replayQuote(replacement, data);
+            }
         }
+    }
+
+    function _replayQuote(address submodule_, bytes memory data_) internal {
+        (bool success, bytes memory result) = submodule_.staticcall(data_);
+        if (success) vm.mockCall(submodule_, data_, result);
+        else vm.mockCallRevert(submodule_, data_, result);
     }
     /// forge-lint: disable-end(calls-loop,low-level-calls)
 }

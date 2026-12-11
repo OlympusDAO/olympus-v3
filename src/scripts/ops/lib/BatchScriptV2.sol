@@ -464,6 +464,8 @@ abstract contract BatchScriptV2 is WithEnvironment {
         console2.log("Batch executed successfully on Tenderly VNet");
     }
 
+    error BatchScriptV2_HeartbeatValidationSkipRequiresTestnet();
+
     /// @notice Load arguments from a file (optional)
     /// @param argsFilePath_ Path to the arguments file
     function _loadArgs(string memory argsFilePath_) internal {
@@ -471,6 +473,27 @@ abstract contract BatchScriptV2 is WithEnvironment {
             console2.log("Loading arguments from", argsFilePath_);
             /// forge-lint: disable-next-line(unsafe-cheatcode)
             _argsFile = vm.readFile(argsFilePath_);
+            _skipHeartbeatValidation = _shouldSkipHeartbeatValidation(msg.sig);
+        }
+    }
+
+    /// @dev Check the selected batch function, not the entire args file.
+    /// The reviewed functions array bounds the loop.
+    /// Take the first four bytes of the signature hash as the selector.
+    // forge-lint: disable-next-item(calls-loop,require-revert-in-loop,unsafe-typecast)
+    function _shouldSkipHeartbeatValidation(bytes4 selector_) internal view returns (bool) {
+        for (uint256 i; ; ++i) {
+            string memory key = string.concat(".functions[", vm.toString(i), "]");
+            if (!_argsFile.keyExists(key)) return false;
+            string memory skipKey = string.concat(key, ".skipHeartbeatValidation");
+            if (!_argsFile.keyExists(skipKey)) continue;
+            string memory name = _argsFile.readString(string.concat(key, ".name"));
+            if (bytes4(keccak256(bytes(string.concat(name, "(bool,string,string)")))) != selector_)
+                continue;
+            if (!_argsFile.readBool(skipKey)) return false;
+            if (!ChainUtils._isTestnetChain(ChainUtils._getChainName(block.chainid)))
+                revert BatchScriptV2_HeartbeatValidationSkipRequiresTestnet();
+            return true;
         }
     }
 

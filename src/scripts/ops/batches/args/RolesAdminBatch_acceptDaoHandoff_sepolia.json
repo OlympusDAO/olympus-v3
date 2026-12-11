@@ -1,0 +1,14 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "pullNewAdmin"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

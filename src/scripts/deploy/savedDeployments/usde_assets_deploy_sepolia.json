@@ -1,0 +1,21 @@
+{
+    "sequence": [
+        {
+            "name": "USDe",
+            "type": "MockToken",
+            "args": {
+                "name": "Sepolia synthetic USDe",
+                "symbol": "testUSDe"
+            }
+        },
+        {
+            "name": "sUSDe",
+            "type": "MockERC4626",
+            "args": {
+                "name": "Sepolia synthetic staked USDe",
+                "symbol": "testSUSDe",
+                "asset": "external.tokens.USDe"
+            }
+        }
+    ]
+}

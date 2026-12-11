@@ -15,6 +15,7 @@ import {SafeCast} from "src/libraries/SafeCast.sol";
 
 // Interfaces
 import {IERC20 as ChainlinkIERC20} from "@chainlink-ccip-1.6.0/vendor/openzeppelin-solidity/v4.8.3/contracts/token/ERC20/IERC20.sol";
+import {IERC20 as OpenZeppelinIERC20} from "@openzeppelin-5.7.0/token/ERC20/IERC20.sol";
 import {IDistributor} from "src/policies/interfaces/IDistributor.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IgOHM} from "src/interfaces/IgOHM.sol";
@@ -99,6 +100,7 @@ import {PriceCache} from "src/policies/price/PriceCache.sol";
 
 // Test mocks
 import {MockPriceFeedOwned} from "src/test/mocks/MockPriceFeedOwned.sol";
+import {MockERC4626} from "src/test/mocks/MockERC4626.sol";
 
 // Migration contracts
 import {OwnedERC20} from "src/external/OwnedERC20.sol";
@@ -121,6 +123,9 @@ contract DeployV3 is WithEnvironment {
     error DeployV3_NoDeployments();
     error DeployV3_DefaultDeployer();
     error DeployV3_InvalidCoolerParameters();
+    error DeployV3_InvalidMockPriceFeed();
+    /// @notice Thrown when a mock token deployment uses a production chain or an existing registry key.
+    error DeployV3_InvalidMockToken();
 
     // TODOs
     // [ ] Shift per-deployment functions into separate files, so we don't have import hell
@@ -186,6 +191,10 @@ contract DeployV3 is WithEnvironment {
         for (uint256 i; i < len; i++) {
             // Get deploy deploy args from contract name
             string memory name = deployments[i];
+            // Use the optional type to select a shared deploy function.
+            string memory typePath = string.concat(".sequence[?(@.name == '", name, "')].type");
+            bool typed = sequenceFile.keyExists(typePath);
+            string memory deploymentType = typed ? sequenceFile.readString(typePath) : name;
 
             // Announce
             console2.log("\n");
@@ -194,14 +203,19 @@ contract DeployV3 is WithEnvironment {
             console2.log("\n");
 
             // e.g. a deployment named CCIPBurnMintTokenPool would require the following function: deployCCIPBurnMintTokenPool()
+            string memory signature = string.concat(
+                "deploy",
+                deploymentType,
+                typed ? "(string)" : "()"
+            );
             // ABI selectors are exactly the leading four bytes of the signature hash.
             // forge-lint: disable-next-line(unsafe-typecast)
-            bytes4 selector = bytes4(keccak256(bytes(string.concat("deploy", name, "()"))));
+            bytes4 selector = bytes4(keccak256(bytes(signature)));
 
             // Dispatch each handler by name in deployment order.
             // forge-lint: disable-start(calls-loop,low-level-calls)
             (bool success, bytes memory data) = address(this).call(
-                abi.encodeWithSelector(selector)
+                typed ? abi.encodeWithSelector(selector, name) : abi.encodeWithSelector(selector)
             );
             // forge-lint: disable-end(calls-loop,low-level-calls)
             // Later deployments can depend on this address.
@@ -1237,6 +1251,81 @@ contract DeployV3 is WithEnvironment {
         priceFeed.setDescription("OHMv2 / ETH");
 
         return (address(priceFeed), "external.chainlink");
+    }
+
+    /// @notice Deploy and set up a mock OHM/USD feed for testnets, then transfer ownership to the DAO.
+    function deployohmUsdPriceFeed() public returns (address, string memory) {
+        int256 initialPrice = sequenceFile.readInt(
+            ".sequence[?(@.name == 'ohmUsdPriceFeed')].args.initialPrice"
+        );
+        if (!ChainUtils._isTestnetChain(chain) || initialPrice <= 0)
+            revert DeployV3_InvalidMockPriceFeed();
+        address owner = _getAddressNotZero("olympus.multisig.dao");
+        console2.log("Deploying OHM/USD mock feed, owner", owner);
+        console2.logInt(initialPrice);
+        vm.broadcast();
+        MockPriceFeedOwned priceFeed = new MockPriceFeedOwned();
+        vm.broadcast();
+        priceFeed.setDecimals(_MOCK_PRICE_FEED_DECIMALS);
+        vm.broadcast();
+        priceFeed.setDescription("OHM / USD");
+        vm.broadcast();
+        priceFeed.setLatestAnswer(initialPrice);
+        vm.broadcast();
+        priceFeed.setTimestamp(vm.getBlockTimestamp());
+        vm.broadcast();
+        priceFeed.setRoundId(1);
+        vm.broadcast();
+        priceFeed.setAnsweredInRound(1);
+        vm.broadcast();
+        priceFeed.transferOwnership(owner);
+        return (address(priceFeed), "external.chainlink");
+    }
+
+    /// @notice Deploy a mintable token owned by the DAO on a testnet.
+    /// @dev Reverts if the chain is not a testnet or the registry key is already set.
+    ///
+    /// @param deploymentName_ Name of the sequence entry and registry key
+    /// @return address Address of the new token
+    /// @return string Registry key prefix
+    function deployMockToken(
+        string calldata deploymentName_
+    ) public returns (address, string memory) {
+        _validateMockTokenDeployment(deploymentName_);
+        string memory name = _readDeploymentArgString(deploymentName_, "name");
+        string memory symbol = _readDeploymentArgString(deploymentName_, "symbol");
+        address owner = _getAddressNotZero("olympus.multisig.dao");
+        vm.broadcast();
+        OwnedERC20 token = new OwnedERC20(name, symbol, owner);
+        return (address(token), "external.tokens");
+    }
+
+    /// @notice Deploy a test vault for the specified underlying token.
+    /// @dev Reverts if the chain is not a testnet, the registry key is set or the asset is missing.
+    ///
+    /// @param deploymentName_ Name of the sequence entry and registry key
+    /// @return address Address of the new vault
+    /// @return string Registry key prefix
+    function deployMockERC4626(
+        string calldata deploymentName_
+    ) public returns (address, string memory) {
+        _validateMockTokenDeployment(deploymentName_);
+        string memory name = _readDeploymentArgString(deploymentName_, "name");
+        string memory symbol = _readDeploymentArgString(deploymentName_, "symbol");
+        address token = _getAddressNotZero(_readDeploymentArgString(deploymentName_, "asset"));
+        vm.broadcast();
+        MockERC4626 vault = new MockERC4626(OpenZeppelinIERC20(token), name, symbol);
+        return (address(vault), "external.tokens");
+    }
+
+    /// @notice Check that the chain is a testnet and the token registry key is unused.
+    ///
+    /// @param deploymentName_ Name of the registry key under external.tokens
+    function _validateMockTokenDeployment(string memory deploymentName_) internal view {
+        if (
+            !ChainUtils._isTestnetChain(chain) ||
+            _envAddress(string.concat("external.tokens.", deploymentName_)) != address(0)
+        ) revert DeployV3_InvalidMockToken();
     }
 
     // ===== OCG ACTIVATOR CONTRACTS ===== //
