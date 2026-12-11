@@ -238,7 +238,7 @@ Authorization, lifecycle, queue admission and execution checks are enforced by t
 
 | Script | Named actions | Authority |
 | --- | --- | --- |
-| `PriceConfigV2Batch` | `addAsset`, `queueUpdateAsset`, `queueRemoveAsset` | `price_admin` or ADMIN; anyone/Emergency for execute/cancel |
+| `PriceConfigV2Batch` | `addAsset`, `assertUniswapV3Twap`, `queueUpdateAsset`, `queueRemoveAsset` | `price_admin` or ADMIN; anyone/Emergency for execute/cancel |
 | `BurnerLoansInventoryBatch` | `supply`, `withdraw`; `syncMintApproval` | `burner_loans_inventory_provider`; `burner_loans_admin` |
 | Four `BurnerLoans*TimelockBatch` scripts | Typed `queue*`, admitted `queueBatch` where supported | ADMIN/`burner_loans_admin`; execute by anyone; cancel by recorded proposer or Emergency |
 | `BurnerLoansLiquidatorTaskBatch` | `setScanLimits`, `setExecutionGasLimit`, `setNextAssetIndex`, `setExpiredAssetCursor`, `setUnhealthyAssetCursor` | ADMIN/`burner_loans_admin` |
@@ -310,10 +310,12 @@ RolesAdmin; holding an operational role does not permit granting it to others.
 
 USDe and sUSDe pricing, including the OHM/sUSDe pool feed for OHM, is already configured on
 mainnet. The Burner Loans OCG activator requires existing PRICE approvals and makes no PRICE
-configuration changes. `PriceConfigV2Batch` remains a generic admission script for future
-operations; each `addAsset` action admits a single asset.
+configuration changes. `PriceConfigV2Batch` remains a generic PRICE configuration script for
+future operations; each `addAsset` action admits a single asset.
 
-The `queueUpdateAsset` action in `PriceConfigV2Batch.sendActions` takes `asset` and `encodedUpdate`, the ABI encoding of
-`(IPRICEv2.UpdateAssetParams, IPriceConfigv2.PriceFeedExpectation[])`. `queueRemoveAsset` takes
-`asset`. Execute/cancel use `actionId` after the real PriceConfigv2 notice period. Updates and
-removals use its configuration queue; they do not bypass it.
+`PriceConfigV2Batch.sendActions` accepts typed feed, strategy and expectation fields. The
+`queueUpdateAsset` action takes `asset`, `params` and `expectations`; `queueRemoveAsset` takes
+`asset`. Use `assertUniswapV3Twap` to check pool readiness before queueing a feed change.
+See the [PRICE configuration arguments reference](../../../documentation/ohm-susde-pool-migration.md#priceconfig-arguments-reference).
+Updates and removals use the PriceConfigv2 queue; execute by `actionId` after its notice period,
+or cancel through the Emergency Safe.

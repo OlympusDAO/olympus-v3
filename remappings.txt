@@ -73,3 +73,4 @@ solidity-http/=dependencies/solidity-http-0.0.7/src/
 
 @uniswap-v3-periphery-1.4.2/=dependencies/uniswap-v3-periphery-1.4.2/contracts/
 @uniswap/v3-periphery/contracts/=dependencies/uniswap-v3-periphery-1.4.2/contracts/
+dependencies/uniswap-v3-periphery-1.4.2/:@openzeppelin/contracts/=dependencies/openzeppelin-5-7-5.7.0/contracts/

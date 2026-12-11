@@ -573,7 +573,7 @@ abstract contract BatchScriptV2 is WithEnvironment {
     /// @dev    Warps through a full 24-hour cycle (3 beats) and calls beat() to validate
     ///         Temporarily increases price feed update thresholds to prevent stale feed errors
     ///         State is restored by _validateWithSnapshot() which calls vm.revertToStateAndDelete
-    function _validateHeartBeat() internal {
+    function _validateHeartBeat() internal virtual {
         address heart = _envAddressNotZero("olympus.policies.OlympusHeart");
         console2.log("\n=== Validating heart beat (full 24-hour cycle - 3 beats) ===");
         console2.log("Heart address:", heart);

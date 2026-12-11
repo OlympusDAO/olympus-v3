@@ -89,7 +89,7 @@ abstract contract MultipleActionBatchScript is BatchScriptV2 {
             (NamedAction[])
         );
         for (uint256 i; i < actions.length; ++i) {
-            console2.log("Action", actions[i].action);
+            console2.log("Action", i + 1, actions[i].action);
             // Construct the JSON path for each reviewed entry during off-chain batch construction.
             // forge-lint: disable-next-line(calls-loop)
             buildAction_(actions[i].action, string.concat("actions[", vm.toString(i), "]"));
