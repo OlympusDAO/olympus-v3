@@ -1,0 +1,18 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "stakeProceeds",
+                        "amount": "0",
+                        "quoteToken": "external.tokens.USDe",
+                        "recipient": "olympus.modules.OlympusTreasury",
+                        "stakingContract": "external.tokens.sUSDe"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

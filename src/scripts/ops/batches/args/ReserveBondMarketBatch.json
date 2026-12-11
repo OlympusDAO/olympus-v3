@@ -1,0 +1,23 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "launchMarket",
+                        "backingUsdPerOhm": "12000000000000000000",
+                        "capacityOhm": "0",
+                        "debtBuffer": 100000,
+                        "depositIntervalSeconds": 14400,
+                        "marketDurationSeconds": 93600,
+                        "maxDiscountBps": 500,
+                        "minLaunchSpotQuotePerOhm": "15500000000000000000",
+                        "quoteToken": "external.tokens.USDe",
+                        "vestingSeconds": 691200
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

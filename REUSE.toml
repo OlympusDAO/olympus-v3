@@ -301,6 +301,9 @@ path = [
     "src/scripts/ops/batches/args/OhmSusdeLiquidity_Prepare_Example.json",
     "src/scripts/ops/batches/args/OhmSusdeLiquidity_Withdraw_Example.json",
     "src/scripts/ops/batches/args/PriceConfigV2_OhmSusdeReplace.json",
+    "src/scripts/ops/batches/args/ReserveBondMarketBatch.json",
+    "src/scripts/ops/batches/args/ReserveBondMarketBatch_closeMarket.json",
+    "src/scripts/ops/batches/args/ReserveBondMarketBatch_stakeProceeds.json",
     "src/scripts/ops/batches/args/TreasuryCustodian_revokeOperatorWithdrawApproval_mainnet.json",
     "src/scripts/ops/batches/args/V1MigratorConfig_setMerkleRoot.json",
 ]
