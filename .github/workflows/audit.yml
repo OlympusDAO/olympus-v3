@@ -59,4 +59,5 @@ jobs:
                   github_token: ${{ secrets.GITHUB_TOKEN }}
                   level: moderate
                   fails: true
-                  single_comment: true
+                  # Avoid updating or deleting comments selected by marker alone.
+                  single_comment: false
