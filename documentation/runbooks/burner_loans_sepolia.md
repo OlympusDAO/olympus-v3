@@ -205,6 +205,14 @@ creation or change DeployV3's existing workflow.
 Run the five sequences in order. Check each receipt and address in the registry. Keep the old manager
 under `DepositManagerv1_0`. Use `DepositManager` for the new one.
 
+After each deployment preview passes, add `--broadcast true --verify true --verifier sourcify`
+for the live run. The wrapper deploys first and then submits the sources for verification.
+Check the receipts and look up each address in Sourcify. Record the creation and runtime matches.
+If verification fails after a successful deployment, verify the existing address with
+`forge verify-contract --profile deploy --chain sepolia --verifier sourcify --watch`. Pass the
+contract's source path and name, and its creation transaction hash. Use the same compiler settings
+as deployment. See [Sourcify's Foundry guide](https://docs.sourcify.dev/docs/verify-via-foundry/).
+
 PriceCache still needs deployment. The existing `price_cache.json` sequence sets its USD scale to
 18 decimals. The Kernel batch activates it; the launch batch enables it and binds it to Risk.
 
@@ -349,6 +357,7 @@ and package integrity are in the artifact metadata. Keep the copyright notice an
 Before public deployment or distribution, make the full matching source and build files available
 as required by [GPLv2 section 3](https://opensource.org/license/gpl-2.0). Review the license terms
 before broadcast; the bytecode and source link alone do not prove compliance.
+Verify the router with the pinned upstream source and compiler settings from its original build.
 
 DeployV3 checks the bytecode hash, factory and WETH. It records the confirmed router at
 `external.uniswap.UniswapV3SwapRouter`. Record the verified WETH at `external.tokens.WETH`.
@@ -463,6 +472,9 @@ Check the actual DAI balance, fee and full repayment on the fork before enabling
 ```bash
 ./shell/deployV3.sh --chain sepolia "${DEPLOYER_FLAGS[@]}" --env .env --sequence "$SEQ/burner_loans_composites.json"
 ```
+
+After the preview passes, use `--broadcast true --verify true --verifier sourcify` for the live
+run. Check the verification results for the adapter and Composites before enabling the route.
 
 Create `BurnerLoansSepoliaBatch_enableComposites.json` with one `enable` entry.
 Set `targets` to an array containing the confirmed Composites address and `data` to `["0x"]`.
