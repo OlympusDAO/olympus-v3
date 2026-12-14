@@ -1,0 +1,5 @@
+{
+    "olympus.policies.RevenueDistributor": "0x3a5C1f0516A0B1e17386Ad0fca6c67AB75850848",
+    "olympus.policies.RevenueDistributorConfigTimelock": "0xBfE16FBdc5B7bCbd3d63555DeD5aa1156312339E",
+    "olympus.policies.RevenueDistributorTask": "0xaA92fCB3d49ebD37385f4907EC58CC046bC2C368"
+}
