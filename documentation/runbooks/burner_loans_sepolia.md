@@ -10,9 +10,9 @@ Stage 1 completed the PRICE upgrade, Heart repair and USDe/sUSDe setup on 10 Dec
 Use the deployed contracts and the merged registry. See the [Stage 1 runbook](price_v1_2_upgrade_sepolia.md)
 for addresses and receipts. Do not repeat Stage 1.
 
-This runbook targets the state after Stage 1. Check the current chain before each step. No Stage 2 launch
-or Safe handoff has run on-chain. The [mainnet launch runbook](../burner_loans_launch_runbook.md) defines the
-protocol settings. Do not run the mainnet Activator on Sepolia.
+This runbook starts from the state after Stage 1. Check the current chain and receipts before each
+step. When resuming, start at the first incomplete step. The [mainnet launch runbook](../burner_loans_launch_runbook.md)
+defines the protocol settings. Do not run the mainnet Activator on Sepolia.
 
 ## Starting state
 
@@ -106,7 +106,8 @@ separate approval. Wait for actual receipts; a Safe proposal is not an executed
 transaction. EOA batches send separate transactions. If a batch stops partway through, check receipts
 and state. Run only the actions that remain.
 
-Use the `deploy` profile (Solc 0.8.36, optimizer 400) for direct Forge deployment calls.
+The deployment wrapper uses Solc 0.8.36 with 400 optimizer runs. The direct admin and verifier
+commands use the default Solar profile.
 Keep the reviewed companion scripts and args for execution. They form part of the reviewed plan.
 If they are missing, restore or recreate and test them before running the plan.
 
@@ -160,7 +161,7 @@ transfer succeeds on-chain.
 
    ```bash
    ./shell/safeBatchV2.sh --contract OwnershipBatch --function sendActions --chain sepolia --multisig false "${OLD_DEPLOYER_FLAGS[@]}" --env .env --args "$ARGS/OwnershipBatch_prepareDaoHandoff_sepolia.json"
-   forge script --profile deploy src/scripts/ops/ChangeKernelExecutor.s.sol:ChangeKernelExecutorScript --rpc-url sepolia "${OLD_DEPLOYER_FORGE_FLAGS[@]}" --sender "$OLD_DEPLOYER_ADDRESS"
+   forge script src/scripts/ops/ChangeKernelExecutor.s.sol:ChangeKernelExecutorScript --rpc-url sepolia "${OLD_DEPLOYER_FORGE_FLAGS[@]}" --sender "$OLD_DEPLOYER_ADDRESS"
    ```
 
    Check both admin authorities, all ten roles and both owners on-chain. Set the two config keys
@@ -473,7 +474,7 @@ That leaves just seven bytes below EIP-170. Keep the exact deployment compiler p
 
 ```bash
 ./shell/safeBatchV2.sh --contract EnablerBatch --function enable --chain sepolia --multisig true "${SAFE_OWNER_FLAGS[@]}" --env .env --args "$ARGS/BurnerLoansSepoliaBatch_enableComposites.json"
-forge script --profile deploy src/scripts/ops/BurnerLoansVerify.s.sol:BurnerLoansVerify --sig 'run(bool,string)' true "$ARGS/BurnerLoansSepoliaBatch_initial.json" --rpc-url sepolia
+forge script src/scripts/ops/BurnerLoansVerify.s.sol:BurnerLoansVerify --sig 'run(bool,string)' true "$ARGS/BurnerLoansSepoliaBatch_initial.json" --rpc-url sepolia
 ```
 
 ### 7. Verify the launch
