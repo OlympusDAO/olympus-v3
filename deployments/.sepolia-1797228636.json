@@ -1,0 +1,4 @@
+{
+    "olympus.policies.DepositManager": "0x4229722343117d68695a801d1e7edc10C2444e4D",
+    "olympus.policies.DepositManagerConfigTimelock": "0x7A6420e9a6ca12F5CE5B5119650829928d09A065"
+}
