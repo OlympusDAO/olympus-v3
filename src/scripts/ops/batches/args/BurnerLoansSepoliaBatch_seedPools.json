@@ -1,0 +1,54 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "createPool",
+                        "fee": 3000,
+                        "initialTick": 241256,
+                        "pool": "0xD91EC613B4152CF286E84c6240F2361fA42a4D1E",
+                        "token0": "olympus.legacy.OHM",
+                        "token1": "external.tokens.USDe"
+                    },
+                    {
+                        "action": "mint",
+                        "amount0Desired": "1000000000000",
+                        "amount0Min": "990000000000",
+                        "amount1Desired": "30000000000000000000000",
+                        "amount1Min": "29700000000000000000000",
+                        "fee": 3000,
+                        "pool": "0xD91EC613B4152CF286E84c6240F2361fA42a4D1E",
+                        "tickLower": -887220,
+                        "tickUpper": 887220,
+                        "token0": "olympus.legacy.OHM",
+                        "token1": "external.tokens.USDe"
+                    },
+                    {
+                        "action": "createPool",
+                        "fee": 3000,
+                        "initialTick": 0,
+                        "pool": "0xcb1423c6275e2daFD16C8331fD50F6D535937010",
+                        "token0": "external.tokens.DAI",
+                        "token1": "external.tokens.USDe"
+                    },
+                    {
+                        "action": "mint",
+                        "amount0Desired": "30000000000000000000000",
+                        "amount0Min": "29700000000000000000000",
+                        "amount1Desired": "30000000000000000000000",
+                        "amount1Min": "29700000000000000000000",
+                        "fee": 3000,
+                        "pool": "0xcb1423c6275e2daFD16C8331fD50F6D535937010",
+                        "tickLower": -887220,
+                        "tickUpper": 887220,
+                        "token0": "external.tokens.DAI",
+                        "token1": "external.tokens.USDe"
+                    }
+                ],
+                "deadline": 0
+            },
+            "name": "sendActions"
+        }
+    ]
+}

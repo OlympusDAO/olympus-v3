@@ -97,6 +97,78 @@ Update older KernelBatch args using numeric action values to the named action va
 }
 ```
 
+### PRICE submodule installation
+
+Use `installSubmodule` in `PriceConfigV2Batch.sendActions` to install a new submodule.
+Set `submodule` to an address or a registry key. Place the install action before `addAsset`
+in the same batch if the asset needs it.
+
+Use `queueUpgradeSubmodule` with the same field to replace an existing submodule by keycode.
+The script tests the upgrade after the delay and checks the heartbeats. PriceConfigv2 cannot
+remove a submodule. Chainlink fields `feed`, `firstFeed` and `secondFeed` also accept an address
+or a registry key.
+
+### Replace a Heart task
+
+Use `HeartPeriodicTasksConfig.replacePeriodicTask` with `oldTask` and `newTask` (literal
+addresses), `index` (zero-based) and `selector` (four bytes). Use `0x00000000` for the task's
+standard selector. The script checks the old task at that index and replaces it. It then checks
+the full list of tasks and selectors in order.
+
+Use `HeartPeriodicTasksConfig.insertPeriodicTasks` to add tasks to an enabled Heart.
+Supply `expectedTasks` (the complete current list of `target` environment keys and four-byte
+`selector` values) and ordered `insertions` (the same fields plus a zero-based `index`). The
+script rejects a different baseline or duplicate target and verifies the exact resulting list.
+Configure and enable new tasks before running this batch.
+
+### Testnet maintenance
+
+During testnet maintenance, set `skipHeartbeatValidation: true` next to the function's
+`name` and `args` to skip its heartbeat check. Only supported testnets allow this flag.
+The script still runs the calls and checks their results. By default it checks all three beats.
+Keep the heartbeat check on for the final batch before ending maintenance.
+
+Run `HeartPeriodicTasksConfig.verifyHeartbeats(address)` on a fork with `forge script`.
+Do not use the broadcast flag. This runs three Heart beats without mocking oracle quotes.
+
+### Test tokens and vaults
+
+In a `DeployV3` sequence, set `type` to `MockToken` or `MockERC4626`. The sequence entry's
+`name` is the registry key under `external.tokens`. Both types take `name` and `symbol` in
+`args`. The vault also takes `asset`, the underlying token's registry key.
+
+Use `MockTokenBatch.sendActions` on testnets to fund test tokens and vaults:
+
+- `mint`: set `token`, `recipient` and `amount` in token base units.
+- `deposit`: set `vault`, `recipient` and `amount` in underlying base units. The script reads
+  the vault's underlying token, approves the amount and deposits it.
+
+Minting directly into a vault raises assets per share without minting more shares.
+
+### Roles and ownership
+
+Use these actions with `RolesAdminBatch.sendActions`:
+
+- `grantRole` or `revokeRole`: set `role` and `holder`.
+- `pushNewAdmin`: set `newAdmin`.
+- `pullNewAdmin`: run a separate batch from the pending admin. No extra fields are needed.
+
+The script skips roles already in the desired state. It rejects duplicate role/holder pairs,
+self-handoffs and conflicting pending admins. It checks the roles and admin after the batch.
+
+Use `OwnershipBatch.sendActions` with contracts that expose `owner()` and the right ownership
+methods. Choose the action to match the contract:
+
+- `transferOwnershipSingleStep`: set `target` and `newOwner` for a single-step transfer.
+- `transferOwnershipTwoStep`: set `target` and `newOwner` for a two-step transfer.
+- `acceptOwnership`: set `target` and `previousOwner`. Run from the pending owner.
+
+Each target may appear only once in a batch. The script checks the owner and, for two-step
+transfers, the pending owner.
+
+Use `ChangeKernelExecutor.s.sol` separately to change the Kernel executor. Confirm the new
+executor and admin can act before revoking the old roles. These operations do not move funds.
+
 ### Treasury approval targets
 
 Run `TreasuryCustodianBatch` with `--function sendActions` and an ordered `actions` array inside
@@ -236,8 +308,29 @@ Every batch uses the latest Safe wrapper ABI `(bool,string,string)`, accepts a s
 where needed, simulates real target calls and retains standard heartbeat validation.
 Authorization, lifecycle, queue admission and execution checks are enforced by the target contracts.
 
+For Sepolia, follow the [Safe-first launch runbook](../../../documentation/runbooks/burner_loans_sepolia.md).
+Transfer DAO authority before deploying the lending graph. `BurnerLoansSepoliaBatch`
+runs only on Sepolia, requires the DAO Safe and batches the bindings, configuration and enablement
+together. Supply the typed `BurnerLoansSepoliaBatch_initial.json` settings and referenced
+role-grant args. The existing timelock batches apply to an already bound, enabled graph and
+configured market; use them for later changes, not initial asset admission.
+
+The launch composes the same typed action builders used by `ConfigOperatorBatch`,
+`DepositManagerConfigBatch` and `BurnerLoansConfigBatch`. They are also usable through
+`sendActions` with their respective `.example.json` args as a starting point. Do not run the
+standalone examples in addition to the launch batch. Respect each target's enabled-state and role
+requirements: for example, DepositManager and BurnerLoansConfig must be enabled before binding
+their operators.
+
+Launch previews omit already-matching state and fail on conflicting bindings, assets or settings.
+The launch does not re-enable a previously disabled policy or repair a completed/in-use market.
+Standalone custody and market setup likewise skip matching registrations and reject mismatches.
+
 | Script | Named actions | Authority |
 | --- | --- | --- |
+| `ConfigOperatorBatch` | `setConfigOperator` (nonzero operator) | Target's admin authority |
+| `DepositManagerConfigBatch` | `setOperatorName`, `addAsset`, `addAssetPeriod` | ADMIN (period also accepts config operator) |
+| `BurnerLoansConfigBatch` | `addAsset`, `setGlobalDebtCap` | ADMIN |
 | `PriceConfigV2Batch` | `addAsset`, `assertUniswapV3Twap`, `queueUpdateAsset`, `queueRemoveAsset` | `price_admin` or ADMIN; anyone/Emergency for execute/cancel |
 | `BurnerLoansInventoryBatch` | `supply`, `withdraw`; `syncMintApproval` | `burner_loans_inventory_provider`; `burner_loans_admin` |
 | Four `BurnerLoans*TimelockBatch` scripts | Typed `queue*`, admitted `queueBatch` where supported | ADMIN/`burner_loans_admin`; execute by anyone; cancel by recorded proposer or Emergency |

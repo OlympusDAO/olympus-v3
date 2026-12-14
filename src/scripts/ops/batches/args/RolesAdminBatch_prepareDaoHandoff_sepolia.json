@@ -1,0 +1,15 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "pushNewAdmin",
+                        "newAdmin": "olympus.multisig.dao"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

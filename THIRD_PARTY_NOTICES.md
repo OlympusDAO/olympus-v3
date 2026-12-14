@@ -203,6 +203,30 @@ Primary sources:
 - Pair interface: <https://github.com/Uniswap/v2-core/blob/d2bfbb3649b265559bec74a7dd878dc1cf01c63c/contracts/interfaces/IUniswapV2Pair.sol>
 - Package license declaration: <https://github.com/Uniswap/v2-core/blob/d2bfbb3649b265559bec74a7dd878dc1cf01c63c/package.json>
 
+## Uniswap v3 legacy SwapRouter on Sepolia
+
+Build the router in the upstream Uniswap v3-periphery v1.0.0 checkout at
+`464a8a49611272f7349c970e0fadb7ec1d3c1086`. The source is `GPL-2.0-or-later`. Keep the Uniswap
+contributors' notices and license with the source. See `LICENSES/GPL-2.0-or-later.txt`.
+
+Solc `0.7.6+commit.7338295f` builds 12,335 bytes of creation code from that checkout. Its Keccak-256
+hash is `0x4ab2bb678b8aa5c9267d00ec2ac6e6603909f2a6c9e8c59daaaf5f4af1ba6710`, which matches the
+published `@uniswap/v3-periphery@1.0.0` artifact. The Sepolia deployment uses that local build and
+passes the Sepolia factory and WETH9 as constructor args. Olympus records the router address in its
+deployment registry.
+
+Primary sources:
+
+- Published package metadata: <https://registry.npmjs.org/@uniswap/v3-periphery/1.0.0>
+- Published artifact: <https://unpkg.com/@uniswap/v3-periphery@1.0.0/artifacts/contracts/SwapRouter.sol/SwapRouter.json>
+- Source and build files: <https://github.com/Uniswap/v3-periphery/tree/464a8a49611272f7349c970e0fadb7ec1d3c1086>
+- Constructor and immutables: <https://github.com/Uniswap/v3-periphery/blob/464a8a49611272f7349c970e0fadb7ec1d3c1086/contracts/base/PeripheryImmutableState.sol>
+- Upstream license: <https://github.com/Uniswap/v3-periphery/blob/464a8a49611272f7349c970e0fadb7ec1d3c1086/LICENSE>
+
+The Uniswap license permits copying and redistribution subject to its terms. Keep the full
+matching source, build files and license available under [GPLv2 section 3](https://opensource.org/license/gpl-2.0).
+Verify the Sepolia router using the build input from the upstream checkout.
+
 ## Gnosis EasyAuction interface
 
 `src/interfaces/IEasyAuction.sol` is an Olympus-adapted ABI subset of Gnosis EasyAuction at

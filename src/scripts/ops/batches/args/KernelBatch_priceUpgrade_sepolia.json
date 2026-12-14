@@ -1,0 +1,20 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "upgradeModule",
+                        "target": "olympus.modules.OlympusPriceV1"
+                    },
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.OlympusPriceConfigV2"
+                    }
+                ]
+            },
+            "name": "sendActions",
+            "skipHeartbeatValidation": true
+        }
+    ]
+}

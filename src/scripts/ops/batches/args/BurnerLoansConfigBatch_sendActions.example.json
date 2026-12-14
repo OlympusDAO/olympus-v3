@@ -1,0 +1,35 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "addAsset",
+                        "asset": "external.tokens.USDe",
+                        "debtCapOhm": "100000000000000",
+                        "fees": {
+                            "baseFeeBps": 0,
+                            "kinkBps": 8000,
+                            "postKinkSlopeBps": 0,
+                            "preKinkSlopeBps": 0
+                        },
+                        "risk": {
+                            "backingMultiplierBps": 12500,
+                            "keeperRewardBps": 100,
+                            "maxKeeperReward": "100000000000000000000",
+                            "maxLtvBps": 8500,
+                            "maxMaturityHorizon": 7776000,
+                            "termLength": 2592000
+                        },
+                        "withdrawAsShares": false
+                    },
+                    {
+                        "action": "setGlobalDebtCap",
+                        "capOhm": "100000000000000"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

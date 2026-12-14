@@ -1,0 +1,33 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "setOperatorName",
+                        "name": "brn",
+                        "operator": "olympus.policies.BurnerLoansCore",
+                        "target": "olympus.policies.DepositManager"
+                    },
+                    {
+                        "action": "addAsset",
+                        "asset": "external.tokens.USDe",
+                        "depositCap": "10000000000000000000000000",
+                        "minimumDeposit": "1000000000000000000",
+                        "requiresShareWithdrawal": false,
+                        "target": "olympus.policies.DepositManager",
+                        "vault": "external.tokens.sUSDe"
+                    },
+                    {
+                        "action": "addAssetPeriod",
+                        "asset": "external.tokens.USDe",
+                        "depositPeriod": 1,
+                        "operator": "olympus.policies.BurnerLoansCore",
+                        "target": "olympus.policies.DepositManager"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

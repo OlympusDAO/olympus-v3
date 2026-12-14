@@ -1,0 +1,19 @@
+{
+    "olympus.modules.OlympusFixedTermLoan": "0x0951D27e35593022ab8581bc17477CC137843592",
+    "olympus.periphery.BurnerLoansAuth": "0xb41D0a236A8653AB1Ba2aF4ea58e857dAC6AF991",
+    "olympus.periphery.BurnerLoansLens": "0x60Ee7722ecE45871384416A99E4D3ED726d68C60",
+    "olympus.policies.BurnerLoansCollateral": "0xcD613B9689659a575B09fDcE94B2D69e5cB6C6e3",
+    "olympus.policies.BurnerLoansConfig": "0x0cD26fd28bbCDa9d697912c96A24DE5b9421F81d",
+    "olympus.policies.BurnerLoansConfigTimelock": "0x37EdcDA8166A3F6D2f9829945bFe7EF08a63cf1D",
+    "olympus.policies.BurnerLoansCore": "0xAF11C130A234331a8FE249D02eA2cee0a5c29DAF",
+    "olympus.policies.BurnerLoansDebt": "0x0cC87D3a68ccE62274FD3BE70dF89f9Ae5A76655",
+    "olympus.policies.BurnerLoansInventory": "0xBEf803ea1b0a4502608fA7dCC618fff4bB985361",
+    "olympus.policies.BurnerLoansInventoryConfigTimelock": "0x9b2B9c83d809F75D0112b07E8dd7269395d856e7",
+    "olympus.policies.BurnerLoansLiquidate": "0x54cAB00E49000c1799Cbfd84f14E10144dfb4b2e",
+    "olympus.policies.BurnerLoansLiquidatorTask": "0x8Cf096CD27A843e94f1eC7833759DA0849025190",
+    "olympus.policies.BurnerLoansPayout": "0x96759FfbEC3229cada68200Ff4006dE492B5E894",
+    "olympus.policies.BurnerLoansPayoutConfigTimelock": "0x8b465fB045138A602C9d7cBAf1703bdbdaC0B80F",
+    "olympus.policies.BurnerLoansRisk": "0x6B62bAd479643b998CF41D1B0aa6568F73A18215",
+    "olympus.policies.BurnerLoansRiskConfigTimelock": "0x67A0773Bf091E5DD30f94314dA68F74C42468f3d",
+    "olympus.policies.BurnerLoansYieldClaimerTask": "0x66A29935Eea4e428A9d194299a101a55038F2468"
+}
