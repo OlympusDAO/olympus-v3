@@ -23,7 +23,7 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
               with:
                   # This job inspects the Node package tree only.
                   install-foundry: "false"
@@ -47,7 +47,7 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
               with:
                   install-foundry: "false"
                   install-solidity-dependencies: "false"
