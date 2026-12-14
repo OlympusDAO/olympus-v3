@@ -203,6 +203,37 @@ Primary sources:
 - Pair interface: <https://github.com/Uniswap/v2-core/blob/d2bfbb3649b265559bec74a7dd878dc1cf01c63c/contracts/interfaces/IUniswapV2Pair.sol>
 - Package license declaration: <https://github.com/Uniswap/v2-core/blob/d2bfbb3649b265559bec74a7dd878dc1cf01c63c/package.json>
 
+## Uniswap v3 legacy SwapRouter testnet artifact
+
+`src/scripts/deploy/SwapRouter-v1.0.0.json` retains the unmodified creation bytecode from the
+published `@uniswap/v3-periphery@1.0.0` SwapRouter artifact. The npm package records
+`464a8a49611272f7349c970e0fadb7ec1d3c1086` as its `gitHead` and `GPL-2.0-or-later` as its license.
+The file's metadata records the release, source URL and package integrity. The `REUSE.toml`
+annotation retains attribution to the Uniswap v3-periphery contributors and the exact SPDX
+expression. The license text is in `LICENSES/GPL-2.0-or-later.txt`.
+
+The 12,335-byte creation code matches the released artifact byte for byte; its Keccak-256 hash is
+`0x4ab2bb678b8aa5c9267d00ec2ac6e6603909f2a6c9e8c59daaaf5f4af1ba6710`. The testnet-only DeployV3
+operation appends the selected factory and WETH9 constructor arguments. The constructor writes
+the immutables into the resulting runtime code. The script checks the hash, runtime length and
+both immutables. It does not reuse mainnet runtime code or alter the production deployment.
+
+Primary sources:
+
+- Published package metadata: <https://registry.npmjs.org/@uniswap/v3-periphery/1.0.0>
+- Published artifact: <https://unpkg.com/@uniswap/v3-periphery@1.0.0/artifacts/contracts/SwapRouter.sol/SwapRouter.json>
+- Source and build files: <https://github.com/Uniswap/v3-periphery/tree/464a8a49611272f7349c970e0fadb7ec1d3c1086>
+- Constructor and immutables: <https://github.com/Uniswap/v3-periphery/blob/464a8a49611272f7349c970e0fadb7ec1d3c1086/contracts/base/PeripheryImmutableState.sol>
+- Upstream license: <https://github.com/Uniswap/v3-periphery/blob/464a8a49611272f7349c970e0fadb7ec1d3c1086/LICENSE>
+
+The Uniswap license permits copying and redistribution subject to its terms. Before publishing
+the artifact or deploying it on a public chain, ensure the complete corresponding source and
+build materials are available under the applicable GPL terms, or meet the other conditions of
+GPLv2 section 3. Preserve the notices and license copy. The local artifact provenance does not
+by itself establish compliance with every distribution obligation; refer unresolved questions to
+counsel or the rights holder before broadcast. The Olympus deployment wrapper does not relicense
+the artifact.
+
 ## Gnosis EasyAuction interface
 
 `src/interfaces/IEasyAuction.sol` is an Olympus-adapted ABI subset of Gnosis EasyAuction at

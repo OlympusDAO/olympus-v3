@@ -1,0 +1,52 @@
+{
+    "functions": [
+        {
+            "args": {
+                "expectedTasks": [
+                    {
+                        "selector": "0x00000000",
+                        "target": "olympus.policies.ConvertibleDepositFacility"
+                    },
+                    {
+                        "selector": "0x8fd3ab80",
+                        "target": "olympus.policies.ReserveMigrator"
+                    },
+                    {
+                        "selector": "0x00000000",
+                        "target": "olympus.policies.ReserveWrapper"
+                    },
+                    {
+                        "selector": "0x7159a618",
+                        "target": "olympus.policies.Operator"
+                    },
+                    {
+                        "selector": "0x0b9663db",
+                        "target": "olympus.policies.YieldRepurchaseFacility"
+                    },
+                    {
+                        "selector": "0x00000000",
+                        "target": "olympus.policies.EmissionManager"
+                    }
+                ],
+                "insertions": [
+                    {
+                        "index": 3,
+                        "selector": "0x00000000",
+                        "target": "olympus.policies.BurnerLoansLiquidatorTask"
+                    },
+                    {
+                        "index": 4,
+                        "selector": "0x00000000",
+                        "target": "olympus.policies.BurnerLoansYieldClaimerTask"
+                    },
+                    {
+                        "index": 5,
+                        "selector": "0x00000000",
+                        "target": "olympus.policies.RevenueDistributorTask"
+                    }
+                ]
+            },
+            "name": "insertPeriodicTasks"
+        }
+    ]
+}

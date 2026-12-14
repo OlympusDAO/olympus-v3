@@ -12,11 +12,6 @@
                         "action": "transferOwnershipSingleStep",
                         "newOwner": "olympus.multisig.dao",
                         "target": "external.tokens.USDe"
-                    },
-                    {
-                        "action": "transferOwnershipTwoStep",
-                        "newOwner": "olympus.multisig.dao",
-                        "target": "olympus.periphery.BurnerLoansComposites"
                     }
                 ]
             },

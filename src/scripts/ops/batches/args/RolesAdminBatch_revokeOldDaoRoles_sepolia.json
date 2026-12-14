@@ -52,31 +52,6 @@
                         "action": "revokeRole",
                         "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
                         "role": "bridge_configurator"
-                    },
-                    {
-                        "action": "revokeRole",
-                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
-                        "role": "burner_loans_admin"
-                    },
-                    {
-                        "action": "revokeRole",
-                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
-                        "role": "burner_loans_inventory_provider"
-                    },
-                    {
-                        "action": "revokeRole",
-                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
-                        "role": "revenue_distributor_admin"
-                    },
-                    {
-                        "action": "revokeRole",
-                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
-                        "role": "backing_admin"
-                    },
-                    {
-                        "action": "revokeRole",
-                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
-                        "role": "deposit_manager_admin"
                     }
                 ]
             },

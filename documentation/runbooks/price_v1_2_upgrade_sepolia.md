@@ -218,70 +218,15 @@ OpenZeppelin-based `MockERC4626` vault uses that token as its underlying asset.
    To raise the vault exchange rate later, the USDe owner can mint underlying directly into
    the vault. Minting underlying without issuing shares increases assets per share.
 
-## Stage 2 Burner Loans handoff
+## Stage 2 DAO Safe handoff and Burner Loans
 
-Send the updated registry to the separate `feat/burner-loans-sepolia` worktree. Include the
-confirmed PRICE v1.2, PriceConfigv2, Chainlink/ERC4626 submodule, mock OHM feed and both USDe
-token addresses. Confirm USDe and sUSDe are registered in PRICE.
-Confirm Heart has six tasks and uses the active, disabled EmissionManager. Confirm the old
-price getters work and all three fork beats pass. Do not deploy Burner Loans here.
-The DAO Safe migration is a separate operation with its own receipt checks. This repair does
-not change roles or the Kernel executor.
+Use the updated Stage 1 registry for the Stage 2 handoff. Confirm PRICE v1.2, PriceConfigv2, the
+Chainlink and ERC4626 submodules, the OHM feed and both USDe token addresses. Check that PRICE
+approves both collateral assets and that all three fork beats pass.
 
-## Stage 3 DAO Safe handoff
-
-Do not run this stage until Burner Loans deployment and configuration pass their checks. Verify
-the new Safe, its signers, threshold and nonce. Check the current fifteen DAO roles against
-`RolesAdminBatch_prepareDaoHandoff_sepolia.json` and `RolesAdminBatch_revokeOldDaoRoles_sepolia.json`.
-The old deployer still holds the ten pre-Burner Loans roles. The remaining five are for Stage 2.
-Keep the emergency Safe's roles intact.
-
-At the start of Stage 3, set `current.sepolia.olympus.multisig.dao` to the verified new Safe
-`0x9766A436275D62138e65e715167cF850A5d1D8cf`. The handoff args use this key for the new owner.
-Keep `olympus.config.KernelExecutor` and `olympus.config.RoleAdmin` unchanged until their
-transitions confirm. Do not change the DAO key during Stage 1 or Stage 2.
-
-The sUSDe vault has no owner or admin. Transfer USDe ownership to hand over its mint function.
-This does not transfer USDe tokens, sUSDe shares or other funds held by the old deployer.
-
-1. From the old deployer, grant the reviewed roles to the new Safe. Nominate it as the new
-   RolesAdmin administrator. Transfer ownership of the OHM mock feed and test USDe, and
-   nominate the Safe as the Composites owner. The roles batch rejects a self-handoff if the
-   DAO key still points to the old deployer. Check the receipts before proceeding.
-
-   ```bash
-   ./shell/safeBatchV2.sh --contract RolesAdminBatch --function sendActions --chain sepolia --multisig false --account "$OLD_DEPLOYER_ACCOUNT" --env .env --args "$ARGS/RolesAdminBatch_prepareDaoHandoff_sepolia.json" --broadcast false
-   ./shell/safeBatchV2.sh --contract OwnershipBatch --function sendActions --chain sepolia --multisig false --account "$OLD_DEPLOYER_ACCOUNT" --env .env --args "$ARGS/OwnershipBatch_prepareDaoHandoff_sepolia.json" --broadcast false
-   ```
-
-2. After the preparation receipts confirm, the Safe accepts RolesAdmin and Composites.
-
-   ```bash
-   ./shell/safeBatchV2.sh --contract RolesAdminBatch --function sendActions --chain sepolia --multisig true --ledger "$SAFE_OWNER_LEDGER_INDEX" --env .env --args "$ARGS/RolesAdminBatch_acceptDaoHandoff_sepolia.json" --broadcast false
-   ./shell/safeBatchV2.sh --contract OwnershipBatch --function sendActions --chain sepolia --multisig true --ledger "$SAFE_OWNER_LEDGER_INDEX" --env .env --args "$ARGS/OwnershipBatch_acceptDaoHandoff_sepolia.json" --broadcast false
-   ```
-
-   Confirm the Safe executes both batches. Check the new admin, owners and pending fields.
-
-3. From the old deployer, change the Kernel executor to the Safe. The existing script reads
-   the DAO address from the registry. Preview first.
-
-   ```bash
-   forge script --profile deploy src/scripts/ops/ChangeKernelExecutor.s.sol:ChangeKernelExecutorScript --rpc-url sepolia --account "$OLD_DEPLOYER_ACCOUNT" --sender 0x1A5309F208f161a393E8b5A253de8Ab894A67188
-   ```
-
-   Check both authorities on chain after the receipts confirm. Set the two config keys to
-   the confirmed addresses.
-
-4. Confirm the Safe holds all reviewed roles and can administer the protocol. Only then revoke
-   the old deployer's roles through the Safe.
-
-   ```bash
-   ./shell/safeBatchV2.sh --contract RolesAdminBatch --function sendActions --chain sepolia --multisig true --ledger "$SAFE_OWNER_LEDGER_INDEX" --env .env --args "$ARGS/RolesAdminBatch_revokeOldDaoRoles_sepolia.json" --broadcast false
-   ```
-
-   Confirm the new roles and emergency roles remain, the old roles are gone, and the three
-   fork beats pass. Run the Burner Loans verifier again.
+Follow the [Stage 2 runbook](burner_loans_sepolia.md) to transfer the Kernel executor and
+RolesAdmin administrator to the new DAO Safe before deploying or configuring Burner Loans. Start
+from the confirmed Stage 1 state. Keep the Heart keeper off.
 
 ## Stage 1 no-broadcast validation
 
@@ -325,4 +270,4 @@ Stage 1b completed on 10 December 2026. All eight transactions succeeded. The va
 At the final price check after block 12308380, USDe was $0.99974021 and sUSDe was about
 $1.09971423. OHM was $30. Three unmocked fork beats passed with a $30 target price.
 
-Stage 2 is ready to start. The keeper and emissions stay off. Stage 3 follows Burner Loans.
+Stage 2 starts with the DAO Safe handoff. The keeper and emissions stay off.

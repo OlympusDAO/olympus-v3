@@ -1,0 +1,51 @@
+{
+    "functions": [
+        {
+            "args": {
+                "fees": {
+                    "baseFeeBps": 0,
+                    "kinkBps": 8000,
+                    "postKinkSlopeBps": 0,
+                    "preKinkSlopeBps": 0
+                },
+                "risk": {
+                    "backingMultiplierBps": 12500,
+                    "keeperRewardBps": 100,
+                    "maxKeeperReward": "100000000000000000000",
+                    "maxLtvBps": 8500,
+                    "maxMaturityHorizon": 7776000,
+                    "termLength": 2592000
+                },
+                "settings": {
+                    "asset": "external.tokens.USDe",
+                    "assetDebtCap": "100000000000000",
+                    "backing": "11990000000000000000",
+                    "cacheMaxAge": 300,
+                    "custodyCap": "10000000000000000000000000",
+                    "depositPeriod": 1,
+                    "globalDebtCap": "100000000000000",
+                    "minimumDeposit": "1000000000000000000",
+                    "operatorName": "brn",
+                    "requiresShareWithdrawal": false,
+                    "roleArgsFile": "src/scripts/ops/batches/args/RolesAdminBatch_prepareBurnerLoans.json",
+                    "sendFeesToDistributor": true,
+                    "sendYieldToDistributor": true,
+                    "vault": "external.tokens.sUSDe",
+                    "withdrawAsShares": false
+                },
+                "taskLimits": {
+                    "liquidatorExecutionGasLimit": 10000000,
+                    "liquidatorMaxBorrowersToCheck": 100,
+                    "liquidatorMaxBorrowersToLiquidate": 25,
+                    "revenueExecutionGasLimit": 1000000,
+                    "revenueGasReserve": 100000,
+                    "revenueMinimumGasToAttempt": 250000,
+                    "yieldExecutionGasLimit": 1000000,
+                    "yieldGasReserve": 100000,
+                    "yieldMinimumGasToAttempt": 250000
+                }
+            },
+            "name": "sendActions"
+        }
+    ]
+}

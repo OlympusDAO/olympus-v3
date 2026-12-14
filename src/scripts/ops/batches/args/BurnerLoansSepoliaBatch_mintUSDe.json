@@ -1,0 +1,17 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "mint",
+                        "amount": "60000000000000000000000",
+                        "recipient": "olympus.multisig.dao",
+                        "token": "external.tokens.USDe"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

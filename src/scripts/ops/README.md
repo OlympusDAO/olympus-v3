@@ -115,6 +115,12 @@ addresses), `index` (zero-based) and `selector` (four bytes). Use `0x00000000` f
 standard selector. The script checks the old task at that index and replaces it. It then checks
 the full list of tasks and selectors in order.
 
+Use `HeartPeriodicTasksConfig.insertPeriodicTasks` to add tasks to an enabled Heart.
+Supply `expectedTasks` (the complete current list of `target` environment keys and four-byte
+`selector` values) and ordered `insertions` (the same fields plus a zero-based `index`). The
+script rejects a different baseline or duplicate target and verifies the exact resulting list.
+Configure and enable new tasks before running this batch.
+
 ### Testnet maintenance
 
 During testnet maintenance, set `skipHeartbeatValidation: true` next to the function's
@@ -302,8 +308,29 @@ Every batch uses the latest Safe wrapper ABI `(bool,string,string)`, accepts a s
 where needed, simulates real target calls and retains standard heartbeat validation.
 Authorization, lifecycle, queue admission and execution checks are enforced by the target contracts.
 
+For Sepolia, follow the [Safe-first launch runbook](../../../documentation/runbooks/burner_loans_sepolia.md).
+Transfer DAO authority before deploying the lending graph. `BurnerLoansSepoliaBatch`
+runs only on Sepolia, requires the DAO Safe and batches the bindings, configuration and enablement
+together. Supply the typed `BurnerLoansSepoliaBatch_initial.json` settings and referenced
+role-grant args. The existing timelock batches apply to an already bound, enabled graph and
+configured market; use them for later changes, not initial asset admission.
+
+The launch composes the same typed action builders used by `ConfigOperatorBatch`,
+`DepositManagerConfigBatch` and `BurnerLoansConfigBatch`. They are also usable through
+`sendActions` with their respective `.example.json` args as a starting point. Do not run the
+standalone examples in addition to the launch batch. Respect each target's enabled-state and role
+requirements: for example, DepositManager and BurnerLoansConfig must be enabled before binding
+their operators.
+
+Launch previews omit already-matching state and fail on conflicting bindings, assets or settings.
+The launch does not re-enable a previously disabled policy or repair a completed/in-use market.
+Standalone custody and market setup likewise skip matching registrations and reject mismatches.
+
 | Script | Named actions | Authority |
 | --- | --- | --- |
+| `ConfigOperatorBatch` | `setConfigOperator` (nonzero operator) | Target's admin authority |
+| `DepositManagerConfigBatch` | `setOperatorName`, `addAsset`, `addAssetPeriod` | ADMIN (period also accepts config operator) |
+| `BurnerLoansConfigBatch` | `addAsset`, `setGlobalDebtCap` | ADMIN |
 | `PriceConfigV2Batch` | `addAsset`, `assertUniswapV3Twap`, `queueUpdateAsset`, `queueRemoveAsset` | `price_admin` or ADMIN; anyone/Emergency for execute/cancel |
 | `BurnerLoansInventoryBatch` | `supply`, `withdraw`; `syncMintApproval` | `burner_loans_inventory_provider`; `burner_loans_admin` |
 | Four `BurnerLoans*TimelockBatch` scripts | Typed `queue*`, admitted `queueBatch` where supported | ADMIN/`burner_loans_admin`; execute by anyone; cancel by recorded proposer or Emergency |

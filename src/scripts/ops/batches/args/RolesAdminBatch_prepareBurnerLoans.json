@@ -1,0 +1,66 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.policies.BurnerLoansCore",
+                        "role": "deposit_operator"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.policies.BurnerLoansCollateral",
+                        "role": "burner_loans_collateral"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.policies.BurnerLoansDebt",
+                        "role": "burner_loans_debt"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.policies.BurnerLoansLiquidate",
+                        "role": "burner_loans_liquidation"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.policies.BurnerLoansYieldClaimerTask",
+                        "role": "burner_loans_yield_claimer"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.policies.BurnerLoansLiquidatorTask",
+                        "role": "burner_loans_liquidator"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "burner_loans_admin"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "burner_loans_inventory_provider"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "revenue_distributor_admin"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "backing_admin"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "deposit_manager_admin"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}
