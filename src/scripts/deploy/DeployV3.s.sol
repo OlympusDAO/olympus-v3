@@ -5,7 +5,6 @@ pragma solidity ^0.8.24;
 
 // Scripting
 import {ChainUtils} from "src/scripts/ops/lib/ChainUtils.sol";
-import {IPeripheryImmutableState} from "@uniswap-v3-periphery-1.4.2/interfaces/IPeripheryImmutableState.sol";
 import {console2} from "@forge-std-1.16.2/console2.sol";
 import {stdJson} from "@forge-std-1.16.2/StdJson.sol";
 import {VmSafe} from "@forge-std-1.16.2/Vm.sol";
@@ -159,7 +158,6 @@ contract DeployV3 is WithEnvironment {
     error DeployV3_InvalidMockPriceFeed();
     /// @notice Thrown when a mock token deployment uses a production chain or an existing registry key.
     error DeployV3_InvalidMockToken();
-    error DeployV3_InvalidSwapRouter();
 
     // TODOs
     // [ ] Shift per-deployment functions into separate files, so we don't have import hell
@@ -2328,48 +2326,6 @@ contract DeployV3 is WithEnvironment {
         BurnerLoansAuth burnerLoansAuth = new BurnerLoansAuth(kernel, core);
         console2.log("BurnerLoansAuth deployed at", address(burnerLoansAuth));
         return (address(burnerLoansAuth), "olympus.periphery");
-    }
-
-    /// @notice Deploys the reviewed legacy Uniswap V3 SwapRouter on testnets only.
-    /// @dev Reverts on production or unsupported chains before resolving dependencies.
-    ///      The official v1.0.0 bytecode uses the canonical pool init-code hash; recompiling
-    ///      the dependency used by the adapter would not produce the same router.
-    function deployUniswapV3SwapRouter() public returns (address, string memory) {
-        if (!ChainUtils._isTestnetChain(ChainUtils._getChainName(block.chainid)))
-            revert DeployV3_InvalidSwapRouter();
-        address factory = _getAddressNotZero("external.uniswap.UniswapV3Factory");
-        IPeripheryImmutableState manager = IPeripheryImmutableState(
-            _getAddressNotZero("external.uniswap.UniswapV3NonfungiblePositionManager")
-        );
-        address weth = manager.WETH9();
-        if (manager.factory() != factory || weth.code.length == 0)
-            revert DeployV3_InvalidSwapRouter();
-        // Use the official package's chain-independent creation code, not mainnet runtime code.
-        bytes memory creationCode = vm.parseJsonBytes(
-            // forge-lint: disable-next-line(unsafe-cheatcode)
-            vm.readFile("src/scripts/deploy/SwapRouter-v1.0.0.json"),
-            ".bytecode"
-        );
-        if (
-            keccak256(creationCode) !=
-            0x4ab2bb678b8aa5c9267d00ec2ac6e6603909f2a6c9e8c59daaaf5f4af1ba6710
-        ) revert DeployV3_InvalidSwapRouter();
-        // The constructor writes the connected chain's factory/WETH9 immutables into runtime code.
-        creationCode = bytes.concat(creationCode, abi.encode(factory, weth));
-        console2.log("Legacy SwapRouter factory / WETH", factory, weth);
-        vm.broadcast();
-        address router;
-        // CREATE is required for exact upstream bytecode.
-        // forge-lint: disable-next-line(inline-assembly)
-        assembly ("memory-safe") {
-            router := create(0, add(creationCode, 32), mload(creationCode))
-        }
-        if (
-            router.code.length != 12070 ||
-            IPeripheryImmutableState(router).factory() != factory ||
-            IPeripheryImmutableState(router).WETH9() != weth
-        ) revert DeployV3_InvalidSwapRouter();
-        return (router, "external.uniswap");
     }
 
     /// @notice Deploys the adapter for the chain's Uniswap V3 SwapRouter.

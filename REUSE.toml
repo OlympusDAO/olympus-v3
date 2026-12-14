@@ -277,7 +277,6 @@ path = [
     "src/deprecated/scripts/deploy/savedDeployments/rbs_v1_4_goerli.json",
     "src/scripts/deploy/savedDeployments/reserve_wrapper.json",
     "src/scripts/deploy/savedDeployments/revenue_distributor.json",
-    "src/scripts/deploy/savedDeployments/uniswap_v3_swap_router.json",
     "src/scripts/deploy/savedDeployments/usde_assets_deploy_sepolia.json",
     "src/deprecated/scripts/deploy/savedDeployments/usds_migration.json",
     "src/scripts/deploy/savedDeployments/v1_migrator.json",
@@ -350,12 +349,6 @@ path = [
 precedence = "closest"
 SPDX-FileCopyrightText = "Olympus Association"
 SPDX-License-Identifier = "Unlicense"
-
-[[annotations]]
-path = "src/scripts/deploy/SwapRouter-v1.0.0.json"
-precedence = "closest"
-SPDX-FileCopyrightText = "Contributors to Uniswap v3-periphery"
-SPDX-License-Identifier = "GPL-2.0-or-later"
 
 [[annotations]]
 path = [

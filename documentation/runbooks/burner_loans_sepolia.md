@@ -79,6 +79,7 @@ and Cast calls use different Ledger flags. For Cast wallets, set these arrays:
 
 ```bash
 DEPLOYER_FLAGS=(--account "<new-deployer-wallet>")
+DEPLOYER_CAST_FLAGS=(--account "<new-deployer-wallet>")
 OLD_DEPLOYER_FLAGS=(--account "<old-deployer-wallet>")
 OLD_DEPLOYER_FORGE_FLAGS=(--account "<old-deployer-wallet>")
 OLD_DEPLOYER_CAST_FLAGS=(--account "<old-deployer-wallet>")
@@ -90,6 +91,7 @@ old deployer index in all three old deployer arrays.
 
 ```bash
 DEPLOYER_FLAGS=(--ledger "<new-deployer-index>")
+DEPLOYER_CAST_FLAGS=(--ledger --mnemonic-index "<new-deployer-index>")
 OLD_DEPLOYER_FLAGS=(--ledger "<old-deployer-index>")
 OLD_DEPLOYER_FORGE_FLAGS=(--ledger --mnemonic-indexes "<old-deployer-index>")
 OLD_DEPLOYER_CAST_FLAGS=(--ledger --mnemonic-index "<old-deployer-index>")
@@ -196,22 +198,30 @@ setup calls run in four Safe transactions. Each Safe proposal still needs approv
 | Launch (bindings, enables, settings and tasks) | 46 |
 | Heart insertion | 3 |
 
-Use the new deployer to create contracts. The seven saved sequences in this runbook contain 28
-contract creations. Those still need deployment transactions. This plan does not batch contract
-creation or change DeployV3's existing workflow.
+Use the new deployer to create contracts. The six saved DeployV3 sequences contain 27 creations.
+Deploy the SwapRouter from the Uniswap checkout in its own transaction.
 
 ### 1. Deploy services and the lending graph
 
 Run the five sequences in order. Check each receipt and address in the registry. Keep the old manager
 under `DepositManagerv1_0`. Use `DepositManager` for the new one.
 
-After each deployment preview passes, add `--broadcast true --verify true --verifier sourcify`
-for the live run. The wrapper deploys first and then submits the sources for verification.
-Check the receipts and look up each address in Sourcify. Record the creation and runtime matches.
-If verification fails after a successful deployment, verify the existing address with
-`forge verify-contract --profile deploy --chain sepolia --verifier sourcify --watch`. Pass the
-contract's source path and name, and its creation transaction hash. Use the same compiler settings
-as deployment. See [Sourcify's Foundry guide](https://docs.sourcify.dev/docs/verify-via-foundry/).
+Set `ETHERSCAN_API_KEY` in the shell or `.env` before deploying. After each deployment preview
+passes, add `--broadcast true --verify true --verifier both` for the live run. The wrapper deploys
+first and then submits sources to Etherscan and Sourcify. Record each creation receipt, the Etherscan
+Contract tab's Exact Match, and Sourcify's creation and runtime matches.
+
+If a match is missing, verify the deployed address. Use the original source and build settings.
+For Etherscan, use the constructor args from the saved creation input.
+See the [Etherscan guide](https://docs.etherscan.io/contract-verification/verify-with-foundry)
+and the [Sourcify guide](https://docs.sourcify.dev/docs/verify-via-foundry/).
+
+```bash
+forge verify-contract --profile deploy --chain sepolia --verifier etherscan --watch \
+  --constructor-args "$ENCODED_CONSTRUCTOR_ARGS" "$ADDRESS" "$SOURCE_CONTRACT"
+forge verify-contract --profile deploy --chain sepolia --verifier sourcify --watch \
+  --creation-transaction-hash "$CREATION_TX" "$ADDRESS" "$SOURCE_CONTRACT"
+```
 
 PriceCache still needs deployment. The existing `price_cache.json` sequence sets its USD scale to
 18 decimals. The Kernel batch activates it; the launch batch enables it and binds it to Risk.
@@ -344,27 +354,60 @@ binds its adapter the same way. To use Universal Router, deploy a new adapter an
 The router's `execute` method takes commands and uses a different payment flow. See the
 [Universal Router overview](https://developers.uniswap.org/docs/protocols/universal-router/overview).
 
-The pinned local periphery uses a different pool-init hash. Deploy the official
-[v1.0.0 SwapRouter artifact](https://unpkg.com/@uniswap/v3-periphery@1.0.0/artifacts/contracts/SwapRouter.sol/SwapRouter.json)
-through DeployV3 instead. This is creation code, not mainnet runtime code. Its hash is
-`0x4ab2bb678b8aa5c9267d00ec2ac6e6603909f2a6c9e8c59daaaf5f4af1ba6710`.
-The constructor takes the factory and WETH9 for Sepolia. It writes those addresses into the
-12,070-byte runtime. The stored creation code matches the released package byte for byte.
-
-The package lists [GPL-2.0-or-later](https://github.com/Uniswap/v3-periphery/blob/464a8a49611272f7349c970e0fadb7ec1d3c1086/contracts/SwapRouter.sol)
-as its license. The [exact source commit](https://github.com/Uniswap/v3-periphery/tree/464a8a49611272f7349c970e0fadb7ec1d3c1086)
-and package integrity are in the artifact metadata. Keep the copyright notice and license copy.
-Before public deployment or distribution, make the full matching source and build files available
-as required by [GPLv2 section 3](https://opensource.org/license/gpl-2.0). Review the license terms
-before broadcast; the bytecode and source link alone do not prove compliance.
-Verify the router with the pinned upstream source and compiler settings from its original build.
-
-DeployV3 checks the bytecode hash, factory and WETH. It records the confirmed router at
-`external.uniswap.UniswapV3SwapRouter`. Record the verified WETH at `external.tokens.WETH`.
+Build the router in a separate Uniswap v3-periphery v1.0.0 checkout. Use the tag's locked deps
+and build settings. This uses Solc `0.7.6+commit.7338295f`, Istanbul and 1,000,000 optimizer runs.
+[Pinned Uniswap source and build files](https://github.com/Uniswap/v3-periphery/tree/464a8a49611272f7349c970e0fadb7ec1d3c1086)
 
 ```bash
-./shell/deployV3.sh --chain sepolia "${DEPLOYER_FLAGS[@]}" --env .env --sequence "$SEQ/uniswap_v3_swap_router.json"
+UNISWAP_PERIPHERY=$(mktemp -d)
+git clone --depth 1 --branch v1.0.0 https://github.com/Uniswap/v3-periphery.git "$UNISWAP_PERIPHERY"
+git -C "$UNISWAP_PERIPHERY" rev-parse HEAD
 ```
+
+Check that HEAD is `464a8a49611272f7349c970e0fadb7ec1d3c1086`, then build with the upstream Yarn
+Classic commands. Keep this checkout and its build info for source verification.
+
+```bash
+yarn --cwd "$UNISWAP_PERIPHERY" install --frozen-lockfile
+yarn --cwd "$UNISWAP_PERIPHERY" compile
+```
+
+The source build's creation code must hash to
+`0x4ab2bb678b8aa5c9267d00ec2ac6e6603909f2a6c9e8c59daaaf5f4af1ba6710`.
+Read the factory and WETH from the position manager, and check them against the table above.
+Run Cast from the Olympus checkout to use its `sepolia` RPC alias.
+
+```bash
+SWAP_ROUTER_ARTIFACT="$UNISWAP_PERIPHERY/artifacts/contracts/SwapRouter.sol/SwapRouter.json"
+SWAP_ROUTER_CODE=$(jq -er '.bytecode' "$SWAP_ROUTER_ARTIFACT")
+POSITION_MANAGER=0x1238536071E1c677A632429e3655c799b22cDA52
+UNISWAP_FACTORY=$(cast call "$POSITION_MANAGER" 'factory()(address)' --rpc-url sepolia)
+UNISWAP_WETH=$(cast call "$POSITION_MANAGER" 'WETH9()(address)' --rpc-url sepolia)
+cast chain-id --rpc-url sepolia
+cast keccak "$SWAP_ROUTER_CODE"
+cast estimate --rpc-url sepolia --from "$DEPLOYER_ADDRESS" --create "$SWAP_ROUTER_CODE" \
+  'constructor(address,address)' "$UNISWAP_FACTORY" "$UNISWAP_WETH"
+```
+
+After the preview passes, sign the creation with the new deployer wallet. This sends a live
+transaction. The chain ID and code hash checks must pass before Cast asks for a signature.
+
+```bash
+test "$(cast chain-id --rpc-url sepolia)" = 11155111 &&
+test "$(cast keccak "$SWAP_ROUTER_CODE")" = 0x4ab2bb678b8aa5c9267d00ec2ac6e6603909f2a6c9e8c59daaaf5f4af1ba6710 &&
+test "$UNISWAP_FACTORY" = 0x0227628f3F023bb0B980b67D528571c95c6DaC1c &&
+test "$UNISWAP_WETH" = 0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14 &&
+cast send --rpc-url sepolia --chain 11155111 --from "$DEPLOYER_ADDRESS" "${DEPLOYER_CAST_FLAGS[@]}" \
+  --create "$SWAP_ROUTER_CODE" 'constructor(address,address)' "$UNISWAP_FACTORY" "$UNISWAP_WETH"
+```
+
+Check the receipt, the 12,070-byte runtime, and the router's `factory()` and `WETH9()` getters.
+Verify the new address on Etherscan and Sourcify with the build input from this checkout.
+Keep the matching source, copyright notices and license available under
+[GPLv2 section 3](https://opensource.org/license/gpl-2.0).
+
+Record the receipt and set `current.sepolia.external.uniswap.UniswapV3SwapRouter` and
+`current.sepolia.external.tokens.WETH` in `src/scripts/env.json` to the checked addresses.
 
 ### 5. Fund pools and the flash lender
 
@@ -473,8 +516,8 @@ Check the actual DAI balance, fee and full repayment on the fork before enabling
 ./shell/deployV3.sh --chain sepolia "${DEPLOYER_FLAGS[@]}" --env .env --sequence "$SEQ/burner_loans_composites.json"
 ```
 
-After the preview passes, use `--broadcast true --verify true --verifier sourcify` for the live
-run. Check the verification results for the adapter and Composites before enabling the route.
+After the preview passes, use `--broadcast true --verify true --verifier both` for the live run.
+Check both verification results for the adapter and Composites before enabling the route.
 
 Create `BurnerLoansSepoliaBatch_enableComposites.json` with one `enable` entry.
 Set `targets` to an array containing the confirmed Composites address and `data` to `["0x"]`.
@@ -495,9 +538,21 @@ Confirm the graph, prices, custody, market, caps, active treasury-only routes, a
 bindings and Core's Config binding. Check all nine tasks and enabled Composites. Run three full
 Heart beats on a fresh fork through the standard batch simulator.
 
-Get separate approval for small live deposit, borrow, extend, later-block repay and withdraw
-checks. Include swap and flash checks. Record receipts, addresses, user positions, risk and cache
-state, queue state and task outcomes. Check for any unintended residual balances.
+After Composites is enabled, simulate one `executeWithGrant` call from the funded test borrower at
+the current Sepolia head. Deposit 100 test USDe and then borrow 1 OHM to the same wallet in that
+transaction. Set the OHM output minimum to 1 OHM. Use a short-lived, single-transaction signed
+grant for these two operations and an exact USDe approval for the deposit plus the simulated fee
+cap. Set the flash amount to zero. Confirm the preview uses the current fee, vault rate and prices.
+
+Get approval for the live call. Check the receipt for the deposit followed by the borrow. Read
+`BurnerLoansLens.getPosition` before and after the call. Confirm the debt rose by 1 OHM and the
+wallet got 1 OHM. Match the collateral credit to the receipt and account for vault rounding.
+Check that Composites retained no funds, spent the exact allowance and has no active grant.
+Keep the OHM to repay the loan in a later block. Then withdraw the credited collateral and check
+that the position is closed.
+
+Include the approved extend, swap and flash checks. Record receipts, addresses, user positions,
+risk and cache state, queue state and task outcomes.
 
 The fork tests do not yet cover these cases:
 
@@ -534,7 +589,7 @@ The tests cover these cases:
 - Rejection of EOA mode, other chains and a missing role.
 - Rejection of conflicting bindings, custody or market settings, paused policies, changes to a
   completed launch and repeat Heart insertion.
-- Rejection of legacy router deployment on all six supported production chains.
+- The former DeployV3 router step rejected deployment on all six supported production chains.
 
 Each Safe batch increments the nonce once. The fork measured the following gas use. These are
 test measurements, not live gas estimates.
@@ -554,12 +609,10 @@ deposit, the vault's pre-deposit preview was `100e18 - 2` raw units. The actual 
 The full withdrawal matched its preview.
 
 ```bash
-FOUNDRY_TEST=src/test/proposals/BurnerLoansActivator forge test --profile deploy --contracts src/test/proposals/BurnerLoansActivator --match-path src/test/proposals/BurnerLoansActivator/SepoliaStage2Fork.t.sol --threads 2
+SEPOLIA_SWAP_ROUTER_CREATION_CODE="$SWAP_ROUTER_CODE" FOUNDRY_TEST=src/test/proposals/BurnerLoansActivator forge test --profile deploy --contracts src/test/proposals/BurnerLoansActivator --match-path src/test/proposals/BurnerLoansActivator/SepoliaStage2Fork.t.sol --threads 2
 ```
 
-The test is local and untracked. The separate DeployV3 router preview also passed under the deploy
-profile. It resolved the canonical factory and WETH and reported the correct registry key. No
-address was written.
+The test is local and untracked. Use the source-built router from step 4 for its swap fixture.
 
 ### Historical checks
 
@@ -582,10 +635,10 @@ production protocol contract changed.
 - Refresh chain state and all price feeds. Check wallet access and funding.
 - Repeat focused simulations at the current head. Get approval for the settings, funds and live
   transactions. Agree on a feed refresh cadence.
-- Clear the router license and source-distribution gate before public deployment or publication.
+- Check public access to the router's matching source, build files and license before deployment.
 - After every receipt, record the block, transaction hash, address or state change, and check
   outcome.
 - Keep a record of the old deployer and old PRICE and config addresses. Do not overwrite records
   for other chains.
 
-No live Stage 2 operations have run. The tests listed in step 7 remain open.
+The live checks in step 7 remain open.
