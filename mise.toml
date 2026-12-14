@@ -9,3 +9,4 @@ jq = "1.8.2"
 python = "3.13.18"
 shfmt = "3.14.1"
 "aqua:boyter/scc" = "4.1.0"
+"pypi:reuse" = { version = "6.3.0", extras = "charset-normalizer" }
