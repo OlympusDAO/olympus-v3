@@ -8,6 +8,11 @@ import {RolesAdmin} from "src/policies/RolesAdmin.sol";
 import {RolesAdminBatch} from "src/scripts/ops/batches/RolesAdminBatch.sol";
 
 contract RolesAdminBatchHarness is RolesAdminBatch {
+    /// @notice	Build the batch against a fixture RolesAdmin policy.
+    ///
+    /// @param	admin_	Address of the RolesAdmin policy
+    /// @param	owner_	Account that will execute the batch
+    /// @param	args_	JSON defining the batch actions
     function build(address admin_, address owner_, string calldata args_) external {
         chain = "mainnet";
         env = string.concat(
@@ -20,6 +25,7 @@ contract RolesAdminBatchHarness is RolesAdminBatch {
         _buildActions();
     }
 
+    /// @notice	Execute the built batch as its owner and validate the role or admin changes.
     function execute() external {
         vm.startPrank(_owner);
         _runBatch();
@@ -27,6 +33,9 @@ contract RolesAdminBatchHarness is RolesAdminBatch {
         this.validateRolesAdminActions();
     }
 
+    /// @notice	Count the calls queued for execution.
+    ///
+    /// @return	uint256	Number of queued calls
     function batchLength() external view returns (uint256) {
         return _batchTargets.length;
     }
@@ -40,6 +49,7 @@ contract RolesAdminBatchSendActionsTest is Test {
     OlympusRoles internal _roles;
     RolesAdminBatchHarness internal _batch;
 
+    /// @notice	Install ROLES, activate RolesAdmin and create the batch harness.
     function setUp() public {
         Kernel kernel = new Kernel();
         _roles = new OlympusRoles(kernel);
@@ -50,6 +60,10 @@ contract RolesAdminBatchSendActionsTest is Test {
         _batch = new RolesAdminBatchHarness();
     }
 
+    /// @notice	Wrap the supplied actions in the batch argument structure.
+    ///
+    /// @param	actions_	Comma-separated JSON action objects
+    /// @return	string		Batch arguments as JSON
     function _args(string memory actions_) internal pure returns (string memory) {
         return
             string.concat(
@@ -59,6 +73,11 @@ contract RolesAdminBatchSendActionsTest is Test {
             );
     }
 
+    /// @notice	Encode a role grant or revocation for the fixture's role holder.
+    ///
+    /// @param	action_	Name of the grant or revoke action
+    /// @param	role_	Role covered by the action
+    /// @return	string	Role action as JSON
     function _role(
         string memory action_,
         string memory role_
@@ -75,6 +94,7 @@ contract RolesAdminBatchSendActionsTest is Test {
             );
     }
 
+    /// @notice	Verify that a batch grants one role and revokes another for the same holder.
     function test_whenGrantAndRevokeRoles() external {
         vm.prank(_admin);
         _rolesAdmin.grantRole("price_admin", _holder);
@@ -91,6 +111,7 @@ contract RolesAdminBatchSendActionsTest is Test {
         assertFalse(_roles.hasRole(_holder, "price_admin"), "revoked role");
     }
 
+    /// @notice	Verify that the batch skips a grant for a role the holder already has.
     function test_givenRoleAlreadyGranted_whenGrantRoleIsNoOp() external {
         vm.prank(_admin);
         _rolesAdmin.grantRole("admin", _holder);
@@ -99,6 +120,9 @@ contract RolesAdminBatchSendActionsTest is Test {
         _batch.execute();
     }
 
+    /// @notice	Verify that building a role change for an unauthorized account reverts.
+    ///
+    /// @param	caller_	Fuzzed executor distinct from the current administrator
     function test_whenCallerIsNotRolesAdmin_reverts(address caller_) external {
         vm.assume(caller_ != _admin);
         string memory args = _args(_role("grantRole", "admin"));
@@ -112,6 +136,7 @@ contract RolesAdminBatchSendActionsTest is Test {
         _batch.build(address(_rolesAdmin), caller_, args);
     }
 
+    /// @notice	Verify that the batch rejects repeated actions for the same holder and role.
     function test_whenDuplicateRole_reverts() external {
         string memory args = _args(
             string.concat(_role("grantRole", "admin"), ",", _role("revokeRole", "admin"))
@@ -126,6 +151,7 @@ contract RolesAdminBatchSendActionsTest is Test {
         _batch.build(address(_rolesAdmin), _admin, args);
     }
 
+    /// @notice	Verify that the batch rejects roles too long to fit in bytes32.
     function test_whenRoleTooLong_reverts() external {
         string memory invalid = "abcdefghijklmnopqrstuvwxyzabcdefg";
         string memory args = _args(_role("grantRole", invalid));
@@ -135,6 +161,7 @@ contract RolesAdminBatchSendActionsTest is Test {
         _batch.build(address(_rolesAdmin), _admin, args);
     }
 
+    /// @notice	Verify that the current admin stays in place until the pending admin accepts.
     function test_whenPushAndPullNewAdmin() external {
         _batch.build(
             address(_rolesAdmin),
@@ -153,6 +180,7 @@ contract RolesAdminBatchSendActionsTest is Test {
         assertEq(_rolesAdmin.newAdmin(), address(0), "pending admin cleared");
     }
 
+    /// @notice	Verify that the batch rejects a nominee who differs from the pending admin.
     function test_givenOtherPendingAdmin_whenPush_reverts() external {
         vm.prank(_admin);
         _rolesAdmin.pushNewAdmin(_holder);
@@ -168,6 +196,7 @@ contract RolesAdminBatchSendActionsTest is Test {
         _batch.build(address(_rolesAdmin), _admin, args);
     }
 
+    /// @notice	Verify that the batch rejects nominating the current admin.
     function test_whenNewAdminIsCurrentAdmin_reverts() external {
         string memory args = _args(
             string.concat('{"action":"pushNewAdmin","newAdmin":"', vm.toString(_admin), '"}')

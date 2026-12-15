@@ -843,7 +843,11 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         vm.warp(originalTimestamp);
     }
 
-    /// @dev Find the queued submodules before advancing to the time of the upgrade.
+    /// @dev	Find the queued submodules before advancing to the time of the upgrade.
+    ///
+    /// @param	config_		Policy holding the queued actions
+    /// @param	end_		Exclusive upper bound on the action IDs in the batch
+    /// @return	upgrades_	Array of replacement submodule addresses, with zero addresses for other actions
     function _queuedUpgrades(
         PriceConfigv2 config_,
         uint64 end_
@@ -893,6 +897,10 @@ contract PriceConfigV2Batch is TimelockBatchScript, MultipleActionBatchScript {
         }
     }
 
+    /// @dev	Capture and replay the submodule call's return data or revert data.
+    ///
+    /// @param	submodule_	Submodule to query and mock
+    /// @param	data_		Encoded calldata for the quote
     function _replayQuote(address submodule_, bytes memory data_) internal {
         (bool success, bytes memory result) = submodule_.staticcall(data_);
         if (success) vm.mockCall(submodule_, data_, result);

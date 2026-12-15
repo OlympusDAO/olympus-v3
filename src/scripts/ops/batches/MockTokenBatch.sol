@@ -19,12 +19,12 @@ contract MockTokenBatch is MultipleActionBatchScript {
         _buildNamedActions(_buildAction);
     }
 
-    /// @notice Build a mint or vault deposit action.
-    /// @dev A deposit adds the exact token approval before the vault call.
-    /// @dev Reverts for unsupported actions.
+    /// @notice	Build a mint or vault deposit action.
+    /// @dev	A deposit adds the exact token approval before the vault call.
+    /// @dev	Reverts for unsupported actions.
     ///
-    /// @param action_ Name of the action
-    /// @param path_   Path to its args
+    /// @param	action_	Name of the action
+    /// @param	path_	Path to its args
     function _buildAction(string memory action_, string memory path_) internal {
         bytes32 action = keccak256(bytes(action_));
         if (action == keccak256("mint")) {

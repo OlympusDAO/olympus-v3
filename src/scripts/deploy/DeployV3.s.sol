@@ -123,8 +123,11 @@ contract DeployV3 is WithEnvironment {
     error DeployV3_NoDeployments();
     error DeployV3_DefaultDeployer();
     error DeployV3_InvalidCoolerParameters();
+
+    /// @notice	Thrown when the mock feed is requested outside a testnet or its initial price is non-positive.
     error DeployV3_InvalidMockPriceFeed();
-    /// @notice Thrown when a mock token deployment uses a production chain or an existing registry key.
+
+    /// @notice	Thrown when a mock token deployment uses a production chain or an existing registry key.
     error DeployV3_InvalidMockToken();
 
     // TODOs
@@ -1253,7 +1256,10 @@ contract DeployV3 is WithEnvironment {
         return (address(priceFeed), "external.chainlink");
     }
 
-    /// @notice Deploy and set up a mock OHM/USD feed for testnets, then transfer ownership to the DAO.
+    /// @notice	Deploy and set up a mock OHM/USD feed for testnets, then transfer ownership to the DAO.
+    ///
+    /// @return	address	Address of the new feed
+    /// @return	string	Registry key prefix for the feed
     function deployohmUsdPriceFeed() public returns (address, string memory) {
         int256 initialPrice = sequenceFile.readInt(
             ".sequence[?(@.name == 'ohmUsdPriceFeed')].args.initialPrice"
@@ -1282,12 +1288,12 @@ contract DeployV3 is WithEnvironment {
         return (address(priceFeed), "external.chainlink");
     }
 
-    /// @notice Deploy a mintable token owned by the DAO on a testnet.
-    /// @dev Reverts if the chain is not a testnet or the registry key is already set.
+    /// @notice	Deploy a mintable token owned by the DAO on a testnet.
+    /// @dev		Reverts if the chain is not a testnet or the registry key is already set.
     ///
-    /// @param deploymentName_ Name of the sequence entry and registry key
-    /// @return address Address of the new token
-    /// @return string Registry key prefix
+    /// @param	deploymentName_	Name of the sequence entry and registry key
+    /// @return	address			Address of the new token
+    /// @return	string			Registry key prefix
     function deployMockToken(
         string calldata deploymentName_
     ) public returns (address, string memory) {
@@ -1300,12 +1306,12 @@ contract DeployV3 is WithEnvironment {
         return (address(token), "external.tokens");
     }
 
-    /// @notice Deploy a test vault for the specified underlying token.
-    /// @dev Reverts if the chain is not a testnet, the registry key is set or the asset is missing.
+    /// @notice	Deploy a test vault for the specified underlying token.
+    /// @dev		Reverts if the chain is not a testnet, the registry key is set or the asset is missing.
     ///
-    /// @param deploymentName_ Name of the sequence entry and registry key
-    /// @return address Address of the new vault
-    /// @return string Registry key prefix
+    /// @param	deploymentName_	Name of the sequence entry and registry key
+    /// @return	address			Address of the new vault
+    /// @return	string			Registry key prefix
     function deployMockERC4626(
         string calldata deploymentName_
     ) public returns (address, string memory) {
@@ -1318,9 +1324,9 @@ contract DeployV3 is WithEnvironment {
         return (address(vault), "external.tokens");
     }
 
-    /// @notice Check that the chain is a testnet and the token registry key is unused.
+    /// @notice	Check that the chain is a testnet and the token registry key is unused.
     ///
-    /// @param deploymentName_ Name of the registry key under external.tokens
+    /// @param	deploymentName_	Name of the registry key under external.tokens
     function _validateMockTokenDeployment(string memory deploymentName_) internal view {
         if (
             !ChainUtils._isTestnetChain(chain) ||
