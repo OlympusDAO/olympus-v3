@@ -5,23 +5,16 @@
 
 Use the DAO Safe to open a fixed-term Bond Protocol market. Buyers pay a reserve token and get a claim on OHM. For each purchase, the Teller draws OHM from the Safe and holds it until the claim holder redeems. The Safe gets the net proceeds at purchase. The templates use USDe.
 
-## Register the Olympus V1.2 stack
+## Pick the V1.0 auctioneer
 
-Deploy and verify the Aggregator, Fixed-Term Teller, and Fixed-Term SDA V1.2 from the Bond contracts fork. Set the DAO Safe as owner of all three contracts. Set the Safe as the Teller fee recipient in the deployment config. The Teller starts with a protocol fee of zero.
-
-Add the three verified addresses to the chain's entry in `src/scripts/env.json`. Under `external.olympus-bonds`, set `BondAggregator`, `BondFixedTermTeller`, and `BondFixedTermAuctioneer`. The `external.bond-protocol` keys point to the upstream stack.
-
-See the [Sepolia deployment log](https://github.com/OlympusDAO/bond-contracts/commit/f305587059b73316c239383ca593384a6e6ce36c). It lists each address and receipt.
-
-Run `sendActions` on the chain where you deployed. Use the [registration args template](../src/scripts/ops/batches/args/ReserveBondMarketBatch_registerAuctioneer.json). Each of its three fields takes an environment key or a nonzero raw address.
-
-The script checks that the DAO Safe owns all three contracts. It checks that the auctioneer points to the Aggregator and Teller you chose. The batch queues one call to register the auctioneer. Check the receipt before you set up the market. The Aggregator rejects repeat registrations.
+- **Sepolia** uses `external.olympus-bonds.BondFixedTermAuctioneer`. In the [Bond contracts repo](https://github.com/OlympusDAO/bond-contracts), run `previewRegistration()` and import `deploy/register-sepolia.json` into Safe Transaction Builder. Wait for the Safe to register the [Olympus V1.0 auctioneer](https://sepolia.etherscan.io/address/0x8f0D5B3bD97fd8411E8B646436B10d1d6ad82c6C) before launch. The [initial Sepolia deployment log](https://github.com/OlympusDAO/bond-contracts/commit/f305587059b73316c239383ca593384a6e6ce36c) records the Aggregator and Teller.
+- **Mainnet** uses `external.bond-protocol.BondFixedTermAuctioneer`. The [Bond Protocol V1.0 auctioneer](https://etherscan.io/address/0x007F7A1cb838A872515c8ebd16bE4b14Ef43a222#code) is already registered.
 
 ## Prepare the launch
 
-Copy the [launch args template](../src/scripts/ops/batches/args/ReserveBondMarketBatch.json) and set the terms for the market. Set `auctioneer` to a nonzero raw address or an environment key. Each batch uses `sendActions` to run the named entries in `args.actions` in order.
+Copy the [launch args template](../src/scripts/ops/batches/args/ReserveBondMarketBatch.json) and set the terms for the market. The template uses the chain's auctioneer from `env.json`. To launch on a different V1.0 auctioneer, set `auctioneer` to a nonzero raw address or an environment key. Each batch uses `sendActions` to run the named entries in `args.actions` in order.
 
-The batch encodes the V1.2 payload. Simulate it to check that the auctioneer accepts the payload. V1.1 uses the same payload, so check the deployment record for the exact V1.2 build.
+The batch encodes the V1.0 payload with an absolute close time. The sale starts when the Safe executes. Time spent signing and executing uses part of the sale window.
 
 | Field | Unit or meaning |
 | --- | --- |
@@ -30,12 +23,12 @@ The batch encodes the V1.2 payload. Simulate it to check that the auctioneer acc
 | `minLaunchSpotQuotePerOhm` | Whole quote tokens per whole OHM in PRICE units with 18 decimals. |
 | `backingUsdPerOhm` | USD backing per whole OHM in PRICE units with 18 decimals. Replace the $12 example with the approved backing before launch. |
 | `maxDiscountBps` | Hundredths of a percent. 500 means 5%. |
-| `marketDurationSeconds` | Time from Safe execution to market close. The template sets a 24-hour sale. |
+| `marketDurationSeconds` | Time from batch generation to market close. The template sets 26 hours, which gives the Safe up to two hours to execute while leaving at least 24 hours for the sale. |
 | `vestingSeconds` | Time to vest after each purchase, before rounding. The Teller rounds maturity down to midnight UTC. The template sets eight days so every buyer waits at least seven full days. |
 | `depositIntervalSeconds` | Target time between deposits. The auctioneer uses it to size each purchase. |
 | `debtBuffer` | Buffer in Bond Protocol units. 10,000 means 10%. At 100,000 (100%), debt can reach twice the initial target. |
 
-Previous EmissionManager reserve markets used a four-hour deposit interval (14,400 seconds) and a 100% debt buffer. The template uses both settings and runs for one day, as did [market 557](https://etherscan.io/tx/0x3d604104b1bce23d7d7c081e8b4aa3deef340c83764e1646122239adf7a949bc).
+Previous EmissionManager reserve markets used a four-hour deposit interval (14,400 seconds) and a 100% debt buffer. The template uses both settings. [Market 557](https://etherscan.io/tx/0x3d604104b1bce23d7d7c081e8b4aa3deef340c83764e1646122239adf7a949bc) ran for one day.
 
 The SDA raises the debt buffer if it falls below the market's minimum. To find that minimum, divide the maximum payout by the initial target debt. Multiply by 100,000 and round down. Take the greater of that result and `minDebtBuffer()`. Check the resulting maximum debt before you sign.
 
@@ -57,7 +50,7 @@ Simulate with a reviewed args file and a DAO Safe signer account. Set `--chain` 
     --args src/scripts/ops/batches/args/<reviewed-args>.json
 ```
 
-Before you sign, check spot, the fixed floor, the market duration, and the Safe nonce. Check the auctioneer's `minMarketDuration()` and the Safe's OHM allowance for the Teller. Just before execution, recheck PRICE, the allowance, and any other live DAO-funded markets that share it.
+Before you sign, check spot, the fixed floor, the close time, and the Safe nonce. The sale time left at execution must meet both `minMarketDuration()` and `depositIntervalSeconds`. If the Safe misses that window, build a fresh batch. Just before execution, recheck PRICE, the Safe's OHM allowance for the Teller, and any live DAO-funded markets that share it.
 
 After launch, record the market ID from the creation event and the auctioneer address. Each Aggregator issues its own market IDs.
 
@@ -67,7 +60,7 @@ If you rebuild a pending launch, check the Safe nonce and pending proposals firs
 
 ### Close the market
 
-Use `--function sendActions` with the [close args template](../src/scripts/ops/batches/args/ReserveBondMarketBatch_closeMarket.json). Enter the market ID from the launch, the same auctioneer, and the expected quote token. The script uses the quote token to check the market's identity.
+Use `--function sendActions` with the [close args template](../src/scripts/ops/batches/args/ReserveBondMarketBatch_closeMarket.json). Enter the market ID and expected quote token. If you set `auctioneer` at launch, use the same value to close. The script uses the quote token to check the market's identity.
 
 Set `revokeUnusedAllowance` to clear the unused OHM allowance in the same batch. The script checks for other live DAO-funded markets that share the Teller. Repeat that check just before the Safe executes the batch. Claim holders can still redeem after the close.
 
