@@ -26,7 +26,7 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
 
             - name: Build (Solar)
               run: pnpm run build
@@ -44,7 +44,7 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
 
             - name: Check production contract sizes (Solc)
               run: pnpm run size
@@ -70,10 +70,10 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
 
             - name: Restore and save Solc gas build cache
-              uses: ./.github/actions/foundry-cache
+              uses: $/.github/actions/foundry-cache
               with:
                   save: "true"
                   prefix: foundry-gas-v1-${{ matrix.group }}
@@ -102,7 +102,7 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
 
             - name: Check the generated permission lists (Solar)
               run: pnpm run gen:perms:check
@@ -118,7 +118,7 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
 
             - name: Run unit tests (Solar)
               run: pnpm run test:unit
@@ -134,7 +134,7 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
 
             - name: Run invariant tests (Solar)
               run: pnpm run test:invariant
@@ -163,7 +163,7 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
 
             - name: Run fork tests (Solar) - ${{ matrix.shard.name }}
               run: pnpm run ${{ matrix.shard.script }}
@@ -182,7 +182,7 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
 
             - name: Run proposal simulation tests (Solar)
               run: pnpm run test:proposal
@@ -201,7 +201,7 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
 
             - name: Run cross-chain fork tests (Solar)
               run: pnpm run test:crosschainfork

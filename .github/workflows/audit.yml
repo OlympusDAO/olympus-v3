@@ -23,7 +23,7 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
               with:
                   # This job inspects the Node package tree only.
                   install-foundry: "false"
@@ -47,7 +47,7 @@ jobs:
                   persist-credentials: false
 
             - name: Bootstrap
-              uses: ./.github/actions/bootstrap
+              uses: $/.github/actions/bootstrap
               with:
                   install-foundry: "false"
                   install-solidity-dependencies: "false"
@@ -59,4 +59,5 @@ jobs:
                   github_token: ${{ secrets.GITHUB_TOKEN }}
                   level: moderate
                   fails: true
-                  single_comment: true
+                  # Avoid updating or deleting comments selected by marker alone.
+                  single_comment: false
