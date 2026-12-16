@@ -313,6 +313,9 @@ path = [
     "src/scripts/ops/batches/args/RolesAdminBatch_acceptDaoHandoff_sepolia.json",
     "src/scripts/ops/batches/args/RolesAdminBatch_prepareDaoHandoff_sepolia.json",
     "src/scripts/ops/batches/args/RolesAdminBatch_revokeOldDaoRoles_sepolia.json",
+    "src/scripts/ops/batches/args/ReserveBondMarketBatch.json",
+    "src/scripts/ops/batches/args/ReserveBondMarketBatch_closeMarket.json",
+    "src/scripts/ops/batches/args/ReserveBondMarketBatch_stakeProceeds.json",
     "src/scripts/ops/batches/args/TreasuryCustodian_revokeOperatorWithdrawApproval_mainnet.json",
     "src/scripts/ops/batches/args/V1MigratorConfig_setMerkleRoot.json",
 ]
