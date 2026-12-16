@@ -5,7 +5,6 @@ pragma solidity ^0.8.24;
 // Interfaces
 import {IBondAggregator} from "src/interfaces/IBondAggregator.sol";
 import {IBondAuctioneer} from "src/interfaces/IBondAuctioneer.sol";
-import {IBondSDA} from "src/interfaces/IBondSDA.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IERC4626} from "src/interfaces/IERC4626.sol";
 import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
@@ -33,7 +32,7 @@ contract ReserveBondMarketBatchTest is Test {
     address internal constant _OHM = 0x64aa3364F17a4D01c6f1751Fd97C2BD3D7e7f1D5;
     address internal constant _USDE = 0x4c9EDD5852cd905f086C759E8383e09bff1E68B3;
     address internal constant _SUSDE = 0x9D39A5DE30e57443BfF2A8307A4256c8797A3497;
-    address internal constant _AUCTIONEER = 0x007F7A1cb838A872515c8ebd16bE4b14Ef43a222;
+    address internal constant _AUCTIONEER = 0xF75DA09c8538b7AFe8B9D3adC1d626dA5D33467F;
     address internal constant _AGGREGATOR = 0x007A66A2a13415DB3613C1a4dd1C942A285902d1;
     address internal constant _TELLER = 0x007F7735baF391e207E3aA380bb53c4Bd9a5Fed6;
     uint48 internal constant _BATCH_TIME = 1_800_000_000;
@@ -106,6 +105,128 @@ contract ReserveBondMarketBatchTest is Test {
             )
         );
         _batch.build(_wrapActions('{"action":"unknown"}'));
+    }
+
+    /// @notice Register the reviewed auctioneer on its DAO-owned Aggregator.
+    function test_whenRegisteringDaoOwnedAuctioneer() public {
+        _mockBondStackOwners(_SAFE, _SAFE, _SAFE);
+        _batch.build(_registrationArgs());
+        assertEq(_batch.actionCount(), 1, "registration should queue one call");
+        (address target, bytes memory data) = _batch.action(0);
+        assertEq(target, _AGGREGATOR, "registration should target the reviewed Aggregator");
+        assertEq(
+            data,
+            abi.encodeCall(IBondAggregator.registerAuctioneer, (IBondAuctioneer(_AUCTIONEER))),
+            "registration should use the reviewed auctioneer"
+        );
+    }
+
+    /// @notice Reject registration when any contract in the stack has a different owner.
+    ///
+    /// @param index_ Position of the contract with a different owner
+    /// @param owner_ Unauthorized owner
+    function test_whenRegisteringNonDaoOwnedStack_reverts(uint8 index_, address owner_) public {
+        vm.assume(owner_ != _SAFE);
+        index_ = uint8(bound(index_, 0, 2));
+        _mockBondStackOwners(
+            index_ == 0 ? owner_ : _SAFE,
+            index_ == 1 ? owner_ : _SAFE,
+            index_ == 2 ? owner_ : _SAFE
+        );
+        vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidBondStack.selector);
+        _batch.build(_registrationArgs());
+    }
+
+    /// @notice Reject registration if the auctioneer points to a different Teller.
+    function test_whenRegisteringAuctioneerWithDifferentTeller_reverts() public {
+        _mockBondStackOwners(_SAFE, _SAFE, _SAFE);
+        vm.mockCall(
+            _AUCTIONEER,
+            abi.encodeCall(IBondAuctioneer.getTeller, ()),
+            abi.encode(makeAddr("different Teller"))
+        );
+        vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidBondStack.selector);
+        _batch.build(_registrationArgs());
+    }
+
+    /// @notice Reject registration if the auctioneer points to a different Aggregator.
+    function test_whenRegisteringAuctioneerWithDifferentAggregator_reverts() public {
+        _mockBondStackOwners(_SAFE, _SAFE, _SAFE);
+        vm.mockCall(
+            _AUCTIONEER,
+            abi.encodeCall(IBondAuctioneer.getAggregator, ()),
+            abi.encode(makeAddr("different Aggregator"))
+        );
+        vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidBondStack.selector);
+        _batch.build(_registrationArgs());
+    }
+
+    /// @notice Reject registration when an address has no deployed contract.
+    function test_whenRegisteringMissingBondStack_reverts() public {
+        _mockBondStackOwners(_SAFE, _SAFE, _SAFE);
+        vm.etch(_TELLER, "");
+        vm.expectRevert(ReserveBondMarketBatch.ReserveBondMarketBatch_InvalidBondStack.selector);
+        _batch.build(_registrationArgs());
+    }
+
+    /// @notice Close a market on the selected auctioneer's market ID namespace.
+    function test_whenClosingMarketOnSelectedAuctioneer() public {
+        address auctioneer = makeAddr("Olympus V1.2");
+        vm.mockCall(
+            auctioneer,
+            abi.encodeCall(IBondAuctioneer.getMarketInfoForPurchase, (_MARKET_ID)),
+            abi.encode(_SAFE, address(0), _OHM, _USDE, uint48(7 days), 1_000e9)
+        );
+        string memory close = string.concat(
+            '{"action":"closeMarket","auctioneer":"',
+            vm.toString(auctioneer),
+            '","marketId":',
+            vm.toString(_MARKET_ID),
+            ',"quoteToken":"external.tokens.USDe","revokeUnusedAllowance":false}'
+        );
+        _batch.build(_wrapActions(close));
+        (address target, bytes memory data) = _batch.action(0);
+        assertEq(target, auctioneer, "closure should use the explicitly selected auctioneer");
+        assertEq(
+            data,
+            abi.encodeCall(IBondAuctioneer.closeMarket, (_MARKET_ID)),
+            "closure should use the market ID in the selected auctioneer"
+        );
+    }
+
+    /// @notice Mock the owner of each contract in the reviewed Bond stack.
+    ///
+    /// @param aggregatorOwner_ Aggregator owner
+    /// @param tellerOwner_ Teller owner
+    /// @param auctioneerOwner_ Auctioneer owner
+    function _mockBondStackOwners(
+        address aggregatorOwner_,
+        address tellerOwner_,
+        address auctioneerOwner_
+    ) internal {
+        bytes memory ownerCall = abi.encodeWithSignature("owner()");
+        vm.mockCall(_AGGREGATOR, ownerCall, abi.encode(aggregatorOwner_));
+        vm.mockCall(_TELLER, ownerCall, abi.encode(tellerOwner_));
+        vm.mockCall(_AUCTIONEER, ownerCall, abi.encode(auctioneerOwner_));
+    }
+
+    /// @notice Build arguments for registering the reviewed stack.
+    ///
+    /// @return string Registration arguments with raw stack addresses
+    function _registrationArgs() internal pure returns (string memory) {
+        return
+            _wrapActions(
+                string.concat(
+                    '{"action":"registerAuctioneer","aggregator":"',
+                    vm.toString(_AGGREGATOR),
+                    '","auctioneer":"',
+                    vm.toString(_AUCTIONEER),
+                    '",',
+                    '"teller":"',
+                    vm.toString(_TELLER),
+                    '"}'
+                )
+            );
     }
 
     /// @notice Reject two market launches that would both modify the shared Teller allowance.
@@ -370,7 +491,7 @@ contract ReserveBondMarketBatchTest is Test {
     function test_whenSpotEqualsLaunchThreshold() public {
         _mockSpot(15.50e18);
         _batch.build(_args(15.50e18, 500, 1 days, 7 days));
-        IBondSDA.MarketParams memory market = _marketParams();
+        ReserveBondMarketBatch.MarketParams memory market = _marketParams();
         // 15.50 × 95% = 14.725 USDe per OHM. The SDA price scale for this pair is 36 decimals.
         assertEq(market.formattedMinimumPrice, 14.725e36, "floor should use discount at threshold");
     }
@@ -380,7 +501,7 @@ contract ReserveBondMarketBatchTest is Test {
         _mockSpot(16e18);
         _batch.build(_args(15.50e18, 500, 1 days, 7 days));
         assertEq(_batch.actionCount(), 2, "launch should add creation and approval");
-        IBondSDA.MarketParams memory market = _marketParams();
+        ReserveBondMarketBatch.MarketParams memory market = _marketParams();
         assertEq(address(market.payoutToken), _OHM, "payout should be OHM");
         assertEq(address(market.quoteToken), _USDE, "quote should be USDe");
         assertEq(market.callbackAddr, address(0), "Teller should fund directly from Safe");
@@ -390,7 +511,8 @@ contract ReserveBondMarketBatchTest is Test {
         assertEq(market.formattedInitialPrice, 16e36, "opening price should be launch spot");
         assertEq(market.formattedMinimumPrice, 15.20e36, "floor should be 5% below launch spot");
         assertEq(market.scaleAdjustment, -9, "scale adjustment should offset token decimals");
-        assertEq(market.conclusion, _BATCH_TIME + 1 days, "conclusion should use batch time");
+        assertEq(market.start, 0, "market should open at execution");
+        assertEq(market.duration, 1 days, "duration should match args");
         assertEq(market.vesting, 7 days, "vesting should match args");
         assertEq(market.depositInterval, 4 hours, "deposit interval should match args");
         assertEq(market.debtBuffer, 100_000, "SDA debt buffer should match args");
@@ -465,7 +587,7 @@ contract ReserveBondMarketBatchTest is Test {
         );
         vm.mockCall(_price, abi.encodeWithSignature("getPrice(address)", quote), abi.encode(1e18));
         _batch.build(_withQuoteToken(_args(15.50e18, 500, 1 days, 7 days), vm.toString(quote)));
-        IBondSDA.MarketParams memory market = _marketParams();
+        ReserveBondMarketBatch.MarketParams memory market = _marketParams();
         assertEq(address(market.quoteToken), quote, "quote should match the selected token");
         // OHM has 9 decimals and the quote token has 6; adjust the SDA scale by 9 - 6 = 3.
         assertEq(market.scaleAdjustment, 3, "adjust for six quote decimals");
@@ -506,14 +628,10 @@ contract ReserveBondMarketBatchTest is Test {
     function test_whenUsingDifferentMarketArgs() public {
         _mockSpot(20e18);
         _batch.build(_args(19e18, 250, 2 days, 14 days));
-        IBondSDA.MarketParams memory market = _marketParams();
+        ReserveBondMarketBatch.MarketParams memory market = _marketParams();
         // 20 × 97.5% = 19.50 USDe per OHM, at the 36-decimal SDA price scale.
         assertEq(market.formattedMinimumPrice, 19.50e36, "floor should use the supplied discount");
-        assertEq(
-            market.conclusion,
-            _BATCH_TIME + 2 days,
-            "conclusion should use supplied duration"
-        );
+        assertEq(market.duration, 2 days, "market should use supplied duration");
         assertEq(market.vesting, 14 days, "vesting should use supplied duration");
     }
 
@@ -985,7 +1103,9 @@ contract ReserveBondMarketBatchTest is Test {
     function _closeAction(uint256 marketId_, bool revoke_) internal pure returns (string memory) {
         return
             string.concat(
-                '{"action":"closeMarket","quoteToken":"external.tokens.USDe","marketId":"',
+                '{"action":"closeMarket","auctioneer":"',
+                vm.toString(_AUCTIONEER),
+                '","quoteToken":"external.tokens.USDe","marketId":"',
                 vm.toString(marketId_),
                 '","revokeUnusedAllowance":',
                 vm.toString(revoke_),
@@ -1076,11 +1196,19 @@ contract ReserveBondMarketBatchTest is Test {
     /// @notice Decode the market parameters queued in the first call.
     ///
     /// @return market Decoded market parameters
-    function _marketParams() internal view returns (IBondSDA.MarketParams memory market) {
+    function _marketParams()
+        internal
+        view
+        returns (ReserveBondMarketBatch.MarketParams memory market)
+    {
         (address target, bytes memory queuedCall) = _batch.action(0);
         assertEq(target, _AUCTIONEER, "creation should target the fixed-term SDA");
         assertEq(bytes4(queuedCall), IBondAuctioneer.createMarket.selector, "unexpected selector");
-        return abi.decode(abi.decode(Bytes.slice(queuedCall, 4), (bytes)), (IBondSDA.MarketParams));
+        return
+            abi.decode(
+                abi.decode(Bytes.slice(queuedCall, 4), (bytes)),
+                (ReserveBondMarketBatch.MarketParams)
+            );
     }
 
     /// @notice Build batch arguments containing one launch action.
@@ -1127,7 +1255,9 @@ contract ReserveBondMarketBatchTest is Test {
     ) internal pure returns (string memory) {
         return
             string.concat(
-                '{"action":"launchMarket","quoteToken":"external.tokens.USDe","capacityOhm":"1000000000000",',
+                '{"action":"launchMarket","auctioneer":"',
+                vm.toString(_AUCTIONEER),
+                '","quoteToken":"external.tokens.USDe","capacityOhm":"1000000000000",',
                 '"backingUsdPerOhm":"12000000000000000000",',
                 '"minLaunchSpotQuotePerOhm":"',
                 vm.toString(threshold_),

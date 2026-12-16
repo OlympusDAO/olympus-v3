@@ -1,0 +1,17 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "registerAuctioneer",
+                        "aggregator": "external.olympus-bonds.BondAggregator",
+                        "auctioneer": "external.olympus-bonds.BondFixedTermAuctioneer",
+                        "teller": "external.olympus-bonds.BondFixedTermTeller"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}
