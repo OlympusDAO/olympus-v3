@@ -464,6 +464,9 @@ abstract contract BatchScriptV2 is WithEnvironment {
         console2.log("Batch executed successfully on Tenderly VNet");
     }
 
+    /// @notice	Thrown when the selected batch requests a heartbeat validation skip outside a supported testnet.
+    error BatchScriptV2_HeartbeatValidationSkipRequiresTestnet();
+
     /// @notice Load arguments from a file (optional)
     /// @param argsFilePath_ Path to the arguments file
     function _loadArgs(string memory argsFilePath_) internal {
@@ -471,6 +474,29 @@ abstract contract BatchScriptV2 is WithEnvironment {
             console2.log("Loading arguments from", argsFilePath_);
             /// forge-lint: disable-next-line(unsafe-cheatcode)
             _argsFile = vm.readFile(argsFilePath_);
+            _skipHeartbeatValidation = _shouldSkipHeartbeatValidation(msg.sig);
+        }
+    }
+
+    /// @dev	Only the entry matching the selected batch function can skip heartbeat validation.
+    /// @dev	The functions array bounds the loop. The first four bytes of the signature hash identify the function.
+    ///
+    /// @param	selector_	Selector of the batch function being run
+    /// @return	bool		Whether the selected function is configured to skip heartbeat validation
+    // forge-lint: disable-next-item(calls-loop,require-revert-in-loop,unsafe-typecast)
+    function _shouldSkipHeartbeatValidation(bytes4 selector_) internal view returns (bool) {
+        for (uint256 i; ; ++i) {
+            string memory key = string.concat(".functions[", vm.toString(i), "]");
+            if (!_argsFile.keyExists(key)) return false;
+            string memory skipKey = string.concat(key, ".skipHeartbeatValidation");
+            if (!_argsFile.keyExists(skipKey)) continue;
+            string memory name = _argsFile.readString(string.concat(key, ".name"));
+            if (bytes4(keccak256(bytes(string.concat(name, "(bool,string,string)")))) != selector_)
+                continue;
+            if (!_argsFile.readBool(skipKey)) return false;
+            if (!ChainUtils._isTestnetChain(ChainUtils._getChainName(block.chainid)))
+                revert BatchScriptV2_HeartbeatValidationSkipRequiresTestnet();
+            return true;
         }
     }
 
