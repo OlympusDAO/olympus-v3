@@ -5,7 +5,6 @@
                 "actions": [
                     {
                         "action": "closeMarket",
-                        "auctioneer": "external.olympus-bonds.BondFixedTermAuctioneer",
                         "marketId": 0,
                         "quoteToken": "external.tokens.USDe",
                         "revokeUnusedAllowance": true

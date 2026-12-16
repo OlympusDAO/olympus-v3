@@ -5,6 +5,7 @@ pragma solidity ^0.8.24;
 // Interfaces
 import {IBondAggregator} from "src/interfaces/IBondAggregator.sol";
 import {IBondAuctioneer} from "src/interfaces/IBondAuctioneer.sol";
+import {IBondSDA} from "src/interfaces/IBondSDA.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IERC4626} from "src/interfaces/IERC4626.sol";
 import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
@@ -15,12 +16,11 @@ import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {FullMath} from "src/libraries/FullMath.sol";
 
 // Contracts
-import {Ownable} from "@openzeppelin-5.7.0/access/Ownable.sol";
 import {ERC20} from "@solmate-6.2.0/tokens/ERC20.sol";
 import {Kernel, toKeycode} from "src/Kernel.sol";
 import {MultipleActionBatchScript} from "src/scripts/ops/lib/MultipleActionBatchScript.sol";
 
-/// @notice Registers DAO-owned auctioneers, manages reserve bond markets and stakes proceeds.
+/// @notice Manages DAO-funded fixed-term reserve bond markets and stakes proceeds.
 contract ReserveBondMarketBatch is MultipleActionBatchScript {
     /// @notice Thrown when the batch owner is not the DAO Safe.
     error ReserveBondMarketBatch_DaoRequired();
@@ -62,24 +62,6 @@ contract ReserveBondMarketBatch is MultipleActionBatchScript {
     error ReserveBondMarketBatch_InvalidStake();
     /// @notice Thrown when the batch would make multiple changes to the shared Teller allowance.
     error ReserveBondMarketBatch_MultipleTellerAllowanceChanges();
-    /// @notice Thrown when reviewed Bond contracts have incorrect ownership or auctioneer wiring.
-    error ReserveBondMarketBatch_InvalidBondStack();
-    /// @notice Fixed-term SDA V1.2 market parameters in ABI order.
-    struct MarketParams {
-        ERC20 payoutToken;
-        ERC20 quoteToken;
-        address callbackAddr;
-        bool capacityInQuote;
-        uint256 capacity;
-        uint256 formattedInitialPrice;
-        uint256 formattedMinimumPrice;
-        uint32 debtBuffer;
-        uint48 vesting;
-        uint48 start;
-        uint32 duration;
-        uint32 depositInterval;
-        int8 scaleAdjustment;
-    }
 
     uint256 internal constant _BASIS_POINTS = 10_000;
     uint256 internal constant _BOND_PRICE_SCALE = 1e36;
@@ -101,9 +83,7 @@ contract ReserveBondMarketBatch is MultipleActionBatchScript {
     /// @param path_   Indexed JSON action path relative to args
     function _buildAction(string memory action_, string memory path_) internal {
         bytes32 action = keccak256(bytes(action_));
-        if (action == keccak256("registerAuctioneer")) {
-            _queueRegisterAuctioneer(path_);
-        } else if (action == keccak256("launchMarket")) {
+        if (action == keccak256("launchMarket")) {
             _queueLaunchMarket(path_);
         } else if (action == keccak256("closeMarket")) {
             _queueCloseMarket(path_);
@@ -112,30 +92,6 @@ contract ReserveBondMarketBatch is MultipleActionBatchScript {
         } else {
             revert MultipleActionBatchScript_UnsupportedAction(action_);
         }
-    }
-
-    /// @notice Queue registration of the reviewed fixed-term auctioneer.
-    /// @dev Reverts if the reviewed contracts are missing, the Safe does not own them, or the
-    /// @dev auctioneer is wired to different contracts. The Aggregator rejects duplicates.
-    ///
-    /// @param path_ Indexed JSON action path relative to args
-    function _queueRegisterAuctioneer(string memory path_) internal {
-        address aggregator = _readActionAddress(path_, "aggregator");
-        IBondAuctioneer auctioneer = IBondAuctioneer(_readActionAddress(path_, "auctioneer"));
-        address teller = _readActionAddress(path_, "teller");
-        if (
-            aggregator.code.length == 0 ||
-            address(auctioneer).code.length == 0 ||
-            teller.code.length == 0 ||
-            Ownable(aggregator).owner() != _owner ||
-            Ownable(address(auctioneer)).owner() != _owner ||
-            Ownable(teller).owner() != _owner ||
-            address(auctioneer.getAggregator()) != aggregator ||
-            address(auctioneer.getTeller()) != teller
-        ) revert ReserveBondMarketBatch_InvalidBondStack();
-
-        console2.log("Queueing DAO-owned auctioneer registration:", address(auctioneer));
-        addToBatch(aggregator, abi.encodeCall(IBondAggregator.registerAuctioneer, (auctioneer)));
     }
 
     /// @notice Record that the batch will modify the shared OHM Teller allowance.
@@ -153,8 +109,8 @@ contract ReserveBondMarketBatch is MultipleActionBatchScript {
     /// @param path_ Indexed JSON action path relative to args
     function _queueLaunchMarket(string memory path_) internal {
         _queueTellerAllowanceChange();
-        IBondAuctioneer auctioneer = IBondAuctioneer(_readActionAddress(path_, "auctioneer"));
-        MarketParams memory market = _readMarketParams(path_);
+        IBondAuctioneer auctioneer = _auctioneer(path_);
+        IBondSDA.MarketParams memory market = _readMarketParams(path_);
         address teller = address(auctioneer.getTeller());
         console2.log("Auctioneer:", address(auctioneer));
         console2.log("Teller:", teller);
@@ -167,9 +123,7 @@ contract ReserveBondMarketBatch is MultipleActionBatchScript {
         if (allowance != 0) revert ReserveBondMarketBatch_TellerAllowanceExists(allowance);
         _requireNoOtherFundedMarket(auctioneer, teller, market.payoutToken, type(uint256).max);
 
-        console2.log("Queueing SDA V1.2 market creation with immediate start");
-        // createMarket(bytes) is shared by SDA versions. Simulation rejects auctioneers
-        // that cannot decode or use this payload. The deployment verifies the exact V1.2 build.
+        console2.log("Queueing SDA V1.0 market creation");
         addToBatch(
             address(auctioneer),
             abi.encodeCall(IBondAuctioneer.createMarket, (abi.encode(market)))
@@ -186,10 +140,10 @@ contract ReserveBondMarketBatch is MultipleActionBatchScript {
     /// @dev Also reverts when the discounted floor is below backing.
     ///
     /// @param  path_ Indexed JSON action path relative to args
-    /// @return market Validated fixed-term SDA V1.2 market parameters
+    /// @return market Validated fixed-term SDA V1.0 market parameters
     function _readMarketParams(
         string memory path_
-    ) internal view returns (MarketParams memory market) {
+    ) internal view returns (IBondSDA.MarketParams memory market) {
         market.payoutToken = ERC20(_envAddressNotZero("olympus.legacy.OHM"));
         market.quoteToken = ERC20(_readActionAddress(path_, "quoteToken"));
         console2.log("Payout token (OHM):", address(market.payoutToken));
@@ -202,7 +156,7 @@ contract ReserveBondMarketBatch is MultipleActionBatchScript {
         uint256 minimumSpot = _readActionUint256(path_, "minLaunchSpotQuotePerOhm");
         uint256 backingUsd = _readActionUint256(path_, "backingUsdPerOhm");
         uint256 discountBps = _readActionUint256(path_, "maxDiscountBps");
-        market.duration = SafeCast.toUint32(_readActionUint256(path_, "marketDurationSeconds"));
+        uint32 duration = SafeCast.toUint32(_readActionUint256(path_, "marketDurationSeconds"));
         if (
             address(market.quoteToken) == address(market.payoutToken) ||
             market.capacity == 0 ||
@@ -211,9 +165,11 @@ contract ReserveBondMarketBatch is MultipleActionBatchScript {
             backingUsd == 0 ||
             discountBps >= _BASIS_POINTS ||
             market.depositInterval == 0 ||
-            market.depositInterval > market.duration
+            market.depositInterval > duration
         ) revert ReserveBondMarketBatch_InvalidMarketArgs();
-        // The stock SDA takes an absolute conclusion and computes the sale window at execution.
+        // V1.0 takes an absolute conclusion and computes the sale window at execution.
+        market.conclusion = SafeCast.toUint48(vm.getBlockTimestamp() + duration);
+        console2.log("Market conclusion:", market.conclusion);
 
         Kernel kernel = Kernel(_envAddressNotZero("olympus.Kernel"));
         IPRICEv2 price = IPRICEv2(address(kernel.getModuleForKeycode(toKeycode("PRICE"))));
@@ -272,7 +228,7 @@ contract ReserveBondMarketBatch is MultipleActionBatchScript {
         uint256 marketId = _readActionUint256(path_, "marketId");
         address quoteToken = _readActionAddress(path_, "quoteToken");
         bool revokeAllowance = _readActionBool(path_, "revokeUnusedAllowance");
-        IBondAuctioneer auctioneer = IBondAuctioneer(_readActionAddress(path_, "auctioneer"));
+        IBondAuctioneer auctioneer = _auctioneer(path_);
         console2.log("Auctioneer:", address(auctioneer));
         // Vesting and max payout are not needed to identify the market.
         // forge-lint: disable-start(unused-return)
@@ -333,6 +289,26 @@ contract ReserveBondMarketBatch is MultipleActionBatchScript {
             if (owner == _owner && callback == address(0))
                 revert ReserveBondMarketBatch_OtherFundedMarket(id);
         }
+    }
+
+    /// @notice Resolve the auctioneer from the action or the chain's V1.0 configuration.
+    /// @dev Reverts if the supplied address or the default environment entry is invalid.
+    ///
+    /// @param  path_           Indexed JSON action path relative to args
+    /// @return IBondAuctioneer Selected fixed-term auctioneer
+    function _auctioneer(string memory path_) internal view returns (IBondAuctioneer) {
+        string memory actionPath = string.concat(
+            ".functions[?(@.name == 'sendActions')].args.",
+            path_,
+            ".auctioneer"
+        );
+        if (vm.keyExistsJson(_argsFile, actionPath)) {
+            return IBondAuctioneer(_readActionAddress(path_, "auctioneer"));
+        }
+        string memory auctioneerKey = keccak256(bytes(chain)) == keccak256("sepolia")
+            ? "external.olympus-bonds.BondFixedTermAuctioneer"
+            : "external.bond-protocol.BondFixedTermAuctioneer";
+        return IBondAuctioneer(_envAddressNotZero(auctioneerKey));
     }
 
     /// @notice Queue approval and deposit of the selected quote token into an ERC-4626 vault.

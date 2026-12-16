@@ -14,13 +14,13 @@ contract ReserveBondMarketBatchHarness is ReserveBondMarketBatch {
         _buildActions();
     }
 
-    /// @notice Load the mainnet environment and configure the DAO as the batch owner.
+    /// @notice Load the test chain environment and configure the DAO as the batch owner.
     ///
     /// @param args_ JSON batch arguments
     function _prepare(string calldata args_) internal {
         // Forge stores the full env file in the script. This setup runs off-chain in production.
         vm.pauseGasMetering();
-        _loadEnv("mainnet");
+        _loadEnv(block.chainid == 11_155_111 ? "sepolia" : "mainnet");
         vm.resumeGasMetering();
         _owner = _envAddressNotZero("olympus.multisig.dao");
         _argsFile = args_;
