@@ -195,8 +195,8 @@ packages:
     engines: {node: '>=18.0.0'}
     hasBin: true
 
-  semver@7.7.2:
-    resolution: {integrity: sha512-RF0Fw+rO5AMf9MAyaRXI4AV0Ulj5lMHqVxxdSgiVbixSCXoEmmX/jk0CuJw4+3SqroYO9VoUh+HcuJivvtJemA==}
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -296,7 +296,7 @@ snapshots:
     dependencies:
       '@solidity-parser/parser': 0.16.2
       prettier: 3.3.3
-      semver: 7.7.2
+      semver: 7.8.6
       solidity-comments-extractor: 0.0.7
 
   prettier@3.3.3: {}
@@ -313,6 +313,6 @@ snapshots:
       '@rumdl/cli-linux-x64-musl': 0.3.0
       '@rumdl/cli-win32-x64': 0.3.0
 
-  semver@7.7.2: {}
+  semver@7.8.6: {}
 
   solidity-comments-extractor@0.0.7: {}
