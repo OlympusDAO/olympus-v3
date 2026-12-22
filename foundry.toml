@@ -6,7 +6,7 @@ solc = "solar:0.3.1"
 out = "out-solar"
 cache_path = "cache-solar"
 test_failures_file = "cache-solar/test-failures"
-# Forge 1.8.1 defaults to the osaka EVM version. Pin the target that the deployment chains run.
+# Forge's default EVM version moves with its releases. Pin the target the deployment chains run.
 evm_version = "prague"
 legacy_assertions = true
 assertions_revert = false
@@ -56,6 +56,9 @@ workers = 4
 failure_persist_dir = "cache-solar/invariant"
 
 [profile.multisig]
+# A Safe batch runs internal calls in one transaction paid for by its relayer. Isolation instead
+# runs each pranked call as a separate transaction from the Safe, with its own base transaction
+# cost and with transient storage cleared between the calls.
 isolate = false
 script_execution_protection = false
 
@@ -116,7 +119,8 @@ exclude_lints = [
     "uninitialized-local",
     "pragma-inconsistent",
 ]
-# Builds do not print lint diagnostics. `forge lint`, which CI runs, still reports all of them.
+# Builds do not print lint diagnostics. `forge lint`, which CI runs, reports them at Forge's default
+# severities (high, medium and low); `--severity info gas` adds the informational and gas lints.
 lint_on_build = false
 
 [rpc_endpoints]
@@ -172,4 +176,5 @@ solidity-http = { version = "0.0.7", git = "https://github.com/Recon-Fuzz/solidi
 "@layerzerolabs-lz-evm-v1-0-7" = "3.0.162"
 uniswap-v3-core = { version = "1.0.1", git = "https://github.com/Uniswap/v3-core.git", rev = "6562c52e8f75f0c10f9deaf44861847585fc8129" }
 uniswap-v3-periphery = { version = "1.4.2", git = "https://github.com/Uniswap/v3-periphery.git", rev = "b325bb0905d922ae61fcc7df85ee802e8df5e96c" }
+openzeppelin-community-contracts = { version = "0.0.1", git = "https://github.com/OpenZeppelin/openzeppelin-community-contracts.git", rev = "92f252851c41449bd8417a6ebdcc8db95c8f66c9" }
 openzeppelin-5-7 = { version = "5.7.0", git = "https://github.com/OpenZeppelin/openzeppelin-contracts.git", rev = "cab19933c33c2ad1d4c7a84864a3601dddfd16f3" }
