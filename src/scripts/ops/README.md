@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Batch Scripts
 
 This directory contains batch scripts for the Olympus DAO multisig.
@@ -15,7 +18,9 @@ For example:
 ## Signing and proposing Safe batches
 
 Use `--multisig true` and choose one signer: `--ledger` or `--account`.
-The script simulates and validates the batch before signing it.
+The script simulates the batch and runs any custom post-batch validation before signing it.
+`BatchScriptV2` also validates the Olympus Heart heartbeat on Ethereum mainnet and Sepolia by
+default. It logs an automatic heartbeat skip on all other chains.
 Add `--broadcast true` to sign and submit the proposal to the Safe transaction service.
 Other Safe owners then approve and execute the transaction in Safe.
 
@@ -187,3 +192,246 @@ Queued actions survive a disable and keep their configuration keys. Before a `re
 ### Rehearsal
 
 `shell/anvil-deployment/yield-repurchase-facility/run.sh` deploys the stack and the activator on an Anvil fork of mainnet, replays the launch proposal from the OCG timelock and runs every entry point above against the fork; see its README.
+
+## Shared operations batches
+
+Each `safeBatchV2.sh` invocation calls only the entry point selected by `--contract` and `--function`.
+Pass `--args path/to/args.json` with a `functions` array. Each entry point reads the `args` object
+whose `name` matches `--function`. A file can hold entries for separate runs. Keep one entry per
+function name. The scripts simulate the target calls in order before any submission.
+
+### Ordered action batches
+
+Scripts inheriting `MultipleActionBatchScript` share the `sendActions` entry point and read an
+ordered `actions` array from its `args` object. Each action has a string `action` and fields
+defined by the concrete script; the complete batch is encoded and simulated before submission.
+Address fields in actions accept either a nonzero `0x`-prefixed address or an environment key
+relative to the selected chain. The fixed Kernel and TreasuryCustodian destinations are still
+resolved from `env.json`.
+
+### Kernel membership
+
+Run `KernelBatch` with `--function sendActions`. Each action has a `target` address or key
+relative to the selected chain in `src/scripts/env.json` and an action name: `installModule`, `upgradeModule`,
+`activatePolicy`, or `deactivatePolicy` (on-chain enum values 0 through 3). The selected Safe
+or EOA must be the Kernel executor.
+
+Post-batch validation checks the final installed module for each affected keycode and the final
+Kernel membership of each affected policy. If multiple actions affect the same keycode or policy,
+the last action determines the expected state.
+
+Update older KernelBatch args using numeric action values to the named action values below.
+
+```json
+{
+    "functions": [
+        {
+            "name": "sendActions",
+            "args": {
+                "actions": [
+                    {"action": "upgradeModule", "target": "olympus.modules.ExampleModule"},
+                    {"action": "activatePolicy", "target": "olympus.policies.ExamplePolicyA"},
+                    {"action": "deactivatePolicy", "target": "olympus.policies.ExamplePolicyB"}
+                ]
+            }
+        }
+    ]
+}
+```
+
+### PRICE submodule installation
+
+Use `installSubmodule` in `PriceConfigV2Batch.sendActions` to install a new submodule.
+Set `submodule` to an address or a registry key. Place the install action before `addAsset`
+in the same batch if the asset needs it.
+
+Use `queueUpgradeSubmodule` with the same field to replace an existing submodule by keycode.
+The script tests the upgrade after the delay and checks the heartbeats. PriceConfigv2 cannot
+remove a submodule. Chainlink fields `feed`, `firstFeed` and `secondFeed` also accept an address
+or a registry key.
+
+### Replace a Heart task
+
+Use `HeartPeriodicTasksConfig.replacePeriodicTask` with `oldTask` and `newTask` (literal
+addresses), `index` (zero-based) and `selector` (four bytes). Use `0x00000000` for the task's
+standard selector. The script checks the old task at that index and replaces it. It then checks
+the full list of tasks and selectors in order.
+
+### Testnet maintenance
+
+During testnet maintenance, set `skipHeartbeatValidation: true` next to the function's
+`name` and `args` to skip its heartbeat check. Only supported testnets allow this flag.
+The script still runs the calls and checks their results. By default it checks all three beats.
+Keep the heartbeat check on for the final batch before ending maintenance.
+
+Run `HeartPeriodicTasksConfig.verifyHeartbeats(address)` on a fork with `forge script`.
+Do not use the broadcast flag. This runs three Heart beats without mocking oracle quotes.
+
+### Test tokens and vaults
+
+In a `DeployV3` sequence, set `type` to `MockToken` or `MockERC4626`. The sequence entry's
+`name` is the registry key under `external.tokens`. Both types take `name` and `symbol` in
+`args`. The vault also takes `asset`, the underlying token's registry key.
+
+Use `MockTokenBatch.sendActions` on testnets to fund test tokens and vaults:
+
+- `mint`: set `token`, `recipient` and `amount` in token base units.
+- `deposit`: set `vault`, `recipient` and `amount` in underlying base units. The script reads
+  the vault's underlying token, approves the amount and deposits it.
+
+Minting directly into a vault raises assets per share without minting more shares.
+
+### Roles and ownership
+
+Use these actions with `RolesAdminBatch.sendActions`:
+
+- `grantRole` or `revokeRole`: set `role` and `holder`.
+- `pushNewAdmin`: set `newAdmin`.
+- `pullNewAdmin`: run a separate batch from the pending admin. No extra fields are needed.
+
+The script skips roles already in the desired state. It rejects duplicate role/holder pairs,
+self-handoffs and conflicting pending admins. It checks the roles and admin after the batch.
+
+Use `OwnershipBatch.sendActions` with contracts that expose `owner()` and the right ownership
+methods. Choose the action to match the contract:
+
+- `transferOwnershipSingleStep`: set `target` and `newOwner` for a single-step transfer.
+- `transferOwnershipTwoStep`: set `target` and `newOwner` for a two-step transfer.
+- `acceptOwnership`: set `target` and `previousOwner`. Run from the pending owner.
+
+Each target may appear only once in a batch. The script checks the owner and, for two-step
+transfers, the pending owner.
+
+Use `ChangeKernelExecutor.s.sol` separately to change the Kernel executor. Confirm the new
+executor and admin can act before revoking the old roles. These operations do not move funds.
+
+### Treasury approval targets
+
+Run `TreasuryCustodianBatch` with `--function sendActions` and an ordered `actions` array inside
+the usual `functions`/`args` wrapper. The caller must hold the `custodian` role. Each action uses
+`action` `setWithdrawerApproval` or `setDebtorApproval`, specifies the approved `account` and
+`token` as addresses or keys in the selected chain's environment, and gives the desired final `amount` in
+base units as a decimal string. Use `"0"` to revoke an approval. The script reads the current
+approval and encodes the appropriate increase or decrease; a zero withdrawal target uses a
+saturating reduction. An approval may appear only once per batch. Other updates are snapshot-based
+deltas, so re-preview if approvals change before execution. The script does not transfer assets
+or change Kernel membership.
+
+Post-batch validation reads the treasury and checks that every requested approval equals its
+desired amount after simulation, including unchanged approvals in a mixed batch.
+
+```json
+{
+    "functions": [
+        {
+            "name": "sendActions",
+            "args": {
+                "actions": [
+                    {
+                        "action": "setWithdrawerApproval",
+                        "account": "olympus.policies.Operator",
+                        "token": "external.tokens.sUSDS",
+                        "amount": "0"
+                    }
+                ]
+            }
+        }
+    ]
+}
+```
+
+### Queue one timelock operation
+
+A timelock can expose a typed entry point for one operation. For example,
+`CCIPTokenPoolConfigTimelock.queueAddRemotePool(uint64,bytes)` takes the chain selector and remote
+pool, then queues a call to the bound config policy's `addRemotePool(uint64,bytes)`.
+
+### Queue a batch of timelock operations
+
+Scripts that inherit `TimelockBatchScript` select their queue through a chain environment key.
+Scripts for queues that expose `queueBatch(BatchAction[])`, such as the CCIP token pool config
+timelock, can inherit `TimelockBatchQueueScript` to add `--function queueBatch`. Supply an ordered
+`actions` array. Each action has a `target` address, a function `signature`, and an `args` array
+containing one string per parameter, in order. Use Cast value syntax for tuples and arrays, such
+as `"(true,12,42)"` and `"[1,2]"`. Use `[]` for a function with no parameters. The script derives
+the selector and ABI-encodes the arguments locally. The queue assigns one action ID to the batch
+and enforces its admission rules. It executes the sub-actions atomically in the supplied order.
+
+For CCIP, `queueBatch` calls `CCIPTokenPoolConfigTimelock` once with the list of sub-actions.
+Each `target` must be the `CCIPTokenPoolConfig` policy bound to that timelock. Use the signatures
+of the config operations, such as `addRemotePool(uint64,bytes)`.
+
+This example changes the rate limits and adds a remote pool for the same configured route. The
+rate-limit tuples are `(isEnabled, capacity, rate)`, with outbound first and inbound second. The
+remote pool is an EVM address encoded as `abi.encode(address)`. Replace the example policy
+address, chain selector, remote pool, and rate limits with the reviewed values for your route.
+
+```json
+{
+    "functions": [
+        {
+            "name": "queueBatch",
+            "args": {
+                "actions": [
+                    {
+                        "target": "0x1111111111111111111111111111111111111111",
+                        "signature": "setChainRateLimits(uint64,(bool,uint128,uint128),(bool,uint128,uint128))",
+                        "args": ["123", "(true,1000000000000,10000000000)", "(true,2000000000000,20000000000)"]
+                    },
+                    {
+                        "target": "0x1111111111111111111111111111111111111111",
+                        "signature": "addRemotePool(uint64,bytes)",
+                        "args": ["123", "0x0000000000000000000000002222222222222222222222222222222222222222"]
+                    }
+                ]
+            }
+        }
+    ]
+}
+```
+
+### Execute or cancel a queued action
+
+`executeQueuedAction`, `cancelQueuedAction` and `cancelQueuedActionEmergency` each take an
+`actionId` for a single operation or a batch. Use a decimal string to preserve the full `uint64`
+range in JSON tooling. The standard execution and cancellation entry points use the selected DAO
+Safe or EOA. `cancelQueuedActionEmergency` selects the Emergency Safe. The queue enforces
+authorization and timing for each operation.
+
+The example below provides args for two separate runs. Select `--function executeQueuedAction`
+to execute action `1`, or `--function cancelQueuedActionEmergency` to cancel action `2`.
+
+```json
+{
+    "functions": [
+        {"name": "executeQueuedAction", "args": {"actionId": "1"}},
+        {"name": "cancelQueuedActionEmergency", "args": {"actionId": "2"}}
+    ]
+}
+```
+
+### Contract lifecycle
+
+`EnablerBatch` supports `enable`, `disableEmergency` and `reEnable`. `targets` is an ordered array
+of contract addresses. `enable` and `disableEmergency` require one hex `data` payload per target,
+in the same order. Use `"0x"` for an empty payload. `reEnable` only takes `targets`. The script
+checks ERC165 support for `IEnabler` or `IReEnabler`, as applicable. Initial enable and re-enable
+use the DAO Safe or EOA selected by the wrapper, subject to the target's authorization and
+lifecycle rules. `disableEmergency` selects the Emergency Safe.
+
+```json
+{
+    "functions": [
+        {
+            "name": "disableEmergency",
+            "args": {
+                "targets": [
+                    "0x1111111111111111111111111111111111111111",
+                    "0x2222222222222222222222222222222222222222"
+                ],
+                "data": ["0x", "0x1234"]
+            }
+        }
+    ]
+}
+```

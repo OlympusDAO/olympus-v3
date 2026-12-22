@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
+
 # shellcheck shell=bash
 # Shared helpers for the CCIP config Anvil deployment harness.
 #

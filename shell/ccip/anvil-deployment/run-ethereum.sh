@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 # End-to-end Ethereum (canonical) rollout of the CCIP config policies on a
 # mainnet Anvil fork.
 #
@@ -109,7 +111,7 @@ cfg="$(env_addr mainnet olympus.policies.CCIPTokenPoolConfig)"
 require_addr "$cfg" "CCIPTokenPoolConfig"
 tl="$(env_addr mainnet olympus.policies.CCIPTokenPoolConfigTimelock)"
 require_addr "$tl" "CCIPTokenPoolConfigTimelock"
-checker="$(env_addr mainnet olympus.periphery.CCIPTokenPoolConfigProposalChecker)"
+checker="$(env_addr mainnet olympus.proposals.CCIPTokenPoolConfigProposalChecker)"
 require_addr "$checker" "CCIPTokenPoolConfigProposalChecker"
 pool="$(env_addr mainnet olympus.periphery.CCIPLockReleaseTokenPool)"
 require_addr "$pool" "CCIPLockReleaseTokenPool"

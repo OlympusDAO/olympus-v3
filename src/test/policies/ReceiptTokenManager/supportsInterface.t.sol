@@ -1,11 +1,12 @@
-// SPDX-License-Identifier: Unlicensed
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.20;
 
 import {ReceiptTokenManagerTest} from "./ReceiptTokenManagerTest.sol";
 
 import {IERC20} from "src/interfaces/IERC20.sol";
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
-import {IERC6909, IERC6909Metadata, IERC6909TokenSupply} from "@openzeppelin-5.3.0/interfaces/draft-IERC6909.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
+import {IERC6909, IERC6909Metadata, IERC6909TokenSupply} from "@openzeppelin-5.7.0/interfaces/IERC6909.sol";
 import {IReceiptTokenManager} from "src/policies/interfaces/deposits/IReceiptTokenManager.sol";
 import {IERC6909Wrappable} from "src/interfaces/IERC6909Wrappable.sol";
 import {ERC165Helper} from "src/test/lib/ERC165.sol";

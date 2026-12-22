@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Unlicensed
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
 // solhint-disable custom-errors
 pragma solidity ^0.8.20;
 

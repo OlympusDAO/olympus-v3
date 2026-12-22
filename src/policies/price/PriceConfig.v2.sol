@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0
+// SPDX-License-Identifier: AGPL-3.0-only
 /// forge-lint: disable-start(mixed-case-function,mixed-case-variable)
 pragma solidity ^0.8.15;
 
@@ -6,7 +6,7 @@ pragma solidity ^0.8.15;
 import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
 import {IPriceConfigv2} from "src/policies/interfaces/IPriceConfigv2.sol";
 import {ITimelockQueue} from "src/policies/interfaces/utils/ITimelockQueue.sol";
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IVersioned} from "src/interfaces/IVersioned.sol";
 
 // Libraries
@@ -210,6 +210,8 @@ contract PriceConfigv2 is Policy, PolicyEnabler, TimelockQueue, IPriceConfigv2, 
                     queuedSubmodule,
                     currentSubmodule
                 );
+            // Apply the requested submodule configuration. The submodule reports failure by reverting.
+            // forge-lint: disable-next-line(unused-return)
             PRICE.execOnSubmodule(subKeycode, data);
         } else if (
             action_.target == address(this) && action_.selector == this.queueTimelockDelay.selector
@@ -447,9 +449,15 @@ contract PriceConfigv2 is Policy, PolicyEnabler, TimelockQueue, IPriceConfigv2, 
         for (uint256 i; i < len; ) {
             PriceFeedExpectation memory expectation = feedExpectations_[i];
             if (expectation.expectedPrice == 0 || expectation.toleranceBps > _BPS_MAX)
+                // Reject the entire price configuration if any feed expectation is invalid.
+                // forge-lint: disable-next-line(require-revert-in-loop)
                 revert IPriceConfigv2_FeedExpectationInvalid(asset_, i);
 
+            // Validate each configured feed using its installed submodule and encoded selector.
+            // forge-lint: disable-next-item(calls-loop,low-level-calls)
             (bool success, bytes memory data) = address(
+                // Validate each configured feed using its installed submodule and encoded selector.
+                // forge-lint: disable-next-line(calls-loop)
                 PRICE.getSubmoduleForKeycode(feeds_[i].target)
             ).staticcall(
                     abi.encodeWithSelector(
@@ -460,6 +468,8 @@ contract PriceConfigv2 is Policy, PolicyEnabler, TimelockQueue, IPriceConfigv2, 
                     )
                 );
 
+            // The configuration check fails if any selected feed cannot return a price.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             if (!success || data.length != 32) revert IPriceConfigv2_PriceFeedCallFailed(asset_, i);
 
             uint256 price = abi.decode(data, (uint256));
@@ -482,6 +492,8 @@ contract PriceConfigv2 is Policy, PolicyEnabler, TimelockQueue, IPriceConfigv2, 
                     _BPS_MAX
                 );
 
+                // All selected feeds must meet their individual price bounds before configuration can succeed.
+                // forge-lint: disable-next-item(require-revert-in-loop)
                 revert IPriceConfigv2_PriceFeedOutOfBounds(
                     asset_,
                     i,

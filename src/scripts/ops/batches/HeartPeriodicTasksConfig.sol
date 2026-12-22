@@ -1,7 +1,11 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Unlicense
 /// forge-lint: disable-start(mixed-case-function,mixed-case-variable)
 pragma solidity ^0.8.15;
 
+import {VmSafe} from "@forge-std-1.16.2/Vm.sol";
+import {toKeycode} from "src/Kernel.sol";
+import {PRICEv1} from "src/modules/PRICE/PRICE.v1.sol";
+import {OlympusHeart} from "src/policies/Heart.sol";
 import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
 
 // Interfaces
@@ -16,6 +20,108 @@ import {console2} from "@forge-std-1.16.2/console2.sol";
 /// @notice Configures the Heart with periodic tasks for reserve operations
 /// @dev    This is designed for use with Heart v1.7, and is mainly intended for configuring the Heart on testnets. The production contract will be configured through an OCG proposal.
 contract HeartPeriodicTasksConfig is BatchScriptV2 {
+    /// @notice	Thrown when heartbeat verification is invoked in a broadcast context.
+    error HeartbeatVerificationSimulationOnly();
+
+    /// @notice	Thrown when the fork snapshot cannot be restored after heartbeat verification.
+    error HeartbeatVerificationSnapshotFailed();
+
+    /// @notice	Run three heartbeats on a fork without mocking oracle quotes.
+    ///
+    /// @param	heart_	Address of the Heart to verify
+    function verifyHeartbeats(address heart_) external {
+        if (vm.isContext(VmSafe.ForgeContext.ScriptBroadcast))
+            revert HeartbeatVerificationSimulationOnly();
+        OlympusHeart heart = OlympusHeart(heart_);
+        uint256 timestamp = vm.getBlockTimestamp();
+        uint256 snapshotId = vm.snapshotState();
+        _executeHeartBeats(heart, heart.lastBeat(), heart.frequency());
+        PRICEv1 price = PRICEv1(address(heart.kernel().getModuleForKeycode(toKeycode("PRICE"))));
+        console2.log("PRICE target after beats (18 decimals)", price.getTargetPrice());
+        vm.warp(timestamp);
+        if (!vm.revertToStateAndDelete(snapshotId)) revert HeartbeatVerificationSnapshotFailed();
+    }
+
+    /// @notice	The task replacement to build from the batch arguments.
+    ///
+    /// @param	oldTask		Expected task at the specified index
+    /// @param	newTask		Task to insert at the same index
+    /// @param	selector	Callback selector for the new task
+    /// @param	index		Zero-based index of the replacement
+    struct TaskReplacement {
+        address oldTask;
+        address newTask;
+        bytes4 selector;
+        uint256 index;
+    }
+
+    /// @notice	Thrown when the requested replacement is invalid or the resulting task list differs from the expected list.
+    error UnexpectedTaskList();
+    bytes32 internal _expectedTasksHash;
+
+    /// @notice	Replace a Heart task at its current index. Keep the other tasks and selectors intact.
+    ///
+    /// @param	useDaoMS_				Use the DAO multisig as batch owner when true, otherwise use the caller
+    /// @param	argsFile_				Path to the batch arguments file
+    /// @param	ledgerDerivationPath_	Ledger derivation path for signing, or empty if unused
+    function replacePeriodicTask(
+        bool useDaoMS_,
+        string calldata argsFile_,
+        string calldata ledgerDerivationPath_
+    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
+        _buildTaskReplacement();
+        proposeBatch();
+    }
+
+    function _buildTaskReplacement() internal {
+        TaskReplacement memory replacement = abi.decode(
+            vm.parseJsonType(
+                _argsFile,
+                ".functions[?(@.name == 'replacePeriodicTask')].args",
+                "TaskReplacement(address oldTask,address newTask,bytes4 selector,uint256 index)"
+            ),
+            (TaskReplacement)
+        );
+        IPeriodicTaskManager heart = IPeriodicTaskManager(
+            _envAddressNotZero("olympus.policies.OlympusHeart")
+        );
+        (address[] memory tasks, bytes4[] memory selectors) = heart.getPeriodicTasks();
+        if (
+            replacement.index >= tasks.length ||
+            tasks[replacement.index] != replacement.oldTask ||
+            replacement.oldTask == replacement.newTask
+        ) revert UnexpectedTaskList();
+        console2.log("Replacing Heart task at index", replacement.index);
+        console2.log("Old task", replacement.oldTask);
+        console2.log("New task", replacement.newTask);
+        console2.logBytes4(replacement.selector);
+        addToBatch(
+            address(heart),
+            abi.encodeCall(IPeriodicTaskManager.removePeriodicTask, (replacement.oldTask))
+        );
+        addToBatch(
+            address(heart),
+            abi.encodeCall(
+                IPeriodicTaskManager.addPeriodicTaskAtIndex,
+                (replacement.newTask, replacement.selector, replacement.index)
+            )
+        );
+        tasks[replacement.index] = replacement.newTask;
+        selectors[replacement.index] = replacement.selector;
+        _expectedTasksHash = keccak256(abi.encode(tasks, selectors));
+        _setPostBatchValidateSelector(this.verifyReplacement.selector);
+    }
+
+    /// @notice Check that the other task addresses, selectors and order did not change.
+    function verifyReplacement() external view {
+        IPeriodicTaskManager heart = IPeriodicTaskManager(
+            _envAddressNotZero("olympus.policies.OlympusHeart")
+        );
+        (address[] memory tasks, bytes4[] memory selectors) = heart.getPeriodicTasks();
+        if (keccak256(abi.encode(tasks, selectors)) != _expectedTasksHash)
+            revert UnexpectedTaskList();
+    }
+
     /// @notice Configure Heart with periodic tasks in the specified order
     /// @dev    This is for testing purposes only. The production contract will be configured through an OCG proposal.
     ///         Run this after ConvertibleDepositInstall.install()

@@ -1,4 +1,10 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Gateway Upgrade Notes
+
+These notes describe the archived LayerZero V2 gateway. See the
+[CCIP runbook](../ccip/RUNBOOK.md) for the active bridge.
 
 ## `isReceiveEnabled`
 

@@ -3,7 +3,7 @@ pragma solidity ^0.8.20;
 
 // Vendored code, kept as upstream wrote it: its assembly blocks, literal offsets and
 // function layout are not restyled.
-// forge-lint: disable-start(inline-assembly,literal-instead-of-constant,internal-function-used-once)
+// forge-lint: disable-start(inline-assembly)
 
 /// @title  SafeCall
 /// @notice Performs a call or a static call that caps the returndata copied into memory, so that a
@@ -54,10 +54,6 @@ library SafeCall {
             size := extcodesize(_target)
         }
         if (size == 0) {
-            // False positive. The lint targets a boolean constant used as a condition or as an
-            // operand of a boolean operator, but it flags any boolean literal in a tuple return,
-            // `return (true, ...)` included.
-            // forge-lint: disable-next-line(boolean-cst)
             return (false, new bytes(0));
         }
 
@@ -119,10 +115,6 @@ library SafeCall {
             size := extcodesize(_target)
         }
         if (size == 0) {
-            // False positive. The lint targets a boolean constant used as a condition or as an
-            // operand of a boolean operator, but it flags any boolean literal in a tuple return,
-            // `return (true, ...)` included.
-            // forge-lint: disable-next-line(boolean-cst)
             return (false, new bytes(0));
         }
 
@@ -157,4 +149,4 @@ library SafeCall {
     }
 }
 
-// forge-lint: disable-end(inline-assembly,literal-instead-of-constant,internal-function-used-once)
+// forge-lint: disable-end(inline-assembly)

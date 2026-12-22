@@ -1,0 +1,14 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {"action": "deactivatePolicy", "target": "olympus.policies.OlympusHeartV1_6"},
+                    {"action": "deactivatePolicy", "target": "olympus.policies.Distributor"},
+                    {"action": "deactivatePolicy", "target": "olympus.policies.EmissionManagerV1_1"}
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

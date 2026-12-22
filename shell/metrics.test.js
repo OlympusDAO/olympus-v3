@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
+
 const assert = require("node:assert/strict");
 const {spawnSync} = require("node:child_process");
 const fs = require("node:fs");
@@ -23,7 +26,9 @@ function run(root, args) {
 
 test("normalizes real headers without consuming interfaces, strings, or function types", (t) => {
     const source = [
+        // REUSE-IgnoreStart
         "// SPDX-License-Identifier: MIT",
+        // REUSE-IgnoreEnd
         "pragma solidity >=0.8.0;",
         "interface IQuote {",
         "    function quote(",

@@ -1,6 +1,12 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Overview
 
 Before creating a new proposal, it's essential to understand Olympus' On-Chain Governance (OCG) system. Please review the details in the [OCG Implementation Document](./OCG.md).
+
+Place contracts deployed for on-chain proposal execution in `src/proposals/helpers/`.
+The Solc size check includes this directory alongside the protocol contracts.
 
 ## The Importance of Community Reviews
 
@@ -143,6 +149,10 @@ To create a new simulatable proposal, follow these steps:
         ```sh
         forge lint src/proposals/OIP_XXX.sol src/test/proposals/OIP_XXX.t.sol
         pnpm run lint:check
+
+        ```sh
+        forge lint src/proposals/OIP_XXX.sol src/test/proposals/OIP_XXX.t.sol
+        pnpm run lint:check
         ```
 
     - Inspect the notes and warnings for the changed files even when the command exits successfully. Fix findings in new proposal and test code, then rerun the check.
@@ -160,5 +170,14 @@ OCG proposals should be tested before submission on mainnet. To do so, perform t
     - This requires `FORK_TEST_RPC_URL` to be set as an environment variable beforehand.
 2. Deploy the required contracts as normal, but provide `--rpc-url http://localhost:8545` as an argument.
 3. Perform any DAO MS batches as normal, but provide `--rpc-url http://localhost:8545` as an argument.
-4. Submit the proposal using the following command, e.g. `forge script src/proposals/ConvertibleDepositProposal.sol:ConvertibleDepositProposalScript --rpc-url http://localhost:8545 --account <castAccount> -vvv --slow`
+4. Simulate submission with the proposal wrapper:
+
+    ```sh
+    bash src/scripts/proposals/submitProposal.sh \
+        --file src/proposals/ConvertibleDepositProposal.sol \
+        --contract ConvertibleDepositProposalScript \
+        --chain http://localhost:8545 \
+        --account <castAccount>
+    ```
+
     - This will run the proposal as a part of simulating submission. If there are any issues, it will revert.

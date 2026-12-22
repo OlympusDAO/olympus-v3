@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.15;
 
 // Scripting libraries
@@ -36,7 +37,7 @@ abstract contract WithEnvironment is Script {
         if (isDebug) console2.log("  Checking in env.json for", key_, "on", chain_);
         string memory fullKey = string.concat(".current.", chain_, ".", key_);
         address addr;
-        bool keyExists = vm.keyExists(env, fullKey);
+        bool keyExists = vm.keyExistsJson(env, fullKey);
 
         if (keyExists) {
             addr = env.readAddress(fullKey);
@@ -99,7 +100,7 @@ abstract contract WithEnvironment is Script {
         if (isDebug) console2.log("  Checking in env.json for last value for ", key_, "on", chain_);
         string memory fullKey = string.concat(".last.", chain_, ".", key_);
         address addr;
-        bool keyExists = vm.keyExists(env, fullKey);
+        bool keyExists = vm.keyExistsJson(env, fullKey);
 
         if (keyExists) {
             addr = env.readAddress(fullKey);
@@ -127,7 +128,7 @@ abstract contract WithEnvironment is Script {
         if (isDebug) console2.log("  Checking in env.json for", key_, "on", chain_);
         string memory fullKey = string.concat(".current.", chain_, ".", key_);
         string memory str;
-        bool keyExists = vm.keyExists(env, fullKey);
+        bool keyExists = vm.keyExistsJson(env, fullKey);
 
         if (keyExists) {
             str = env.readString(fullKey);
@@ -177,7 +178,7 @@ abstract contract WithEnvironment is Script {
         if (isDebug) console2.log("  Checking in env.json for", key_, "on", chain_);
         string memory fullKey = string.concat(".current.", chain_, ".", key_);
         string[] memory str;
-        bool keyExists = vm.keyExists(env, fullKey);
+        bool keyExists = vm.keyExistsJson(env, fullKey);
 
         if (keyExists) {
             str = env.readStringArray(fullKey);
@@ -229,7 +230,7 @@ abstract contract WithEnvironment is Script {
         if (isDebug) console2.log("  Checking in env.json for", key_, "on", chain_);
         string memory fullKey = string.concat(".current.", chain_, ".", key_);
         uint256 num;
-        bool keyExists = vm.keyExists(env, fullKey);
+        bool keyExists = vm.keyExistsJson(env, fullKey);
 
         if (keyExists) {
             num = env.readUint(fullKey);

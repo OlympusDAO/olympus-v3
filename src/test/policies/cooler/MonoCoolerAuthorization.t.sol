@@ -1,8 +1,9 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.15;
 
 import {MonoCoolerBaseTest} from "./MonoCoolerBase.t.sol";
-import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import {ECDSA} from "@openzeppelin-5.7.0/utils/cryptography/ECDSA.sol";
+import {MessageHashUtils} from "@openzeppelin-5.7.0/utils/cryptography/MessageHashUtils.sol";
 import {IMonoCooler} from "policies/interfaces/cooler/IMonoCooler.sol";
 
 contract MonoCoolerAuthorization is MonoCoolerBaseTest {
@@ -44,7 +45,7 @@ contract MonoCoolerAuthorization is MonoCoolerBaseTest {
             signatureDeadline: signatureDeadline
         });
         bytes32 structHash = keccak256(abi.encode(AUTHORIZATION_TYPEHASH, auth));
-        bytes32 typedDataHash = ECDSA.toTypedDataHash(domainSeparator, structHash);
+        bytes32 typedDataHash = MessageHashUtils.toTypedDataHash(domainSeparator, structHash);
         (sig.v, sig.r, sig.s) = vm.sign(accountPk, typedDataHash);
     }
 
@@ -55,7 +56,7 @@ contract MonoCoolerAuthorization is MonoCoolerBaseTest {
         bytes32 structHash = keccak256(abi.encode(AUTHORIZATION_TYPEHASH, authorization_));
         return
             ECDSA.recover(
-                ECDSA.toTypedDataHash(buildDomainSeparator(), structHash),
+                MessageHashUtils.toTypedDataHash(buildDomainSeparator(), structHash),
                 signature_.v,
                 signature_.r,
                 signature_.s

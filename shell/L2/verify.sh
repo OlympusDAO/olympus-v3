@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 
 # Reports L2 ownership and checks that the deployment wallet retains no administrative access.
 # This command is read-only. No wallet, Ledger, Safe proposal or broadcast is required.

@@ -1,8 +1,8 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.15;
 
 import {V1MigratorTest} from "./V1MigratorTest.sol";
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IVersioned} from "src/interfaces/IVersioned.sol";
 import {IV1Migrator} from "src/policies/interfaces/IV1Migrator.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";

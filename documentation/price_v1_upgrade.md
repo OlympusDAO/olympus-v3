@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # PRICE v1 → v1.2 Upgrade Rollout
 
 ## Problem Statement

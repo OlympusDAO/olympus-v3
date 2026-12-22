@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Testing with Anvil Fork
 
 This guide covers the complete workflow for testing protocol changes against a local Anvil fork, avoiding the 20-block limit of Tenderly VNet.
@@ -29,6 +32,10 @@ Pass the RPC URL with `--chain`:
 The script automatically detects localhost URLs and applies the `--legacy` flag for EIP-1559 compatibility.
 
 ## Prerequisites
+
+Repository fork tests use Solar 0.3.1 by default, including the fork shards in CI.
+Use `FOUNDRY_PROFILE=deploy` to assess gas with the Solc release bytecode.
+The deployment wrappers select this profile automatically, including for deployments to a fork.
 
 ```bash
 # Start Anvil fork (uses mainnet RPC from foundry.toml)

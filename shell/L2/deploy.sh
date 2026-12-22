@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 
 # Deploys an L2 installation of the Olympus protocol, including the four CCIP contracts.
 # Requires external.ccip.RMN and external.ccip.Router in src/scripts/env.json.

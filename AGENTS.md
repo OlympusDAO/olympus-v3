@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # AGENTS.md
 
 This file provides guidance to LLM tools when working with code in this repository.
@@ -22,9 +25,9 @@ This is Olympus V3 (aka Bophades), a complete rewrite of the Olympus protocol us
 - `pnpm run test:invariant` - Run invariant tests only
 - `pnpm run test:fork` - Run fork tests (requires `ALCHEMY_API_KEY` env var)
 - `pnpm run test:proposal` - Run OCG proposal tests
-- `forge test -vvv --match-contract ContractTest` - Run a specific test contract
+- `forge test -vv --match-contract ContractTest` - Run a specific test contract
 
-**For detailed test debugging guidance (verbosity levels, setUp() issues, trace output), use the `/test-debug` skill.**
+**For detailed test debugging guidance (verbosity levels, setUp() issues, trace output), use the [`test-debug`](.agents/skills/test-debug/SKILL.md) skill.**
 
 **Linting:**
 
@@ -35,7 +38,7 @@ This is Olympus V3 (aka Bophades), a complete rewrite of the Olympus protocol us
 Prettier skips generated `audit/**/solidity-metrics.html` reports. Direct Prettier invocations must
 also use `--cache --cache-strategy content` so they preserve the shared cache.
 
-**For detailed linter note resolution guidance (deployed vs in-development contracts, suppression templates), use the `/lint-fix` skill.**
+**For detailed linter note resolution guidance (deployed vs in-development contracts, suppression templates), use the [`lint-fix`](.agents/skills/lint-fix/SKILL.md) skill.**
 
 **Note:** Always build, test and lint updated files. Use project-wide build and test commands sparingly.
 
@@ -58,6 +61,9 @@ Ask first:
 - Full test suites (`test`, `test:unit`, `test:invariant`, `test:fork` or `test:proposal`)
 
 ## Repo Workflow
+
+Keep GitHub Actions `run` steps to single commands. Put shell logic in repository scripts and
+expose it through a `pnpm run` entry point so the same command runs locally and in CI.
 
 Use the repo's existing commands and tooling for commit, push, and PR work. Do not add scripts for this workflow.
 
@@ -165,7 +171,7 @@ Never stage unrelated files. If the worktree has unrelated modifications, leave 
 
 ### Testing Discipline
 
-- Before writing or modifying Solidity tests, use the `/test-write` skill.
+- Before writing or modifying Solidity tests, use the [`test-write`](.agents/skills/test-write/SKILL.md) skill.
 - Write or update tests before implementation
 - If tests don't exist for a function you're modifying, create them first
 - Before implementation, derive the applicable coverage matrix for every external function being
@@ -216,15 +222,17 @@ Never stage unrelated files. If the worktree has unrelated modifications, leave 
 
 ## Available Skills
 
-Claude skills are located in `.claude/skills/` and can be invoked by name:
+Repository skills live in [.agents/skills](.agents/skills). Read the relevant
+`SKILL.md` when its guidance applies.
 
-| Skill         | Purpose                                                                              |
-| ------------- | ------------------------------------------------------------------------------------ |
-| `/test-write` | Test writing guidance (file structure, modifiers, naming, error handling)            |
-| `/test-debug` | Test debugging guidance (verbosity levels, setUp() issues, trace output)             |
-| `/lint-fix`   | Linter note resolution (deployed vs in-development contracts, suppression templates) |
+| Skill                                              | Purpose                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [`test-write`](.agents/skills/test-write/SKILL.md) | Test writing guidance (file structure, modifiers, naming, error handling)            |
+| [`test-debug`](.agents/skills/test-debug/SKILL.md) | Test debugging guidance (verbosity levels, setUp() issues, trace output)             |
+| [`lint-fix`](.agents/skills/lint-fix/SKILL.md)     | Linter note resolution (deployed vs in-development contracts, suppression templates) |
 
-Invoke a skill by name, e.g., `/test-write` for test writing guidance.
+For SPDX defaults and license reviews of Solidity files, test fixtures, interfaces, templates and
+generators, use [`licensing`](.agents/skills/licensing/SKILL.md).
 
 ### MCP Servers
 
@@ -308,16 +316,18 @@ src/
 - `pnpm run test:invariant` - Run invariant tests only
 - `pnpm run test:fork` - Run fork tests (requires `ALCHEMY_API_KEY` env var)
 - `pnpm run test:proposal` - Run OCG proposal tests
-- `forge test -vvv --match-contract <Contract>` - Run a specific test contract
+- `forge test -vv --match-contract <Contract>` - Run a specific test contract
 
 **Test Organization:**
 
-- Unit tests exclude invariant functions, fork tests and proposals: `--no-match-test '^invariant_' --no-match-contract '(Fork|Script)' --no-match-path '{src/test/proposals/*.t.sol,src/test/deprecated/**}'`
+- Unit tests exclude invariant functions, fork tests and proposals: `--no-match-test '^invariant_' --no-match-contract '(Fork|Script)' --no-match-path 'src/test/proposals/*.t.sol'`
 - Invariant tests select invariant functions while applying the same contract and path exclusions: `--match-test '^invariant_'`
 - Proposal tests are in `src/test/proposals/` and require fork environment
+- Foundry skips `src/deprecated/` in routine builds and test discovery. Active sources must not
+  import the archive. See [the archive README](src/deprecated/README.md) to run a legacy test.
 
 **For detailed test writing guidance (coverage matrices, file structure, modifiers, naming, fuzzing,
-and error handling), use the `/test-write` skill.**
+and error handling), use the [`test-write`](.agents/skills/test-write/SKILL.md) skill.**
 
 Key standards summary:
 
@@ -344,13 +354,14 @@ Key standards summary:
 
 ### Code Standards
 
-- Solidity compiler: pinned to 0.8.36 through `solc_version` in `foundry.toml`, so every machine builds identically. Sources declare flexible pragmas (`>=0.8.x`) and none pins an exact version; `src/LEGACY.md` lists the files that did before the pin.
-- Optimizer runs: 10,000 (except for some contracts that require specific runs to meet bytecode limits, see foundry.toml)
+- Compiler: `foundry.toml` pins Solar for development and ordinary CI, and Solc for deployment
+  and release checks. See [Compiler and CI assumptions](documentation/COMPILERS.md).
+- Deployment optimizer: 400 runs under the Solc deploy profile.
 - Follow existing patterns for module/policy development
 - Use Default Framework conventions for access control and state management
 - Dependencies are installed using soldeer (`forge soldeer`) and kept in `dependencies/`
 - Follow best-case practices for writing Solidity code, e.g. <https://dev.to/truongpx396/solidity-limitations-solutions-best-practices-and-gas-optimization-27cb>
-- Linter notes come from `forge lint`, not from `forge build`: builds have `lint_on_build = false` in `foundry.toml` so compiler output stays readable. For linter note resolution, use the `/lint-fix` skill for guidance on deployed vs in-development contracts.
+- Linter notes come from `forge lint`, not from `forge build`: builds have `lint_on_build = false` in `foundry.toml` so compiler output stays readable. For linter note resolution, use the [`lint-fix`](.agents/skills/lint-fix/SKILL.md) skill for guidance on deployed vs in-development contracts.
 - Internal state variables MUST use underscore prefix: `uint256 internal _counter;`
 - For commit and push validation, follow the Repo Workflow section.
 - When completing a major milestone, the unit tests should pass: `pnpm run test:unit`
@@ -497,23 +508,25 @@ IMPORTANT: When running CodeRabbit to review code changes, don't run it more tha
 
 ### Linting
 
-**For detailed linter note resolution guidance (deployed vs in-development contracts, suppression templates, common fixes), use the `/lint-fix` skill.**
+**For detailed linter note resolution guidance (deployed vs in-development contracts, suppression templates, common fixes), use the [`lint-fix`](.agents/skills/lint-fix/SKILL.md) skill.**
 
 **Check for linting issues:**
 
 ```bash
-pnpm run lint:check # Check all linting rules
-forge lint          # Output forge-lint notes
+pnpm run lint:check # Check formatting and linting
+pnpm run forge-lint # Check Solidity and report unused suppressions
 ```
 
-**The following commands show detailed linting rule breakdown:**
+When invoking Forge directly, use `forge lint --report-unused-suppressions`.
+
+**The following commands group Forge diagnostics that have a rule ID:**
 
 ```bash
 # List all linting rules with notes/warnings
-forge lint 2>&1 | grep -E "^warning\[|^note\[" | grep -v "src/test" | sed 's/^.*\[\([^]]*\)\].*/\1/' | sort | uniq | cat
+forge lint --report-unused-suppressions 2>&1 | grep -E "^warning\[|^note\[" | grep -v "src/test" | sed 's/^.*\[\([^]]*\)\].*/\1/' | sort | uniq | cat
 
 # Show linting rules grouped by file
-forge lint 2>&1 | sed -n '
+forge lint --report-unused-suppressions 2>&1 | sed -n '
 /^note\[/ { s/^note\[\([^]]*\)\].*/NOTE:\1/p; h; d; }
 /^warning\[/ { s/^warning\[\([^]]*\)\].*/WARNING:\1/p; h; d; }
 /^error\[/ { s/^error\[\([^]]*\)\].*/ERROR:\1/p; h; d; }

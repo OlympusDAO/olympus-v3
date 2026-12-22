@@ -2,13 +2,14 @@
 /// forge-lint: disable-start(erc20-unchecked-transfer, unwrapped-modifier-logic)
 pragma solidity ^0.8.15;
 
+import {IVersioned} from "src/interfaces/IVersioned.sol";
 import {Test} from "@forge-std-1.16.2/Test.sol";
 import {CloneableReceiptToken} from "src/libraries/CloneableReceiptToken.sol";
 import {ClonesWithImmutableArgs} from "@clones-with-immutable-args-1.1.2/ClonesWithImmutableArgs.sol";
 import {IDepositReceiptToken} from "src/interfaces/IDepositReceiptToken.sol";
 import {MockERC20} from "@solmate-6.2.0/test/utils/mocks/MockERC20.sol";
 import {stdError} from "@forge-std-1.16.2/StdError.sol";
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IERC20BurnableMintable} from "src/interfaces/IERC20BurnableMintable.sol";
 import {IERC6909Wrappable} from "src/interfaces/IERC6909Wrappable.sol";
@@ -494,6 +495,10 @@ contract CloneableReceiptTokenTest is Test {
             token.supportsInterface(type(IERC6909Wrappable).interfaceId),
             false,
             "IERC6909Wrappable mismatch"
+        );
+        assertFalse(
+            token.supportsInterface(type(IVersioned).interfaceId),
+            "Receipt token does not require version discovery"
         );
     }
 }

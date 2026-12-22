@@ -1,10 +1,12 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.24;
 
 // Interfaces
 import {ICCIPRateLimiter} from "src/external/bridge/ICCIPRateLimiter.sol";
 import {ICCIPTokenPoolAdmin} from "src/external/bridge/ICCIPTokenPoolAdmin.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
+
+import {IRouterOffRamps} from "src/test/policies/bridge/interfaces/IRouterOffRamps.sol";
 
 // Libraries
 import {Pool} from "@chainlink-ccip-1.6.0/ccip/libraries/Pool.sol";
@@ -14,20 +16,6 @@ import {Actions, Kernel, Module} from "src/Kernel.sol";
 import {CCIPBurnMintTokenPool} from "src/policies/bridge/CCIPBurnMintTokenPool.sol";
 
 import {CCIPNonEthereumMigrationForkTest} from "./CCIPNonEthereumMigrationForkTest.sol";
-
-// `IRouterOffRamps` mirrors one getter of the live router for the delivery probes of this suite
-// forge-lint: disable-start(multi-contract-file)
-
-/// @notice Mirror of the live CCIP router's off-ramp listing, used to impersonate a real
-///         off-ramp for the inbound delivery probes.
-interface IRouterOffRamps {
-    struct OffRamp {
-        uint64 sourceChainSelector;
-        address offRamp;
-    }
-
-    function getOffRamps() external view returns (OffRamp[] memory offRamps);
-}
 
 /// @notice The non-Ethereum EVM pool-and-config-pair replacement: replace the burn/mint
 ///         pool, the config policy and the config timelock in one local DAO Multisig batch.
@@ -341,5 +329,3 @@ contract CCIPMigrationForkTests_ReplacePoolAndConfigPairNonEthereum is
         config.addChain(update);
     }
 }
-
-// forge-lint: disable-end(multi-contract-file)

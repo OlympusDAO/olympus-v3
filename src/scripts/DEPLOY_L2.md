@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Deployment Instructions - L2
 
 This file contains instructions for deploying the different components of the Olympus protocol on L2 chains.
@@ -101,46 +104,10 @@ The `grantRoles.sh` script can be used to grant the roles and ownership to facil
 ./shell/L2/grantRoles.sh --account <account> --env <env-file> --broadcast true
 ```
 
-## Legacy Bridge Setup
+## Bridge Setup
 
-This section and Bridge Testing apply to existing legacy bridge installations, separately from core deployment.
-Run `setupBridge.sh` for each remote chain the existing CrossChainBridge should trust. Perform this on both chains.
-
-An example with Base and Optimism is shown below:
-
-1. Setup the bridge on Optimism to trust messages from the Base CrossChainBridge. This should be run using the deployer account.
-
-    ```bash
-    ./shell/L2/setupBridge.sh --account MyAccount --localChain optimism --remoteChain base --env .env.optimism
-    ```
-
-2. Setup the bridge on Base to trust messages from the Optimism CrossChainBridge. This should be run using an address with the `bridge_admin` role on Base (likely the deployer account).
-
-    ```bash
-    ./shell/L2/setupBridge.sh --account MyAccount --localChain base --remoteChain optimism --env .env.base
-    ```
-
-In a situation where the "bridge_admin" role has been assigned to a multisig, the `setupBridge.sh` script will not be able to submit SAFE batches at the current time. The `CrossChainBridge.setTrustedRemoteAddress()` function will need to be called for each remote chain. An example of this is in [TrustBerachainBridge.s.sol](ops/batches/TrustBerachainBridge.sol).
-
-## Bridge Testing
-
-Once the bridges have been set up, actions can be performed to test the bridge.
-
-1. Obtain some OHM on the source chain
-    - If the source chain is a testnet, the `./shell/mint/mint.sh` script can be used to mint OHM.
-2. Send the OHM to the destination chain
-
-    ```bash
-    ./shell/bridge.sh --fromChain base --toChain optimism --to <recipient-address> --amount <amount> --account <account> --broadcast true --env .env.base
-    ```
-
-3. Send the OHM back to the source chain
-
-    ```bash
-    ./shell/bridge.sh --fromChain optimism --toChain base --to <recipient-address> --amount <amount> --account <account> --broadcast true --env .env.optimism
-    ```
-
-While the transactions are in flight, the transaction hash that is output can be inserted into LayerZero Scan to view the progress of the bridging transaction.
+Use the [CCIP runbook](../../documentation/bridge/ccip/RUNBOOK.md) for configuring and verifying bridge routes.
+The [source archive](../deprecated/README.md) holds the historical LayerZero setup and testing scripts.
 
 ## Handoff
 
@@ -155,7 +122,8 @@ This should be run using the deployer account.
 After a successful handoff broadcast, run `L2HandoffBatch.acceptHandoff` through the existing Safe batch wrapper.
 This separate command simulates, signs, and proposes one Safe transaction containing `RolesAdmin.pullNewAdmin()` and `CCIPBurnMintTokenPool.acceptOwnership()`.
 The proposal signing wallet must be a DAO Safe owner. It can differ from the deployer. Ledger and `cast wallet` accounts are supported.
-The wrapper uses `FOUNDRY_PROFILE=deploy` for deployment compiler settings and `--no-isolate` for Safe batch simulation.
+The wrapper selects the `multisig` profile. It inherits Solar from `default` and disables Forge
+isolation and script execution protection for Safe batch simulation.
 Confirm and execute that proposal in the DAO Safe. Proposing alone does not transfer ownership.
 The batch checks accepted ownership during simulation and skips transfers already accepted by the DAO.
 A handoff preview creates no Safe proposal because the pending transfers have not been broadcast.

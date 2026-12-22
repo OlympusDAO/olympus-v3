@@ -5,7 +5,7 @@ pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
 
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {ITimelockQueue} from "src/policies/interfaces/utils/ITimelockQueue.sol";
 import {TimelockQueue} from "src/policies/utils/TimelockQueue.sol";

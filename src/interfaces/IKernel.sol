@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity >=0.8.15;
+pragma solidity ^0.8.15;
 
 /// @notice Actions to trigger state changes in the kernel. Passed by the executor
 enum Actions {
@@ -17,8 +17,8 @@ type Keycode is bytes5;
 /// @notice Public Kernel API, with module and Policy references expressed as addresses.
 interface IKernel {
     /// @notice Returns the authority that executes Kernel actions.
-    /// @return executor Address holding execution authority.
-    function executor() external view returns (address executor);
+    /// @return authority Address holding execution authority.
+    function executor() external view returns (address authority);
 
     /// @notice Returns an installed module's keycode by index.
     /// @param index Index in the installed-keycode list.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # CCIP Migration Sequences
 
 Diagrams for the bootstrap and the two supported replacement procedures, on Ethereum and on a non-Ethereum EVM chain.

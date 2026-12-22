@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity ^0.8.18;
 
 // Interfaces
 import {IOffsettingRateLimiter} from "src/bases/interfaces/IOffsettingRateLimiter.sol";
 
 // Libraries
-import {Math} from "@openzeppelin-5.3.0/utils/math/Math.sol";
+import {Math} from "@openzeppelin-5.7.0/utils/math/Math.sol";
 
 /// @title OffsettingRateLimiter
 /// @notice An abstract rate limiter that maintains independent outbound and inbound
@@ -172,6 +172,8 @@ abstract contract OffsettingRateLimiter is IOffsettingRateLimiter {
         for (uint256 i = 0; i < len; ++i) {
             RateLimit storage rl = rlByEid_[eids_[i]];
             rl.inFlight = 0;
+            // The rate limiter stores chain time in a 48-bit field.
+            // forge-lint: disable-next-line(unsafe-typecast)
             rl.lastUpdated = uint48(block.timestamp);
         }
     }
@@ -230,6 +232,8 @@ abstract contract OffsettingRateLimiter is IOffsettingRateLimiter {
         uint48 lastUpdated_
     ) internal view virtual returns (uint256 inFlight, uint256 available) {
         uint256 elapsed = block.timestamp - lastUpdated_;
+        // Elapsed chain time determines when the configured window fully restores capacity.
+        // forge-lint: disable-next-line(block-timestamp)
         if (elapsed >= window_) return (0, limit_);
 
         uint256 decay = Math.mulDiv(limit_, elapsed, window_);
@@ -268,12 +272,16 @@ abstract contract OffsettingRateLimiter is IOffsettingRateLimiter {
             rl_.lastUpdated
         );
         // Check if the requested delta exceeds the available capacity
+        // Reject any update that exceeds available capacity so the batch cannot partially apply.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if (delta_ > available) revert RateLimitExceeded(delta_, available);
         // Update
         unchecked {
             // Safe: `delta_ <= available` and `inFlight + available` fits in `uint256` (= `max(inFlight, limit_)`)
             rl_.inFlight = inFlight + delta_;
         }
+        // The rate limiter stores chain time in a 48-bit field.
+        // forge-lint: disable-next-line(unsafe-typecast)
         rl_.lastUpdated = uint48(block.timestamp);
 
         // Update the counterpart rate limit
@@ -284,6 +292,8 @@ abstract contract OffsettingRateLimiter is IOffsettingRateLimiter {
             counterpartRl_.lastUpdated
         );
         counterpartRl_.inFlight = _subOrZero(inFlight, delta_);
+        // The rate limiter stores chain time in a 48-bit field.
+        // forge-lint: disable-next-line(unsafe-typecast)
         counterpartRl_.lastUpdated = uint48(block.timestamp);
     }
 

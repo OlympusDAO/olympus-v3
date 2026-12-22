@@ -1,0 +1,86 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "emergency_shutdown"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "emergency_restart"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "custodian"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "bridge_admin"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "cooler_overseer"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "minter_admin"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "admin"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "emergency"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "price_admin"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "bridge_configurator"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "burner_loans_admin"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "burner_loans_inventory_provider"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "revenue_distributor_admin"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "backing_admin"
+                    },
+                    {
+                        "action": "revokeRole",
+                        "holder": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "role": "deposit_manager_admin"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
 /// forge-lint: disable-start(mixed-case-function,mixed-case-variable)
 pragma solidity ^0.8.24;
 
@@ -14,6 +15,7 @@ import {SafeCast} from "src/libraries/SafeCast.sol";
 
 // Interfaces
 import {IERC20 as ChainlinkIERC20} from "@chainlink-ccip-1.6.0/vendor/openzeppelin-solidity/v4.8.3/contracts/token/ERC20/IERC20.sol";
+import {IERC20 as OpenZeppelinIERC20} from "@openzeppelin-5.7.0/token/ERC20/IERC20.sol";
 import {IDistributor} from "src/policies/interfaces/IDistributor.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IgOHM} from "src/interfaces/IgOHM.sol";
@@ -24,16 +26,35 @@ import {IBackingOracle} from "src/policies/interfaces/backing-oracle/IBackingOra
 import {BackingOracle} from "src/policies/backing-oracle/BackingOracle.sol";
 import {BackingOracleConfigTimelock} from "src/policies/backing-oracle/BackingOracleConfigTimelock.sol";
 import {Kernel, Module} from "src/Kernel.sol";
+import {ClaimTransfer} from "src/external/ClaimTransfer.sol";
+import {CoolerFactory} from "src/external/cooler/CoolerFactory.sol";
+import {DelegateEscrowFactory} from "src/external/cooler/DelegateEscrowFactory.sol";
+import {GovernorBravoDelegate} from "src/external/governance/GovernorBravoDelegate.sol";
+import {GovernorBravoDelegator} from "src/external/governance/GovernorBravoDelegator.sol";
+import {Timelock} from "src/external/governance/Timelock.sol";
+import {OlympusClearinghouseRegistry} from "src/modules/CHREG/OlympusClearinghouseRegistry.sol";
+import {OlympusGovDelegation} from "src/modules/DLGTE/OlympusGovDelegation.sol";
+import {OlympusContractRegistry} from "src/modules/RGSTY/OlympusContractRegistry.sol";
+import {OlympusTreasury} from "src/modules/TRSRY/OlympusTreasury.sol";
+import {CoolerComposites} from "src/periphery/CoolerComposites.sol";
+import {CoolerV2Migrator} from "src/periphery/CoolerV2Migrator.sol";
+import {Clearinghouse} from "src/policies/Clearinghouse.sol";
+import {ContractRegistryAdmin} from "src/policies/ContractRegistryAdmin.sol";
+import {Emergency} from "src/policies/Emergency.sol";
+import {LoanConsolidator} from "src/policies/LoanConsolidator.sol";
+import {ReserveMigrator} from "src/policies/ReserveMigrator.sol";
+import {TreasuryCustodian} from "src/policies/TreasuryCustodian.sol";
+import {YieldRepurchaseFacility} from "src/policies/YieldRepurchaseFacility.sol";
+import {CoolerLtvOracle} from "src/policies/cooler/CoolerLtvOracle.sol";
+import {CoolerTreasuryBorrower} from "src/policies/cooler/CoolerTreasuryBorrower.sol";
+import {MonoCooler} from "src/policies/cooler/MonoCooler.sol";
+import {pOLY} from "src/policies/pOLY.sol";
 
 // Bridge
 import {CCIPTokenPoolConfig} from "src/policies/bridge/CCIPTokenPoolConfig.sol";
 import {CCIPTokenPoolConfigTimelock} from "src/policies/bridge/CCIPTokenPoolConfigTimelock.sol";
 import {CCIPBurnMintTokenPool} from "src/policies/bridge/CCIPBurnMintTokenPool.sol";
 import {CCIPCrossChainBridge} from "src/periphery/bridge/CCIPCrossChainBridge.sol";
-import {LZCrossChainBridge} from "src/periphery/bridge/LZCrossChainBridge.sol";
-import {LZEndpointDelegate} from "src/policies/bridge/LZEndpointDelegate.sol";
-import {LZBridgeGateway} from "src/policies/bridge/LZBridgeGateway.sol";
-import {LZBridgeAndDelegateConfig} from "src/policies/bridge/LZBridgeAndDelegateConfig.sol";
 import {OlympusHeart} from "src/policies/Heart.sol";
 import {ReceiptTokenManager} from "src/policies/deposits/ReceiptTokenManager.sol";
 import {DepositManager} from "src/policies/deposits/DepositManager.sol";
@@ -82,39 +103,35 @@ import {PriceCache} from "src/policies/price/PriceCache.sol";
 
 // Test mocks
 import {MockPriceFeedOwned} from "src/test/mocks/MockPriceFeedOwned.sol";
+import {MockERC4626} from "src/test/mocks/MockERC4626.sol";
 
 // Migration contracts
 import {OwnedERC20} from "src/external/OwnedERC20.sol";
 import {Burner} from "src/policies/Burner.sol";
-import {MigrationProposalHelper} from "src/proposals/MigrationProposalHelper.sol";
+import {MigrationProposalHelper} from "src/proposals/helpers/MigrationProposalHelper.sol";
 import {V1Migrator} from "src/policies/V1Migrator.sol";
 import {ERC20} from "solmate/tokens/ERC20.sol";
 
 // OCG Activator contracts
-import {ConvertibleDepositActivator} from "src/proposals/ConvertibleDepositActivator.sol";
-import {LZBridgeActivator} from "src/proposals/LZBridgeActivator.sol";
-import {CCIPTokenPoolConfigProposalChecker} from "src/proposals/CCIPTokenPoolConfigProposalChecker.sol";
+import {ConvertibleDepositActivator} from "src/proposals/helpers/ConvertibleDepositActivator.sol";
+import {CCIPTokenPoolConfigProposalChecker} from "src/proposals/helpers/CCIPTokenPoolConfigProposalChecker.sol";
 
 // solhint-disable gas-custom-errors
 
-/// @notice V3 of the deployment script
-/// @dev    Changes from DeployV2.s.sol:
-///         - env.json is updated with the deployed addresses
-///         - helper functions for reading deployment arguments from the sequence file
-///         - remove the use of state variables for all of the contracts, since they can be loaded easily with `_envAddressNotZero()`
-///         - deployment functions can reference deployments from the same sequence file (using `_getAddressNotZero()`)
-///
-///         Run this script under the `deploy` profile, which `shell/deployV3.sh` sets. That profile
-///         is the source of deployment bytecode: it compiles the whole graph with the optimizer at
-///         400 runs and clears the per-path `compilation_restrictions` that the everyday profile
-///         applies. Under the everyday profile the settings follow the import graph, since a
-///         restriction covers the whole connected graph: this script lands in the same 400-runs
-///         job through its `src/proposals` imports, and its bytecode carries the 400-runs
-///         creation code of every contract it deploys. That is incidental rather than guaranteed,
-///         and the runtime code of a large contract compiled without the optimizer exceeds the
-///         24,576 B limit and cannot be deployed.
+/// @notice Deploys the contracts in a saved sequence and records broadcast addresses in env.json.
+/// @dev Run under the `deploy` profile selected by `shell/deployV3.sh` to produce release bytecode.
 contract DeployV3 is WithEnvironment {
     using stdJson for string;
+
+    error DeployV3_NoDeployments();
+    error DeployV3_DefaultDeployer();
+    error DeployV3_InvalidCoolerParameters();
+
+    /// @notice	Thrown when the mock feed is requested outside a testnet or its initial price is non-positive.
+    error DeployV3_InvalidMockPriceFeed();
+
+    /// @notice	Thrown when a mock token deployment uses a production chain or an existing registry key.
+    error DeployV3_InvalidMockToken();
 
     // TODOs
     // [ ] Shift per-deployment functions into separate files, so we don't have import hell
@@ -122,6 +139,8 @@ contract DeployV3 is WithEnvironment {
     // [ ] Handle error code from ffi calls
 
     // ========== STATE VARIABLES ========== //
+
+    uint8 internal constant _MOCK_PRICE_FEED_DECIMALS = 18;
 
     string[] public deployments;
     string[] public deployedToKeys;
@@ -171,13 +190,17 @@ contract DeployV3 is WithEnvironment {
 
         // Check that deployments is not empty
         uint256 len = deployments.length;
-        require(len > 0, "No deployments");
+        if (len == 0) revert DeployV3_NoDeployments();
 
         // Iterate through deployments
         // Note that this cannot be used with the kernel deployment
         for (uint256 i; i < len; i++) {
             // Get deploy deploy args from contract name
             string memory name = deployments[i];
+            // Use the optional type to select a shared deploy function.
+            string memory typePath = string.concat(".sequence[?(@.name == '", name, "')].type");
+            bool typed = sequenceFile.keyExists(typePath);
+            string memory deploymentType = typed ? sequenceFile.readString(typePath) : name;
 
             // Announce
             console2.log("\n");
@@ -186,12 +209,23 @@ contract DeployV3 is WithEnvironment {
             console2.log("\n");
 
             // e.g. a deployment named CCIPBurnMintTokenPool would require the following function: deployCCIPBurnMintTokenPool()
-            bytes4 selector = bytes4(keccak256(bytes(string.concat("deploy", name, "()"))));
-
-            // Call the deploy function for the contract
-            (bool success, bytes memory data) = address(this).call(
-                abi.encodeWithSelector(selector)
+            string memory signature = string.concat(
+                "deploy",
+                deploymentType,
+                typed ? "(string)" : "()"
             );
+            // ABI selectors are exactly the leading four bytes of the signature hash.
+            // forge-lint: disable-next-line(unsafe-typecast)
+            bytes4 selector = bytes4(keccak256(bytes(signature)));
+
+            // Dispatch each handler by name in deployment order.
+            // forge-lint: disable-start(calls-loop,low-level-calls)
+            (bool success, bytes memory data) = address(this).call(
+                typed ? abi.encodeWithSelector(selector, name) : abi.encodeWithSelector(selector)
+            );
+            // forge-lint: disable-end(calls-loop,low-level-calls)
+            // Later deployments can depend on this address.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             require(success, string.concat("Failed to deploy ", deployments[i]));
 
             // Store the deployed contract address for logging
@@ -208,6 +242,8 @@ contract DeployV3 is WithEnvironment {
             console2.log("--------------------------------");
 
             deployedToKeys.push(deployedToKey);
+            // Later handlers resolve addresses deployed earlier in the same sequence.
+            // forge-lint: disable-next-line(costly-loop)
             deployedTo[deployedToKey] = deploymentAddress;
         }
 
@@ -230,7 +266,8 @@ contract DeployV3 is WithEnvironment {
             inputs[0] = "mkdir";
             inputs[1] = "deployments";
 
-            /// forge-lint: disable-next-line(unsafe-cheatcode)
+            // mkdir is called for its filesystem effect.
+            /// forge-lint: disable-next-line(unsafe-cheatcode,unused-return)
             vm.ffi(inputs);
         }
 
@@ -255,6 +292,8 @@ contract DeployV3 is WithEnvironment {
         // Iterate through the contracts that were deployed and write their addresses to the file
         uint256 len = deployedToKeys.length;
         for (uint256 i; i < len - 1; ++i) {
+            // Format and write one deployment entry per iteration.
+            // forge-lint: disable-start(calls-loop)
             /// forge-lint: disable-next-line(unsafe-cheatcode)
             vm.writeLine(
                 file,
@@ -266,6 +305,7 @@ contract DeployV3 is WithEnvironment {
                     '",'
                 )
             );
+            // forge-lint: disable-end(calls-loop)
         }
         // Write last deployment without a comma
         /// forge-lint: disable-next-line(unsafe-cheatcode)
@@ -294,9 +334,12 @@ contract DeployV3 is WithEnvironment {
             string[] memory inputs = new string[](3);
             inputs[0] = "./src/scripts/deploy/write_deployment.sh";
             inputs[1] = string.concat("current", ".", chain_, ".", key);
+            // Format each deployed address for the environment writer.
+            // forge-lint: disable-next-line(calls-loop)
             inputs[2] = vm.toString(value);
 
-            /// forge-lint: disable-next-line(unsafe-cheatcode)
+            // The writer persists one entry and the script has no use for its stdout.
+            /// forge-lint: disable-next-line(calls-loop,unsafe-cheatcode,unused-return)
             vm.ffi(inputs);
         }
     }
@@ -428,12 +471,14 @@ contract DeployV3 is WithEnvironment {
     }
 
     function _getDeployer() internal returns (address) {
+        // Deployments use the effective broadcaster from the cheatcode result.
+        // forge-lint: disable-next-line(unused-return)
         (, address msgSender, ) = vm.readCallers();
 
         // Validate that the sender is not the default deployer (or else it can cause problems)
         if (msgSender == address(0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38)) {
-            // solhint-disable-next-line gas-custom-errors
-            revert("Cannot use the default foundry deployer address, specify using --sender");
+            console2.log("Use --sender to specify a deployer other than the Foundry default");
+            revert DeployV3_DefaultDeployer();
         }
 
         return msgSender;
@@ -655,7 +700,7 @@ contract DeployV3 is WithEnvironment {
             daoMS
         );
 
-        return (address(checker), "olympus.periphery");
+        return (address(checker), "olympus.proposals");
     }
 
     function deployOlympusHeart() public returns (address, string memory) {
@@ -1174,15 +1219,17 @@ contract DeployV3 is WithEnvironment {
 
     function deploydaiEthPriceFeed() public returns (address, string memory) {
         // Log parameters
-        console2.log("Deploying DAI/ETH MockPriceFeedOwned with 18 decimals");
+        console2.log(
+            "Deploying DAI/ETH MockPriceFeedOwned with decimals:",
+            _MOCK_PRICE_FEED_DECIMALS
+        );
 
         // Deploy
         vm.broadcast();
         MockPriceFeedOwned priceFeed = new MockPriceFeedOwned();
 
-        // Set decimals to 18
         vm.broadcast();
-        priceFeed.setDecimals(18);
+        priceFeed.setDecimals(_MOCK_PRICE_FEED_DECIMALS);
 
         // Set description
         vm.broadcast();
@@ -1193,21 +1240,101 @@ contract DeployV3 is WithEnvironment {
 
     function deployohmEthPriceFeed() public returns (address, string memory) {
         // Log parameters
-        console2.log("Deploying OHM/ETH MockPriceFeedOwned with 18 decimals");
+        console2.log(
+            "Deploying OHM/ETH MockPriceFeedOwned with decimals:",
+            _MOCK_PRICE_FEED_DECIMALS
+        );
 
         // Deploy
         vm.broadcast();
         MockPriceFeedOwned priceFeed = new MockPriceFeedOwned();
 
-        // Set decimals to 18
         vm.broadcast();
-        priceFeed.setDecimals(18);
+        priceFeed.setDecimals(_MOCK_PRICE_FEED_DECIMALS);
 
         // Set description
         vm.broadcast();
         priceFeed.setDescription("OHMv2 / ETH");
 
         return (address(priceFeed), "external.chainlink");
+    }
+
+    /// @notice	Deploy and set up a mock OHM/USD feed for testnets, then transfer ownership to the DAO.
+    ///
+    /// @return	address	Address of the new feed
+    /// @return	string	Registry key prefix for the feed
+    function deployohmUsdPriceFeed() public returns (address, string memory) {
+        int256 initialPrice = sequenceFile.readInt(
+            ".sequence[?(@.name == 'ohmUsdPriceFeed')].args.initialPrice"
+        );
+        if (!ChainUtils._isTestnetChain(chain) || initialPrice <= 0)
+            revert DeployV3_InvalidMockPriceFeed();
+        address owner = _getAddressNotZero("olympus.multisig.dao");
+        console2.log("Deploying OHM/USD mock feed, owner", owner);
+        console2.logInt(initialPrice);
+        vm.broadcast();
+        MockPriceFeedOwned priceFeed = new MockPriceFeedOwned();
+        vm.broadcast();
+        priceFeed.setDecimals(_MOCK_PRICE_FEED_DECIMALS);
+        vm.broadcast();
+        priceFeed.setDescription("OHM / USD");
+        vm.broadcast();
+        priceFeed.setLatestAnswer(initialPrice);
+        vm.broadcast();
+        priceFeed.setTimestamp(vm.getBlockTimestamp());
+        vm.broadcast();
+        priceFeed.setRoundId(1);
+        vm.broadcast();
+        priceFeed.setAnsweredInRound(1);
+        vm.broadcast();
+        priceFeed.transferOwnership(owner);
+        return (address(priceFeed), "external.chainlink");
+    }
+
+    /// @notice	Deploy a mintable token owned by the DAO on a testnet.
+    /// @dev		Reverts if the chain is not a testnet or the registry key is already set.
+    ///
+    /// @param	deploymentName_	Name of the sequence entry and registry key
+    /// @return	address			Address of the new token
+    /// @return	string			Registry key prefix
+    function deployMockToken(
+        string calldata deploymentName_
+    ) public returns (address, string memory) {
+        _validateMockTokenDeployment(deploymentName_);
+        string memory name = _readDeploymentArgString(deploymentName_, "name");
+        string memory symbol = _readDeploymentArgString(deploymentName_, "symbol");
+        address owner = _getAddressNotZero("olympus.multisig.dao");
+        vm.broadcast();
+        OwnedERC20 token = new OwnedERC20(name, symbol, owner);
+        return (address(token), "external.tokens");
+    }
+
+    /// @notice	Deploy a test vault for the specified underlying token.
+    /// @dev		Reverts if the chain is not a testnet, the registry key is set or the asset is missing.
+    ///
+    /// @param	deploymentName_	Name of the sequence entry and registry key
+    /// @return	address			Address of the new vault
+    /// @return	string			Registry key prefix
+    function deployMockERC4626(
+        string calldata deploymentName_
+    ) public returns (address, string memory) {
+        _validateMockTokenDeployment(deploymentName_);
+        string memory name = _readDeploymentArgString(deploymentName_, "name");
+        string memory symbol = _readDeploymentArgString(deploymentName_, "symbol");
+        address token = _getAddressNotZero(_readDeploymentArgString(deploymentName_, "asset"));
+        vm.broadcast();
+        MockERC4626 vault = new MockERC4626(OpenZeppelinIERC20(token), name, symbol);
+        return (address(vault), "external.tokens");
+    }
+
+    /// @notice	Check that the chain is a testnet and the token registry key is unused.
+    ///
+    /// @param	deploymentName_	Name of the registry key under external.tokens
+    function _validateMockTokenDeployment(string memory deploymentName_) internal view {
+        if (
+            !ChainUtils._isTestnetChain(chain) ||
+            _envAddress(string.concat("external.tokens.", deploymentName_)) != address(0)
+        ) revert DeployV3_InvalidMockToken();
     }
 
     // ===== OCG ACTIVATOR CONTRACTS ===== //
@@ -1250,7 +1377,7 @@ contract DeployV3 is WithEnvironment {
             reserveWrapper
         );
 
-        return (address(activator), "olympus.periphery");
+        return (address(activator), "olympus.proposals");
     }
 
     function deployConvertibleDepositAuctioneerLimitOrders()
@@ -1381,7 +1508,7 @@ contract DeployV3 is WithEnvironment {
             OHMv1ToMigrate
         );
 
-        return (address(helper), "olympus.periphery");
+        return (address(helper), "olympus.proposals");
     }
 
     function deployV1Migrator() public returns (address, string memory) {
@@ -1411,158 +1538,332 @@ contract DeployV3 is WithEnvironment {
         return (address(migrator), "olympus.policies");
     }
 
-    // ===== LZ BRIDGE CONTRACTS ===== //
+    // ===== COOLER AND DELEGATION ===== //
 
-    function deployLZBridgeGateway() public returns (address, string memory) {
-        // Dependencies
-        console2.log("Checking dependencies");
+    function deployDelegateEscrowFactory() public returns (address, string memory) {
+        address gohm = _getAddressNotZero("olympus.legacy.gOHM");
+
+        vm.broadcast();
+        return (address(new DelegateEscrowFactory(gohm)), "olympus.periphery");
+    }
+
+    function deployOlympusGovDelegation() public returns (address, string memory) {
+        Kernel kernel = Kernel(_getAddressNotZero("olympus.Kernel"));
+        address gohm = _getAddressNotZero("olympus.legacy.gOHM");
+        DelegateEscrowFactory factory = DelegateEscrowFactory(
+            _getAddressNotZero("olympus.periphery.DelegateEscrowFactory")
+        );
+
+        vm.broadcast();
+        return (address(new OlympusGovDelegation(kernel, gohm, factory)), "olympus.modules");
+    }
+
+    function deployCoolerV2LtvOracle() public returns (address, string memory) {
+        string memory name = "CoolerV2LtvOracle";
         address kernel = _getAddressNotZero("olympus.Kernel");
-        address lzEndpoint = _envAddressNotZero("external.layerzero-v2.endpoint");
-        bool isCanonical = ChainUtils._isCanonicalChain(chain);
-        uint32 grace = SafeCast.encodeUInt32(
-            _readDeploymentArgUint256("LZBridgeGateway", "graceSeconds")
+        address gohm = _getAddressNotZero("olympus.legacy.gOHM");
+        address usds = _getAddressNotZero("external.tokens.USDS");
+
+        uint96 initialLtv = SafeCast.encodeUInt96(
+            _readDeploymentArgUint256(name, "initialOriginationLtv")
         );
+        uint96 maxLtvDelta = SafeCast.encodeUInt96(
+            _readDeploymentArgUint256(name, "maxOriginationLtvDelta")
+        );
+        uint32 minTargetTimeDelta = SafeCast.encodeUInt32(
+            _readDeploymentArgUint256(name, "minOriginationLtvTargetTimeDelta")
+        );
+        uint96 maxLtvRate = SafeCast.encodeUInt96(
+            _readDeploymentArgUint256(name, "maxOriginationLtvRateOfChange")
+        );
+        uint16 maxPremium = SafeCast.encodeUInt16(
+            _readDeploymentArgUint256(name, "maxLiquidationLtvPremiumBps")
+        );
+        uint16 premium = SafeCast.encodeUInt16(
+            _readDeploymentArgUint256(name, "liquidationLtvPremiumBps")
+        );
+        if (
+            initialLtv == 0 ||
+            maxLtvDelta == 0 ||
+            minTargetTimeDelta == 0 ||
+            maxLtvRate == 0 ||
+            maxPremium == 0 ||
+            premium == 0
+        ) {
+            revert DeployV3_InvalidCoolerParameters();
+        }
 
-        // Log parameters
-        console2.log("LZBridgeGateway parameters:");
-        console2.log("  kernel", kernel);
-        console2.log("  lzEndpoint", lzEndpoint);
-        console2.log("  isCanonical", isCanonical);
-        console2.log("  graceSeconds", grace);
-
-        // Deploy
         vm.broadcast();
-        LZBridgeGateway lzBridgeGateway = new LZBridgeGateway(
-            Kernel(kernel),
-            lzEndpoint,
-            isCanonical,
-            grace
+        CoolerLtvOracle oracle = new CoolerLtvOracle(
+            kernel,
+            gohm,
+            usds,
+            initialLtv,
+            maxLtvDelta,
+            minTargetTimeDelta,
+            maxLtvRate,
+            maxPremium,
+            premium
         );
-
-        return (address(lzBridgeGateway), "olympus.policies");
+        return (address(oracle), "olympus.policies");
     }
 
-    function deployLZEndpointDelegate() public returns (address, string memory) {
-        // Dependencies
-        console2.log("Checking dependencies");
+    function deployCoolerV2TreasuryBorrower() public returns (address, string memory) {
         address kernel = _getAddressNotZero("olympus.Kernel");
-        address gateway = _getAddressNotZero("olympus.policies.LZBridgeGateway");
+        address susds = _getAddressNotZero("external.tokens.sUSDS");
 
-        // Log parameters
-        console2.log("LZEndpointDelegate parameters:");
-        console2.log("  kernel", kernel);
-        console2.log("  gateway", gateway);
-
-        // Deploy
         vm.broadcast();
-        LZEndpointDelegate lzEndpointDelegate = new LZEndpointDelegate(Kernel(kernel), gateway);
-
-        return (address(lzEndpointDelegate), "olympus.policies");
+        return (address(new CoolerTreasuryBorrower(kernel, susds)), "olympus.policies");
     }
 
-    function deployLZBridgeActivator() public returns (address, string memory) {
-        // Dependencies
-        console2.log("Checking dependencies");
-        address timelock = _getAddressNotZero("olympus.governance.Timelock");
-        address gateway = _getAddressNotZero("olympus.policies.LZBridgeGateway");
-        address delegate = _getAddressNotZero("olympus.policies.LZEndpointDelegate");
-        address lzEndpoint = _envAddressNotZero("external.layerzero-v2.endpoint");
-        address arbGateway = _envAddressNotZero("arbitrum", "olympus.policies.LZBridgeGateway");
-        address optGateway = _envAddressNotZero("optimism", "olympus.policies.LZBridgeGateway");
-        address baseGateway = _envAddressNotZero("base", "olympus.policies.LZBridgeGateway");
-        address beraGateway = _envAddressNotZero("berachain", "olympus.policies.LZBridgeGateway");
-
-        // Log parameters
-        console2.log("LZBridgeActivator parameters:");
-        console2.log("  timelock", timelock);
-        console2.log("  gateway", gateway);
-        console2.log("  delegate", delegate);
-        console2.log("  lzEndpoint", lzEndpoint);
-        console2.log("  arbGateway", arbGateway);
-        console2.log("  optGateway", optGateway);
-        console2.log("  baseGateway", baseGateway);
-        console2.log("  beraGateway", beraGateway);
-
-        // Deploy
-        vm.broadcast();
-        LZBridgeActivator activator = new LZBridgeActivator(
-            timelock,
-            gateway,
-            delegate,
-            lzEndpoint,
-            arbGateway,
-            optGateway,
-            baseGateway,
-            beraGateway
-        );
-
-        return (address(activator), "olympus.periphery");
-    }
-
-    function deployLZCrossChainBridge() public returns (address, string memory) {
-        // Dependencies
-        console2.log("Checking dependencies");
+    function deployCoolerV2() public returns (address, string memory) {
         address ohm = _getAddressNotZero("olympus.legacy.OHM");
-        address owner = _getAddressNotZero("olympus.multisig.dao");
-        address gateway = _getAddressNotZero("olympus.policies.LZBridgeGateway");
-        // The DAO MS is also used as the re-enabler so it can recover the bridge after
-        // a disable, mirroring its role on the gateway via the manager role.
-        address reEnabler = _getAddressNotZero("olympus.multisig.dao");
-        uint32 grace = SafeCast.encodeUInt32(
-            _readDeploymentArgUint256("LZCrossChainBridge", "graceSeconds")
+        address gohm = _getAddressNotZero("olympus.legacy.gOHM");
+        address staking = _getAddressNotZero("olympus.legacy.Staking");
+        address kernel = _getAddressNotZero("olympus.Kernel");
+        address oracle = _getAddressNotZero("olympus.policies.CoolerV2LtvOracle");
+        uint96 interestRate = SafeCast.encodeUInt96(
+            _readDeploymentArgUint256("CoolerV2", "interestRateWad")
         );
+        uint256 minDebt = _readDeploymentArgUint256("CoolerV2", "minDebtRequired");
+        if (interestRate == 0 || minDebt == 0) revert DeployV3_InvalidCoolerParameters();
 
-        // Log parameters
-        console2.log("LZCrossChainBridge parameters:");
-        console2.log("  ohm", ohm);
-        console2.log("  owner", owner);
-        console2.log("  gateway", gateway);
-        console2.log("  reEnabler", reEnabler);
-        console2.log("  graceSeconds", grace);
-
-        // Deploy
         vm.broadcast();
-        LZCrossChainBridge lzCrossChainBridge = new LZCrossChainBridge(
+        MonoCooler cooler = new MonoCooler(
             ohm,
-            owner,
-            gateway,
-            reEnabler,
-            grace
+            gohm,
+            staking,
+            kernel,
+            oracle,
+            interestRate,
+            minDebt
         );
-
-        return (address(lzCrossChainBridge), "olympus.periphery");
+        return (address(cooler), "olympus.policies");
     }
 
-    function deployLZBridgeAndDelegateConfig() public returns (address, string memory) {
-        // Dependencies
-        console2.log("Checking dependencies");
-        address kernel = _getAddressNotZero("olympus.Kernel");
-        address gateway = _getAddressNotZero("olympus.policies.LZBridgeGateway");
-        address delegate = _getAddressNotZero("olympus.policies.LZEndpointDelegate");
-        address facilitator = _getAddressNotZero("olympus.periphery.LZCrossChainBridge");
-        uint48 initialDelay = SafeCast.encodeUInt48(
-            _readDeploymentArgUint256("LZBridgeAndDelegateConfig", "initialTimelockDelay")
-        );
+    function deployCoolerV2Composites() public returns (address, string memory) {
+        MonoCooler cooler = MonoCooler(_getAddressNotZero("olympus.policies.CoolerV2"));
+        address owner = _getAddressNotZero("olympus.multisig.dao");
 
-        // Log parameters
-        console2.log("LZBridgeAndDelegateConfig parameters:");
-        console2.log("  kernel", kernel);
-        console2.log("  gateway", gateway);
-        console2.log("  delegate", delegate);
-        console2.log("  facilitator", facilitator);
-        console2.log("  initialTimelockDelay", initialDelay);
-
-        // Deploy
         vm.broadcast();
-        LZBridgeAndDelegateConfig lzBridgeAndDelegateConfig = new LZBridgeAndDelegateConfig(
-            Kernel(kernel),
-            gateway,
-            delegate,
-            facilitator,
-            initialDelay
+        return (address(new CoolerComposites(cooler, owner)), "olympus.periphery");
+    }
+
+    function deployCoolerV2Migrator() public returns (address, string memory) {
+        address owner = _getAddressNotZero("olympus.multisig.dao");
+        address cooler = _getAddressNotZero("olympus.policies.CoolerV2");
+        address dai = _getAddressNotZero("external.tokens.DAI");
+        address usds = _getAddressNotZero("external.tokens.USDS");
+        address gohm = _getAddressNotZero("olympus.legacy.gOHM");
+        address daiUsdsMigrator = _getAddressNotZero("external.maker.daiUsdsMigrator");
+        address flash = _getAddressNotZero("external.maker.flash");
+        address chreg = _getAddressNotZero("olympus.modules.OlympusClearinghouseRegistry");
+        address[] memory factories = new address[](1);
+        factories[0] = _getAddressNotZero("external.cooler.CoolerFactory");
+
+        vm.broadcast();
+        CoolerV2Migrator migrator = new CoolerV2Migrator(
+            owner,
+            cooler,
+            dai,
+            usds,
+            gohm,
+            daiUsdsMigrator,
+            flash,
+            chreg,
+            factories
+        );
+        return (address(migrator), "olympus.periphery");
+    }
+
+    function deployLoanConsolidator() public returns (address, string memory) {
+        address kernel = _getAddressNotZero("olympus.Kernel");
+        uint256 fee = _readDeploymentArgUint256("LoanConsolidator", "feePercentage");
+
+        vm.broadcast();
+        return (address(new LoanConsolidator(kernel, fee)), "olympus.policies");
+    }
+
+    function deployClearinghouse() public returns (address, string memory) {
+        address ohm = _getAddressNotZero("olympus.legacy.OHM");
+        address gohm = _getAddressNotZero("olympus.legacy.gOHM");
+        address staking = _getAddressNotZero("olympus.legacy.Staking");
+        address susds = _getAddressNotZero("external.tokens.sUSDS");
+        address kernel = _getAddressNotZero("olympus.Kernel");
+        string memory factoryKey = "external.cooler.CoolerFactory";
+        address factory = deployedTo[factoryKey];
+        if (factory == address(0)) factory = _envAddress(factoryKey);
+        if (factory == address(0)) {
+            // The broadcast cheatcode cannot reenter this deployment script.
+            // forge-lint: disable-next-line(reentrancy-no-eth)
+            vm.broadcast();
+            factory = address(new CoolerFactory());
+            deployedTo[factoryKey] = factory;
+            deployedToKeys.push(factoryKey);
+        }
+
+        vm.broadcast();
+        Clearinghouse clearinghouse = new Clearinghouse(ohm, gohm, staking, susds, factory, kernel);
+        return (address(clearinghouse), "olympus.policies");
+    }
+
+    function deployOlympusClearinghouseRegistry() public returns (address, string memory) {
+        Kernel kernel = Kernel(_getAddressNotZero("olympus.Kernel"));
+        address clearinghouse = _getAddressNotZero("olympus.policies.Clearinghouse");
+        address[] memory inactive = _readDeploymentArgAddressArray(
+            "OlympusClearinghouseRegistry",
+            "inactive"
         );
 
-        return (address(lzBridgeAndDelegateConfig), "olympus.policies");
+        vm.broadcast();
+        return (
+            address(new OlympusClearinghouseRegistry(kernel, clearinghouse, inactive)),
+            "olympus.modules"
+        );
+    }
+
+    // ===== GOVERNANCE AND REGISTRY ===== //
+
+    function deployTimelock() public returns (address, string memory) {
+        address admin = _readDeploymentArgAddress("Timelock", "admin");
+        uint256 delay = _readDeploymentArgUint256("Timelock", "delay");
+
+        vm.broadcast();
+        return (address(new Timelock(admin, delay)), "olympus.governance");
+    }
+
+    function deployGovernorBravoDelegate() public returns (address, string memory) {
+        vm.broadcast();
+        return (address(new GovernorBravoDelegate()), "olympus.governance");
+    }
+
+    function deployGovernorBravoDelegator() public returns (address, string memory) {
+        string memory name = "GovernorBravoDelegator";
+        address timelock = _getAddressNotZero("olympus.governance.Timelock");
+        address gohm = _getAddressNotZero("olympus.legacy.gOHM");
+        address kernel = _getAddressNotZero("olympus.Kernel");
+        address implementation = _getAddressNotZero("olympus.governance.GovernorBravoDelegate");
+        address vetoGuardian = _readDeploymentArgAddress(name, "vetoGuardian");
+        uint256 votingPeriod = _readDeploymentArgUint256(name, "votingPeriod");
+        uint256 votingDelay = _readDeploymentArgUint256(name, "votingDelay");
+        uint256 activationGracePeriod = _readDeploymentArgUint256(name, "activationGracePeriod");
+        uint256 proposalThreshold = _readDeploymentArgUint256(name, "proposalThreshold");
+
+        vm.broadcast();
+        GovernorBravoDelegator delegator = new GovernorBravoDelegator(
+            timelock,
+            gohm,
+            kernel,
+            vetoGuardian,
+            implementation,
+            votingPeriod,
+            votingDelay,
+            activationGracePeriod,
+            proposalThreshold
+        );
+        return (address(delegator), "olympus.governance");
+    }
+
+    function deployOlympusContractRegistry() public returns (address, string memory) {
+        address kernel = _getAddressNotZero("olympus.Kernel");
+
+        vm.broadcast();
+        return (address(new OlympusContractRegistry(kernel)), "olympus.modules");
+    }
+
+    function deployContractRegistryAdmin() public returns (address, string memory) {
+        address kernel = _getAddressNotZero("olympus.Kernel");
+
+        vm.broadcast();
+        return (address(new ContractRegistryAdmin(kernel)), "olympus.policies");
+    }
+
+    // ===== TREASURY AND CLAIMS ===== //
+
+    function deployOlympusTreasury() public returns (address, string memory) {
+        Kernel kernel = Kernel(_getAddressNotZero("olympus.Kernel"));
+
+        vm.broadcast();
+        return (address(new OlympusTreasury(kernel)), "olympus.modules");
+    }
+
+    function deployTreasuryCustodian() public returns (address, string memory) {
+        Kernel kernel = Kernel(_getAddressNotZero("olympus.Kernel"));
+
+        vm.broadcast();
+        return (address(new TreasuryCustodian(kernel)), "olympus.policies");
+    }
+
+    function deployEmergency() public returns (address, string memory) {
+        Kernel kernel = Kernel(_getAddressNotZero("olympus.Kernel"));
+
+        vm.broadcast();
+        return (address(new Emergency(kernel)), "olympus.policies");
+    }
+
+    function deployYieldRepurchaseFacility() public returns (address, string memory) {
+        Kernel kernel = Kernel(_getAddressNotZero("olympus.Kernel"));
+        address ohm = _getAddressNotZero("olympus.legacy.OHM");
+        address susds = _getAddressNotZero("external.tokens.sUSDS");
+        address teller = _getAddressNotZero("external.bond-protocol.BondFixedTermTeller");
+        address auctioneer = _getAddressNotZero("external.bond-protocol.BondFixedTermAuctioneer");
+
+        vm.broadcast();
+        return (
+            address(new YieldRepurchaseFacility(kernel, ohm, susds, teller, auctioneer)),
+            "olympus.policies"
+        );
+    }
+
+    function deployReserveMigrator() public returns (address, string memory) {
+        Kernel kernel = Kernel(_getAddressNotZero("olympus.Kernel"));
+        address sdai = _getAddressNotZero("external.tokens.sDAI");
+        address susds = _getAddressNotZero("external.tokens.sUSDS");
+        address daiUsdsMigrator = _getAddressNotZero("external.maker.daiUsdsMigrator");
+
+        vm.broadcast();
+        return (
+            address(new ReserveMigrator(kernel, sdai, susds, daiUsdsMigrator)),
+            "olympus.policies"
+        );
+    }
+
+    function deploypOLY() public returns (address, string memory) {
+        Kernel kernel = Kernel(_getAddressNotZero("olympus.Kernel"));
+        address previousPoly = _envAddress("olympus.legacy.OldPOLY");
+        address previousGenesis = _envAddress("olympus.legacy.GenesisClaim");
+        address ohm = _getAddressNotZero("olympus.legacy.OHM");
+        address gohm = _getAddressNotZero("olympus.legacy.gOHM");
+        address reserve = _getAddressNotZero("external.tokens.USDS");
+        address dao = _readDeploymentArgAddress("pOLY", "dao");
+        uint256 maximumAllocated = _readDeploymentArgUint256("pOLY", "maximumAllocated");
+
+        vm.broadcast();
+        return (
+            address(
+                new pOLY(
+                    kernel,
+                    previousPoly,
+                    previousGenesis,
+                    ohm,
+                    gohm,
+                    reserve,
+                    dao,
+                    maximumAllocated
+                )
+            ),
+            "olympus.policies"
+        );
+    }
+
+    function deployClaimTransfer() public returns (address, string memory) {
+        address poly = _getAddressNotZero("olympus.policies.pOLY");
+        address ohm = _getAddressNotZero("olympus.legacy.OHM");
+        address reserve = _getAddressNotZero("external.tokens.USDS");
+        address gohm = _getAddressNotZero("olympus.legacy.gOHM");
+
+        vm.broadcast();
+        return (address(new ClaimTransfer(poly, ohm, reserve, gohm)), "olympus.claim");
     }
 
     function _getKernel() private view returns (Kernel) {
