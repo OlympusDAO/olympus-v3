@@ -30,25 +30,13 @@ The Emergency MS address is configured in `src/scripts/env.json` under the key `
 | Chain | Address |
 |-------|---------|
 | **Mainnet** | `0xa8A6ff2606b24F61AFA986381D8991DFcCCd2D55` |
-| **Base** | `0x18a390bD45bCc92652b9A91AD51Aed7f1c1358f5` (same as DAO MS) |
-| **Base Sepolia** | `0x1A5309F208f161a393E8b5A253de8Ab894A67188` (same as DAO MS) |
-| **Berachain** | `0xa5ea62894027D981D34BB99A04BD36B818b2Aaf0` |
-| **Berachain Bartio** | `0x1A5309F208f161a393E8b5A253de8Ab894A67188` (same as DAO MS) |
+| **Arbitrum** | `0xa8A6ff2606b24F61AFA986381D8991DFcCCd2D55` |
+| **Base** | `0xa8A6ff2606b24F61AFA986381D8991DFcCCd2D55` |
+| **Berachain** | `0xa8A6ff2606b24F61AFA986381D8991DFcCCd2D55` |
+| **Optimism** | `0xa8A6ff2606b24F61AFA986381D8991DFcCCd2D55` |
 | **Sepolia** | `0x81E6E5Ba12a11ceed3E8BfE825B56ae9b7260691` |
-
-**⚠️ Missing Emergency MS Addresses:**
-
-The following chains are missing Emergency MS addresses (set to zero address) in `src/scripts/env.json`:
-
-- **Arbitrum**: Currently `0x0000000000000000000000000000000000000000` - **ACTION REQUIRED**
-- **Optimism**: Currently `0x0000000000000000000000000000000000000000` - **ACTION REQUIRED**
-
-**TODO Task**:
-
-- [ ] Verify Emergency MS deployment status for Arbitrum
-- [ ] Verify Emergency MS deployment status for Optimism
-- [ ] Configure Emergency MS addresses in `src/scripts/env.json` for all chains where the protocol is deployed
-- [ ] Update this documentation once Emergency MS addresses are configured
+| **Base Sepolia** | `0x1A5309F208f161a393E8b5A253de8Ab894A67188` (same as DAO MS) |
+| **Berachain Bartio** | `0x1A5309F208f161a393E8b5A253de8Ab894A67188` (same as DAO MS) |
 
 **Note**: Emergency shutdown procedures cannot be executed on chains without a configured Emergency MS address. Use DAO MS for these chains until Emergency MS is deployed and configured.
 
@@ -65,13 +53,14 @@ For detailed information about all roles in the protocol, see [ROLES.md](../../R
 The Emergency MS has been granted the following roles:
 
 - `emergency_shutdown` - Allows shutdown of TRSRY withdrawals, MINTR minting
-- `emergency` - Allows shutdown of Cooler V2 operations (borrows and liquidations), CCIP CrossChainBridge, Heart, EmissionManager and Convertible Deposits
+- `emergency` - Allows shutdown of Cooler V2 operations (borrows and liquidations), CCIP token pools, Heart, EmissionManager, Convertible Deposits, ReserveWrapper and the other policies that inherit `PolicyEnabler`
 
 The Emergency MS does **not** have access to:
 
 - `bridge_admin` (LayerZero CrossChainBridge)
 - `loop_daddy` (YieldRepurchaseFacility)
 - `reserve_migrator_admin` (ReserveMigrator)
+- Periphery contracts that only their owner can disable (CCIPCrossChainBridge, CoolerV2Composites, CoolerV2Migrator and ConvertibleDepositAuctioneerLimitOrders)
 
 These require the DAO MS or OCG Timelock.
 
