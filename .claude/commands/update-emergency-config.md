@@ -311,6 +311,7 @@ Match function signatures to ABI keys in `documentation/emergency/emergency-abis
 | `deactivate()`, `activate()` (ReserveMigrator) | `reserve_migrator` |
 | `shutdown(address[])` | `yield_repurchase_facility` |
 | `withdrawLiquidity(uint256)` | `ccip_lock_release_pool` |
+| `disableAllChains()` | `ccip_token_pool_config` |
 | `emergencyShutdownFixedExpiryMarket(uint256)` | `bond_manager` |
 | `active()` (OlympusMinter status check) | `mintr` |
 | `active()` (OlympusTreasury status check) | `trsry` |

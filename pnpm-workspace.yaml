@@ -8,3 +8,4 @@ blockExoticSubdeps: true
 allowBuilds: {}
 overrides:
     "fast-uri@>=3.0.0 <3.1.9": "3.1.9"
+    "semver@>=7.0.0 <7.8.6": "7.8.6"
