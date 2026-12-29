@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Scoped Solidity nSLOC reports
 
 The metrics command generates a standalone HTML report for an explicit set of Solidity files.

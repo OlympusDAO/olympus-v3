@@ -1,0 +1,14 @@
+{
+    "functions": [
+        {
+            "args": {
+                "index": 5,
+                "newTask": "0x79cF5D3824CaBD3C7617F8470B94033EB10b28CA",
+                "oldTask": "0x84785E392BfD02F97A9b84F85d86DEc11933ef81",
+                "selector": "0x00000000"
+            },
+            "name": "replacePeriodicTask",
+            "skipHeartbeatValidation": true
+        }
+    ]
+}

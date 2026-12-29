@@ -1,0 +1,29 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "mint",
+                        "amount": "99900000000000000000000",
+                        "recipient": "olympus.multisig.dao",
+                        "token": "external.tokens.USDe"
+                    },
+                    {
+                        "action": "deposit",
+                        "amount": "1000000000000000000000",
+                        "recipient": "olympus.multisig.dao",
+                        "vault": "external.tokens.sUSDe"
+                    },
+                    {
+                        "action": "mint",
+                        "amount": "100000000000000000000",
+                        "recipient": "external.tokens.sUSDe",
+                        "token": "external.tokens.USDe"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

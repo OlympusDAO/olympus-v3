@@ -5,7 +5,7 @@ pragma solidity ^0.8.20;
 import {IAssetManager} from "src/bases/interfaces/IAssetManager.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IERC4626} from "src/interfaces/IERC4626.sol";
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 
 // Libraries
 import {ERC20} from "@solmate-6.2.0/tokens/ERC20.sol";
@@ -83,8 +83,12 @@ abstract contract BaseAssetManager is IAssetManager {
         // Pull the assets from the depositor
         ERC20 asset = ERC20(address(asset_));
         uint256 balanceBefore = asset.balanceOf(address(this));
+        // DepositManager restricts both callers of this helper to deposit operators.
+        // The token allowance still controls debits from the named depositor or payer.
+        // forge-lint: disable-next-line(arbitrary-send-erc20)
         asset.safeTransferFrom(depositor_, address(this), amount_);
-        // Revert if the asset is a fee-on-transfer token
+        // Require the manager to receive exactly the requested amount.
+        // forge-lint: disable-next-line(incorrect-strict-equality)
         if (asset.balanceOf(address(this)) != balanceBefore + amount_) {
             revert AssetManager_InvalidAsset();
         }

@@ -1,5 +1,6 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-/// forge-lint: disable-start(mixed-case-function,mixed-case-variable)
+// SPDX-License-Identifier: Unlicense
+// Preserve the revert messages surfaced by this historical install script.
+/// forge-lint: disable-start(mixed-case-function,mixed-case-variable,custom-errors)
 pragma solidity ^0.8.15;
 
 import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
@@ -12,13 +13,14 @@ import {IEmissionManager} from "src/policies/interfaces/IEmissionManager.sol";
 import {EmissionManager} from "src/policies/EmissionManager.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
 import {RolesAdmin} from "src/policies/RolesAdmin.sol";
+import {ConvertibleDepositFacility} from "src/policies/deposits/ConvertibleDepositFacility.sol";
 import {IDepositManager} from "src/policies/interfaces/deposits/IDepositManager.sol";
 import {IConvertibleDepositAuctioneer} from "src/policies/interfaces/deposits/IConvertibleDepositAuctioneer.sol";
 import {IDepositRedemptionVault} from "src/policies/interfaces/deposits/IDepositRedemptionVault.sol";
 import {IDepositFacility} from "src/policies/interfaces/deposits/IDepositFacility.sol";
 import {IPeriodicTaskManager} from "src/bases/interfaces/IPeriodicTaskManager.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
-import {ConvertibleDepositActivator} from "src/proposals/ConvertibleDepositActivator.sol";
+import {ConvertibleDepositActivator} from "src/proposals/helpers/ConvertibleDepositActivator.sol";
 
 // Libraries
 import {SafeCast} from "src/libraries/SafeCast.sol";
@@ -26,8 +28,18 @@ import {SafeCast} from "src/libraries/SafeCast.sol";
 import {console2} from "@forge-std-1.16.2/console2.sol";
 
 /// @notice Installs and activates the complete ConvertibleDeposit system including EmissionManager
-/// @dev    This script handles the complete activation sequence based on ConvertibleDepositAuctioneerTest setup
+/// @dev    Kernel installation requires the executor. Initial configuration, role grants and
+///         enablement entry points require their target's governance/ADMIN authority; being
+///         the Kernel executor does not grant that authority to the DAO multisig.
 contract ConvertibleDepositInstall is BatchScriptV2 {
+    error ConvertibleDepositInstall_ZeroDepositManager(address facility);
+
+    uint256 internal constant _ONE_WAD = 1e18;
+    uint256 internal constant _BASE_EMISSIONS_RATE = 2e5; // 0.02%/day in 9-decimal OHM scale
+    uint256 internal constant _EMISSIONS_BACKING = 11.67e18; // 11.67 USDS per OHM in USDS scale
+    uint256 internal constant _EMISSIONS_TICK_SIZE = 100e9; // 100 OHM in 9-decimal OHM scale
+    uint48 internal constant _EMISSIONS_RESTART_TIMEFRAME = 11 days;
+
     /// @notice Install modules and activate policies
     /// @dev    Currently, the DAO MS has kernel executor role, so this will be run as a batch script through the DAO MS
     function install(
@@ -41,10 +53,10 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         address depositPositionManager = _envAddressNotZero(
             "olympus.modules.OlympusDepositPositionManager"
         );
-        address depositManager = _envAddressNotZero("olympus.policies.DepositManager");
         address convertibleDepositFacility = _envAddressNotZero(
             "olympus.policies.ConvertibleDepositFacility"
         );
+        address depositManager = _depositManager(convertibleDepositFacility);
         address convertibleDepositAuctioneer = _envAddressNotZero(
             "olympus.policies.ConvertibleDepositAuctioneer"
         );
@@ -267,7 +279,9 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath) {
         _validateArgsFileEmpty(argsFile_);
 
-        address depositManager = _envAddressNotZero("olympus.policies.DepositManager");
+        address depositManager = _depositManager(
+            _envAddressNotZero("olympus.policies.ConvertibleDepositFacility")
+        );
 
         console2.log("=== Configuring DepositManager ===");
         console2.log("Enabling DepositManager policy to accept deposits");
@@ -289,10 +303,10 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
             "ConfigureConvertibleDepositFacility",
             "facilityName"
         );
-        address depositManager = _envAddressNotZero("olympus.policies.DepositManager");
         address convertibleDepositFacility = _envAddressNotZero(
             "olympus.policies.ConvertibleDepositFacility"
         );
+        address depositManager = _depositManager(convertibleDepositFacility);
 
         console2.log("=== Configuring ConvertibleDepositFacility ===");
         console2.log("Setting facility name:", facilityName);
@@ -324,7 +338,9 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         string calldata argsFile_,
         string calldata ledgerDerivationPath
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath) {
-        address depositManager = _envAddressNotZero("olympus.policies.DepositManager");
+        address depositManager = _depositManager(
+            _envAddressNotZero("olympus.policies.ConvertibleDepositFacility")
+        );
         address usds = _envAddressNotZero("external.tokens.USDS");
         address usdsVault = _envAddressNotZero("external.tokens.sUSDS");
         uint256 maxCapacity = _readBatchArgUint256("ConfigureUSDS", "maxCapacity");
@@ -359,10 +375,10 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         string calldata argsFile_,
         string calldata ledgerDerivationPath
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath) {
-        address depositManager = _envAddressNotZero("olympus.policies.DepositManager");
         address convertibleDepositFacility = _envAddressNotZero(
             "olympus.policies.ConvertibleDepositFacility"
         );
+        address depositManager = _depositManager(convertibleDepositFacility);
         address convertibleDepositAuctioneer = _envAddressNotZero(
             "olympus.policies.ConvertibleDepositAuctioneer"
         );
@@ -559,13 +575,13 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
                 IEnabler.enable.selector,
                 abi.encode(
                     IEmissionManager.EnableParams({
-                        baseEmissionsRate: 200000, // 200000 = 0.02%/day
-                        minimumPremium: 1e18, // 100% premium
-                        backing: 11670000000000000000, // 11.67 USDS / OHM
-                        tickSize: 100e9, // 100 OHM
-                        minPriceScalar: 1e18, // Minimum price is market price
-                        bondMarketCapacityScalar: 1e18, // 100% bond market capacity scalar
-                        restartTimeframe: 950400 // 11 days
+                        baseEmissionsRate: _BASE_EMISSIONS_RATE,
+                        minimumPremium: _ONE_WAD, // 100% premium
+                        backing: _EMISSIONS_BACKING,
+                        tickSize: _EMISSIONS_TICK_SIZE,
+                        minPriceScalar: _ONE_WAD, // Minimum price is market price
+                        bondMarketCapacityScalar: _ONE_WAD, // 100% bond market capacity scalar
+                        restartTimeframe: _EMISSIONS_RESTART_TIMEFRAME
                     })
                 )
             )
@@ -736,7 +752,7 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
     ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath) {
         _validateArgsFileEmpty(argsFile_);
 
-        address activator = _envAddressNotZero("olympus.periphery.ConvertibleDepositActivator");
+        address activator = _envAddressNotZero("olympus.proposals.ConvertibleDepositActivator");
         address rolesAdmin = _envAddressNotZero("olympus.policies.RolesAdmin");
 
         console2.log("=== Activator ===");
@@ -842,6 +858,12 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         proposeBatch();
     }
 
+    /// @dev Existing facilities retain their original manager when a new manager is deployed.
+    function _depositManager(address facility_) internal view returns (address manager) {
+        manager = address(ConvertibleDepositFacility(facility_).DEPOSIT_MANAGER());
+        if (manager == address(0)) revert ConvertibleDepositInstall_ZeroDepositManager(facility_);
+    }
+
     /// @notice Configure borrowing parameters
     function _configureBorrowingParameters(
         address depositRedemptionVault,
@@ -909,8 +931,11 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         for (uint256 i = 0; i < reclaimRatePeriods.length; i++) {
             uint8 period = SafeCast.encodeUInt8(reclaimRatePeriods[i]);
             uint16 desiredReclaimRate = SafeCast.encodeUInt16(reclaimRates[i]);
+            // Read each configured period's rate to skip unchanged values.
+            // forge-lint: disable-start(calls-loop)
             uint16 currentReclaimRate = IDepositFacility(convertibleDepositFacility)
                 .getAssetPeriodReclaimRate(IERC20(usds), period);
+            // forge-lint: disable-end(calls-loop)
 
             if (currentReclaimRate != desiredReclaimRate) {
                 console2.log("Reclaim Rate for period", period);
@@ -1029,8 +1054,11 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         // Enable all desired periods that are not currently enabled
         for (uint256 i = 0; i < enabledPeriods.length; i++) {
             uint8 period = SafeCast.encodeUInt8(enabledPeriods[i]);
+            // The legacy batch checks the current enabled state of each requested period.
+            // forge-lint: disable-start(calls-loop,unused-return)
             (bool isEnabled, ) = IConvertibleDepositAuctioneer(convertibleDepositAuctioneer)
                 .isDepositPeriodEnabled(period);
+            // forge-lint: disable-end(calls-loop,unused-return)
 
             if (!isEnabled) {
                 console2.log("Enabling deposit period:", period);
@@ -1047,4 +1075,4 @@ contract ConvertibleDepositInstall is BatchScriptV2 {
         }
     }
 }
-/// forge-lint: disable-end(mixed-case-function,mixed-case-variable)
+/// forge-lint: disable-end(mixed-case-function,mixed-case-variable,custom-errors)

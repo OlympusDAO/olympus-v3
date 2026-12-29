@@ -3,7 +3,7 @@ pragma solidity ^0.8.20;
 
 import {PolicyEnablerTest} from "./PolicyEnablerTest.sol";
 
-import {IERC165} from "@openzeppelin-5.3.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {ERC165Helper} from "src/test/lib/ERC165.sol";

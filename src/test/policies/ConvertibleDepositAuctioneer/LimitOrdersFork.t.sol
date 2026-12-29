@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0
+// SPDX-License-Identifier: Unlicense
 /// forge-lint: disable-start(mixed-case-function, mixed-case-variable)
 pragma solidity ^0.8.20;
 
@@ -6,9 +6,9 @@ pragma solidity ^0.8.20;
 import {Test, console2} from "forge-std/Test.sol";
 
 // Libraries
-import {ERC20} from "@openzeppelin-5.3.0/token/ERC20/ERC20.sol";
-import {ERC4626} from "@openzeppelin-5.3.0/token/ERC20/extensions/ERC4626.sol";
-import {ERC721} from "@openzeppelin-5.3.0/token/ERC721/ERC721.sol";
+import {ERC20} from "@openzeppelin-5.7.0/token/ERC20/ERC20.sol";
+import {ERC4626} from "@openzeppelin-5.7.0/token/ERC20/extensions/ERC4626.sol";
+import {ERC721} from "@openzeppelin-5.7.0/token/ERC721/ERC721.sol";
 
 // Bophades
 import {CDAuctioneerLimitOrders} from "src/policies/deposits/LimitOrders.sol";

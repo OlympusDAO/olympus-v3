@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 set -euo pipefail
 
-# Code coverage. Runs under the `coverage` profile, which collapses the build into a single compile
-# job and trims the fuzz and invariant budgets. See foundry.toml.
+# The `coverage` profile inherits Solar and trims the fuzz and invariant budgets. See foundry.toml.
 #
 # `forge coverage` recompiles the whole project from scratch on every run and keeps nothing in
 # `out/`, so this is slow and memory hungry regardless of the filters below. `--threads 1` trades
@@ -37,8 +38,8 @@ FOUNDRY_PROFILE=coverage forge coverage \
     --ir-minimum \
     --report summary --report lcov \
     --exclude-tests \
-    --no-match-coverage "^src/(scripts|proposals|interfaces|external)|(^|/)dependencies/" \
-    --no-match-path "src/test/{deprecated,external,proposals,sim,mocks,lib}/**" \
+    --no-match-coverage "^src/(deprecated|scripts|proposals|interfaces|external)/|(^|/)dependencies/" \
+    --no-match-path "src/test/{external,proposals,mocks,lib}/**" \
     --no-match-test "^invariant_" \
     > "$COVERAGE_LOG" 2>&1 || coverage_status=$?
 

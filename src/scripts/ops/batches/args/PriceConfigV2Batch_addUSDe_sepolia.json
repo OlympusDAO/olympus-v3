@@ -1,0 +1,60 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "addAsset",
+                        "asset": "external.tokens.USDe",
+                        "expectations": [
+                            {
+                                "expectedPrice": "999740210000000000",
+                                "toleranceBps": 100
+                            }
+                        ],
+                        "feeds": [
+                            {
+                                "function": "getOneFeedPrice",
+                                "params": {
+                                    "feed": "0x55ec7c3ed0d7CB5DF4d3d8bfEd2ecaf28b4638fb",
+                                    "updateThreshold": 90000
+                                },
+                                "submodule": "PRICE.CHAINLINK"
+                            }
+                        ],
+                        "lastObservationTime": 0,
+                        "movingAverageDuration": 0,
+                        "observations": [],
+                        "storeMovingAverage": false,
+                        "strategy": {},
+                        "useMovingAverage": false
+                    },
+                    {
+                        "action": "addAsset",
+                        "asset": "external.tokens.sUSDe",
+                        "expectations": [
+                            {
+                                "expectedPrice": "1099714231000000000",
+                                "toleranceBps": 100
+                            }
+                        ],
+                        "feeds": [
+                            {
+                                "function": "getPriceFromUnderlying",
+                                "params": {},
+                                "submodule": "PRICE.ERC4626"
+                            }
+                        ],
+                        "lastObservationTime": 0,
+                        "movingAverageDuration": 0,
+                        "observations": [],
+                        "storeMovingAverage": false,
+                        "strategy": {},
+                        "useMovingAverage": false
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

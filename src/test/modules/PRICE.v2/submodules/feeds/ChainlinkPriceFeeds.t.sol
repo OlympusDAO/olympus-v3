@@ -12,7 +12,7 @@ import {MockPriceFeed} from "test/mocks/MockPriceFeed.sol";
 
 // Interfaces
 import {AggregatorV2V3Interface} from "src/interfaces/AggregatorV2V3Interface.sol";
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IVersioned} from "src/interfaces/IVersioned.sol";
 import {ISubmodule} from "src/interfaces/ISubmodule.sol";
 

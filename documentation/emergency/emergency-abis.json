@@ -33,6 +33,15 @@
             "type": "function"
         }
     ],
+    "ccip_token_pool_config": [
+        {
+            "inputs": [],
+            "name": "disableAllChains",
+            "outputs": [],
+            "stateMutability": "nonpayable",
+            "type": "function"
+        }
+    ],
 
     "cooler_v2": [
         {

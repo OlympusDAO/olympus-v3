@@ -6,7 +6,7 @@ pragma solidity ^0.8.0;
 import {PythPriceFeedsTest} from "./PythPriceFeedsTest.sol";
 
 // Interfaces
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IVersioned} from "src/interfaces/IVersioned.sol";
 
 contract PythPriceFeedsSupportsInterfaceTest is PythPriceFeedsTest {

@@ -1,0 +1,16 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "acceptOwnership",
+                        "previousOwner": "0x1A5309F208f161a393E8b5A253de8Ab894A67188",
+                        "target": "olympus.periphery.BurnerLoansComposites"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

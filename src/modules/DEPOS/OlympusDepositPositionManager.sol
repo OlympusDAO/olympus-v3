@@ -3,11 +3,11 @@
 pragma solidity ^0.8.15;
 
 // Interfaces
-import {IERC165} from "@openzeppelin-5.3.0/utils/introspection/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/utils/introspection/IERC165.sol";
 
 // Libraries
 import {ERC721} from "@solmate-6.2.0/tokens/ERC721.sol";
-import {EnumerableSet} from "@openzeppelin-5.3.0/utils/structs/EnumerableSet.sol";
+import {EnumerableSet} from "@openzeppelin-5.7.0/utils/structs/EnumerableSet.sol";
 import {FullMath} from "src/libraries/FullMath.sol";
 
 // Bophades
@@ -175,6 +175,8 @@ contract OlympusDepositPositionManager is DEPOSv1 {
         if (params_.conversionPrice == 0) revert DEPOS_InvalidParams("conversion price");
 
         // Validate that the conversion expiry is in the future
+        // A new position's conversion expiry must be in the future according to chain time.
+        // forge-lint: disable-next-line(block-timestamp)
         if (params_.expiry <= block.timestamp) revert DEPOS_InvalidParams("conversion expiry");
 
         return
@@ -383,6 +385,8 @@ contract OlympusDepositPositionManager is DEPOSv1 {
     ///
     /// @return     isExpired_  Returns true if the conversion expiry timestamp is now or in the past
     function isExpired(uint256 positionId_) external view virtual override returns (bool) {
+        // The position expires when chain time reaches its stored conversion deadline.
+        // forge-lint: disable-next-line(block-timestamp)
         return _getPosition(positionId_).expiry <= block.timestamp;
     }
 
@@ -419,6 +423,8 @@ contract OlympusDepositPositionManager is DEPOSv1 {
         Position memory position = _getPosition(positionId_);
 
         // If expired, conversion output is 0
+        // The position has no remaining conversion time at or after its expiry.
+        // forge-lint: disable-next-line(block-timestamp)
         if (position.expiry <= block.timestamp) return 0;
 
         // If the amount is greater than the remaining deposit, revert

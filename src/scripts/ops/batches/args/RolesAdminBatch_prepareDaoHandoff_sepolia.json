@@ -1,0 +1,90 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "emergency_shutdown"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "emergency_restart"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "custodian"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "bridge_admin"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "cooler_overseer"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "minter_admin"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "admin"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "emergency"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "price_admin"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "bridge_configurator"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "burner_loans_admin"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "burner_loans_inventory_provider"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "revenue_distributor_admin"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "backing_admin"
+                    },
+                    {
+                        "action": "grantRole",
+                        "holder": "olympus.multisig.dao",
+                        "role": "deposit_manager_admin"
+                    },
+                    {
+                        "action": "pushNewAdmin",
+                        "newAdmin": "olympus.multisig.dao"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

@@ -6,6 +6,7 @@ import {Actions} from "src/Kernel.sol";
 import {AggregatorV2V3Interface} from "src/interfaces/AggregatorV2V3Interface.sol";
 import {IChainlinkOracle} from "src/policies/interfaces/price/IChainlinkOracle.sol";
 import {IOracleFactory} from "src/policies/interfaces/price/IOracleFactory.sol";
+import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {MockERC20} from "@solmate-6.2.0/test/utils/mocks/MockERC20.sol";
 import {ChainlinkOracleCloneableTest} from "./ChainlinkOracleCloneableTest.sol";
 
@@ -77,7 +78,9 @@ contract ChainlinkOracleCloneableLatestRoundDataTest is ChainlinkOracleCloneable
         _setPRICEPrices(address(quoteToken), QUOTE_PRICE);
         _storePrices();
 
-        vm.expectRevert(bytes("SafeCast: value doesn't fit in an int256"));
+        vm.expectRevert(
+            abi.encodeWithSelector(SafeCast.SafeCastOverflowedUintToInt.selector, overflowPrice)
+        );
         oracle.latestRoundData();
     }
 

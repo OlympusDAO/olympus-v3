@@ -21,6 +21,8 @@ import {ICCIPTokenPoolConfigTimelock} from "src/policies/interfaces/bridge/ICCIP
 import {IConfigOperator} from "src/policies/interfaces/utils/IConfigOperator.sol";
 import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQueue.sol";
 
+import {ILegacyCrossChainBridge} from "src/scripts/ops/interfaces/ILegacyCrossChainBridge.sol";
+
 // Libraries
 import {CCIPConfigLib} from "src/scripts/ops/lib/CCIPConfigLib.sol";
 import {CCIPFeeBudgetLib} from "src/scripts/ops/lib/CCIPFeeBudgetLib.sol";
@@ -33,15 +35,6 @@ import {MINTRv1} from "src/modules/MINTR/MINTR.v1.sol";
 import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 import {RolesAdmin} from "src/policies/RolesAdmin.sol";
 import {ADMIN_ROLE, BRIDGE_ADMIN_ROLE, EMERGENCY_ROLE} from "src/policies/utils/RoleDefinitions.sol";
-
-// The one-function interface of the legacy bridge is declared next to its only consumer
-// forge-lint: disable-start(multi-contract-file)
-
-/// @notice The flag the legacy LayerZero `CrossChainBridge` policy gates its send path on. A
-///         minimal local interface, so this batch does not import the LayerZero contract graph.
-interface ILegacyCrossChainBridge {
-    function bridgeActive() external view returns (bool);
-}
 
 /// @title CCIPNonEthereumSetupBatch
 /// @notice The DAO MS batches that roll the CCIP triad (burn/mint pool, config policy, config
@@ -1113,7 +1106,5 @@ contract CCIPNonEthereumSetupBatch is BatchScriptV2 {
         return ROLESv1(address(Kernel(kernel_).getModuleForKeycode(toKeycode("ROLES"))));
     }
 }
-
-// forge-lint: disable-end(multi-contract-file)
 
 // forge-lint: disable-end(calls-loop,custom-errors,require-revert-in-loop)

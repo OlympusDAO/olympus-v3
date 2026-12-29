@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MAGPL-3.0-only
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.15;
 
 import {Test} from "forge-std/Test.sol";
@@ -6,7 +6,7 @@ import {MockGohm} from "test/mocks/MockGohm.sol";
 
 import {DelegateEscrowFactory} from "src/external/cooler/DelegateEscrowFactory.sol";
 import {DelegateEscrow} from "src/external/cooler/DelegateEscrow.sol";
-import {IVotes} from "openzeppelin/governance/utils/IVotes.sol";
+import {IVotes} from "@openzeppelin-5.7.0/governance/utils/IVotes.sol";
 
 contract DelegateEscrowFactoryTestBase is Test {
     address public immutable ALICE = makeAddr("ALICE");

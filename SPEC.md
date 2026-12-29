@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Contributors to Olympus -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # Bophades
 
 ## Intro

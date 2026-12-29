@@ -131,8 +131,6 @@ library CCIPQueueLib {
         bytes4 selector = sub_.selector;
         bytes memory payload = sub_.payload;
 
-        // The boolean literals below are the `found` element of the returned tuple, not conditions
-        // forge-lint: disable-start(boolean-cst)
         if (selector == ICCIPTokenPoolConfig.addChain.selector) {
             return (true, abi.decode(payload, (ICCIPTokenPoolAdmin.ChainUpdate)).remoteChainSelector);
         }
@@ -155,7 +153,6 @@ library CCIPQueueLib {
             return (true, chainSelector);
         }
         return (false, 0);
-        // forge-lint: disable-end(boolean-cst)
     }
 }
 

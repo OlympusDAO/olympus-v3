@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Unlicense
 /// forge-lint: disable-start(mixed-case-function,mixed-case-variable,unwrapped-modifier-logic)
 // solhint-disable custom-errors
 pragma solidity ^0.8.15;
@@ -64,8 +64,8 @@ abstract contract BatchScriptV2 is WithEnvironment {
     /// @dev    If set, this function will be called after batch simulation to validate state
     bytes4 internal _postBatchValidateSelector;
 
-    /// @notice Whether to skip heartbeat validation during batch simulation
-    /// @dev    Defaults to false (heartbeat validation enabled). Set to true in derived scripts to skip.
+    /// @notice Whether a derived script explicitly skips heartbeat validation on a canonical chain
+    /// @dev    Defaults to false. Heartbeat validation is always skipped on non-canonical chains.
     bool internal _skipHeartbeatValidation;
 
     // TODOs
@@ -464,6 +464,9 @@ abstract contract BatchScriptV2 is WithEnvironment {
         console2.log("Batch executed successfully on Tenderly VNet");
     }
 
+    /// @notice	Thrown when the selected batch requests a heartbeat validation skip outside a supported testnet.
+    error BatchScriptV2_HeartbeatValidationSkipRequiresTestnet();
+
     /// @notice Load arguments from a file (optional)
     /// @param argsFilePath_ Path to the arguments file
     function _loadArgs(string memory argsFilePath_) internal {
@@ -471,6 +474,29 @@ abstract contract BatchScriptV2 is WithEnvironment {
             console2.log("Loading arguments from", argsFilePath_);
             /// forge-lint: disable-next-line(unsafe-cheatcode)
             _argsFile = vm.readFile(argsFilePath_);
+            _skipHeartbeatValidation = _shouldSkipHeartbeatValidation(msg.sig);
+        }
+    }
+
+    /// @dev	Only the entry matching the selected batch function can skip heartbeat validation.
+    /// @dev	The functions array bounds the loop. The first four bytes of the signature hash identify the function.
+    ///
+    /// @param	selector_	Selector of the batch function being run
+    /// @return	bool		Whether the selected function is configured to skip heartbeat validation
+    // forge-lint: disable-next-item(calls-loop,require-revert-in-loop,unsafe-typecast)
+    function _shouldSkipHeartbeatValidation(bytes4 selector_) internal view returns (bool) {
+        for (uint256 i; ; ++i) {
+            string memory key = string.concat(".functions[", vm.toString(i), "]");
+            if (!_argsFile.keyExists(key)) return false;
+            string memory skipKey = string.concat(key, ".skipHeartbeatValidation");
+            if (!_argsFile.keyExists(skipKey)) continue;
+            string memory name = _argsFile.readString(string.concat(key, ".name"));
+            if (bytes4(keccak256(bytes(string.concat(name, "(bool,string,string)")))) != selector_)
+                continue;
+            if (!_argsFile.readBool(skipKey)) return false;
+            if (!ChainUtils._isTestnetChain(ChainUtils._getChainName(block.chainid)))
+                revert BatchScriptV2_HeartbeatValidationSkipRequiresTestnet();
+            return true;
         }
     }
 
@@ -573,7 +599,7 @@ abstract contract BatchScriptV2 is WithEnvironment {
     /// @dev    Warps through a full 24-hour cycle (3 beats) and calls beat() to validate
     ///         Temporarily increases price feed update thresholds to prevent stale feed errors
     ///         State is restored by _validateWithSnapshot() which calls vm.revertToStateAndDelete
-    function _validateHeartBeat() internal {
+    function _validateHeartBeat() internal virtual {
         address heart = _envAddressNotZero("olympus.policies.OlympusHeart");
         console2.log("\n=== Validating heart beat (full 24-hour cycle - 3 beats) ===");
         console2.log("Heart address:", heart);
@@ -851,18 +877,16 @@ abstract contract BatchScriptV2 is WithEnvironment {
         // Call custom post-batch validation
         _runPostBatchValidation();
 
-        // Validate heart beat
-        if (_skipHeartbeatValidation) {
-            if (ChainUtils._isCanonicalChain(chain)) {
-                console2.log(
-                    "\n!!! HEARTBEAT VALIDATION DISABLED - PROCEED AT YOUR OWN RISK !!!"
-                );
-                console2.log(
-                    "!!! Skipping heartbeat check means the batch may break protocol operations !!!"
-                );
-            } else {
-                console2.log("\n=== Skipping heart beat validation (non-canonical chain:", chain, ") ===");
-            }
+        // Only canonical chains run OlympusHeart.
+        if (!ChainUtils._isCanonicalChain(chain)) {
+            console2.log("\n=== Skipping heart beat validation (non-canonical chain:", chain, ") ===");
+        } else if (_skipHeartbeatValidation) {
+            console2.log(
+                "\n!!! HEARTBEAT VALIDATION DISABLED - PROCEED AT YOUR OWN RISK !!!"
+            );
+            console2.log(
+                "!!! Skipping heartbeat check means the batch may break protocol operations !!!"
+            );
         } else {
             _validateHeartBeat();
         }

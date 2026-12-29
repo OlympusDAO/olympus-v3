@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity ^0.8.24;
 
 // Interfaces
 import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQueue.sol";
 
 // Contracts
-import {ERC165} from "@openzeppelin-5.3.0/utils/introspection/ERC165.sol";
+import {ERC165} from "@openzeppelin-5.7.0/utils/introspection/ERC165.sol";
 
 /// @title  TimelockBatchQueue
 /// @notice Reusable queue implementation for atomic batched timelocked actions.

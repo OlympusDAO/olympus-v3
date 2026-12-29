@@ -6,14 +6,15 @@ pragma solidity ^0.8.24;
 
 import {Test} from "@forge-std-1.16.2/Test.sol";
 
-import {
-    CCIPFeeBudgetLib,
-    ICCIPFeeOnRamp15,
-    ICCIPFeeOnRampConfig,
-    ICCIPFeeQuoter20,
-    ICCIPFeeRouter,
-    ICCIPFeeTypeAndVersion
-} from "src/scripts/ops/lib/CCIPFeeBudgetLib.sol";
+// Interfaces
+import {ICCIPFeeOnRamp15} from "src/scripts/ops/interfaces/ICCIPFeeOnRamp15.sol";
+import {ICCIPFeeOnRampConfig} from "src/scripts/ops/interfaces/ICCIPFeeOnRampConfig.sol";
+import {ICCIPFeeQuoter20} from "src/scripts/ops/interfaces/ICCIPFeeQuoter20.sol";
+import {ICCIPFeeRouter} from "src/scripts/ops/interfaces/ICCIPFeeRouter.sol";
+import {ICCIPFeeTypeAndVersion} from "src/scripts/ops/interfaces/ICCIPFeeTypeAndVersion.sol";
+
+// Libraries
+import {CCIPFeeBudgetLib} from "src/scripts/ops/lib/CCIPFeeBudgetLib.sol";
 import {CCIPFeeBudgetLibHarness} from "src/test/scripts/ops/lib/mocks/CCIPFeeBudgetLibHarness.sol";
 import {MockSelectorReturns} from "src/test/scripts/ops/lib/mocks/MockSelectorReturns.sol";
 

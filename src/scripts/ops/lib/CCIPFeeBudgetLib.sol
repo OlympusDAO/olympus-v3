@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Unlicense
-// solhint-disable custom-errors, one-contract-per-file
+// solhint-disable custom-errors
 pragma solidity ^0.8.24;
 
 // Script code, run off-chain by forge: the calling scripts read one lane per loop iteration,
@@ -9,168 +9,17 @@ pragma solidity ^0.8.24;
 // Scripting
 import {VmSafe} from "@forge-std-1.16.2/Vm.sol";
 
+// Interfaces
+import {ICCIPFeeOnRamp15} from "src/scripts/ops/interfaces/ICCIPFeeOnRamp15.sol";
+import {ICCIPFeeOnRampConfig} from "src/scripts/ops/interfaces/ICCIPFeeOnRampConfig.sol";
+import {ICCIPFeeQuoter20} from "src/scripts/ops/interfaces/ICCIPFeeQuoter20.sol";
+import {ICCIPFeeRouter} from "src/scripts/ops/interfaces/ICCIPFeeRouter.sol";
+import {ICCIPFeeTypeAndVersion} from "src/scripts/ops/interfaces/ICCIPFeeTypeAndVersion.sol";
+
 // Libraries
+import {Strings} from "@openzeppelin-5.7.0/utils/Strings.sol";
 import {CCIPConfigLib} from "src/scripts/ops/lib/CCIPConfigLib.sol";
 import {ChainUtils} from "src/scripts/ops/lib/ChainUtils.sol";
-
-// The interfaces mirror the live fee contract ABIs for this reader alone, so they are declared
-// in the file of the library that reads through them.
-// forge-lint: disable-start(multi-contract-file)
-
-/// @notice The subset of the Chainlink `Router 1.2.0` surface the fee budget reader uses.
-/// @dev The interfaces of this file mirror the live deployed ABIs rather than the vendored
-///      1.6.0 tree, whose fee structs differ from the deployed `FeeQuoter 2.0.0`; they are
-///      script-local on purpose and must not be used by on-chain contracts.
-interface ICCIPFeeRouter {
-    /// @notice Returns the on-ramp serving a destination chain, or the zero address when the
-    ///         local router carries no lane to it.
-    /// @param destChainSelector The chain selector of the destination.
-    /// @return onRamp The on-ramp address, or the zero address.
-    function getOnRamp(uint64 destChainSelector) external view returns (address onRamp);
-}
-
-/// @notice The version probe shared by every ramp and fee quoter generation.
-interface ICCIPFeeTypeAndVersion {
-    /// @notice Returns the type and version string of the contract, `<family> <major>.<minor>.<patch>`.
-    /// @return version The type and version string.
-    function typeAndVersion() external view returns (string memory version);
-}
-
-/// @notice The dynamic configuration getter of the `OnRamp` family (1.6.0 and 2.0.0).
-/// @dev Declared without return values on purpose: the layout differs by generation, five
-///      words on 1.6.0 (`feeQuoter, reentrancyGuardEntered, messageInterceptor, feeAggregator,
-///      allowlistAdmin`) and three on 2.0.0 (`feeQuoter, reentrancyGuardEntered,
-///      feeAggregator`), and the reader only needs the fee quoter, which is word zero of both.
-///      The return data is read raw and validated by `CCIPFeeBudgetLib`.
-interface ICCIPFeeOnRampConfig {
-    /// @notice Returns the dynamic configuration of the on-ramp; word zero is the fee quoter.
-    function getDynamicConfig() external view;
-}
-
-/// @notice The subset of the live `FeeQuoter 2.0.0` surface the fee budget reader uses. It
-///         serves the 1.6.0 and the 2.0.0 on-ramps alike.
-/// @dev The deployed `FeeQuoter 2.0.0` token transfer fee struct has four fields; the vendored
-///      1.6.0 tree carries a six-field struct and must not be used here. The layouts follow
-///      `smartcontractkit/chainlink-ccip`, tag `contracts-ccip-v2.0.0`, and are checked against
-///      the return data before any field is read.
-interface ICCIPFeeQuoter20 {
-    /// @param feeUSDCents The minimum fee to charge per token transfer, in 0.01 USD.
-    /// @param destGasOverhead The gas charged to execute the token transfer on the destination.
-    /// @param destBytesOverhead The data availability bytes returned by the source pool.
-    /// @param isEnabled Whether the token has a custom transfer fee entry.
-    struct TokenTransferFeeConfig {
-        uint32 feeUSDCents;
-        uint32 destGasOverhead;
-        uint32 destBytesOverhead;
-        bool isEnabled;
-    }
-
-    /// @param isEnabled Whether the destination chain is enabled.
-    /// @param maxDataBytes The maximum message data size.
-    /// @param maxPerMsgGasLimit The maximum requestable execution gas.
-    /// @param destGasOverhead The fixed message execution overhead (not the token budget).
-    /// @param destGasPerPayloadByteBase The per-byte execution gas.
-    /// @param chainFamilySelector The chain family identifier.
-    /// @param defaultTokenFeeUSDCents The token fee for tokens without an entry.
-    /// @param defaultTokenDestGasOverhead The token delivery budget for tokens without an entry.
-    /// @param defaultTxGasLimit The default execution gas limit.
-    /// @param networkFeeUSDCents The flat network fee.
-    /// @param linkFeeMultiplierPercent The LINK fee discount multiplier.
-    struct DestChainConfig {
-        bool isEnabled;
-        uint32 maxDataBytes;
-        uint32 maxPerMsgGasLimit;
-        uint32 destGasOverhead;
-        uint8 destGasPerPayloadByteBase;
-        bytes4 chainFamilySelector;
-        uint16 defaultTokenFeeUSDCents;
-        uint32 defaultTokenDestGasOverhead;
-        uint32 defaultTxGasLimit;
-        uint16 networkFeeUSDCents;
-        uint8 linkFeeMultiplierPercent;
-    }
-
-    /// @notice Returns the token transfer fee entry of a token toward a destination chain.
-    /// @param destChainSelector The chain selector of the destination.
-    /// @param token The local token address.
-    /// @return config The fee entry; `isEnabled` false means the chain default applies.
-    function getTokenTransferFeeConfig(
-        uint64 destChainSelector,
-        address token
-    ) external view returns (TokenTransferFeeConfig memory config);
-
-    /// @notice Returns the configuration of a destination chain, including the default token
-    ///         delivery gas budget.
-    /// @param destChainSelector The chain selector of the destination.
-    /// @return config The destination chain configuration.
-    function getDestChainConfig(
-        uint64 destChainSelector
-    ) external view returns (DestChainConfig memory config);
-}
-
-/// @notice The subset of the live `EVM2EVMOnRamp 1.5.0` surface the fee budget reader uses.
-/// @dev A 1.5 lane has no fee quoter; both the per-token entry and the default sit on the
-///      lane's dedicated on-ramp. The layouts follow
-///      `smartcontractkit/ccip` release/contracts-ccip-1.5.0; the 1.5 sources are not vendored.
-interface ICCIPFeeOnRamp15 {
-    /// @param minFeeUSDCents The minimum fee per token transfer, in 0.01 USD.
-    /// @param maxFeeUSDCents The maximum fee per token transfer, in 0.01 USD.
-    /// @param deciBps The basis point fee in 0.1 bps.
-    /// @param destGasOverhead The gas charged to execute the token transfer on the destination.
-    /// @param destBytesOverhead The data availability bytes returned by the source pool.
-    /// @param aggregateRateLimitEnabled Whether the transfer counts toward the aggregate limiter.
-    /// @param isEnabled Whether the token has a custom transfer fee entry.
-    struct TokenTransferFeeConfig {
-        uint32 minFeeUSDCents;
-        uint32 maxFeeUSDCents;
-        uint16 deciBps;
-        uint32 destGasOverhead;
-        uint32 destBytesOverhead;
-        bool aggregateRateLimitEnabled;
-        bool isEnabled;
-    }
-
-    /// @param router The local router.
-    /// @param maxNumberOfTokensPerMsg The token count cap per message.
-    /// @param destGasOverhead The fixed message execution overhead (not the token budget).
-    /// @param destGasPerPayloadByte The per-byte execution gas.
-    /// @param destDataAvailabilityOverheadGas The data availability overhead.
-    /// @param destGasPerDataAvailabilityByte The per-byte data availability gas.
-    /// @param destDataAvailabilityMultiplierBps The data availability multiplier.
-    /// @param priceRegistry The 1.2.0 price registry quoting this lane.
-    /// @param maxDataBytes The maximum message data size.
-    /// @param maxPerMsgGasLimit The maximum requestable execution gas.
-    /// @param defaultTokenFeeUSDCents The token fee for tokens without an entry.
-    /// @param defaultTokenDestGasOverhead The token delivery budget for tokens without an entry.
-    /// @param enforceOutOfOrder Whether out-of-order execution is mandatory.
-    struct DynamicConfig {
-        address router;
-        uint16 maxNumberOfTokensPerMsg;
-        uint32 destGasOverhead;
-        uint16 destGasPerPayloadByte;
-        uint32 destDataAvailabilityOverheadGas;
-        uint16 destGasPerDataAvailabilityByte;
-        uint16 destDataAvailabilityMultiplierBps;
-        address priceRegistry;
-        uint32 maxDataBytes;
-        uint32 maxPerMsgGasLimit;
-        uint16 defaultTokenFeeUSDCents;
-        uint32 defaultTokenDestGasOverhead;
-        bool enforceOutOfOrder;
-    }
-
-    /// @notice Returns the token transfer fee entry of a token on this lane.
-    /// @param token The local token address.
-    /// @return config The fee entry; `isEnabled` false means the lane default applies.
-    function getTokenTransferFeeConfig(
-        address token
-    ) external view returns (TokenTransferFeeConfig memory config);
-
-    /// @notice Returns the dynamic configuration of the on-ramp, including the default token
-    ///         delivery gas budget.
-    /// @return config The dynamic configuration.
-    function getDynamicConfig() external view returns (DynamicConfig memory config);
-}
 
 /// @title CCIPFeeBudgetLib
 /// @notice Reads the OHM token delivery gas budget of a CCIP lane from the live fee contracts of
@@ -298,6 +147,8 @@ library CCIPFeeBudgetLib {
         address ohm = _envAddress(env_, localChain_, _OHM_KEY);
         uint64 destSelector = CCIPConfigLib.chainSelector(env_, remoteChain_);
 
+        // The router resolves a separate on-ramp for each destination.
+        // forge-lint: disable-next-line(calls-loop)
         address onRamp = ICCIPFeeRouter(router).getOnRamp(destSelector);
         require(
             onRamp != address(0),
@@ -357,11 +208,11 @@ library CCIPFeeBudgetLib {
                 " -> ",
                 remoteChain_,
                 " has no enabled OHM token entry (the applicable value is the chain default ",
-                _VM.toString(overhead),
+                Strings.toString(overhead),
                 "; ",
                 source,
                 "); request an enabled OHM fee entry of at least ",
-                _VM.toString(uint256(OHM_MIN_DEST_GAS_OVERHEAD)),
+                Strings.toString(OHM_MIN_DEST_GAS_OVERHEAD),
                 " from Chainlink before opening the route"
             )
         );
@@ -373,11 +224,11 @@ library CCIPFeeBudgetLib {
                 " -> ",
                 remoteChain_,
                 " is ",
-                _VM.toString(overhead),
+                Strings.toString(overhead),
                 " (",
                 source,
                 "), below the required ",
-                _VM.toString(uint256(OHM_MIN_DEST_GAS_OVERHEAD)),
+                Strings.toString(OHM_MIN_DEST_GAS_OVERHEAD),
                 "; request an enabled OHM fee entry from Chainlink before opening the route"
             )
         );
@@ -410,7 +261,7 @@ library CCIPFeeBudgetLib {
                 "the reverse lane ",
                 reverseLane,
                 " needs an enabled OHM entry of at least ",
-                _VM.toString(uint256(OHM_MIN_DEST_GAS_OVERHEAD)),
+                Strings.toString(OHM_MIN_DEST_GAS_OVERHEAD),
                 " on the Solana fee quoter, which this tooling cannot read; confirm it before opening the route"
             );
         return
@@ -437,7 +288,6 @@ library CCIPFeeBudgetLib {
     /// @return version The parsed string; meaningless when `ok` is false.
     /// @return ok Whether the string had the expected form.
     // Kept as a named parser so that the format it accepts can be tested on its own
-    // forge-lint: disable-next-item(internal-function-used-once)
     function parseTypeAndVersion(
         string memory raw_
     ) internal pure returns (TypeAndVersion memory version, bool ok) {
@@ -452,8 +302,6 @@ library CCIPFeeBudgetLib {
                 break;
             }
         }
-        // The boolean literals below are the `ok` element of the returned tuple, not conditions
-        // forge-lint: disable-start(boolean-cst)
         if (split == length || split == 0) return (version, false);
 
         (uint256 major, uint256 majorDigits, uint256 next) = _parseDigits(raw, split + 1);
@@ -470,7 +318,6 @@ library CCIPFeeBudgetLib {
             TypeAndVersion({raw: raw_, family: string(family), major: major, minor: minor}),
             true
         );
-        // forge-lint: disable-end(boolean-cst)
     }
 
     // ========== INTERNAL ========== //
@@ -486,8 +333,8 @@ library CCIPFeeBudgetLib {
             target_.code.length != 0,
             string.concat("CCIPFeeBudgetLib: the ", label_, " of the lane ", lane_, " has no code")
         );
-        // The return is measured and decoded by hand
-        // forge-lint: disable-next-item(low-level-calls)
+        // Read the version from each lane's target and check the raw return before decoding.
+        // forge-lint: disable-next-item(low-level-calls,calls-loop)
         (bool ok, bytes memory data) = target_.staticcall(
             abi.encodeCall(ICCIPFeeTypeAndVersion.typeAndVersion, ())
         );
@@ -530,8 +377,8 @@ library CCIPFeeBudgetLib {
         address ohm_,
         string memory lane_
     ) private view returns (uint32 overhead, bool isTokenEntry, string memory source) {
-        // The return is read raw: its length differs by generation
-        // forge-lint: disable-next-item(low-level-calls)
+        // Resolve this lane's quoter from the raw on-ramp config, whose length varies by generation.
+        // forge-lint: disable-next-item(low-level-calls,calls-loop)
         (bool ok, bytes memory data) = onRamp_.staticcall(
             abi.encodeCall(ICCIPFeeOnRampConfig.getDynamicConfig, ())
         );
@@ -603,8 +450,8 @@ library CCIPFeeBudgetLib {
         string memory versions_,
         string memory lane_
     ) private view returns (uint32 overhead, bool isTokenEntry, string memory source) {
-        // The return is shape-checked word by word before a field is read
-        // forge-lint: disable-next-item(low-level-calls)
+        // Read this destination's config and check the raw layout before using its fields.
+        // forge-lint: disable-next-item(low-level-calls,calls-loop)
         (bool ok, bytes memory destConfig) = feeQuoter_.staticcall(
             abi.encodeCall(ICCIPFeeQuoter20.getDestChainConfig, (destSelector_))
         );
@@ -626,8 +473,8 @@ library CCIPFeeBudgetLib {
         );
         _requireChainFamily(destConfig, _FEE_QUOTER_DEST_FAMILY_WORD, lane_);
 
-        // The return is shape-checked word by word before a field is read
-        // forge-lint: disable-next-item(low-level-calls)
+        // Read the destination-specific OHM fee entry and check the raw layout.
+        // forge-lint: disable-next-item(low-level-calls,calls-loop)
         (bool entryOk, bytes memory entry) = feeQuoter_.staticcall(
             abi.encodeCall(ICCIPFeeQuoter20.getTokenTransferFeeConfig, (destSelector_, ohm_))
         );
@@ -653,9 +500,8 @@ library CCIPFeeBudgetLib {
             lane_
         );
         if (_word(entry, _FEE_QUOTER_ENTRY_ENABLED_WORD) == _TRUE_WORD) {
-            // casting to 'uint32' is safe because the word is checked to fit 32 bits above; the
-            // literal is the `isTokenEntry` element of the returned tuple, not a condition.
-            // forge-lint: disable-next-item(unsafe-typecast,boolean-cst)
+            // Casting to uint32 is safe because the word is checked to fit 32 bits above.
+            // forge-lint: disable-next-item(unsafe-typecast)
             return (
                 uint32(_word(entry, _FEE_QUOTER_ENTRY_GAS_WORD)),
                 true,
@@ -670,9 +516,8 @@ library CCIPFeeBudgetLib {
             "getDestChainConfig().defaultTokenDestGasOverhead",
             lane_
         );
-        // casting to 'uint32' is safe because the word is checked to fit 32 bits above; the
-        // literal is the `isTokenEntry` element of the returned tuple, not a condition.
-        // forge-lint: disable-next-item(unsafe-typecast,boolean-cst)
+        // Casting to uint32 is safe because the word is checked to fit 32 bits above.
+        // forge-lint: disable-next-item(unsafe-typecast)
         return (
             uint32(_word(destConfig, _FEE_QUOTER_DEST_DEFAULT_GAS_WORD)),
             false,
@@ -689,8 +534,8 @@ library CCIPFeeBudgetLib {
         address ohm_,
         string memory lane_
     ) private view returns (uint32 overhead, bool isTokenEntry, string memory source) {
-        // The return is shape-checked word by word before a field is read
-        // forge-lint: disable-next-item(low-level-calls)
+        // Read the dedicated on-ramp's OHM fee entry and check the raw layout.
+        // forge-lint: disable-next-item(low-level-calls,calls-loop)
         (bool ok, bytes memory data) = onRamp_.staticcall(
             abi.encodeCall(ICCIPFeeOnRamp15.getTokenTransferFeeConfig, (ohm_))
         );
@@ -710,9 +555,8 @@ library CCIPFeeBudgetLib {
             lane_
         );
         if (_word(data, _LEGACY_ENTRY_ENABLED_WORD) == _TRUE_WORD) {
-            // casting to 'uint32' is safe because the word is checked to fit 32 bits above; the
-            // literal is the `isTokenEntry` element of the returned tuple, not a condition.
-            // forge-lint: disable-next-item(unsafe-typecast,boolean-cst)
+            // Casting to uint32 is safe because the word is checked to fit 32 bits above.
+            // forge-lint: disable-next-item(unsafe-typecast)
             return (
                 uint32(_word(data, _LEGACY_ENTRY_GAS_WORD)),
                 true,
@@ -720,8 +564,8 @@ library CCIPFeeBudgetLib {
             );
         }
 
-        // The return is shape-checked word by word before a field is read
-        // forge-lint: disable-next-item(low-level-calls)
+        // Read the dedicated on-ramp's fallback overhead and check the raw config layout.
+        // forge-lint: disable-next-item(low-level-calls,calls-loop)
         (ok, data) = onRamp_.staticcall(abi.encodeCall(ICCIPFeeOnRamp15.getDynamicConfig, ()));
         _requireWords(ok, data, _LEGACY_DYNAMIC_CONFIG_WORDS, "getDynamicConfig", lane_);
         _requireWordFits(
@@ -731,9 +575,8 @@ library CCIPFeeBudgetLib {
             "getDynamicConfig().defaultTokenDestGasOverhead",
             lane_
         );
-        // casting to 'uint32' is safe because the word is checked to fit 32 bits above; the
-        // literal is the `isTokenEntry` element of the returned tuple, not a condition.
-        // forge-lint: disable-next-item(unsafe-typecast,boolean-cst)
+        // Casting to uint32 is safe because the word is checked to fit 32 bits above.
+        // forge-lint: disable-next-item(unsafe-typecast)
         return (
             uint32(_word(data, _LEGACY_DYNAMIC_DEFAULT_GAS_WORD)),
             false,
@@ -761,9 +604,9 @@ library CCIPFeeBudgetLib {
                 " on the lane ",
                 lane_,
                 " returned ",
-                _VM.toString(data_.length / _WORD_BYTES),
+                Strings.toString(data_.length / _WORD_BYTES),
                 " words, expected ",
-                _VM.toString(words_)
+                Strings.toString(words_)
             )
         );
     }
@@ -804,7 +647,7 @@ library CCIPFeeBudgetLib {
                 "CCIPFeeBudgetLib: getDestChainConfig().chainFamilySelector on the lane ",
                 lane_,
                 " is ",
-                _VM.toString(word),
+                Strings.toHexString(uint256(word), _WORD_BYTES),
                 ", expected the EVM family; the layout or the destination differs from the supported one"
             )
         );
@@ -853,14 +696,16 @@ library CCIPFeeBudgetLib {
     ) private view returns (address value) {
         string memory path = string.concat(".current.", chain_, ".", key_);
         require(
+            // Check the chain-specific key to retain the missing-key diagnostic.
+            // forge-lint: disable-next-line(calls-loop)
             _VM.keyExistsJson(env_, path),
             string.concat("CCIPFeeBudgetLib: missing env.json key ", path)
         );
+        // The address comes from this chain's entry in the supplied environment.
+        // forge-lint: disable-next-line(calls-loop)
         value = _VM.parseJsonAddress(env_, path);
         require(value != address(0), string.concat("CCIPFeeBudgetLib: zero address for ", path));
     }
 }
-
-// forge-lint: disable-end(multi-contract-file)
 
 // forge-lint: disable-end(require-revert-in-loop)

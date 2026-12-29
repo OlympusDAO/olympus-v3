@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
 /// forge-lint: disable-start(mixed-case-function,mixed-case-variable,unwrapped-modifier-logic)
 pragma solidity ^0.8.0;
 
@@ -13,9 +14,9 @@ import {Burner} from "src/policies/Burner.sol";
 import {OwnedERC20} from "src/external/OwnedERC20.sol";
 import {ERC20 as SolmateERC20} from "solmate/tokens/ERC20.sol";
 import {IOlympusTreasury} from "src/interfaces/IOlympusTreasury.sol";
-import {IERC20Errors} from "@openzeppelin-5.3.0/interfaces/draft-IERC6093.sol";
+import {IERC20Errors} from "@openzeppelin-5.7.0/interfaces/draft-IERC6093.sol";
 
-import {MigrationProposalHelper} from "src/proposals/MigrationProposalHelper.sol";
+import {MigrationProposalHelper} from "src/proposals/helpers/MigrationProposalHelper.sol";
 
 /// @notice Fork test for MigrationProposalHelper
 /// @dev    Tests the activate() function which performs the OHM v1 to OHM v2 migration and burn

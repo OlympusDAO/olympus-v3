@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-License-Identifier: Unlicense
 // solhint-disable one-contract-per-file
 pragma solidity ^0.8.24;
 
@@ -13,8 +13,12 @@ import {IVersioned} from "src/interfaces/IVersioned.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
 import {ICCIPTokenPoolConfig} from "src/policies/interfaces/bridge/ICCIPTokenPoolConfig.sol";
 import {IConfigOperator} from "src/policies/interfaces/utils/IConfigOperator.sol";
-import {ICCIPTokenPoolConfigProposalChecker} from "src/proposals/interfaces/ICCIPTokenPoolConfigProposalChecker.sol";
-import {ICCIPFeeOnRamp15, ICCIPFeeOnRampConfig, ICCIPFeeQuoter20, ICCIPFeeRouter, ICCIPFeeTypeAndVersion} from "src/scripts/ops/lib/CCIPFeeBudgetLib.sol";
+import {ICCIPTokenPoolConfigProposalChecker} from "src/proposals/helpers/interfaces/ICCIPTokenPoolConfigProposalChecker.sol";
+import {ICCIPFeeOnRamp15} from "src/scripts/ops/interfaces/ICCIPFeeOnRamp15.sol";
+import {ICCIPFeeOnRampConfig} from "src/scripts/ops/interfaces/ICCIPFeeOnRampConfig.sol";
+import {ICCIPFeeQuoter20} from "src/scripts/ops/interfaces/ICCIPFeeQuoter20.sol";
+import {ICCIPFeeRouter} from "src/scripts/ops/interfaces/ICCIPFeeRouter.sol";
+import {ICCIPFeeTypeAndVersion} from "src/scripts/ops/interfaces/ICCIPFeeTypeAndVersion.sol";
 
 // Libraries
 import {stdJson} from "@forge-std-1.16.2/StdJson.sol";
@@ -34,7 +38,7 @@ import {CCIPTokenPoolConfig} from "src/policies/bridge/CCIPTokenPoolConfig.sol";
 import {CCIPTokenPoolConfigTimelock} from "src/policies/bridge/CCIPTokenPoolConfigTimelock.sol";
 import {RolesAdmin} from "src/policies/RolesAdmin.sol";
 import {CCIPTokenPoolConfigProposal} from "src/proposals/CCIPTokenPoolConfigProposal.sol";
-import {CCIPTokenPoolConfigProposalChecker} from "src/proposals/CCIPTokenPoolConfigProposalChecker.sol";
+import {CCIPTokenPoolConfigProposalChecker} from "src/proposals/helpers/CCIPTokenPoolConfigProposalChecker.sol";
 import {ProposalTest} from "./ProposalTest.sol";
 
 // Rig loops walk the routes and lanes that `env.json` declares, reading the fork

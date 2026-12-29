@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Unlicense
 pragma solidity ^0.8.0;
 
 // The Ethereum mainnet block gas limit, 60_000_000 as of 2026-09-01.

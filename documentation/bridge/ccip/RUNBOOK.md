@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # CCIP Bridging Infrastructure
 
 This document describes how the Olympus CCIP bridging infrastructure is deployed, configured and operated: the Chainlink token pools, the `CCIPTokenPoolConfig` policy that owns the local pool, the `CCIPTokenPoolConfigTimelock` policy through which route changes are queued, the OHM entry in the Chainlink `TokenAdminRegistry`, and the `CCIPCrossChainBridge` periphery.
@@ -175,7 +178,7 @@ FOUNDRY_PROFILE=deploy forge verify-contract <address> src/policies/bridge/CCIPT
 
 The settings are the same for all five CCIP contracts (the pool, the config policy, the config timelock, the periphery and the checker), so the only per-contract inputs are the path, the name and the constructor arguments.
 
-After the deployment, record the three mainnet addresses in `src/proposals/addresses.json` (`olympus-policy-ccip-token-pool-config`, `olympus-policy-ccip-token-pool-config-timelock`, `olympus-periphery-ccip-token-pool-config-proposal-checker`) for the OCG proposal; the deploy script records them in `env.json` under `olympus.policies` and `olympus.periphery.CCIPTokenPoolConfigProposalChecker`.
+After the deployment, record the three mainnet addresses in `src/proposals/addresses.json` (`olympus-policy-ccip-token-pool-config`, `olympus-policy-ccip-token-pool-config-timelock`, `olympus-periphery-ccip-token-pool-config-proposal-checker`) for the OCG proposal; the deploy script records them in `env.json` under `olympus.policies` and `olympus.proposals.CCIPTokenPoolConfigProposalChecker`.
 
 ## Mainnet rollout
 

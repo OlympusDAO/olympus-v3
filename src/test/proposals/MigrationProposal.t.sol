@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-FileCopyrightText: Olympus Association
+// SPDX-License-Identifier: Unlicense
 /// forge-lint: disable-start(mixed-case-function,mixed-case-variable)
 pragma solidity ^0.8.0;
 
@@ -17,7 +18,7 @@ import {OwnedERC20} from "src/external/OwnedERC20.sol";
 
 // MigrationProposal imports
 import {MigrationProposal} from "src/proposals/MigrationProposal.sol";
-import {MigrationProposalHelper} from "src/proposals/MigrationProposalHelper.sol";
+import {MigrationProposalHelper} from "src/proposals/helpers/MigrationProposalHelper.sol";
 
 using SafeTransferLib for ERC20;
 

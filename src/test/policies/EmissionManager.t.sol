@@ -21,7 +21,6 @@ import {MockConvertibleDepositAuctioneer} from "src/test/mocks/MockConvertibleDe
 import {FullMath} from "libraries/FullMath.sol";
 
 import {Actions, Kernel} from "src/Kernel.sol";
-import {OlympusRange} from "modules/RANGE/OlympusRange.sol";
 import {OlympusTreasury} from "modules/TRSRY/OlympusTreasury.sol";
 import {OlympusMinter} from "modules/MINTR/OlympusMinter.sol";
 import {OlympusRoles} from "modules/ROLES/OlympusRoles.sol";
@@ -57,7 +56,6 @@ contract EmissionManagerTest is Test {
 
     Kernel internal kernel;
     MockPrice internal PRICE;
-    OlympusRange internal RANGE;
     OlympusTreasury internal TRSRY;
     OlympusMinter internal MINTR;
     OlympusRoles internal ROLES;

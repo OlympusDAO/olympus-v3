@@ -18,7 +18,7 @@ import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
 import {IPriceConfigv2} from "src/policies/interfaces/IPriceConfigv2.sol";
 import {ITimelockQueue} from "src/policies/interfaces/utils/ITimelockQueue.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
-import {IERC165} from "@openzeppelin-4.8.0/interfaces/IERC165.sol";
+import {IERC165} from "@openzeppelin-5.7.0/interfaces/IERC165.sol";
 import {IPolicyAdmin} from "src/policies/interfaces/utils/IPolicyAdmin.sol";
 import {IVersioned} from "src/interfaces/IVersioned.sol";
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Unlicense
 /// forge-lint: disable-start(mixed-case-function,mixed-case-variable,unwrapped-modifier-logic)
 pragma solidity ^0.8.15;
 
@@ -16,7 +16,7 @@ import {OlympusMinter} from "modules/MINTR/OlympusMinter.sol";
 import {OlympusRoles} from "modules/ROLES/OlympusRoles.sol";
 import {RolesAdmin} from "policies/RolesAdmin.sol";
 import {V1Migrator} from "src/policies/V1Migrator.sol";
-import {Hashes} from "@openzeppelin-5.3.0/utils/cryptography/Hashes.sol";
+import {Hashes} from "@openzeppelin-5.7.0/utils/cryptography/Hashes.sol";
 
 /// @title V1MigratorTest
 /// @notice Parent test contract for V1Migrator with shared setup and helpers

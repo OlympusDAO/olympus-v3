@@ -1,0 +1,26 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "transferOwnershipSingleStep",
+                        "newOwner": "olympus.multisig.dao",
+                        "target": "external.chainlink.ohmUsdPriceFeed"
+                    },
+                    {
+                        "action": "transferOwnershipSingleStep",
+                        "newOwner": "olympus.multisig.dao",
+                        "target": "external.tokens.USDe"
+                    },
+                    {
+                        "action": "transferOwnershipTwoStep",
+                        "newOwner": "olympus.multisig.dao",
+                        "target": "olympus.periphery.BurnerLoansComposites"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

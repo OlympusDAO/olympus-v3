@@ -1,7 +1,11 @@
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
+
 include = ["**/*.toml", ".*.toml", ".*/**/*.toml"]
 exclude = [
     "**/{node_modules,dependencies,cache,coverage,docs,lib,out,.gen-perms}/**",
     "broadcast/**",
+    "src/deprecated/**",
     "src/scripts/deploy/savedDeployments/**",
 ]
 
