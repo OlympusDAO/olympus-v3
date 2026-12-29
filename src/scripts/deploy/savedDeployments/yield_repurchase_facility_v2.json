@@ -9,7 +9,15 @@
             "args": {}
         },
         {
+            "name": "YieldRepurchaseFacilityV2ClearinghouseCalculator",
+            "args": {}
+        },
+        {
             "name": "YieldRepurchaseFacilityV2",
+            "args": {}
+        },
+        {
+            "name": "YieldRepurchaseFacilityV2Task",
             "args": {}
         },
         {

@@ -11,7 +11,7 @@ switch_case_indent = true
 space_redirects = true
 
 # Preserve the shell exclusions from .prettierignore.
-[**/{node_modules,dependencies,cache,coverage,docs,lib,out,.gen-perms}/**]
+[**/{node_modules,dependencies,cache,coverage,docs,lib,out,.gen-perms,.context}/**]
 ignore = true
 
 [broadcast/**]

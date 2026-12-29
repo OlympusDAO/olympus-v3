@@ -2,10 +2,6 @@
 // solhint-disable custom-errors
 pragma solidity ^0.8.24;
 
-// Script code, run off-chain by forge: a failed `require` is meant to abort the whole run with
-// its message.
-// forge-lint: disable-start(custom-errors)
-
 import {console2} from "@forge-std-1.16.2/console2.sol";
 
 // Interfaces
@@ -238,5 +234,3 @@ contract BackingOracleBatch is BackingOracleBatchScript {
         return "BackingOracleBatch";
     }
 }
-
-// forge-lint: disable-end(custom-errors)

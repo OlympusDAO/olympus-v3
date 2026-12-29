@@ -20,7 +20,6 @@ contract EnablerBatch is BatchScriptV2 {
     error EnablerBatch_UnsupportedInterface(address target, bytes4 interfaceId);
 
     /// @notice Initial enablement; each target enforces its administrator authority and payload.
-    // Encode the reviewed target list; the standard batch simulator executes every call.
     function enable(
         bool useDaoMS_,
         string calldata argsFile_,
@@ -42,12 +41,22 @@ contract EnablerBatch is BatchScriptV2 {
     }
 
     /// @notice Emergency disablement with one payload per target, in the supplied order.
-    // Encode the reviewed target list; the standard batch simulator executes every call.
+    /// @dev The heart beat is simulated after the batch and a beat that reverts fails the run,
+    ///      whatever the cause. With `EMERGENCY_SKIP_HEARTBEAT_VALIDATION=true` in the
+    ///      environment the batch is built without that simulation, for a Heart that fails for
+    ///      a reason the disablement does not remove.
     function disableEmergency(
         bool useDaoMS_,
         string calldata argsFile_,
         string calldata ledgerDerivationPath_
     ) external setUpWithEmergencyMS(useDaoMS_, argsFile_, ledgerDerivationPath_) {
+        if (vm.envOr("EMERGENCY_SKIP_HEARTBEAT_VALIDATION", false)) {
+            _skipHeartbeatValidation = true;
+            console2.log(
+                "EMERGENCY_SKIP_HEARTBEAT_VALIDATION is set: the heart beat is not simulated after this batch."
+            );
+        }
+
         address[] memory targets = _argsFile.readAddressArray(
             ".functions[?(@.name == 'disableEmergency')].args.targets"
         );
@@ -64,7 +73,6 @@ contract EnablerBatch is BatchScriptV2 {
     }
 
     /// @notice Re-enable initialized targets; their own role and grace-window checks apply.
-    // Encode the reviewed target list; the standard batch simulator executes every call.
     function reEnable(
         bool useDaoMS_,
         string calldata argsFile_,

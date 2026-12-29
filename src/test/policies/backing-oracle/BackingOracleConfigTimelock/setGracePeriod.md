@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # setGracePeriod scenarios
 
 Source: `src/policies/backing-oracle/BackingOracleConfigTimelock.sol`, `ReEnabler` and

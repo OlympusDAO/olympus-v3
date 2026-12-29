@@ -16,9 +16,10 @@
 #   [--env <env-file>]
 #   [--script <path:contract>] (default: ./src/scripts/deploy/DeployV3.s.sol:DeployV3)
 #
-# A script passed with --script must inherit DeployV3, which provides the deploy(string)
-# entry point. YieldRepurchaseFacilityV2 is deployed through
-# ./src/scripts/deploy/DeployYieldRepurchaseFacilityV2.s.sol:DeployYieldRepurchaseFacilityV2.
+# A contract passed with --script must inherit DeployV3, which provides the deploy(string)
+# entry point. A contract with linked libraries is deployed by a contract of its own at the end
+# of DeployV3.s.sol: YieldRepurchaseFacilityV2 through
+# ./src/scripts/deploy/DeployV3.s.sol:DeployYieldRepurchaseFacilityV2.
 #
 # Source verification uses Etherscan, Sourcify and Blockscout by default.
 # Etherscan requires ETHERSCAN_API_KEY; Blockscout requires BLOCKSCOUT_API_KEY.

@@ -40,6 +40,12 @@ interface IYieldRepoV1_2 {
     /// @return The reserve token address.
     function reserve() external view returns (address);
 
+    /// @notice Returns the backing the facility assumes per OHM, in the reserve token with 9
+    ///         decimals: an OHM balance (9 decimals) times this value is a reserve amount (18
+    ///         decimals).
+    /// @return The backing per OHM.
+    function backingPerToken() external view returns (uint256);
+
     /// @notice Shuts the facility down: burns its OHM balance and transfers the listed
     ///         token balances to the treasury.
     /// @dev Callable by the loop_daddy role.

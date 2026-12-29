@@ -151,8 +151,10 @@ Choose the destination based on the required rotation behavior:
 A local key identifies the smallest configuration domain that the action reads or writes. Key
 design must follow storage dependencies, not only function selectors.
 
-Use the same local key when either action can change an assumption of the other action. Use different
-local keys only when both actions are valid in either execution order.
+By default, use the same local key when either action can change an assumption of the other action.
+Independent domains use different keys and remain valid in either execution order. A product can
+explicitly admit dependency-coupled actions with separate keys and stale-state rejection. Document
+and test that exception; those domains are not order-independent.
 
 A selector alone is usually not a safe key:
 
@@ -167,8 +169,11 @@ the same domains regardless of the current configuration.
 
 The state hash is a compare-and-set guard. It records the state that the queued intent assumes.
 
-Include all configuration whose change makes the action stale. Exclude unrelated or deliberately
-volatile accounting data.
+Include the destination's current config operator by default, alongside configuration whose change makes the action stale. Live selected-operator checks complement this commitment. Exclude unrelated or deliberately volatile accounting data. These hashes compare current state; operator/configuration changes away and back can match again unless the product explicitly adds a history epoch.
+
+`YieldRepurchaseFacilityV2ConfigTimelock` and `BackingOracleConfigTimelock` follow this rule: every
+state hash includes the config operator of their destination, queueing and execution check that the
+timelock is the selected operator, and neither adds a history epoch.
 
 For example, a debt-cap hash can include the configured cap but exclude live debt. Live debt changes
 during normal operation. The destination can validate the proposed cap against live debt during
@@ -224,28 +229,27 @@ owned by the executing batch, including a key belonging to a later sub-action.
 `_validateCancellation` defines cancellation authority. After authorization, the shared base
 releases every key and removes every guard record.
 
-Expiry is a timestamp condition, not a state transition. An expired action keeps its keys until a
-caller that the product permits cancels it. Cancellation can occur after expiry, subject to the
-product's lifecycle gates. Burner Loans and Revenue Distributor config timelocks require themselves
-enabled and Kernel-active; target state and operator selection do not gate cancellation. Restore
-the timelock before cancelling if it is disabled or inactive.
+Expiry is a timestamp condition, not a state transition. An expired action keeps its keys until an
+authorized caller cancels it. Cancellation can occur after expiry, subject to the product's lifecycle
+gates. `YieldRepurchaseFacilityV2ConfigTimelock` and `BackingOracleConfigTimelock` accept
+cancellation from the recorded proposer or a current `EMERGENCY` holder.
+Other callers receive `NotAuthorised()`.
+The proposer can cancel its own batch after losing its queueing role. Cancellation is available
+before readiness, during the execution window, and after expiry. The timelock must be Kernel-active
+and can be locally paused. Cancellation makes no calls to the target and does not check operator
+selection. Kernel deactivation blocks cancellation until governance restores membership.
 
-`YieldRepurchaseFacilityV2ConfigTimelock` and `BackingOracleConfigTimelock` require themselves
-Kernel-active and have no enabled gate: cancellation stays available while the timelock is
-disabled, and it makes no call to the target or to its config operator. A timelock that the Kernel
-has deactivated must be activated again before its actions can be cancelled, whoever the caller is
-and whether or not the action has expired.
+`CCIPTokenPoolConfigTimelock` is an exception: cancellation does not require local enablement or Kernel activity. ADMIN, EMERGENCY, or the proposer can cancel through the expiry timestamp; anyone can cancel after expiry. See [CCIP access control](bridge/ccip/ACCESS_CONTROL.md) for its cancellation authority.
 
-Both timelocks share one cancellation authority. While an action has not expired, the `admin`
-role, the `emergency` role, and the proposer of the action can cancel it. The proposer is matched
-by address: the account that queued the action keeps this right after it loses the role that
-queues, and another holder of that role cannot cancel the action. Once the block timestamp is past
-`expiresAt`, any address can cancel the action. `expiresAt` is the last timestamp at which the
-action can execute, so the execution window and the cancellation by any address do not overlap.
+## Policy activation versus operation readiness
 
-`CCIPTokenPoolConfigTimelock` has the same cancellation authority and no lifecycle gate:
-`cancelQueuedAction` has no enabled or Kernel-active gate, so a permitted caller releases the keys
-without first restoring the timelock. See [CCIP access control](bridge/ccip/ACCESS_CONTROL.md).
+The shared base does not impose Policy lifecycle rules. Each product uses the same target prerequisites for enable and reEnable. `YieldRepurchaseFacilityV2ConfigTimelock` and `BackingOracleConfigTimelock` require compatible consumed interfaces, a target that reports the same Kernel and is active in it, and selection as the target's current config operator. Target local enablement is not required or read during activation. Inherited local transition, caller, payload, history and grace checks still apply.
+
+`BackingOracleConfigTimelock` requires both policies active and enabled when queueing or executing backing updates. See [Backing oracle](backing-oracle/overview.md) for its separate role and fixed one-day notice. `YieldRepurchaseFacilityV2ConfigTimelock` likewise requires itself and `YieldRepurchaseFacilityV2Config` active and enabled when queueing or executing.
+
+Activation does not waive operation-specific readiness checks. Queueing and execution in both timelocks require the target Kernel-active and enabled for every action: neither has a recovery path that runs while its target is paused. Behind `YieldRepurchaseFacilityV2Config` sits the facility, which must be Kernel-active when an action is queued (the `validate*` checks of the configuration policy) and when it executes (the configurator setters of the facility), and may be disabled: the configuration of a disabled facility can still change.
+
+Constructors validate the same consumed interface set and same-Kernel binding used by enable/reEnable. Reuse the interface predicate across those paths. Construction does not read or require target activity, local enablement or prior operator selection; activation separately checks delegated authority and any product-required target activity.
 
 ## Implement a subclass
 
@@ -455,8 +459,6 @@ Product-specific keys and hashes belong with each product's configuration docume
 [CCIP access control](bridge/ccip/ACCESS_CONTROL.md) for the authority of the CCIP token pool
 config timelock.
 
-`BackingOracleConfigTimelock` requires both policies active and enabled when queueing or executing backing updates. See [Backing oracle](backing-oracle/overview.md) for its separate role and fixed one-day notice.
-
 ## Observability
 
 `IConfigTimelockBatchQueue` exposes the shared guard state:
@@ -534,8 +536,9 @@ Include that dependency in the canonical hash or give it another owned key.
 
 Expired actions keep their keys. If no authorized cancellation path remains, those keys stay locked.
 
-Allow cancellation after expiry and document its lifecycle gates. If cancellation requires an
-enabled, Kernel-active timelock, restore that state before cancelling to release the keys.
+Allow cancellation after expiry while the timelock is Kernel-active, including while locally paused.
+Check the product's cancellation authority without calling the target or checking operator selection.
+An inactive queue must regain Kernel membership before cancellation.
 
 ### Separate batches depend on execution order
 

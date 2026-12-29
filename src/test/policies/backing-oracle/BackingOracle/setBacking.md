@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # setBacking scenarios
 
 Source: `src/policies/backing-oracle/BackingOracle.sol` and inherited framework hooks.

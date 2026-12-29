@@ -11,6 +11,7 @@ import {FullMath} from "src/libraries/FullMath.sol";
 import {SafeCall} from "src/libraries/SafeCall.sol";
 import {YieldRepurchaseFacilityV2Constants} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2Constants.sol";
 import {YieldRepurchaseFacilityV2MathLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2MathLib.sol";
+import {YieldRepurchaseFacilityV2StepGasLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2StepGasLib.sol";
 import {YieldRepurchaseFacilityV2VaultLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2VaultLib.sol";
 
 // Contracts
@@ -104,6 +105,12 @@ library YieldRepurchaseFacilityV2BondMarketLib {
     ///      `MarketCreationFailed` and keeps the funds with the facility. A created market
     ///      is recorded under the creating auctioneer, which authorizes its callback, its
     ///      id is tracked for the later close, and `RepoMarket` is emitted.
+    ///
+    ///      Reverts if:
+    ///      - The conversion rate read of a sell-shares asset or the pricing of the market
+    ///        reverts.
+    ///      - The close of the previous market or the submission fails in a short step
+    ///        (`YieldRepurchaseFacilityV2StepGasLib.requireFullStepGas`).
     /// @param state_ The facility's bond market records storage.
     /// @param context_ The dependencies of the facility: the auctioneer, OHM, the oracle
     ///        decimals, the initial discount, and the max price premium.
@@ -124,8 +131,8 @@ library YieldRepurchaseFacilityV2BondMarketLib {
         address payoutToken = config_.reserve;
 
         if (config_.sellShares) {
-            // One whole share: `addAsset` requires the share decimals to equal the reserve
-            // decimals
+            // One whole share: `addAsset` and `replaceAsset` require the share decimals to
+            // equal the reserve decimals.
             uint256 oneShare = YieldRepurchaseFacilityV2Constants.DECIMAL_BASE **
                 config_.reserveDecimals;
             uint256 conversionRate = YieldRepurchaseFacilityV2VaultLib.sharesToAssets(
@@ -162,6 +169,7 @@ library YieldRepurchaseFacilityV2BondMarketLib {
 
         // The funds stay in the buyback pool, so the following cycle retries the market
         if (!success) {
+            YieldRepurchaseFacilityV2StepGasLib.requireFullStepGas();
             emit IYieldRepurchaseFacilityV2.MarketCreationFailed(vault_, capacity_, reason);
             return;
         }
@@ -180,6 +188,10 @@ library YieldRepurchaseFacilityV2BondMarketLib {
     ///      that holds no code is absorbed with the same event carrying an empty reason,
     ///      and the market is left to expire on its own, unpurchasable: the callback of
     ///      the facility only serves the tracked market.
+    ///
+    ///      Reverts if the close fails in a short step
+    ///      (`YieldRepurchaseFacilityV2StepGasLib.requireFullStepGas`). The setters and `disable`
+    ///      close the markets outside a step, where a failure is absorbed whatever gas is left.
     /// @param state_ The facility's bond market records storage.
     /// @param context_ The dependencies of the facility: the auctioneer.
     /// @param vault_ The vault whose tracked market is closed.
@@ -200,7 +212,10 @@ library YieldRepurchaseFacilityV2BondMarketLib {
             YieldRepurchaseFacilityV2Constants.MAX_RETURNDATA_LENGTH,
             abi.encodeCall(IBondAuctioneer.closeMarket, (marketId))
         );
-        if (!success) emit IYieldRepurchaseFacilityV2.MarketCloseFailed(vault_, marketId, reason);
+        if (!success) {
+            YieldRepurchaseFacilityV2StepGasLib.requireFullStepGas();
+            emit IYieldRepurchaseFacilityV2.MarketCloseFailed(vault_, marketId, reason);
+        }
     }
 
     /// @notice Closes the tracked live bond market of every registered vault,
@@ -217,24 +232,6 @@ library YieldRepurchaseFacilityV2BondMarketLib {
         for (uint256 i; i < vaultsLength; ++i) {
             closeVaultMarket(state_, context_, vaults_[i]);
         }
-    }
-
-    /// @notice Closes the vault's tracked live bond market on the current auctioneer,
-    ///         strictly: a revert of the auctioneer reverts the caller.
-    /// @dev A no-op when no market is tracked. The tracked id is cleared before the call.
-    /// @param state_ The facility's bond market records storage.
-    /// @param context_ The dependencies of the facility: the auctioneer.
-    /// @param vault_ The vault whose tracked market is closed.
-    function closeVaultMarketStrict(
-        Markets storage state_,
-        IYieldRepurchaseFacilityV2.Context memory context_,
-        address vault_
-    ) external {
-        uint256 marketIdPlusOne = state_.liveMarketIds[vault_];
-        if (marketIdPlusOne == 0) return;
-        state_.liveMarketIds[vault_] = 0;
-
-        IBondAuctioneer(context_.bondAuctioneer).closeMarket(marketIdPlusOne - 1);
     }
 
     /// @notice Prices and submits a bond market that sells the payout token for OHM.

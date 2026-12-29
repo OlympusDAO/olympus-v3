@@ -26,7 +26,7 @@ import {PolicyEnablerV2} from "src/policies/utils/PolicyEnablerV2.sol";
 import {TimelockBatchQueue} from "src/policies/utils/TimelockBatchQueue.sol";
 
 // Constants
-import {ADMIN_ROLE, EMERGENCY_ROLE, YRF_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {YRF_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 /// @title YieldRepurchaseFacilityV2ConfigTimelock
 /// @notice The timelock policy through which the yrf_admin role queues the operator setters of
@@ -42,37 +42,42 @@ import {ADMIN_ROLE, EMERGENCY_ROLE, YRF_ADMIN_ROLE} from "src/policies/utils/Rol
 ///      configuration policy to name this policy as its config operator. Every sub-action must
 ///      target the configuration policy with a supported operator setter and a payload whose
 ///      canonical re-encoding equals the stored bytes, and must pass the validation function
-///      of the configuration policy for the forwarded setter, which applies the value rules of
-///      the facility setter to the facility's live state. Execution is permissionless once the
-///      delay elapses and requires the same active and enabled states and the config operator
-///      binding; the shared base then checks the reserved keys and the state hashes before
-///      each dispatch. The facility may be disabled at queue and execution time: its
-///      configuration setters apply while it is disabled.
+///      of the configuration policy for the forwarded setter, which requires the facility to
+///      be an active policy of the kernel and applies the value rules of the facility setter to
+///      the facility's live state. Execution is permissionless once the delay elapses and
+///      requires the same active and enabled states and the config operator binding; the shared
+///      base then checks the reserved keys and the state hashes before each dispatch, and the
+///      facility setter rejects the dispatch while the facility is not an active policy of the
+///      kernel. The facility may be disabled at queue and execution time: its configuration
+///      setters apply while it is disabled. The delay is the constant `TIMELOCK_DELAY`.
 ///
 ///      The domains, keys, and hash preimages are those documented by
 ///      `IYieldRepurchaseFacilityV2ConfigTimelock`, scoped to the configuration policy. An
 ///      action whose guarded state changed after queueing, through a direct admin call on the
 ///      configuration policy or through the facility's own cycle, and an action whose vault
-///      was de-registered, cannot execute and hold their domains until they are cancelled; so
-///      does an action whose execution this policy rejects because the configuration policy
-///      names another config operator or none. A vault that is de-registered and registered
-///      again between queueing and execution is not distinguished from its original
-///      registration: the hashes read only the guarded fields, so an action whose guarded
-///      fields match the new registration executes against it. Cancellation requires this
-///      policy to be an active policy of its kernel. While the action has not expired it is
-///      restricted to the admin role, the emergency role, and the proposer of the action, the
-///      account that queued it, whether or not that account still holds the yrf_admin role;
-///      once the block timestamp is past `expiresAt`, any caller may cancel the action.
-///      Cancellation is available whether or not this policy is enabled, and reads neither the
-///      configuration policy nor its config operator.
+///      was de-registered or replaced (`removeAsset`, `replaceAsset`), cannot execute and
+///      hold their domains until they are cancelled; so does an action whose execution this
+///      policy rejects because the configuration policy names another config operator or
+///      none. A vault that is de-registered or replaced and registered again between queueing
+///      and execution is not distinguished from its original registration: the hashes read
+///      only the guarded fields, so an action whose guarded fields match the new registration
+///      executes against it. Cancellation requires this
+///      policy to be an active policy of its kernel and is open to two callers, at any time
+///      before, during, or after the execution window: the proposer of the action, the
+///      account that queued it, whether or not that account still holds the yrf_admin role,
+///      and a current holder of the emergency role. Another holder of the yrf_admin role and
+///      the admin role alone cannot cancel an action, and an expired action holds its domains
+///      until one of the two cancels it. Cancellation is available whether or not this policy
+///      is enabled, and reads neither the configuration policy nor its config operator.
 ///
-///      `enable` and `setTimelockDelay` are restricted to the admin role, `disable` to the
-///      emergency or admin role, `reEnable` to the yrf_admin role within the grace window, and
-///      `setGracePeriod` to the admin role while enabled. Each of them except `disable` requires
-///      this policy to be an active policy of its kernel (`_requireOwnActive`); `enable` and
-///      `reEnable` also require the configuration policy to be an active policy of that kernel
-///      and to name this policy as its config operator, and do not read whether the
-///      configuration policy is enabled. `enable` and `disable` accept only an empty payload.
+///      `enable` is restricted to the admin role, `disable` to the emergency or admin role,
+///      `reEnable` to the yrf_admin role within the grace window, and `setGracePeriod` to the
+///      admin role while enabled. Each of them except `disable` requires this policy to be an
+///      active policy of its kernel (`_requireOwnActive`); `enable` and `reEnable` also require
+///      the configuration policy to advertise the interfaces the constructor requires, to be an
+///      active policy of that kernel, and to name this policy as its config operator, and do
+///      not read whether the configuration policy is enabled (`_validateActivation`). `enable`
+///      and `disable` accept only an empty payload.
 ///      The grace window is strictly shorter than one weekly cycle of the facility
 ///      (`MAX_GRACE_PERIOD`). The admin role is expected to be held only by the OCG timelock, so
 ///      every admin-gated function of this contract is de-facto timelocked.
@@ -87,10 +92,7 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     // ========== CONSTANTS ========== //
 
     /// @inheritdoc IYieldRepurchaseFacilityV2ConfigTimelock
-    uint48 public constant override MIN_TIMELOCK_DELAY = 1 days;
-
-    /// @inheritdoc IYieldRepurchaseFacilityV2ConfigTimelock
-    uint48 public constant override MAX_TIMELOCK_DELAY = 30 days;
+    uint48 public constant override TIMELOCK_DELAY = 1 days;
 
     /// @inheritdoc IYieldRepurchaseFacilityV2ConfigTimelock
     uint48 public constant override EXECUTION_WINDOW = 3 days;
@@ -112,6 +114,10 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
         keccak256("YIELD_REPURCHASE_FACILITY_V2_YIELD_BUYBACK_SHARE");
 
     /// @inheritdoc IYieldRepurchaseFacilityV2ConfigTimelock
+    bytes32 public constant override SELL_SHARES_DOMAIN =
+        keccak256("YIELD_REPURCHASE_FACILITY_V2_SELL_SHARES");
+
+    /// @inheritdoc IYieldRepurchaseFacilityV2ConfigTimelock
     bytes32 public constant override ASSET_STATUS_DOMAIN =
         keccak256("YIELD_REPURCHASE_FACILITY_V2_ASSET_STATUS");
 
@@ -124,8 +130,8 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
         keccak256("YIELD_REPURCHASE_FACILITY_V2_CLEARINGHOUSE_OFFSET");
 
     /// @inheritdoc IYieldRepurchaseFacilityV2ConfigTimelock
-    bytes32 public constant override CLEARINGHOUSE_INCLUSION_DOMAIN =
-        keccak256("YIELD_REPURCHASE_FACILITY_V2_CLEARINGHOUSE_INCLUSION");
+    bytes32 public constant override CLEARINGHOUSE_STATUS_DOMAIN =
+        keccak256("YIELD_REPURCHASE_FACILITY_V2_CLEARINGHOUSE_STATUS");
 
     /// @notice The number of configuration keys `enableAsset` reserves: the status domain and
     ///         the next yield domain of its vault.
@@ -135,9 +141,9 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     ///         for each of the 15 sub-actions of a maximal batch.
     uint256 internal constant _MAX_CONFIG_KEYS_PER_BATCH = 30;
 
-    /// @notice The number of interfaces the constructor requires the configuration policy to
-    ///         advertise: `IYieldRepurchaseFacilityV2Config`, `IConfigOperator`, and
-    ///         `IEnabler`.
+    /// @notice The number of interfaces the constructor, `enable`, and `reEnable` require the
+    ///         configuration policy to advertise: `IYieldRepurchaseFacilityV2Config`,
+    ///         `IConfigOperator`, and `IEnabler`.
     uint256 internal constant _CONFIG_INTERFACE_COUNT = 3;
 
     /// @notice Keycode for the ROLES module dependency.
@@ -165,35 +171,19 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     ///        (`PolicyDependency_InvalidDependency`).
     ///      - `config_` reports a kernel other than `kernel_`
     ///        (`PolicyDependency_KernelMismatch`).
-    ///      - `initialTimelockDelay_` is outside `[MIN_TIMELOCK_DELAY, MAX_TIMELOCK_DELAY]`.
     ///      - `gracePeriod_` is zero or not less than `MAX_GRACE_PERIOD`.
     /// @param kernel_ The Olympus Kernel.
     /// @param config_ The configuration policy that receives the queued actions.
-    /// @param initialTimelockDelay_ The initial timelock delay, in seconds.
     /// @param gracePeriod_ The initial re-enable grace window, in seconds.
     constructor(
         Kernel kernel_,
         address config_,
-        uint48 initialTimelockDelay_,
         uint32 gracePeriod_
-    )
-        Policy(kernel_)
-        ReEnablerGracePeriod(gracePeriod_)
-        ConfigTimelockBatchQueue(initialTimelockDelay_)
-    {
+    ) Policy(kernel_) ReEnablerGracePeriod(gracePeriod_) ConfigTimelockBatchQueue(TIMELOCK_DELAY) {
         if (address(kernel_) == address(0))
             revert IYieldRepurchaseFacilityV2ConfigTimelock_ZeroAddress();
         _requireValidGracePeriod(gracePeriod_);
-        if (config_ == address(0))
-            revert IYieldRepurchaseFacilityV2ConfigTimelock_InvalidConfig(config_);
-
-        bytes4[] memory configInterfaceIds = new bytes4[](_CONFIG_INTERFACE_COUNT);
-        configInterfaceIds[0] = type(IYieldRepurchaseFacilityV2Config).interfaceId;
-        configInterfaceIds[1] = type(IConfigOperator).interfaceId;
-        configInterfaceIds[2] = type(IEnabler).interfaceId;
-        if (!ERC165Checker.supportsAllInterfaces(config_, configInterfaceIds))
-            revert IYieldRepurchaseFacilityV2ConfigTimelock_InvalidConfig(config_);
-
+        _requireConfigInterfaces(config_);
         PolicyDependency.requireSameKernel(config_, address(kernel_));
 
         _CONFIG = IYieldRepurchaseFacilityV2Config(config_);
@@ -261,6 +251,30 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
                 address(_CONFIG),
                 IYieldRepurchaseFacilityV2Config.setYieldBuybackShare.selector,
                 abi.encode(vault_, newShare_)
+            );
+    }
+
+    /// @inheritdoc IYieldRepurchaseFacilityV2ConfigTimelock
+    /// @dev Reverts if:
+    ///      - This policy is not an active policy of its kernel
+    ///        (`IYieldRepurchaseFacilityV2ConfigTimelock_PolicyNotActive`).
+    ///      - This policy is disabled.
+    ///      - The caller does not hold the yrf_admin role.
+    ///      - The configuration policy is disabled, is not an active policy of this policy's
+    ///        kernel, or does not report that kernel (`PolicyDependency` errors).
+    ///      - The configuration policy does not name this policy as its config operator.
+    ///      - `validateSetSellShares` of the configuration policy rejects the arguments.
+    ///      - The sell-shares domain of `vault_` is reserved by an unresolved action
+    ///        (`IConfigTimelockBatchQueue_ConfigKeyPending`).
+    function queueSetSellShares(
+        address vault_,
+        bool sellShares_
+    ) external override returns (uint64 actionId) {
+        return
+            _queueAction(
+                address(_CONFIG),
+                IYieldRepurchaseFacilityV2Config.setSellShares.selector,
+                abi.encode(vault_, sellShares_)
             );
     }
 
@@ -370,7 +384,7 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     ///        kernel, or does not report that kernel (`PolicyDependency` errors).
     ///      - The configuration policy does not name this policy as its config operator.
     ///      - `validateExcludeClearinghouse` of the configuration policy rejects the argument.
-    ///      - The inclusion domain of `clearinghouse_` is reserved by an unresolved action
+    ///      - The status domain of `clearinghouse_` is reserved by an unresolved action
     ///        (`IConfigTimelockBatchQueue_ConfigKeyPending`).
     function queueExcludeClearinghouse(
         address clearinghouse_
@@ -458,24 +472,6 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
         return _queueAction(actions_);
     }
 
-    // ========== CONFIGURATION ========== //
-
-    /// @inheritdoc IYieldRepurchaseFacilityV2ConfigTimelock
-    /// @dev Setting the current value writes and emits. The admin role is expected to be
-    ///      held only by the OCG timelock, so the change is de-facto timelocked.
-    ///
-    ///      Reverts if:
-    ///      - This policy is not an active policy of its kernel
-    ///        (`IYieldRepurchaseFacilityV2ConfigTimelock_PolicyNotActive`).
-    ///      - The caller does not hold the admin role.
-    ///      - `delay_` is outside `[MIN_TIMELOCK_DELAY, MAX_TIMELOCK_DELAY]`
-    ///        (`ITimelockBatchQueue_TimelockDelayInvalid`).
-    function setTimelockDelay(uint48 delay_) external override {
-        _requireOwnActive();
-        _requireRole(msg.sender, ADMIN_ROLE);
-        _setTimelockDelay(delay_);
-    }
-
     // ========== CONFIG TIMELOCK HOOKS ========== //
 
     /// @inheritdoc ConfigTimelockBatchQueue
@@ -527,6 +523,10 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
             (address vault, uint256 newShare) = abi.decode(payload, (address, uint256));
             _requireCanonicalPayload(payload, abi.encode(vault, newShare), selector);
             configPolicy.validateSetYieldBuybackShare(vault, newShare);
+        } else if (selector == IYieldRepurchaseFacilityV2Config.setSellShares.selector) {
+            (address vault, bool sellShares) = abi.decode(payload, (address, bool));
+            _requireCanonicalPayload(payload, abi.encode(vault, sellShares), selector);
+            configPolicy.validateSetSellShares(vault, sellShares);
         } else if (selector == IYieldRepurchaseFacilityV2Config.setInitialDiscount.selector) {
             uint256 initialDiscount = abi.decode(payload, (uint256));
             _requireCanonicalPayload(payload, abi.encode(initialDiscount), selector);
@@ -621,6 +621,8 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
         keys = new bytes32[](1);
         if (selector == IYieldRepurchaseFacilityV2Config.setYieldBuybackShare.selector) {
             keys[0] = _entityKey(YIELD_BUYBACK_SHARE_DOMAIN, entity);
+        } else if (selector == IYieldRepurchaseFacilityV2Config.setSellShares.selector) {
+            keys[0] = _entityKey(SELL_SHARES_DOMAIN, entity);
         } else if (
             selector == IYieldRepurchaseFacilityV2Config.increaseClearinghouseOffset.selector
         ) {
@@ -628,7 +630,7 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
         } else if (selector == IYieldRepurchaseFacilityV2Config.decreaseNextYield.selector) {
             keys[0] = _entityKey(NEXT_YIELD_DOMAIN, entity);
         } else if (selector == IYieldRepurchaseFacilityV2Config.excludeClearinghouse.selector) {
-            keys[0] = _entityKey(CLEARINGHOUSE_INCLUSION_DOMAIN, entity);
+            keys[0] = _entityKey(CLEARINGHOUSE_STATUS_DOMAIN, entity);
         } else {
             // Only `disableAsset` remains: `_entityAddress` reverts for any unsupported
             // selector.
@@ -646,14 +648,18 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     ///        maxPricePremium)`;
     ///      - yield buyback share: `abi.encode(YIELD_BUYBACK_SHARE_DOMAIN, facility, operator,
     ///        vault, yieldBuybackShare)`;
+    ///      - sell-shares mode: `abi.encode(SELL_SHARES_DOMAIN, facility, operator, vault,
+    ///        sellShares, asyncRedeem)`;
     ///      - asset status: `abi.encode(ASSET_STATUS_DOMAIN, facility, operator, vault,
     ///        isAssetEnabled, backingVault == vault)`;
     ///      - next yield: `abi.encode(NEXT_YIELD_DOMAIN, facility, operator, vault,
     ///        nextYield)`;
     ///      - Clearinghouse offset: `abi.encode(CLEARINGHOUSE_OFFSET_DOMAIN, facility,
     ///        operator, clearinghouse, offset)`;
-    ///      - Clearinghouse inclusion: `abi.encode(CLEARINGHOUSE_INCLUSION_DOMAIN, facility,
-    ///        operator, clearinghouse, isIncluded)`.
+    ///      - Clearinghouse status: `abi.encode(CLEARINGHOUSE_STATUS_DOMAIN, facility,
+    ///        operator, clearinghouse, status, reserve)`, the two values of
+    ///        `clearinghouseStatus` of the facility; the reserve is the zero address unless the
+    ///        Clearinghouse is included.
     ///
     ///      The config operator is hashed next to the live check of `_validateConfigQueue` and
     ///      `_validateExecution`, which require it to be this policy. The hash carries no
@@ -661,19 +667,21 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     ///      value before the execution produces the queue-time hash again.
     ///
     ///      The per-vault fields are read through `getAssetConfig`, which reverts for a
-    ///      de-registered vault: the action then cannot execute and holds its domains until
-    ///      it is cancelled. A vault registered again after a de-registration is not
-    ///      distinguished from its original registration: only the guarded fields are
-    ///      hashed. The next yield preimage duplicates the compare-and-set guard of
-    ///      `decreaseNextYield`, so a weekly reset that replaces the stored value is detected
-    ///      before the dispatch; the yield snapshots, the unfunded carry, and the live
-    ///      `principalReceivables` of a Clearinghouse are not hashed.
+    ///      vault that is no longer registered, after its de-registration or its replacement
+    ///      by another vault: the action then cannot execute and holds its domains until it is
+    ///      cancelled. A vault registered again afterwards is not distinguished from its
+    ///      original registration: only the guarded fields are hashed. The next yield preimage
+    ///      duplicates the compare-and-set guard of `decreaseNextYield`, so a weekly reset that
+    ///      replaces the stored value is detected before the dispatch; the yield snapshots, the
+    ///      unfunded carry, and the live `principalReceivables` of a Clearinghouse are not
+    ///      hashed.
     ///
     ///      Reverts if:
     ///      - `key_` is not one of the keys that `_configKeys` returns for `action_`
     ///        (`IYieldRepurchaseFacilityV2ConfigTimelock_UnsupportedConfigKey`).
     ///      - The facility rejects a state read, including
-    ///        `IYieldRepurchaseFacilityV2_AssetNotRegistered` for a de-registered vault.
+    ///        `IYieldRepurchaseFacilityV2_AssetNotRegistered` for a vault that is no longer
+    ///        registered.
     function _currentConfigStateHash(
         uint64,
         uint256,
@@ -719,6 +727,22 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
                     )
                 );
         }
+        if (key_ == _entityKey(SELL_SHARES_DOMAIN, entity)) {
+            IYieldRepurchaseFacilityV2.ReserveAsset memory assetConfig = facility.getAssetConfig(
+                entity
+            );
+            return
+                keccak256(
+                    abi.encode(
+                        SELL_SHARES_DOMAIN,
+                        facility,
+                        operator,
+                        entity,
+                        assetConfig.sellShares,
+                        assetConfig.asyncRedeem
+                    )
+                );
+        }
         if (key_ == _entityKey(ASSET_STATUS_DOMAIN, entity)) {
             IYieldRepurchaseFacilityV2.ReserveAsset memory assetConfig = facility.getAssetConfig(
                 entity
@@ -759,15 +783,20 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
                     )
                 );
         }
-        if (key_ == _entityKey(CLEARINGHOUSE_INCLUSION_DOMAIN, entity)) {
+        if (key_ == _entityKey(CLEARINGHOUSE_STATUS_DOMAIN, entity)) {
+            (
+                IYieldRepurchaseFacilityV2.ClearinghouseStatus status,
+                address includedReserve
+            ) = facility.clearinghouseStatus(entity);
             return
                 keccak256(
                     abi.encode(
-                        CLEARINGHOUSE_INCLUSION_DOMAIN,
+                        CLEARINGHOUSE_STATUS_DOMAIN,
                         facility,
                         operator,
                         entity,
-                        facility.isClearinghouseIncluded(entity)
+                        status,
+                        includedReserve
                     )
                 );
         }
@@ -795,6 +824,9 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
         if (selector == IYieldRepurchaseFacilityV2Config.setYieldBuybackShare.selector) {
             (address vault, uint256 newShare) = abi.decode(payload, (address, uint256));
             _CONFIG.setYieldBuybackShare(vault, newShare);
+        } else if (selector == IYieldRepurchaseFacilityV2Config.setSellShares.selector) {
+            (address vault, bool sellShares) = abi.decode(payload, (address, bool));
+            _CONFIG.setSellShares(vault, sellShares);
         } else if (selector == IYieldRepurchaseFacilityV2Config.setInitialDiscount.selector) {
             _CONFIG.setInitialDiscount(abi.decode(payload, (uint256)));
         } else if (selector == IYieldRepurchaseFacilityV2Config.setMaxPricePremium.selector) {
@@ -864,39 +896,39 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     ///      configuration policy nor its config operator: the configuration keys of a stale or
     ///      expired action are released without restoring the enabled state of either policy. A
     ///      policy that the Kernel has deactivated has to be activated again before its actions
-    ///      can be cancelled, whoever the caller is and whether or not the action has expired.
+    ///      can be cancelled, whoever the caller is.
     ///
-    ///      While the action has not expired, cancellation is restricted to the admin role, the
-    ///      emergency role, and the proposer of the action. The proposer is compared by
-    ///      address, whether or not it still holds the yrf_admin role. Once the block timestamp
-    ///      is past `expiresAt`, the last timestamp at which the action can execute, any caller
-    ///      may cancel it.
+    ///      The proposer of the action and a current holder of the emergency role may cancel it
+    ///      before it becomes executable, within its execution window, and after it expires.
+    ///      The proposer is compared by address, so it keeps the right after losing the
+    ///      yrf_admin role, and another holder of the yrf_admin role cannot cancel the action.
+    ///      The admin role alone does not authorize a cancellation, and expiry does not widen
+    ///      the set of callers: an expired action holds its configuration keys until its
+    ///      proposer or the emergency role cancels it.
     ///
     ///      Reverts if:
     ///      - This policy is not an active policy of its kernel
     ///        (`IYieldRepurchaseFacilityV2ConfigTimelock_PolicyNotActive`).
-    ///      - The action has not expired and `caller_` holds neither the admin role nor the
-    ///        emergency role and is not the proposer of the action (`NotAuthorised`).
+    ///      - `caller_` is not the proposer of the action and does not hold the emergency role
+    ///        (`NotAuthorised`).
     function _validateCancellation(
         address caller_,
         uint64,
         ITimelockBatchQueue.QueuedAction storage action_
     ) internal view override {
         _requireOwnActive();
-        if (_getBlockTimestamp() > action_.expiresAt) return;
-        _requireAuthorized(
-            !_isAdmin(caller_) && !_hasRole(caller_, EMERGENCY_ROLE) && caller_ != action_.proposer
-        );
+        _requireAuthorized(caller_ != action_.proposer && !_isEmergency(caller_));
     }
 
     /// @inheritdoc TimelockBatchQueue
+    /// @dev The delay is set once, by the constructor, to `TIMELOCK_DELAY`.
+    ///
+    ///      Reverts if:
+    ///      - `delay_` differs from `TIMELOCK_DELAY`
+    ///        (`ITimelockBatchQueue_TimelockDelayInvalid`).
     function _validateTimelockDelay(uint48 delay_) internal pure override {
-        if (delay_ < MIN_TIMELOCK_DELAY || delay_ > MAX_TIMELOCK_DELAY)
-            revert ITimelockBatchQueue_TimelockDelayInvalid(
-                delay_,
-                MIN_TIMELOCK_DELAY,
-                MAX_TIMELOCK_DELAY
-            );
+        if (delay_ != TIMELOCK_DELAY)
+            revert ITimelockBatchQueue_TimelockDelayInvalid(delay_, TIMELOCK_DELAY, TIMELOCK_DELAY);
     }
 
     /// @inheritdoc TimelockBatchQueue
@@ -915,6 +947,8 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     ///        (`IYieldRepurchaseFacilityV2ConfigTimelock_PolicyNotActive`).
     ///      - `data_` is not empty
     ///        (`IYieldRepurchaseFacilityV2ConfigTimelock_InvalidEnablerData`).
+    ///      - The configuration policy does not advertise the interfaces the constructor
+    ///        requires (`IYieldRepurchaseFacilityV2ConfigTimelock_InvalidConfig`).
     ///      - The configuration policy does not report this policy's kernel through a
     ///        readable `kernel()`, or is not an active policy of it (`PolicyDependency`
     ///        errors).
@@ -922,8 +956,7 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     function _beforeEnable(bytes calldata data_) internal view override {
         _requireOwnActive();
         _requireEmptyEnablerData(data_);
-        _requireConfigActive();
-        _requireOperatorOfConfig();
+        _validateActivation();
     }
 
     /// @inheritdoc EnablerV2
@@ -954,6 +987,8 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     ///      - The grace window since the last transition has elapsed (`GracePeriod_Expired`).
     ///      - This policy is not an active policy of its kernel
     ///        (`IYieldRepurchaseFacilityV2ConfigTimelock_PolicyNotActive`).
+    ///      - The configuration policy does not advertise the interfaces the constructor
+    ///        requires (`IYieldRepurchaseFacilityV2ConfigTimelock_InvalidConfig`).
     ///      - The configuration policy does not report this policy's kernel through a
     ///        readable `kernel()`, or is not an active policy of it (`PolicyDependency`
     ///        errors).
@@ -961,6 +996,23 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     function _beforeReEnable() internal override {
         super._beforeReEnable();
         _requireOwnActive();
+        _validateActivation();
+    }
+
+    /// @notice Validates the configuration policy before this policy is enabled or re-enabled:
+    ///         its interfaces, its Kernel binding and activity, and the config operator
+    ///         binding.
+    /// @dev The enabled state of the configuration policy is not read.
+    ///
+    ///      Reverts if:
+    ///      - The configuration policy does not advertise the interfaces the constructor
+    ///        requires (`IYieldRepurchaseFacilityV2ConfigTimelock_InvalidConfig`).
+    ///      - The configuration policy does not report this policy's kernel through a
+    ///        readable `kernel()`, or is not an active policy of it (`PolicyDependency`
+    ///        errors).
+    ///      - The configuration policy does not name this policy as its config operator.
+    function _validateActivation() private view {
+        _requireConfigInterfaces(address(_CONFIG));
         _requireConfigActive();
         _requireOperatorOfConfig();
     }
@@ -979,13 +1031,14 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     ///        (`IYieldRepurchaseFacilityV2ConfigTimelock_PolicyNotActive`).
     ///      - The contract is disabled.
     ///      - The caller does not hold the admin role.
-    ///      - `period_` is zero.
     ///      - `period_` is not less than `MAX_GRACE_PERIOD`.
+    ///      - `period_` is zero.
     function setGracePeriod(uint32 period_) public override {
         _requireOwnActive();
         _requireEnabled();
+        _authorizeSetGracePeriod();
         _requireValidGracePeriod(period_);
-        super.setGracePeriod(period_);
+        _setGracePeriod(period_);
     }
 
     // ========== INTERNAL HELPERS ========== //
@@ -1020,6 +1073,21 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
     ///        (`PolicyDependency_NotActive`).
     function _requireConfigActive() internal view {
         PolicyDependency.requireActive(address(_CONFIG), address(kernel));
+    }
+
+    /// @notice Reverts with `IYieldRepurchaseFacilityV2ConfigTimelock_InvalidConfig` unless
+    ///         `config_` advertises `IYieldRepurchaseFacilityV2Config`, `IConfigOperator`, and
+    ///         `IEnabler` through ERC165.
+    /// @dev The queries run through `ERC165Checker`, which reads a failed query as an
+    ///      unsupported interface: the zero address, an address without code, and a
+    ///      `supportsInterface` call that reverts are rejected with the same error.
+    function _requireConfigInterfaces(address config_) private view {
+        bytes4[] memory configInterfaceIds = new bytes4[](_CONFIG_INTERFACE_COUNT);
+        configInterfaceIds[0] = type(IYieldRepurchaseFacilityV2Config).interfaceId;
+        configInterfaceIds[1] = type(IConfigOperator).interfaceId;
+        configInterfaceIds[2] = type(IEnabler).interfaceId;
+        if (!ERC165Checker.supportsAllInterfaces(config_, configInterfaceIds))
+            revert IYieldRepurchaseFacilityV2ConfigTimelock_InvalidConfig(config_);
     }
 
     /// @notice Reverts with `IYieldRepurchaseFacilityV2ConfigTimelock_PolicyNotActive` unless
@@ -1077,6 +1145,7 @@ contract YieldRepurchaseFacilityV2ConfigTimelock is
         bytes4 selector = action_.selector;
         if (
             selector == IYieldRepurchaseFacilityV2Config.setYieldBuybackShare.selector ||
+            selector == IYieldRepurchaseFacilityV2Config.setSellShares.selector ||
             selector == IYieldRepurchaseFacilityV2Config.increaseClearinghouseOffset.selector ||
             selector == IYieldRepurchaseFacilityV2Config.decreaseNextYield.selector ||
             selector == IYieldRepurchaseFacilityV2Config.excludeClearinghouse.selector ||

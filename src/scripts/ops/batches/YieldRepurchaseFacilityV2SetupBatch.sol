@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Unlicense
-// solhint-disable custom-errors, one-contract-per-file
+// solhint-disable custom-errors
 pragma solidity ^0.8.24;
 
 // Script code, run off-chain by forge: calls in loops are simulated rather than paid for
 // on-chain, and a failed `require` is meant to abort the whole run with its message.
-// forge-lint: disable-start(calls-loop,custom-errors,require-revert-in-loop)
+// forge-lint: disable-start(calls-loop,custom-errors)
 
 import {console2} from "@forge-std-1.16.2/console2.sol";
 
@@ -12,8 +12,8 @@ import {console2} from "@forge-std-1.16.2/console2.sol";
 import {IEnablerV2} from "src/bases/interfaces/IEnablerV2.sol";
 import {IGracePeriod} from "src/bases/interfaces/IGracePeriod.sol";
 import {IPeriodicTaskManager} from "src/bases/interfaces/IPeriodicTaskManager.sol";
-import {AggregatorV2V3Interface} from "src/interfaces/AggregatorV2V3Interface.sol";
 import {IBondAuctioneer} from "src/interfaces/IBondAuctioneer.sol";
+import {IBondAuctioneerOwner} from "src/interfaces/IBondAuctioneerOwner.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IERC4626} from "src/interfaces/IERC4626.sol";
 import {IPeriodicTask} from "src/interfaces/IPeriodicTask.sol";
@@ -21,19 +21,19 @@ import {IVersioned} from "src/interfaces/IVersioned.sol";
 import {IPRICEv2} from "src/modules/PRICE/IPRICE.v2.sol";
 import {IEnabler} from "src/periphery/interfaces/IEnabler.sol";
 import {IBackingOracle} from "src/policies/interfaces/backing-oracle/IBackingOracle.sol";
-import {IClearinghouseReserve} from "src/policies/interfaces/IClearinghouseReserve.sol";
-import {IGenericClearinghouse} from "src/policies/interfaces/IGenericClearinghouse.sol";
 import {IYieldRepoV1_2} from "src/policies/interfaces/IYieldRepoV1_2.sol";
+import {IYieldRepurchaseFacilityV2} from "src/policies/interfaces/yield-repurchase-facility/IYieldRepurchaseFacilityV2.sol";
 import {IYieldRepurchaseFacilityV2Config} from "src/policies/interfaces/yield-repurchase-facility/IYieldRepurchaseFacilityV2Config.sol";
 import {IYieldRepurchaseFacilityV2Lens} from "src/policies/interfaces/yield-repurchase-facility/IYieldRepurchaseFacilityV2Lens.sol";
+import {IYieldRepurchaseFacilityV2Task} from "src/policies/interfaces/yield-repurchase-facility/IYieldRepurchaseFacilityV2Task.sol";
 import {IYieldRepurchaseFacilityV2View} from "src/policies/interfaces/yield-repurchase-facility/IYieldRepurchaseFacilityV2View.sol";
 import {IConfigOperator} from "src/policies/interfaces/utils/IConfigOperator.sol";
-import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQueue.sol";
-import {IYieldRepurchaseFacilityV2Activator} from "src/proposals/interfaces/IYieldRepurchaseFacilityV2Activator.sol";
+import {IYieldRepurchaseFacilityV2Activator} from "src/proposals/helpers/interfaces/IYieldRepurchaseFacilityV2Activator.sol";
 
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
 import {IERC165} from "@openzeppelin-5.7.0/utils/introspection/IERC165.sol";
+import {YieldRepurchaseFacilityV2ClearinghouseReadLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2ClearinghouseReadLib.sol";
 import {YieldRepurchaseFacilityV2Constants} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2Constants.sol";
 import {BackingOracleConfigLib} from "src/scripts/ops/lib/BackingOracleConfigLib.sol";
 import {ChainUtils} from "src/scripts/ops/lib/ChainUtils.sol";
@@ -47,27 +47,19 @@ import {RolesAdmin} from "src/policies/RolesAdmin.sol";
 import {ADMIN_ROLE, BACKING_ADMIN_ROLE, EMERGENCY_ROLE, HEART_ROLE, YRF_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 import {YieldRepurchaseFacilityV2BatchScript} from "src/scripts/ops/lib/YieldRepurchaseFacilityV2BatchScript.sol";
 
-// The one-function interface of the auctioneer owner is declared next to its only consumer
-// forge-lint: disable-start(multi-contract-file)
-
-/// @notice The owner getter of the Bond Protocol auctioneer, which `IBondAuctioneer` does not
-///         declare.
-interface IBondAuctioneerOwner {
-    function owner() external view returns (address);
-}
-
 /// @title YieldRepurchaseFacilityV2SetupBatch
 /// @notice The batches around the launch of the YieldRepurchaseFacilityV2 stack: the facility,
-///         its configuration policy, its config timelock, and the BackingOracle with its
-///         config timelock. The launch itself (bindings, roles, the first `enable` of the five
-///         policies, the assets, the Clearinghouses and the Heart task) is an OCG proposal;
+///         its Heart task, its configuration policy, its config timelock, and the BackingOracle
+///         with its config timelock. The launch itself (bindings, roles, the first `enable` of the five
+///         policies that have an enabled state, the assets, the Clearinghouses and the place of
+///         the task in the Heart) is an OCG proposal;
 ///         these batches prepare it and clean up after it. Every action is conditional on the
 ///         live state, so a second run on a converged state proposes nothing.
 ///
+///         The six policies are activated in the Kernel by `KernelBatch.sendActions`,
+///         after the readiness report of this batch shows its Deployment section green.
+///
 ///         Entry points:
-///         - `setupKernel` (DAO MS as the Kernel executor, before the proposal): activate the
-///           five policies in the Kernel, after checking that the deployment is bound
-///           together and matches `env.json`. Nothing is enabled.
 ///         - `setCallbackAuthStatus` (the Safe that owns the bond auctioneer, before the
 ///           proposal): authorize the facility as a market callback, without which its
 ///           `enable` reverts.
@@ -87,7 +79,6 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
 
     string internal constant LENS_KEY = "olympus.periphery.YieldRepurchaseFacilityV2Lens";
     string internal constant V1_KEY = "olympus.policies.YieldRepurchaseFacility";
-    string internal constant HEART_KEY = "olympus.policies.OlympusHeart";
     string internal constant ROLES_ADMIN_KEY = "olympus.policies.RolesAdmin";
     string internal constant OHM_KEY = "olympus.legacy.OHM";
     string internal constant USDS_KEY = "external.tokens.USDS";
@@ -98,7 +89,6 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
     string internal constant EMERGENCY_MS_KEY = "olympus.multisig.emergency";
     string internal constant OCG_TIMELOCK_KEY = "olympus.governance.Timelock";
     string internal constant ACTIVATOR_KEY = "olympus.proposals.YieldRepurchaseFacilityV2Activator";
-    string internal constant PRICE_CONFIG_KEY = "olympus.policies.OlympusPriceConfigV2";
     string internal constant USDE_KEY = "external.tokens.USDe";
     string internal constant SUSDE_KEY = "external.tokens.sUSDe";
 
@@ -108,8 +98,6 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
 
     /// @notice The number of assets the activator registers: the sUSDS and sUSDe vaults.
     uint256 internal constant LAUNCH_ASSET_COUNT = 2;
-
-    uint256 internal constant ONE_HUNDRED_PERCENT_BPS = 10_000;
 
     /// @notice The decimals of the PRICE module prices and of the backing value.
     uint8 internal constant PRICE_DECIMALS = 18;
@@ -122,68 +110,7 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
     /// @notice The failure count of the running readiness check.
     uint256 internal _failures;
 
-    /// @notice The policies `setupKernel` activates, which must stay disabled.
-    address[] internal _activated;
-
     // =========== ENTRY POINTS =========== //
-
-    /// @notice Activates the five policies of the stack in the Kernel (DAO MS as the Kernel
-    ///         executor, before the launch proposal).
-    /// @dev Each activation is added only when the policy is not active. The activation of a
-    ///      policy runs its `configureDependencies`, which checks the versions of the modules
-    ///      it reads. Nothing is enabled and nothing is bound: both belong to the proposal.
-    ///
-    ///      The heart beat validation is skipped: the batch activates only policies that are
-    ///      disabled, and a heart beat reads nothing of a disabled policy of the stack.
-    ///
-    ///      Reverts if:
-    ///      - The args file is not empty.
-    ///      - The desired state of `env.json` is malformed (see
-    ///        `YieldRepurchaseFacilityV2ConfigLib`).
-    ///      - The contracts of the stack are not bound to each other, or one reports another
-    ///        Kernel.
-    ///      - The batch owner is not the Kernel executor.
-    ///      - A grace period, the timelock delay or the step gas limit of the deployment
-    ///        differs from `env.json`, or the facility is bound to another OHM, bond
-    ///        auctioneer or teller than `env.json` records, or the lens to another facility.
-    ///      - A policy that is not active is enabled.
-    /// @param useDaoMS_ Whether to use the DAO MS as the owner.
-    /// @param argsFile_ Path to the arguments file (unused, must be empty).
-    /// @param ledgerDerivationPath_ Derivation path for Ledger signing (if applicable).
-    function setupKernel(
-        bool useDaoMS_,
-        string calldata argsFile_,
-        string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
-        _validateArgsFileEmpty(argsFile_);
-        // Only disabled policies are activated, and none of them is a Heart task yet
-        _skipHeartbeatValidation = true;
-
-        Stack memory stack = _stack();
-        YieldRepurchaseFacilityV2ConfigLib.DesiredConfig
-            memory desired = YieldRepurchaseFacilityV2ConfigLib.desiredConfig(env, chain);
-
-        console2.log("\n=== Activate the YieldRepurchaseFacilityV2 stack in the Kernel ===");
-        console2.log("Kernel:", stack.kernel);
-        console2.log("BackingOracle:", stack.oracle);
-        console2.log("BackingOracleConfigTimelock:", stack.oracleTimelock);
-        console2.log("YieldRepurchaseFacilityV2Config:", stack.config);
-        console2.log("YieldRepurchaseFacilityV2ConfigTimelock:", stack.timelock);
-        console2.log("YieldRepurchaseFacilityV2:", stack.facility);
-
-        _requireKernelExecutor(stack.kernel);
-        _requireDeployedAsDeclared(stack, desired.parameters);
-
-        _planActivation(stack.kernel, stack.oracle, ORACLE_NAME);
-        _planActivation(stack.kernel, stack.oracleTimelock, ORACLE_TIMELOCK_NAME);
-        _planActivation(stack.kernel, stack.config, CONFIG_NAME);
-        _planActivation(stack.kernel, stack.timelock, TIMELOCK_NAME);
-        _planActivation(stack.kernel, stack.facility, FACILITY_NAME);
-
-        _setPostBatchValidateSelector(this._validateSetupKernel.selector);
-
-        proposeBatch();
-    }
 
     /// @notice Authorizes the facility as a market callback on the bond auctioneer (the Safe
     ///         that owns the auctioneer, before the launch proposal).
@@ -280,17 +207,16 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
     /// @notice The launch readiness report (read-only, any sender): what has to hold before
     ///         the launch proposal is submitted.
     /// @dev Prints one `[ OK ]` or `[FAIL]` line per check, `[INFO]` lines for the state that
-    ///      the proposal itself establishes, `[TODO]` lines for the `env.json` values that
-    ///      have to be verified again before the proposal contracts are deployed, and a final
-    ///      `READINESS RESULT <chain>: GREEN|RED` line. It does not revert on a red result: a
+    ///      the proposal itself establishes, `[WARN]` lines for a difference between the
+    ///      Clearinghouse list of a recorded activator and the CHREG registry that `activate`
+    ///      accepts and the build of the proposal refuses, `[TODO]` lines for the `env.json`
+    ///      values that have to be verified again before the proposal contracts are deployed,
+    ///      and a final `READINESS RESULT <chain>: GREEN|RED` line, which counts the `[FAIL]`
+    ///      lines alone. It does not revert on a red result: a
     ///      reverted script would swallow its own log, so a wrapper derives the exit code
     ///      from the verdict line. Each section runs in its own call: a section that reverts
     ///      (a malformed `env.json`, an address that is not the expected contract) is one
     ///      failed line, and the report continues. Performs no state change on the chain.
-    ///
-    ///      The parameters the launch registers USDe with in the PRICE module (the update
-    ///      threshold of the feed, the expected price and its tolerance) are read from the
-    ///      activator recorded in `env.json`, which holds them as public constants.
     function checkReadiness() external {
         _loadEnv(ChainUtils._getChainName(block.chainid));
         _failures = 0;
@@ -333,8 +259,9 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
     ///      - The batch owner is not the Kernel executor.
     ///      - v1.2 is active in the Kernel and is not shut down or is a periodic task of the
     ///        Heart.
-    ///      - v1.2 is active in the Kernel and the v2 facility is not active in the Kernel,
-    ///        not enabled, or not a periodic task of the Heart.
+    ///      - v1.2 is active in the Kernel and the v2 facility is not active in the Kernel or not
+    ///        enabled, does not name the task of `env.json`, or that task is not active in the
+    ///        Kernel or not a periodic task of the Heart.
     /// @param useDaoMS_ Whether to use the DAO MS as the owner.
     /// @param argsFile_ Path to the arguments file (unused, must be empty).
     /// @param ledgerDerivationPath_ Derivation path for Ledger signing (if applicable).
@@ -352,6 +279,7 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         console2.log("Kernel:", stack.kernel);
         console2.log("YieldRepurchaseFacility v1.2:", v1);
         console2.log("YieldRepurchaseFacilityV2:", stack.facility);
+        console2.log("YieldRepurchaseFacilityV2Task:", stack.task);
 
         if (!_isActive(stack.kernel, v1)) {
             console2.log("v1.2 is already inactive in the Kernel. Skipping.");
@@ -372,30 +300,6 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
 
     // =========== VALIDATION =========== //
 
-    /// @notice Validates the state after `setupKernel`: the five policies are active in the
-    ///         Kernel, and the ones this run activated are still disabled.
-    function _validateSetupKernel() external view {
-        Stack memory stack = _stack();
-
-        console2.log("\nValidating setupKernel post-batch state");
-        _requireActiveAfter(stack.kernel, stack.oracle, ORACLE_NAME);
-        _requireActiveAfter(stack.kernel, stack.oracleTimelock, ORACLE_TIMELOCK_NAME);
-        _requireActiveAfter(stack.kernel, stack.config, CONFIG_NAME);
-        _requireActiveAfter(stack.kernel, stack.timelock, TIMELOCK_NAME);
-        _requireActiveAfter(stack.kernel, stack.facility, FACILITY_NAME);
-        console2.log("  The five policies are active in the Kernel");
-
-        uint256 length = _activated.length;
-        for (uint256 i = 0; i < length; ++i) {
-            require(
-                !IEnabler(_activated[i]).isEnabled(),
-                string.concat("Policy ", vm.toString(_activated[i]), " is enabled")
-            );
-        }
-        console2.log("  The policies this batch activated are disabled");
-        console2.log("setupKernel post-batch validation passed");
-    }
-
     /// @notice Validates the state after `setCallbackAuthStatus`.
     function _validateCallbackAuthStatus() external view {
         address auctioneer = _envAddressNotZero(AUCTIONEER_KEY);
@@ -410,23 +314,25 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         console2.log("setCallbackAuthStatus post-batch validation passed");
     }
 
-    /// @notice Validates the state after `deactivateV1`: v1.2 is inactive, and the v2 facility
-    ///         is active, enabled and a periodic task of the Heart.
+    /// @notice Validates the state after `deactivateV1`: v1.2 is inactive, the v2 facility is
+    ///         active and enabled, and the Heart calls it through its task.
     function _validateDeactivateV1() external view {
         Stack memory stack = _stack();
         address v1 = _envAddressNotZero(V1_KEY);
-        address heart = _envAddressNotZero(HEART_KEY);
 
         console2.log("\nValidating deactivateV1 post-batch state");
         require(!_isActive(stack.kernel, v1), "v1.2 is still active in the Kernel");
         console2.log("  v1.2 is inactive in the Kernel");
         _requireActiveAfter(stack.kernel, stack.facility, FACILITY_NAME);
         require(IEnabler(stack.facility).isEnabled(), "The v2 facility is not enabled");
+        string memory fault = _taskFault(stack);
         require(
-            IPeriodicTaskManager(heart).getPeriodicTaskIndex(stack.facility) != type(uint256).max,
-            "The v2 facility is not a periodic task of the Heart"
+            bytes(fault).length == 0,
+            string.concat("The Heart does not call the v2 facility: ", fault)
         );
-        console2.log("  The v2 facility is active, enabled and a periodic task of the Heart");
+        console2.log(
+            "  The v2 facility is active and enabled, and its task is active and a periodic task of the Heart"
+        );
         console2.log("deactivateV1 post-batch validation passed");
     }
 
@@ -438,26 +344,30 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         _check(true, "env.json declares the desired state of the stack");
         BackingOracleConfigLib.desiredBacking(env, chain);
         _check(true, "env.json declares the backing of the oracle");
-        YieldRepurchaseFacilityV2ConfigLib.usdeUsdPriceFeed(env, chain);
-        _check(true, "env.json declares the USDe/USD price feed");
     }
 
     /// @notice Readiness: the stack is deployed, bound together and matches `env.json`.
     function _readinessDeployment() external {
         address lens = _envAddress(LENS_KEY);
+        address calculator = _envAddress(CLEARINGHOUSE_CALCULATOR_KEY);
         bool recorded = _envAddress(ORACLE_KEY) != address(0) &&
             _envAddress(ORACLE_TIMELOCK_KEY) != address(0) &&
             _envAddress(CONFIG_KEY) != address(0) &&
             _envAddress(TIMELOCK_KEY) != address(0) &&
             _envAddress(FACILITY_KEY) != address(0) &&
-            lens != address(0);
-        _check(recorded, "the five policies and the lens are recorded in env.json");
+            _envAddress(TASK_KEY) != address(0) &&
+            lens != address(0) &&
+            calculator != address(0);
+        _check(
+            recorded,
+            "the six policies, the lens and the Clearinghouse interest calculator are recorded in env.json"
+        );
         if (!recorded) return;
 
         Stack memory stack = _stack();
         _check(
             true,
-            "the five policies report the Kernel of env.json, the timelocks are bound to their destinations and the facility reads the oracle"
+            "the six policies report the Kernel of env.json, the timelocks are bound to their destinations, the facility reads the oracle and the task calls the facility"
         );
         _check(
             IYieldRepurchaseFacilityV2Lens(lens).facility() == stack.facility,
@@ -471,6 +381,10 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
             "the facility uses the bond auctioneer and the teller of env.json"
         );
         _check(facility.context().ohm == _envAddress(OHM_KEY), "the facility is bound to OHM");
+        _check(
+            facility.clearinghouseCalculator() == calculator,
+            "the facility uses the Clearinghouse interest calculator of env.json"
+        );
 
         YieldRepurchaseFacilityV2ConfigLib.DesiredParameters
             memory desired = YieldRepurchaseFacilityV2ConfigLib.desiredParameters(env, chain);
@@ -485,14 +399,6 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
             )
         );
         _check(
-            ITimelockBatchQueue(stack.timelock).timelockDelay() == desired.timelockDelay,
-            string.concat(
-                "the delay of the config timelock is ",
-                vm.toString(uint256(desired.timelockDelay)),
-                " seconds, as in env.json"
-            )
-        );
-        _check(
             facility.stepGasLimit() == desired.stepGasLimit,
             string.concat(
                 "the step gas limit of the facility is ",
@@ -500,10 +406,41 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
                 ", as in env.json"
             )
         );
+        _checkTaskSettings(IYieldRepurchaseFacilityV2Task(stack.task), desired);
+    }
+
+    /// @notice Checks that the gas reserve and the skip delay of the Heart task are those of
+    ///         `env.json`.
+    /// @dev The activator does not compare them, and a holder of `yrf_admin` or `admin` can
+    ///      change them once the task is active in the Kernel, also before the launch.
+    function _checkTaskSettings(
+        IYieldRepurchaseFacilityV2Task task_,
+        YieldRepurchaseFacilityV2ConfigLib.DesiredParameters memory desired_
+    ) internal {
+        uint256 gasReserve = task_.gasReserve();
+        uint256 skipDelay = task_.skipDelay();
+        _check(
+            gasReserve == desired_.taskGasReserve,
+            string.concat(
+                "the gas reserve of the Heart task is ",
+                vm.toString(gasReserve),
+                "; env.json declares ",
+                vm.toString(uint256(desired_.taskGasReserve))
+            )
+        );
+        _check(
+            skipDelay == desired_.taskSkipDelay,
+            string.concat(
+                "the skip delay of the Heart task is ",
+                vm.toString(skipDelay),
+                " seconds; env.json declares ",
+                vm.toString(uint256(desired_.taskSkipDelay))
+            )
+        );
     }
 
     /// @notice Readiness: the Kernel executor, the RolesAdmin admin, the activation of the
-    ///         five policies and the roles the launch and the levers rely on.
+    ///         six policies and the roles the launch and the levers rely on.
     function _readinessKernel() external {
         address kernel = _envAddressNotZero(KERNEL_KEY);
         address daoMS = _envAddressNotZero(DAO_MS_KEY);
@@ -522,6 +459,7 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         _checkActive(kernel, CONFIG_KEY, CONFIG_NAME);
         _checkActive(kernel, TIMELOCK_KEY, TIMELOCK_NAME);
         _checkActive(kernel, FACILITY_KEY, FACILITY_NAME);
+        _checkActive(kernel, TASK_KEY, TASK_NAME);
 
         ROLESv1 roles = _roles(kernel);
         _check(roles.hasRole(ocgTimelock, ADMIN_ROLE), "the OCG timelock holds admin");
@@ -531,7 +469,7 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         );
         _check(
             roles.hasRole(heart, HEART_ROLE),
-            "the Heart holds heart, the role of the periodic task of the facility"
+            "the Heart holds heart, the role that execute() of the task of the facility requires"
         );
         _info(
             string.concat(
@@ -545,8 +483,8 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
     }
 
     /// @notice Readiness: nothing of the stack is enabled, bound or configured yet, the state
-    ///         the launch starts from. `setFacility`, `setConfigurator` and
-    ///         `setConfigOperator` revert on a value that is already set.
+    ///         the launch starts from. `setFacility`, `setConfigurator`, `setConfigOperator` and
+    ///         `setTask` revert on a value that is already set. The task has no enabled state.
     function _readinessPristine() external {
         Stack memory stack = _stack();
 
@@ -565,6 +503,10 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
             IConfigOperator(stack.config).configOperator() == address(0) &&
                 IConfigOperator(stack.oracle).configOperator() == address(0),
             "the configuration policy and the oracle name no config operator yet"
+        );
+        _check(
+            IYieldRepurchaseFacilityV2View(stack.facility).task() == address(0),
+            "the facility names no task yet"
         );
         _check(IBackingOracle(stack.oracle).backing() == 0, "the oracle holds no backing yet");
         _check(
@@ -593,12 +535,13 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         );
     }
 
-    /// @notice Readiness: v1.2 holds the Heart slot the launch hands to the v2 facility.
+    /// @notice Readiness: v1.2 holds the Heart slot the launch hands to the task of the v2
+    ///         facility.
     function _readinessHeart() external {
         address kernel = _envAddressNotZero(KERNEL_KEY);
         address heart = _envAddressNotZero(HEART_KEY);
         address v1 = _envAddressNotZero(V1_KEY);
-        address facility = _envAddressNotZero(FACILITY_KEY);
+        address task = _envAddressNotZero(TASK_KEY);
 
         uint256 v1Index = IPeriodicTaskManager(heart).getPeriodicTaskIndex(v1);
         _check(
@@ -613,20 +556,23 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         _check(_isActive(kernel, v1), "v1.2 is active in the Kernel");
         _check(!IYieldRepoV1_2(v1).isShutdown(), "v1.2 is not shut down");
         _check(
-            IPeriodicTaskManager(heart).getPeriodicTaskIndex(facility) == type(uint256).max,
-            "the v2 facility is not a periodic task of the Heart yet"
+            IPeriodicTaskManager(heart).getPeriodicTaskIndex(task) == type(uint256).max,
+            "the task of the v2 facility is not a periodic task of the Heart yet"
         );
         _check(
-            IERC165(facility).supportsInterface(type(IPeriodicTask).interfaceId),
-            "the v2 facility advertises IPeriodicTask, which the Heart requires of a task without a custom selector"
+            IERC165(task).supportsInterface(type(IPeriodicTask).interfaceId),
+            "the task of the v2 facility advertises IPeriodicTask, which the Heart requires of a task without a custom selector"
         );
     }
 
-    /// @notice Readiness: the PRICE module the facility reads, and the USDe/USD feed the
-    ///         launch registers.
-    /// @dev The price of the feed and the age of its answer are compared with the constants of
-    ///      the activator. Until the activator is recorded in `env.json`, the section fails on
-    ///      its absence and prints both values as an `[INFO]` line.
+    /// @notice Readiness: the PRICE module the facility reads, and the approval of USDe and
+    ///         sUSDe in it.
+    /// @dev The launch does not register an asset in the PRICE module. The facility reads the
+    ///      price of USDe, the reserve of the sUSDe vault. A feed of OHM that reads an OHM/sUSDe
+    ///      pool needs the price of sUSDe: without the approval of sUSDe the module leaves that
+    ///      feed out of the price of OHM and can still return a price from the other feeds. The
+    ///      section "Assets" checks that the module prices OHM in the reserve of each declared
+    ///      asset, which does not detect a feed left out.
     function _readinessPrice() external {
         address kernel = _envAddressNotZero(KERNEL_KEY);
         address price = address(Kernel(kernel).getModuleForKeycode(toKeycode("PRICE")));
@@ -642,92 +588,20 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
                 " and 18 decimals (the facility requires 1.2 or later, or 2.x)"
             )
         );
-
-        AggregatorV2V3Interface feed = AggregatorV2V3Interface(
-            YieldRepurchaseFacilityV2ConfigLib.usdeUsdPriceFeed(env, chain)
-        );
-        // Only the answer and the time of its update are read
-        // forge-lint: disable-next-line(unused-return)
-        (, int256 answer, , uint256 updatedAt, ) = feed.latestRoundData();
-        uint8 feedDecimals = feed.decimals();
-        bool readable = answer > 0 && feedDecimals <= PRICE_DECIMALS;
-        _check(readable, "the USDe/USD feed reports a positive answer with at most 18 decimals");
-        uint256 usdePrice = 0;
-        if (readable) {
-            // casting to 'uint256' is safe because a readable answer is positive
-            // forge-lint: disable-next-line(unsafe-typecast)
-            uint256 feedAnswer = uint256(answer);
-            // answer (feed decimals) * 10^(18 - feed decimals) -> price (18 decimals)
-            usdePrice =
-                feedAnswer *
-                YieldRepurchaseFacilityV2Constants.DECIMAL_BASE ** (PRICE_DECIMALS - feedDecimals);
-        }
-        uint256 age = vm.getBlockTimestamp() > updatedAt ? vm.getBlockTimestamp() - updatedAt : 0;
-
-        address activator = _envAddress(ACTIVATOR_KEY);
-        bool deployed = activator.code.length != 0;
         _check(
-            deployed,
-            "the activator is recorded in env.json, so that the registration parameters of the USDe/USD feed can be read from it"
+            IPRICEv2(price).isAssetApproved(_envAddressNotZero(USDE_KEY)),
+            "USDe is approved in the PRICE module, which the launch requires"
         );
-        if (!deployed) {
-            // The bounds of the registration are constants of the activator: without it the
-            // answer of the feed is reported and compared with nothing
-            _info(
-                string.concat(
-                    "the USDe/USD feed price is ",
-                    vm.toString(usdePrice),
-                    " (18 decimals) and was updated ",
-                    vm.toString(age),
-                    " seconds ago; the tolerance and the update threshold are compared once the activator is deployed"
-                )
-            );
-            return;
-        }
-        uint256 updateThreshold = IYieldRepurchaseFacilityV2Activator(activator)
-            .USDE_FEED_UPDATE_THRESHOLD();
-        uint256 expectedPrice = IYieldRepurchaseFacilityV2Activator(activator)
-            .USDE_EXPECTED_PRICE();
-        uint256 toleranceBps = IYieldRepurchaseFacilityV2Activator(activator)
-            .USDE_PRICE_TOLERANCE_BPS();
-
-        if (readable) {
-            uint256 deviation = usdePrice > expectedPrice
-                ? usdePrice - expectedPrice
-                : expectedPrice - usdePrice;
-            // deviation (18 decimals) * 10_000 <= expected (18 decimals) * tolerance (bps)
-            _check(
-                deviation * ONE_HUNDRED_PERCENT_BPS <= expectedPrice * toleranceBps,
-                string.concat(
-                    "the USDe/USD feed price ",
-                    vm.toString(usdePrice),
-                    " is within ",
-                    vm.toString(toleranceBps),
-                    " bps of the expected ",
-                    vm.toString(expectedPrice)
-                )
-            );
-        }
         _check(
-            age <= updateThreshold,
-            string.concat(
-                "the USDe/USD feed was updated ",
-                vm.toString(age),
-                " seconds ago; the threshold is ",
-                vm.toString(updateThreshold),
-                " seconds",
-                age <= updateThreshold
-                    ? string.concat(
-                        ", which leaves ",
-                        vm.toString(updateThreshold - age),
-                        " seconds of margin (the proposal reverts on a stale feed and can be executed again inside its window)"
-                    )
-                    : ""
-            )
+            IPRICEv2(price).isAssetApproved(_envAddressNotZero(SUSDE_KEY)),
+            "sUSDe is approved in the PRICE module, which the launch requires for the OHM/sUSDe pool feed of OHM"
         );
     }
 
-    /// @notice Readiness: every declared asset is a vault the facility can register.
+    /// @notice Readiness: every declared asset is a vault the facility can register, and the
+    ///         stored next yield of v1.2 fits into the weekly yield cap of the sUSDS vault.
+    /// @dev The next yield of the sUSDe vault is a constant of the proposal, whose build compares
+    ///      it with the weekly yield cap of the vault.
     function _readinessAssets() external {
         YieldRepurchaseFacilityV2ConfigLib.DesiredConfig
             memory desired = YieldRepurchaseFacilityV2ConfigLib.desiredConfig(env, chain);
@@ -774,53 +648,97 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
                     ": the vault prices one share and one reserve unit above zero"
                 )
             );
-            _checkReservePrice(price, ohm, asset, reserve, asset.vault == desired.backingVault);
+            _checkReservePrice(price, ohm, asset, reserve);
             _info(
                 string.concat(
                     "asset ",
                     asset.name,
                     ": the treasury holds ",
                     vm.toString(IERC20(asset.vault).balanceOf(treasury)),
-                    " shares; enabled ",
-                    asset.enabled ? "true" : "false",
-                    ", sellShares ",
-                    asset.sellShares ? "true" : "false",
-                    ", yieldBuybackShare ",
-                    vm.toString(asset.yieldBuybackShare),
+                    " shares; ",
+                    _assetDeclaration(asset),
                     asset.vault == desired.backingVault ? " (the backing vault)" : ""
                 )
             );
         }
+        _checkV1NextYield(desired.assets);
     }
 
-    /// @notice Readiness: `env.json` declares the Clearinghouses of the CHREG registry, and
-    ///         the declared inclusions and offsets are ones the facility accepts.
+    /// @notice Checks that the next yield the launch takes over from v1.2 does not exceed the
+    ///         weekly yield cap declared for the sUSDS vault, a precondition of the activator.
+    /// @dev The stored next yield of v1.2 changes at each of its weekly resets.
+    function _checkV1NextYield(
+        YieldRepurchaseFacilityV2ConfigLib.DesiredAsset[] memory assets_
+    ) internal {
+        (
+            bool declared,
+            YieldRepurchaseFacilityV2ConfigLib.DesiredAsset memory sUsds
+        ) = YieldRepurchaseFacilityV2ConfigLib.findAsset(assets_, _envAddressNotZero(SUSDS_KEY));
+        uint256 nextYield = IYieldRepoV1_2(_envAddressNotZero(V1_KEY)).nextYield();
+        _check(
+            declared && nextYield <= sUsds.weeklyYieldCap,
+            string.concat(
+                "the stored next yield of v1.2, ",
+                vm.toString(nextYield),
+                ", does not exceed the weeklyYieldCap of sUSDS, ",
+                vm.toString(uint256(sUsds.weeklyYieldCap))
+            )
+        );
+    }
+
+    /// @notice Readiness: the declared Clearinghouses against the CHREG registry, and the
+    ///         declared statuses and offsets against what the launch accepts.
+    /// @dev The build of the proposal requires the list of the activator to name exactly the
+    ///      entries of the registry, and `activate` does not: it sets the statuses of its list
+    ///      and leaves every other registry entry with the status the facility holds for it.
+    ///
+    ///      While no activator is recorded, `env.json` is what the activator will be deployed
+    ///      with, so a difference between its Clearinghouses and the registry is a failed
+    ///      check. Once an activator is recorded, its list is compared with the registry, and a
+    ///      difference that `activate` accepts is a `[WARN]` line with its outcome: a registry
+    ///      entry the activator does not list, and an address it lists as excluded that the
+    ///      registry does not hold. The Activator section compares the list with `env.json`.
     function _readinessClearinghouses() external {
         YieldRepurchaseFacilityV2ConfigLib.DesiredConfig
             memory desired = YieldRepurchaseFacilityV2ConfigLib.desiredConfig(env, chain);
         address kernel = _envAddressNotZero(KERNEL_KEY);
         CHREGv1 chreg = CHREGv1(address(Kernel(kernel).getModuleForKeycode(toKeycode("CHREG"))));
-
         uint256 registryCount = chreg.registryCount();
-        bool declaresRegistry = registryCount == desired.clearinghouses.length;
-        for (uint256 i = 0; i < registryCount; ++i) {
-            (bool declared, ) = YieldRepurchaseFacilityV2ConfigLib.findClearinghouse(
-                desired.clearinghouses,
-                chreg.registry(i)
-            );
-            if (!declared) declaresRegistry = false;
-        }
-        _check(
-            declaresRegistry,
-            string.concat(
-                "env.json declares exactly the ",
-                vm.toString(registryCount),
-                " Clearinghouses of the CHREG registry"
+
+        address activator = _envAddress(ACTIVATOR_KEY);
+        if (
+            ERC165Checker.supportsInterface(
+                activator,
+                type(IYieldRepurchaseFacilityV2Activator).interfaceId
             )
-        );
+        ) {
+            _checkRegistryAgainstActivator(
+                chreg,
+                registryCount,
+                IYieldRepurchaseFacilityV2Activator(activator),
+                desired.assets
+            );
+        } else {
+            bool declaresRegistry = registryCount == desired.clearinghouses.length;
+            for (uint256 i = 0; i < registryCount; ++i) {
+                (bool declared, ) = YieldRepurchaseFacilityV2ConfigLib.findClearinghouse(
+                    desired.clearinghouses,
+                    chreg.registry(i)
+                );
+                if (!declared) declaresRegistry = false;
+            }
+            _check(
+                declaresRegistry,
+                string.concat(
+                    "env.json declares exactly the ",
+                    vm.toString(registryCount),
+                    " Clearinghouses of the CHREG registry"
+                )
+            );
+        }
 
         for (uint256 i = 0; i < desired.clearinghouses.length; ++i) {
-            _checkClearinghouse(chreg, registryCount, desired.clearinghouses[i]);
+            _checkClearinghouse(chreg, registryCount, desired.assets, desired.clearinghouses[i]);
         }
     }
 
@@ -892,7 +810,35 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         _todo(string.concat(base, "initialDiscount = ", vm.toString(desired.initialDiscount)));
         _todo(string.concat(base, "maxPricePremium = ", vm.toString(desired.maxPricePremium)));
         _todo(string.concat(base, "stepGasLimit = ", vm.toString(uint256(desired.stepGasLimit))));
-        _todo(string.concat(base, "timelockDelay = ", vm.toString(uint256(desired.timelockDelay))));
+        _todo(
+            string.concat(base, "taskGasReserve = ", vm.toString(uint256(desired.taskGasReserve)))
+        );
+        _todo(string.concat(base, "taskSkipDelay = ", vm.toString(uint256(desired.taskSkipDelay))));
+
+        (
+            YieldRepurchaseFacilityV2ConfigLib.DesiredAsset[] memory assets,
+
+        ) = YieldRepurchaseFacilityV2ConfigLib.desiredAssets(env, chain);
+        for (uint256 i = 0; i < assets.length; ++i) {
+            _todo(
+                string.concat(
+                    base,
+                    "assets.",
+                    assets[i].name,
+                    ".clearinghouseYieldCap = ",
+                    vm.toString(uint256(assets[i].clearinghouseYieldCap))
+                )
+            );
+            _todo(
+                string.concat(
+                    base,
+                    "assets.",
+                    assets[i].name,
+                    ".weeklyYieldCap = ",
+                    vm.toString(uint256(assets[i].weeklyYieldCap))
+                )
+            );
+        }
     }
 
     // =========== READINESS HELPERS =========== //
@@ -947,7 +893,7 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         address policy = _envAddress(key_);
         _check(
             policy != address(0) && _isActive(kernel_, policy),
-            string.concat(name_, " is active in the Kernel (setupKernel)")
+            string.concat(name_, " is active in the Kernel (KernelBatch.sendActions)")
         );
     }
 
@@ -971,28 +917,13 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
     }
 
     /// @notice Checks that the PRICE module prices OHM in the reserve of an asset, the probe
-    ///         of `addAsset`. A reserve that is not registered yet is a failure for the
-    ///         backing vault and a note for any other asset, whose reserve the launch
-    ///         registers.
+    ///         of `addAsset`. A reserve that is not approved in the module has no price.
     function _checkReservePrice(
         address price_,
         address ohm_,
         YieldRepurchaseFacilityV2ConfigLib.DesiredAsset memory asset_,
-        address reserve_,
-        bool isBackingVault_
+        address reserve_
     ) internal {
-        if (!IPRICEv2(price_).isAssetApproved(reserve_)) {
-            string memory line = string.concat(
-                "asset ",
-                asset_.name,
-                ": the reserve ",
-                vm.toString(reserve_),
-                " is not registered in the PRICE module"
-            );
-            if (isBackingVault_) _check(false, line);
-            else _info(string.concat(line, "; the launch registers it before addAsset"));
-            return;
-        }
         try IPRICEv2(price_).getPriceIn(ohm_, reserve_) returns (uint256 ohmPrice) {
             _check(
                 ohmPrice != 0,
@@ -1016,76 +947,314 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         }
     }
 
-    /// @notice Checks one declared Clearinghouse: its offset against the live receivables,
-    ///         the conditions of an inclusion, and a note where a zero offset stands against
-    ///         receivables that count toward the yield.
+    /// @notice Logs a state the launch accepts and the build of the proposal refuses, with its
+    ///         outcome. The line does not count as a failed check.
+    function _warn(string memory description_) internal pure {
+        console2.log(string.concat("  [WARN] ", description_));
+    }
+
+    /// @notice Compares the Clearinghouse list of a recorded activator with the CHREG registry.
+    /// @dev A registry entry that the activator does not list, and an address it lists as
+    ///      excluded that the registry does not hold, are differences `activate` accepts: each
+    ///      is a `[WARN]` line. A Clearinghouse listed as included or with the default status
+    ///      that the registry does not hold fails `checkPreconditions`, which the Activator
+    ///      section reports, and the check of the declared Clearinghouse.
+    function _checkRegistryAgainstActivator(
+        CHREGv1 chreg_,
+        uint256 registryCount_,
+        IYieldRepurchaseFacilityV2Activator activator_,
+        YieldRepurchaseFacilityV2ConfigLib.DesiredAsset[] memory assets_
+    ) internal {
+        IYieldRepurchaseFacilityV2Activator.ClearinghouseParameters[] memory listed = activator_
+            .launchParameters()
+            .clearinghouses;
+        IYieldRepurchaseFacilityV2View facility = IYieldRepurchaseFacilityV2View(
+            activator_.deployment().facility
+        );
+
+        bool same = listed.length == registryCount_;
+        for (uint256 i = 0; i < registryCount_; ++i) {
+            address registered = chreg_.registry(i);
+            bool isListed = false;
+            for (uint256 j = 0; j < listed.length && !isListed; ++j) {
+                isListed = listed[j].clearinghouse == registered;
+            }
+            if (isListed) continue;
+
+            same = false;
+            _warnUnlistedClearinghouse(facility, registered, assets_);
+        }
+        for (uint256 j = 0; j < listed.length; ++j) {
+            if (_isInRegistry(chreg_, registryCount_, listed[j].clearinghouse)) continue;
+
+            same = false;
+            if (listed[j].status != IYieldRepurchaseFacilityV2.ClearinghouseStatus.Excluded)
+                continue;
+            _warn(
+                string.concat(
+                    "Clearinghouse ",
+                    vm.toString(listed[j].clearinghouse),
+                    ", which the activator lists as excluded, is not in the CHREG registry. The build of the proposal refuses such a list, and activate() excludes the address: the facility does not count it once the registry holds it"
+                )
+            );
+        }
+        if (same)
+            _check(
+                true,
+                string.concat(
+                    "the activator lists exactly the ",
+                    vm.toString(registryCount_),
+                    " Clearinghouses of the CHREG registry, which the build of the proposal requires"
+                )
+            );
+    }
+
+    /// @notice Warns of a registry entry that the activator does not list, with what the
+    ///         facility counts it for under the status it holds for it.
+    function _warnUnlistedClearinghouse(
+        IYieldRepurchaseFacilityV2View facility_,
+        address clearinghouse_,
+        YieldRepurchaseFacilityV2ConfigLib.DesiredAsset[] memory assets_
+    ) internal view {
+        (IYieldRepurchaseFacilityV2.ClearinghouseStatus status, address includedReserve) = facility_
+            .clearinghouseStatus(clearinghouse_);
+        (address countedReserve, string memory reads) = _clearinghouseReads(
+            clearinghouse_,
+            status,
+            includedReserve
+        );
+        _warn(
+            string.concat(
+                "Clearinghouse ",
+                vm.toString(clearinghouse_),
+                " of the CHREG registry is not in the list of the activator. The build of the proposal refuses such a registry, and activate() sets no status for the Clearinghouse. Its status on the facility is ",
+                _statusLabel(status, includedReserve),
+                ": ",
+                reads,
+                "; ",
+                _interestOutcome(assets_, countedReserve)
+            )
+        );
+    }
+
+    /// @notice Formats what the declared assets make of a Clearinghouse counted for a reserve:
+    ///         the asset that is credited its interest with its cap, or why none is.
+    function _interestOutcome(
+        YieldRepurchaseFacilityV2ConfigLib.DesiredAsset[] memory assets_,
+        address countedReserve_
+    ) internal view returns (string memory outcome) {
+        if (countedReserve_ == address(0)) return "it is counted for no reserve and adds nothing";
+        (
+            bool reserveDeclared,
+            YieldRepurchaseFacilityV2ConfigLib.DesiredAsset memory asset
+        ) = _assetOfReserve(assets_, countedReserve_);
+        if (!reserveDeclared)
+            return "no declared asset holds the reserve it is counted for, so it adds nothing";
+        return
+            string.concat(
+                "its interest is credited to ",
+                asset.name,
+                " from the weekly reset that follows, at most the clearinghouseYieldCap of ",
+                vm.toString(uint256(asset.clearinghouseYieldCap)),
+                " per weekly reset",
+                asset.clearinghouseYieldCap == 0 ? " (a zero cap accepts no interest)" : ""
+            );
+    }
+
+    /// @notice Checks one declared Clearinghouse: the conditions of its declared status, its
+    ///         offset against the live receivables, the vault its interest goes to, and a note
+    ///         where a zero offset stands against receivables that earn interest.
+    /// @dev An `included` entry has to meet the conditions of `includeClearinghouse`, a
+    ///      `default` one has to name the reserve of a declared asset, which the activator
+    ///      requires of it, and an `excluded` one is not counted. The checks of an entry are
+    ///      printed in the order in which the activator and the facility reject it, so the
+    ///      first failed line of a Clearinghouse is the rejection the launch would meet first.
+    ///
+    ///      The reads are the reads of the facility and of the calculator, in their order:
+    ///      `reserve()` before `principalReceivables()`. `reserve()` of an included entry is
+    ///      read again after the receivables, as the activator reads it.
     function _checkClearinghouse(
         CHREGv1 chreg_,
         uint256 registryCount_,
+        YieldRepurchaseFacilityV2ConfigLib.DesiredAsset[] memory assets_,
         YieldRepurchaseFacilityV2ConfigLib.DesiredClearinghouse memory entry_
     ) internal {
         string memory name = string.concat("Clearinghouse ", vm.toString(entry_.clearinghouse));
+        bool included = entry_.status == IYieldRepurchaseFacilityV2.ClearinghouseStatus.Included;
+        bool excluded = entry_.status == IYieldRepurchaseFacilityV2.ClearinghouseStatus.Excluded;
 
-        bool inRegistry = false;
-        for (uint256 i = 0; i < registryCount_; ++i) {
-            if (chreg_.registry(i) != entry_.clearinghouse) continue;
-            inRegistry = true;
-            break;
-        }
-
-        bool readable = false;
-        uint256 receivables = 0;
-        try IGenericClearinghouse(entry_.clearinghouse).principalReceivables() returns (
-            uint256 value
-        ) {
-            readable = true;
-            receivables = value;
-        } catch {
-            // An unreadable Clearinghouse counts as zero receivables, as the facility reads it
-        }
-
-        string memory reserveText = "reverts";
-        try IClearinghouseReserve(entry_.clearinghouse).reserve() returns (address reserve) {
-            reserveText = vm.toString(reserve);
-        } catch {
-            // The DAI Clearinghouses expose no reserve(): they count only while included
-        }
-
-        _info(
-            string.concat(
-                name,
-                ": included ",
-                entry_.included ? "true" : "false",
-                ", offset ",
-                vm.toString(entry_.offset),
-                ", principalReceivables ",
-                readable ? vm.toString(receivables) : "unreadable",
-                ", reserve() ",
-                reserveText
-            )
+        address namedReserve = YieldRepurchaseFacilityV2ClearinghouseReadLib.readNamedReserve(
+            entry_.clearinghouse
         );
+        // A failed read of the receivables reports zero, the value the calculator counts for it
+        (bool readable, uint256 receivables) = YieldRepurchaseFacilityV2ClearinghouseReadLib
+            .readPrincipalReceivables(entry_.clearinghouse);
+        if (included && namedReserve == address(0))
+            namedReserve = YieldRepurchaseFacilityV2ClearinghouseReadLib.readNamedReserve(
+                entry_.clearinghouse
+            );
+
+        _logDeclaredClearinghouse(name, entry_);
+        if (!excluded)
+            _checkCountedClearinghouse(
+                name,
+                included,
+                _isInRegistry(chreg_, registryCount_, entry_.clearinghouse),
+                namedReserve,
+                readable
+            );
         _check(
             entry_.offset <= receivables,
             string.concat(name, ": the offset does not exceed the principalReceivables")
         );
-        if (!entry_.included) return;
+        if (excluded) return;
 
+        (
+            bool reserveDeclared,
+            YieldRepurchaseFacilityV2ConfigLib.DesiredAsset memory asset
+        ) = _assetOfReserve(assets_, included ? entry_.reserve : namedReserve);
         _check(
-            inRegistry && readable,
+            reserveDeclared,
             string.concat(
                 name,
-                ": is in the CHREG registry with readable principalReceivables, the conditions of includeClearinghouse"
+                included
+                    ? ": the reserve of its inclusion is the reserve of a declared asset, a condition of includeClearinghouse"
+                    : ": names the reserve of a declared asset through reserve(), so the facility counts it without an inclusion"
+            )
+        );
+        if (!reserveDeclared) return;
+
+        _info(
+            string.concat(
+                name,
+                ": its interest is credited to ",
+                asset.name,
+                ", whose clearinghouseYieldCap is ",
+                vm.toString(uint256(asset.clearinghouseYieldCap)),
+                " per weekly reset"
             )
         );
         if (entry_.offset == 0 && receivables != 0) {
             _todo(
                 string.concat(
                     name,
-                    " is included with offset 0 against principalReceivables ",
+                    " is counted for the reserve of ",
+                    asset.name,
+                    " with offset 0 against principalReceivables ",
                     vm.toString(receivables),
                     ": confirm that none of its receivables has to be offset"
                 )
             );
+        }
+    }
+
+    /// @notice Logs the status and the offset `env.json` declares for a Clearinghouse, with what
+    ///         the Clearinghouse reports and how it is counted with that status.
+    function _logDeclaredClearinghouse(
+        string memory name_,
+        YieldRepurchaseFacilityV2ConfigLib.DesiredClearinghouse memory entry_
+    ) internal view {
+        // The reserve the entry is counted for is part of the line
+        (, string memory reads) = _clearinghouseReads(
+            entry_.clearinghouse,
+            entry_.status,
+            entry_.reserve
+        );
+        _info(
+            string.concat(
+                name_,
+                ": declared as ",
+                _declaredStatusLabel(entry_),
+                ", offset ",
+                vm.toString(entry_.offset),
+                "; ",
+                reads
+            )
+        );
+    }
+
+    /// @notice Checks the conditions of a Clearinghouse declared as `included` or `default`, in
+    ///         the order in which the activator rejects it: the registry, then, for an included
+    ///         one, the named reserve and the receivables.
+    /// @param namedReserve_ The reserve the Clearinghouse names; for an included entry, the
+    ///        reserve it names before or after its receivables are read.
+    function _checkCountedClearinghouse(
+        string memory name_,
+        bool included_,
+        bool inRegistry_,
+        address namedReserve_,
+        bool readable_
+    ) internal {
+        _check(
+            inRegistry_,
+            string.concat(
+                name_,
+                included_
+                    ? ": is in the CHREG registry, a condition of includeClearinghouse"
+                    : ": is in the CHREG registry, which the calculator walks"
+            )
+        );
+        if (!included_) return;
+
+        _check(
+            namedReserve_ == address(0),
+            string.concat(
+                name_,
+                ": names no reserve through reserve(), read before and after its receivables, a condition of includeClearinghouse"
+            )
+        );
+        _check(
+            readable_,
+            string.concat(
+                name_,
+                ": its principalReceivables can be read, a condition of includeClearinghouse"
+            )
+        );
+    }
+
+    /// @notice Returns whether the CHREG registry holds the Clearinghouse.
+    function _isInRegistry(
+        CHREGv1 chreg_,
+        uint256 registryCount_,
+        address clearinghouse_
+    ) internal view returns (bool inRegistry) {
+        for (uint256 i = 0; i < registryCount_; ++i) {
+            if (chreg_.registry(i) == clearinghouse_) return true;
+        }
+        return false;
+    }
+
+    /// @notice Formats the values `env.json` declares for an asset.
+    function _assetDeclaration(
+        YieldRepurchaseFacilityV2ConfigLib.DesiredAsset memory asset_
+    ) internal pure returns (string memory text) {
+        return
+            string.concat(
+                "enabled ",
+                asset_.enabled ? "true" : "false",
+                ", sellShares ",
+                asset_.sellShares ? "true" : "false",
+                ", yieldBuybackShare ",
+                vm.toString(asset_.yieldBuybackShare),
+                ", clearinghouseYieldCap ",
+                vm.toString(uint256(asset_.clearinghouseYieldCap)),
+                ", weeklyYieldCap ",
+                vm.toString(uint256(asset_.weeklyYieldCap))
+            );
+    }
+
+    /// @notice Returns the declared asset whose vault has the token as its reserve.
+    function _assetOfReserve(
+        YieldRepurchaseFacilityV2ConfigLib.DesiredAsset[] memory assets_,
+        address reserve_
+    )
+        internal
+        view
+        returns (bool declared, YieldRepurchaseFacilityV2ConfigLib.DesiredAsset memory asset)
+    {
+        for (uint256 i = 0; i < assets_.length; ++i) {
+            if (IERC4626(assets_[i].vault).asset() != reserve_) continue;
+            return (true, assets_[i]);
         }
     }
 
@@ -1104,19 +1273,19 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         _checkBound(CONFIG_NAME, deployment_.config, _envAddress(CONFIG_KEY));
         _checkBound(TIMELOCK_NAME, deployment_.configTimelock, _envAddress(TIMELOCK_KEY));
         _checkBound(FACILITY_NAME, deployment_.facility, _envAddress(FACILITY_KEY));
+        _checkBound(TASK_NAME, deployment_.task, _envAddress(TASK_KEY));
+        _checkBound(
+            "the Clearinghouse interest calculator",
+            deployment_.clearinghouseCalculator,
+            _envAddress(CLEARINGHOUSE_CALCULATOR_KEY)
+        );
         _checkBound(
             "the YieldRepurchaseFacility v1.2",
             deployment_.yieldRepoV1,
             _envAddress(V1_KEY)
         );
         _checkBound("the Heart", deployment_.heart, _envAddress(HEART_KEY));
-        _checkBound("PriceConfig v2", deployment_.priceConfig, _envAddress(PRICE_CONFIG_KEY));
         _checkBound("the bond auctioneer", deployment_.bondAuctioneer, _envAddress(AUCTIONEER_KEY));
-        _checkBound(
-            "the USDe/USD price feed",
-            deployment_.usdeUsdPriceFeed,
-            YieldRepurchaseFacilityV2ConfigLib.usdeUsdPriceFeed(env, chain)
-        );
         _checkBound("OHM", deployment_.ohm, _envAddress(OHM_KEY));
         _checkBound("USDS", deployment_.usds, _envAddress(USDS_KEY));
         _checkBound("sUSDS", deployment_.sUsds, _envAddress(SUSDS_KEY));
@@ -1178,9 +1347,13 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         _check(
             parameters_.sUsds.yieldBuybackShare == sUsds.yieldBuybackShare &&
                 parameters_.sUsds.sellShares == sUsds.sellShares &&
+                parameters_.sUsds.clearinghouseYieldCap == sUsds.clearinghouseYieldCap &&
+                parameters_.sUsds.weeklyYieldCap == sUsds.weeklyYieldCap &&
                 parameters_.sUsde.yieldBuybackShare == sUsde.yieldBuybackShare &&
-                parameters_.sUsde.sellShares == sUsde.sellShares,
-            "the activator registers both vaults with the yieldBuybackShare and the sellShares of env.json"
+                parameters_.sUsde.sellShares == sUsde.sellShares &&
+                parameters_.sUsde.clearinghouseYieldCap == sUsde.clearinghouseYieldCap &&
+                parameters_.sUsde.weeklyYieldCap == sUsde.weeklyYieldCap,
+            "the activator registers both vaults with the yieldBuybackShare, the sellShares, the clearinghouseYieldCap and the weeklyYieldCap of env.json"
         );
 
         bool sameClearinghouses = parameters_.clearinghouses.length ==
@@ -1189,7 +1362,8 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
             sameClearinghouses =
                 parameters_.clearinghouses[i].clearinghouse ==
                 desired.clearinghouses[i].clearinghouse &&
-                parameters_.clearinghouses[i].included == desired.clearinghouses[i].included &&
+                parameters_.clearinghouses[i].status == desired.clearinghouses[i].status &&
+                parameters_.clearinghouses[i].reserve == desired.clearinghouses[i].reserve &&
                 parameters_.clearinghouses[i].offset == desired.clearinghouses[i].offset;
         }
         _check(
@@ -1197,7 +1371,7 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
             string.concat(
                 "the activator lists the ",
                 vm.toString(desired.clearinghouses.length),
-                " Clearinghouses of env.json with their inclusions and offsets, in the declared order"
+                " Clearinghouses of env.json with their statuses, reserves and offsets, in the declared order"
             )
         );
     }
@@ -1277,21 +1451,33 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         if (
             selector_ ==
             IYieldRepurchaseFacilityV2Activator
+                .YieldRepurchaseFacilityV2Activator_V1ConversionRateTooHigh
+                .selector
+        ) return "V1ConversionRateTooHigh";
+        if (
+            selector_ ==
+            IYieldRepurchaseFacilityV2Activator
+                .YieldRepurchaseFacilityV2Activator_NextYieldAboveWeeklyCap
+                .selector
+        ) return "NextYieldAboveWeeklyCap";
+        if (
+            selector_ ==
+            IYieldRepurchaseFacilityV2Activator
                 .YieldRepurchaseFacilityV2Activator_V1NotHeartTask
                 .selector
         ) return "V1NotHeartTask";
         if (
             selector_ ==
             IYieldRepurchaseFacilityV2Activator
-                .YieldRepurchaseFacilityV2Activator_FacilityAlreadyHeartTask
+                .YieldRepurchaseFacilityV2Activator_TaskAlreadyHeartTask
                 .selector
-        ) return "FacilityAlreadyHeartTask";
+        ) return "TaskAlreadyHeartTask";
         if (
             selector_ ==
             IYieldRepurchaseFacilityV2Activator
-                .YieldRepurchaseFacilityV2Activator_ClearinghouseRegistryMismatch
+                .YieldRepurchaseFacilityV2Activator_ClearinghouseNotInRegistry
                 .selector
-        ) return "ClearinghouseRegistryMismatch";
+        ) return "ClearinghouseNotInRegistry";
         if (
             selector_ ==
             IYieldRepurchaseFacilityV2Activator
@@ -1307,118 +1493,31 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
         if (
             selector_ ==
             IYieldRepurchaseFacilityV2Activator
+                .YieldRepurchaseFacilityV2Activator_ClearinghouseNamesReserve
+                .selector
+        ) return "ClearinghouseNamesReserve";
+        if (
+            selector_ ==
+            IYieldRepurchaseFacilityV2Activator
+                .YieldRepurchaseFacilityV2Activator_ClearinghouseNotCounted
+                .selector
+        ) return "ClearinghouseNotCounted";
+        if (
+            selector_ ==
+            IYieldRepurchaseFacilityV2Activator
+                .YieldRepurchaseFacilityV2Activator_PriceAssetNotApproved
+                .selector
+        ) return "PriceAssetNotApproved";
+        if (
+            selector_ ==
+            IYieldRepurchaseFacilityV2Activator
                 .YieldRepurchaseFacilityV2Activator_ReserveNotPriceable
                 .selector
         ) return "ReserveNotPriceable";
-        if (
-            selector_ ==
-            IYieldRepurchaseFacilityV2Activator
-                .YieldRepurchaseFacilityV2Activator_UsdeFeedNotReadable
-                .selector
-        ) return "UsdeFeedNotReadable";
-        if (
-            selector_ ==
-            IYieldRepurchaseFacilityV2Activator
-                .YieldRepurchaseFacilityV2Activator_UsdePriceOutOfBounds
-                .selector
-        ) return "UsdePriceOutOfBounds";
         return "";
     }
 
     // =========== PLANNING HELPERS =========== //
-
-    /// @notice Plans the activation of a policy that is not active, and refuses to activate
-    ///         one that is enabled.
-    function _planActivation(address kernel_, address policy_, string memory name_) internal {
-        if (!_isActive(kernel_, policy_)) {
-            require(
-                !IEnabler(policy_).isEnabled(),
-                _fail(
-                    string.concat(
-                        name_,
-                        " is enabled but not active in the Kernel; this batch prepares a launch and activates disabled policies only, so the state has to be examined before the policy is activated again"
-                    )
-                )
-            );
-        }
-        if (_planActivatePolicy(kernel_, policy_, name_)) _activated.push(policy_);
-    }
-
-    /// @notice Reverts unless the deployment carries the parameters and the bindings that
-    ///         `env.json` declares.
-    function _requireDeployedAsDeclared(
-        Stack memory stack_,
-        YieldRepurchaseFacilityV2ConfigLib.DesiredParameters memory desired_
-    ) internal view {
-        _requireGracePeriod(stack_.facility, FACILITY_NAME, desired_.gracePeriod);
-        _requireGracePeriod(stack_.config, CONFIG_NAME, desired_.gracePeriod);
-        _requireGracePeriod(stack_.timelock, TIMELOCK_NAME, desired_.gracePeriod);
-
-        uint48 timelockDelay = ITimelockBatchQueue(stack_.timelock).timelockDelay();
-        require(
-            timelockDelay == desired_.timelockDelay,
-            _fail(
-                string.concat(
-                    "the delay of the config timelock is ",
-                    vm.toString(uint256(timelockDelay)),
-                    " seconds, while env.json declares ",
-                    vm.toString(uint256(desired_.timelockDelay)),
-                    "; align olympus.config.YieldRepurchaseFacilityV2.timelockDelay with the deployment or redeploy"
-                )
-            )
-        );
-
-        IYieldRepurchaseFacilityV2View facility = IYieldRepurchaseFacilityV2View(stack_.facility);
-        uint32 stepGasLimit = facility.stepGasLimit();
-        require(
-            stepGasLimit == desired_.stepGasLimit,
-            _fail(
-                string.concat(
-                    "the step gas limit of the facility is ",
-                    vm.toString(uint256(stepGasLimit)),
-                    ", while env.json declares ",
-                    vm.toString(uint256(desired_.stepGasLimit)),
-                    "; align olympus.config.YieldRepurchaseFacilityV2.stepGasLimit with the deployment or redeploy"
-                )
-            )
-        );
-        require(
-            facility.bondAuctioneer() == _envAddressNotZero(AUCTIONEER_KEY) &&
-                facility.bondTeller() == _envAddressNotZero(TELLER_KEY),
-            _fail("the facility uses another bond auctioneer or teller than env.json records")
-        );
-        require(
-            facility.context().ohm == _envAddressNotZero(OHM_KEY),
-            _fail("the facility is bound to another OHM than env.json records")
-        );
-        require(
-            IYieldRepurchaseFacilityV2Lens(_envAddressNotZero(LENS_KEY)).facility() ==
-                stack_.facility,
-            _fail("the lens of env.json reads another facility")
-        );
-    }
-
-    function _requireGracePeriod(
-        address policy_,
-        string memory name_,
-        uint32 desired_
-    ) internal view {
-        uint32 gracePeriod = IGracePeriod(policy_).gracePeriod();
-        require(
-            gracePeriod == desired_,
-            _fail(
-                string.concat(
-                    "the grace period of ",
-                    name_,
-                    " is ",
-                    vm.toString(uint256(gracePeriod)),
-                    " seconds, while env.json declares ",
-                    vm.toString(uint256(desired_)),
-                    "; align olympus.config.YieldRepurchaseFacilityV2.gracePeriod with the deployment or redeploy"
-                )
-            )
-        );
-    }
 
     /// @notice Reverts unless v1.2 is retired and the v2 facility has taken over: the
     ///         preconditions of the deactivation, which the Kernel does not check.
@@ -1453,11 +1552,10 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
             IEnabler(stack_.facility).isEnabled(),
             _fail("the v2 facility is not enabled, so v1.2 has no successor yet")
         );
+        string memory fault = _taskFault(stack_);
         require(
-            IPeriodicTaskManager(heart).getPeriodicTaskIndex(stack_.facility) != type(uint256).max,
-            _fail(
-                "the v2 facility is not a periodic task of the Heart, so v1.2 has no successor yet"
-            )
+            bytes(fault).length == 0,
+            _fail(string.concat("v1.2 has no successor in the Heart yet: ", fault))
         );
     }
 
@@ -1491,5 +1589,4 @@ contract YieldRepurchaseFacilityV2SetupBatch is YieldRepurchaseFacilityV2BatchSc
     }
 }
 
-// forge-lint: disable-end(multi-contract-file)
-// forge-lint: disable-end(calls-loop,custom-errors,require-revert-in-loop)
+// forge-lint: disable-end(calls-loop,custom-errors)

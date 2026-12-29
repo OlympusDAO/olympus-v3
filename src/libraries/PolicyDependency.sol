@@ -56,10 +56,8 @@ library PolicyDependency {
     function requireActive(address dependency_, address kernel_) internal view {
         requireSameKernel(dependency_, kernel_);
         // Each selected dependency needs its own current Kernel-membership check.
-        // forge-lint: disable-next-line(calls-loop)
         if (!IKernel(kernel_).isPolicyActive(dependency_)) {
             // Any unavailable dependency must reject the caller's entire batch.
-            // forge-lint: disable-next-line(require-revert-in-loop)
             revert PolicyDependency_NotActive(dependency_);
         }
     }

@@ -9,11 +9,15 @@ bytes32 constant ADMIN_ROLE = "admin";
 bytes32 constant MANAGER_ROLE = "manager";
 /// @dev Heart role, e.g. performing periodic tasks.
 bytes32 constant HEART_ROLE = "heart";
+/// @dev Delegated administration of price policies and recurring price-cache work.
+bytes32 constant PRICE_ADMIN_ROLE = "price_admin";
 
 /// @dev YieldRepurchaseFacilityV2 operational access: queueing timelocked configuration
 ///      updates through YieldRepurchaseFacilityV2ConfigTimelock, re-enabling the facility,
-///      YieldRepurchaseFacilityV2Config, and the timelock within their grace windows, and
-///      rescuing tokens from the facility. Typically assigned to a multisig/council.
+///      YieldRepurchaseFacilityV2Config, and the timelock within their grace windows, setting the
+///      step gas limit of the facility and the gas reserve and the skip delay of
+///      YieldRepurchaseFacilityV2Task, and rescuing tokens from the facility. Typically assigned
+///      to a multisig/council.
 bytes32 constant YRF_ADMIN_ROLE = "yrf_admin";
 
 /// @dev Proposes bounded updates through BackingOracleConfigTimelock and re-enables

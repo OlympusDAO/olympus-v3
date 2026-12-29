@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: Unlicense
-/// forge-lint: disable-start(mixed-case-function,mixed-case-variable)
 pragma solidity ^0.8.15;
 
-import {Test} from "@forge-std-1.16.2/Test.sol";
+// Script code, run off-chain by forge: the binary search calls the migrator and cheatcodes in
+// its loop, its division is the search midpoint, and the fork id and the bool results of
+// `approve` and `revertToStateAndDelete` are not needed.
+// forge-lint: disable-start(calls-loop,divide-before-multiply,unused-return)
+
+import {Script} from "@forge-std-1.16.2/Script.sol";
+import {StdCheats} from "@forge-std-1.16.2/StdCheats.sol";
 import {console2} from "@forge-std-1.16.2/console2.sol";
 
 import {IOlympusTokenMigrator} from "src/interfaces/IOlympusTokenMigrator.sol";
@@ -13,7 +18,9 @@ import {ERC20} from "@solmate-6.2.0/tokens/ERC20.sol";
 /// @dev    Uses binary search to find max migratable amount efficiently
 ///         Uses fork state only - no broadcast transactions
 ///         snapshot/revert are local operations - no excessive RPC calls
-contract MaxMigratableOHMScript is Test {
+///         Run with `forge script src/scripts/ops/MaxMigratableOHM.s.sol`, without `--broadcast`
+///         `StdCheats` provides `deal` for ERC20 balances, which `Script` does not include
+contract MaxMigratableOHMScript is Script, StdCheats {
     // Mainnet addresses
     address internal constant MIGRATOR = 0x184f3FAd8618a6F458C16bae63F70C426fE784B3;
     address internal constant GOHM = 0x0ab87046fBb341D058F17CBC4c1133F25a20a52f;
@@ -25,7 +32,7 @@ contract MaxMigratableOHMScript is Test {
     // Lower bound: minimum amount to test before giving up
     uint256 internal constant LOWER_BOUND = 1000e9; // 1000 OHM
 
-    function test_calculateMaxMigratableOHM() external {
+    function run() external {
         // Create fork - this is the only RPC call
         vm.createSelectFork("mainnet");
 
@@ -126,8 +133,11 @@ contract MaxMigratableOHMScript is Test {
     function _tryMigration(uint256 amount) internal returns (bool success) {
         uint256 snapshotId = vm.snapshotState();
 
-        // Deal OHMv1 to this address for testing
-        deal(OHMV1, address(this), amount);
+        // Deal OHMv1 to a separate account: forge script rejects the use of the script
+        // contract's own address
+        address migrant = makeAddr("migrant");
+        deal(OHMV1, migrant, amount);
+        vm.startPrank(migrant);
 
         // Approve the migrator
         ERC20(OHMV1).approve(MIGRATOR, amount);
@@ -145,8 +155,10 @@ contract MaxMigratableOHMScript is Test {
             success = false;
         }
 
+        vm.stopPrank();
+
         // Revert to clean state
         vm.revertToStateAndDelete(snapshotId);
     }
 }
-/// forge-lint: disable-end(mixed-case-function,mixed-case-variable)
+// forge-lint: disable-end(calls-loop,divide-before-multiply,unused-return)

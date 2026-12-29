@@ -4,7 +4,7 @@ pragma solidity ^0.8.24;
 
 // Script code, run off-chain by forge: calls in loops are simulated rather than paid for
 // on-chain, and a failed `require` is meant to abort the whole run with its message.
-// forge-lint: disable-start(calls-loop,custom-errors,require-revert-in-loop)
+// forge-lint: disable-start(calls-loop,require-revert-in-loop)
 
 import {BatchScriptV2} from "src/scripts/ops/lib/BatchScriptV2.sol";
 import {stdJson} from "@forge-std-1.16.2/StdJson.sol";
@@ -24,33 +24,49 @@ import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 import {SafeCast} from "src/libraries/SafeCast.sol";
 
 // Contracts
-import {Kernel, Actions, Policy, toKeycode} from "src/Kernel.sol";
+import {Kernel, Policy, toKeycode} from "src/Kernel.sol";
 import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 import {ADMIN_ROLE, EMERGENCY_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 /// @title ConfigTimelockBatchScript
 /// @notice The planning helpers shared by the multisig batches of a policy that is governed
-///         through a `ConfigTimelockBatchQueue`: the activation in the Kernel, the lifecycle
+///         through a `ConfigTimelockBatchQueue`: the Kernel reads, the lifecycle
 ///         (`disable` and the grace-window `reEnable`), the queue (listing, execution of ready
 ///         actions with a dry run, cancellation by id) and the declarative reconciliation of a
-///         desired state through queued actions.
+///         desired state through queued actions, whose listing of the queue dry-runs every
+///         unexpired action it leaves in place and tells the stale ones from the ones that
+///         another error blocks.
 /// @dev Every helper reads the live state and adds only the calls that are missing, so a
 ///      second run on a converged state proposes nothing. A batch names itself through
 ///      `_batchName` for the messages, describes the sub-actions of its timelock through
-///      `_describeSubAction`, and, for a reconciliation, marks the actions that were queued
-///      from an args file through `_isImperative` and compares a queued sub-action with the
-///      desired state through `_conflict`.
+///      `_describeSubAction`, and, for a reconciliation, marks the actions that hold a call
+///      which no reconciliation plans through `_isImperative` and compares a queued sub-action
+///      with the desired state through `_conflict`.
 ///
 ///      The reconciliation follows three rules for a configuration key that a planned change
 ///      needs and an unresolved action holds:
 ///      - an unexpired holder that carries exactly the planned change is left alone and the
-///        change is not queued again;
-///      - an unexpired holder that was queued from an args file stops the run: it is not
-///        derived from `env.json`, so it is never cancelled on the operator's behalf;
-///      - any other holder, and any expired one, is cancelled, and the run then holds its
-///        cancellations only: execution is permissionless, so the holder may execute before
-///        the batch lands, and the replacements are planned afresh by the next run from the
-///        state the cancellations leave.
+///        change is not queued again, unless the holder is stale: its dry run reverts with
+///        `ConfigStateChanged`, since the configuration it was queued against has changed. A
+///        holder whose dry run fails with another error is left alone, and the listing of the
+///        queue names the error;
+///      - an unexpired imperative holder stops the run instead of being cancelled. A holder is
+///        imperative by the selectors of its calls (`_isImperative`): one of them is queued
+///        only by an entry point that reads an args file, so its values are not derived from
+///        `env.json`. A call that the reconciliation plans as well is not imperative, and its
+///        holder follows the other two rules even when an args file entry point queued it;
+///      - any other holder, stale ones and expired ones included, is cancelled when the batch
+///        owner may cancel it (`_mayCancel`: its proposer or an `emergency` holder), and the
+///        run then holds its cancellations only: execution is permissionless, so the holder
+///        may execute before the batch lands, and the replacements are planned afresh by the
+///        next run from the state the cancellations leave. A holder the owner may not cancel
+///        stops the run with its proposer and the Emergency MS path
+///        (`cancelQueuedActionEmergency`).
+///
+///      A stale action that holds no key of a planned change is not cancelled: the listing of
+///      the queue marks it `STALE`. It does not execute while the configuration differs from
+///      the one it was queued against, and can be executed in its window if that configuration
+///      returns.
 abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
     using stdJson for string;
 
@@ -64,6 +80,33 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
     enum Status {
         Delayed,
         Executable,
+        Expired
+    }
+
+    /// @notice Why a reconciliation cancels a pending action that holds a key of a planned
+    ///         change.
+    /// @param Expired The execution window of the action has closed.
+    /// @param OtherIntent The action is unexpired and is not exactly the planned change.
+    /// @param Stale The action is unexpired and carries the planned change, and its dry run
+    ///        reverts with `ConfigStateChanged`.
+    enum CancelReason {
+        Expired,
+        OtherIntent,
+        Stale
+    }
+
+    /// @notice Whether an unresolved action would execute on the state a reconciliation reads.
+    /// @param Executes Its dry run succeeds.
+    /// @param Blocked Its dry run reverts with an error other than `ConfigStateChanged`, for
+    ///        instance while a contract it calls is paused or not active in the Kernel. It can
+    ///        be executed in its window once the cause is gone.
+    /// @param Stale Its dry run reverts with `ConfigStateChanged`. It can be executed in its
+    ///        window if the configuration it was queued against returns.
+    /// @param Expired Its execution window has closed.
+    enum Verdict {
+        Executes,
+        Blocked,
+        Stale,
         Expired
     }
 
@@ -123,9 +166,11 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
         ITimelockBatchQueue.BatchAction memory sub_
     ) internal view virtual returns (string memory text);
 
-    /// @notice Returns whether an unresolved action was queued from an args file rather than
-    ///         derived from `env.json`. A reconciliation does not cancel such an action while
-    ///         it has not expired.
+    /// @notice Returns whether an unresolved action is imperative: it holds a call that only
+    ///         the entry points with an args file queue, and that a reconciliation does not
+    ///         plan. A reconciliation does not cancel such an action while it has not expired.
+    /// @dev The rule reads the selectors of the sub-actions: the timelock does not record
+    ///      which entry point queued an action.
     function _isImperative(
         ITimelockBatchQueue.QueuedAction memory
     ) internal view virtual returns (bool imperative) {
@@ -282,29 +327,10 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
                     name_,
                     " is not active in the Kernel, ",
                     consequence_,
-                    "; activate it with Kernel.executeAction(ActivatePolicy) from the Kernel executor first"
+                    "; activate it with KernelBatch.sendActions from the Kernel executor first"
                 )
             )
         );
-    }
-
-    /// @notice Adds the activation of a policy unless it is active already.
-    /// @return planned True if the activation was added to the batch.
-    function _planActivatePolicy(
-        address kernel_,
-        address policy_,
-        string memory name_
-    ) internal returns (bool planned) {
-        if (_isActive(kernel_, policy_)) {
-            console2.log(name_, "is already active in the Kernel. Skipping.");
-            return false;
-        }
-        addToBatch(
-            kernel_,
-            abi.encodeWithSelector(Kernel.executeAction.selector, Actions.ActivatePolicy, policy_)
-        );
-        console2.log(string.concat("Added: Kernel.executeAction(ActivatePolicy, ", name_, ")"));
-        return true;
     }
 
     // =========== LIFECYCLE =========== //
@@ -473,16 +499,31 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
         }
     }
 
-    /// @notice Returns whether the batch owner may cancel an action: any owner once the action
-    ///         has expired, and before that its proposer, by address, `admin` and `emergency`.
+    /// @notice Returns whether the batch owner may cancel an action: its proposer, by address,
+    ///         or a holder of `emergency`, at any time. The admin role alone and the expiry of
+    ///         the action do not allow it.
     function _mayCancel(
         address kernel_,
         ITimelockBatchQueue.QueuedAction memory action_
     ) internal view returns (bool allowed) {
-        if (vm.getBlockTimestamp() > action_.expiresAt) return true;
         if (action_.proposer == _owner) return true;
-        ROLESv1 roles = _roles(kernel_);
-        return roles.hasRole(_owner, ADMIN_ROLE) || roles.hasRole(_owner, EMERGENCY_ROLE);
+        return _roles(kernel_).hasRole(_owner, EMERGENCY_ROLE);
+    }
+
+    /// @notice The failure message for an action the batch owner may not cancel: it names the
+    ///         proposer and the Emergency MS path.
+    function _cannotCancelMessage(
+        uint64 actionId_,
+        address proposer_
+    ) internal view returns (string memory text) {
+        return
+            string.concat(
+                "only the proposer of action ",
+                vm.toString(actionId_),
+                " (",
+                vm.toString(proposer_),
+                ") or an emergency holder can cancel it, and the batch owner is neither; let the proposer cancel it with cancelQueuedAction, or the Emergency MS with cancelQueuedActionEmergency"
+            );
     }
 
     // =========== QUEUE: EXECUTION =========== //
@@ -635,6 +676,33 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
         );
     }
 
+    /// @notice Executes an action inside a state snapshot that is reverted afterwards, at the
+    ///         later of the block timestamp and `timestamp_`, to learn whether the execution
+    ///         would succeed once the delay of the action has elapsed.
+    /// @dev The state is the one the script runs on: the calls a batch has planned are not
+    ///      applied to it. The block timestamp is set back after the snapshot is reverted.
+    /// @param timestamp_ The time of the dry run, in seconds; the block timestamp is used when
+    ///        it is later.
+    function _dryRunExecuteAt(
+        IConfigTimelockBatchQueue timelock_,
+        uint64 actionId_,
+        uint256 timestamp_
+    ) internal returns (bool success, bytes memory revertData) {
+        uint256 blockTimestamp = vm.getBlockTimestamp();
+        uint256 snapshotId = vm.snapshotState();
+        if (timestamp_ > blockTimestamp) vm.warp(timestamp_);
+        // A raw call so that the revert data of a failing execution is captured
+        // forge-lint: disable-next-item(low-level-calls)
+        (success, revertData) = address(timelock_).call(
+            abi.encodeWithSelector(ITimelockBatchQueue.executeQueuedAction.selector, actionId_)
+        );
+        require(
+            vm.revertToStateAndDelete(snapshotId),
+            _fail("the dry run state was not reverted")
+        );
+        if (vm.getBlockTimestamp() != blockTimestamp) vm.warp(blockTimestamp);
+    }
+
     /// @notice Names the error of a failed dry run. Covers the errors of the queue base and
     ///         of the dependency check; a batch adds the errors of its own contracts and
     ///         falls back on this function.
@@ -684,8 +752,8 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
     /// @dev Reverts if:
     ///      - The timelock is not active in the Kernel (a cancellation requires it).
     ///      - The action does not exist, or is already executed or cancelled.
-    ///      - The action has not expired and the batch owner is neither its proposer nor an
-    ///        `admin` or `emergency` holder.
+    ///      - The batch owner is neither the proposer of the action nor an `emergency` holder,
+    ///        whether or not the action has expired.
     function _planCancelById(
         IConfigTimelockBatchQueue timelock_,
         address kernel_,
@@ -710,9 +778,7 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
 
         require(
             _mayCancel(kernel_, action),
-            _fail(
-                "the action has not expired and the batch owner is neither its proposer nor an admin or emergency holder"
-            )
+            _fail(_cannotCancelMessage(actionId, action.proposer))
         );
 
         addToBatch(
@@ -744,8 +810,11 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
     }
 
     /// @notice Turns the plan into batch calls: the cancellations of the pending actions that
-    ///         stand in its way, or, when there is none, the queue calls of the changes that
-    ///         no pending action carries yet. Lists the unresolved queue afterwards.
+    ///         stand in its way (`_planCancellations`), or, when there is none, the queue calls
+    ///         of the changes that no pending action carries yet. Lists the unresolved queue
+    ///         afterwards.
+    /// @dev A stale action that carries a planned change stands in its way: it is cancelled by
+    ///      this run, and the next run queues the change against the live configuration.
     /// @param entryPoint_ The entry point to run again after a run of cancellations.
     /// @param converged_ The line printed when the plan is empty.
     function _reconcileQueue(
@@ -772,10 +841,18 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
     }
 
     /// @notice Adds a cancellation for every pending action that holds a key of a planned
-    ///         change while being expired or carrying another intent, across the whole plan.
-    /// @dev Reverts if:
-    ///      - An unexpired holder was queued from an args file (`_isImperative`).
-    ///      - The batch owner may not cancel a holder (`_mayCancel`).
+    ///         change while being expired, carrying another intent, or being stale, across the
+    ///         whole plan.
+    /// @dev A holder that carries the planned change and has not expired is executed in a dry
+    ///      run (`_isStale`). It is cancelled when the dry run reverts with
+    ///      `ConfigStateChanged`, and left alone when the dry run succeeds or fails with
+    ///      another error.
+    ///
+    ///      Reverts if:
+    ///      - An unexpired holder to cancel is imperative (`_isImperative`).
+    ///      - The batch owner may not cancel a holder (`_mayCancel`): it is neither the
+    ///        proposer of the holder nor an `emergency` holder, expired and stale holders
+    ///        included.
     function _planCancellations(IConfigTimelockBatchQueue timelock_, address kernel_) internal {
         uint256 length = _plan.length;
         for (uint256 i = 0; i < length; ++i) {
@@ -787,26 +864,38 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
                 ITimelockBatchQueue.QueuedAction memory pending = timelock_.getQueuedAction(
                     pendingId
                 );
-                bool expired = vm.getBlockTimestamp() > pending.expiresAt;
-                if (!expired && _holdsChange(pending, planned)) continue;
+                CancelReason reason;
+                if (vm.getBlockTimestamp() > pending.expiresAt) {
+                    reason = CancelReason.Expired;
+                } else if (!_holdsChange(pending, planned)) {
+                    reason = CancelReason.OtherIntent;
+                } else if (_isStale(timelock_, pendingId, pending.executableAt)) {
+                    reason = CancelReason.Stale;
+                } else {
+                    continue;
+                }
 
-                _cancelPending(timelock_, kernel_, pendingId, pending, expired, planned);
+                _cancelPending(timelock_, kernel_, pendingId, pending, reason, planned);
             }
         }
     }
 
     /// @notice Adds the cancellation of a pending action that holds a key of a planned
-    ///         change, after checking that the reconciliation may cancel it.
+    ///         change, after checking that the reconciliation may cancel it, and logs the
+    ///         reason.
+    /// @dev Reverts if:
+    ///      - The action is imperative (`_isImperative`) and has not expired.
+    ///      - The batch owner may not cancel the action (`_mayCancel`), whatever the reason.
     function _cancelPending(
         IConfigTimelockBatchQueue timelock_,
         address kernel_,
         uint64 pendingId_,
         ITimelockBatchQueue.QueuedAction memory pending_,
-        bool expired_,
+        CancelReason reason_,
         Planned storage planned_
     ) internal {
         require(
-            expired_ || !_isImperative(pending_),
+            reason_ == CancelReason.Expired || !_isImperative(pending_),
             _fail(
                 string.concat(
                     "action ",
@@ -815,7 +904,7 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
                     _describeSubAction(pending_.actions[0]),
                     ") holds a key of ",
                     planned_.description,
-                    "; it was queued from an args file, not from env.json, so it is not cancelled on the operator's behalf: execute it once it is ready, or cancel it by id with cancelQueuedAction, then run again"
+                    "; it was queued from an args file, not from env.json, so it is not cancelled on the operator's behalf: execute it once it is ready, or cancel it by id (its proposer with cancelQueuedAction, or the Emergency MS with cancelQueuedActionEmergency), then run again"
                 )
             )
         );
@@ -825,18 +914,25 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
                 string.concat(
                     "action ",
                     vm.toString(pendingId_),
+                    reason_ == CancelReason.Expired
+                        ? " (expired)"
+                        : reason_ == CancelReason.Stale
+                            ? " (stale: the configuration it was queued against has changed)"
+                            : "",
                     " holds a key of ",
                     planned_.description,
-                    " and was proposed by ",
-                    vm.toString(pending_.proposer),
-                    "; until it expires only its proposer, admin or emergency can cancel it (see cancelQueuedActionEmergency)"
+                    "; ",
+                    _cannotCancelMessage(pendingId_, pending_.proposer),
+                    ", then run again"
                 )
             )
         );
         console2.log(
-            expired_
+            reason_ == CancelReason.Expired
                 ? "  Cancelling expired action"
-                : "  Cancelling action with another intent on a needed key:",
+                : reason_ == CancelReason.Stale
+                    ? "  Cancelling stale action, the configuration it was queued against has changed:"
+                    : "  Cancelling action with another intent on a needed key:",
             pendingId_,
             "for",
             planned_.description
@@ -898,8 +994,12 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
 
     /// @notice Lists every unresolved queued action after a plan: cancelled by this run,
     ///         carrying a planned change, or outside the plan, with the sub-actions that
-    ///         conflict with the desired state where it decides it.
-    function _logReconciledQueue(IConfigTimelockBatchQueue timelock_) internal view {
+    ///         conflict with the desired state where it decides it. An action the run leaves
+    ///         in place is listed with its verdict (`_executionVerdict`): `STALE` when the
+    ///         configuration it was queued against has changed, `Cannot be executed:` with the
+    ///         error when its dry run reverts otherwise, and what becomes of it
+    ///         (`_verdictLine`).
+    function _logReconciledQueue(IConfigTimelockBatchQueue timelock_) internal {
         uint64[] memory ids = _unresolvedActionIds(timelock_);
         console2.log("\n--- Unresolved queued actions:", ids.length, "---");
         uint256 timestamp = vm.getBlockTimestamp();
@@ -908,21 +1008,131 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
             _logAction(ids[i], action, timestamp);
             if (_isCancelledByRun(ids[i])) {
                 console2.log("    Cancelled by this run.");
-            } else if (_carriesPlannedChange(action)) {
-                console2.log("    Part of this plan: carries a planned change and is left alone.");
-            } else {
+                continue;
+            }
+
+            (Verdict verdict, bytes memory revertData) = _executionVerdict(
+                timelock_,
+                ids[i],
+                action
+            );
+            if (verdict == Verdict.Stale) {
                 console2.log(
-                    _status(action, timestamp) == Status.Expired
-                        ? "    Not in this plan: expired; holds its keys until it is cancelled (cancelQueuedAction)."
-                        : "    Not in this plan: executes once ready unless it is cancelled (cancelQueuedAction)."
+                    "    STALE: the configuration it was queued against has changed (ConfigStateChanged)."
                 );
-                for (uint256 k = 0; k < action.actions.length; ++k) {
-                    string memory verdict = _conflict(action.actions[k]);
-                    if (bytes(verdict).length == 0) continue;
-                    console2.log("    ", _describeSubAction(action.actions[k]), verdict);
-                }
+            } else if (verdict == Verdict.Blocked) {
+                console2.log("    Cannot be executed:", _describeRevert(revertData));
+            }
+
+            bool planned = _carriesPlannedChange(action);
+            console2.log(_verdictLine(verdict, planned));
+            if (planned) continue;
+
+            for (uint256 k = 0; k < action.actions.length; ++k) {
+                string memory conflict = _conflict(action.actions[k]);
+                if (bytes(conflict).length == 0) continue;
+                console2.log("    ", _describeSubAction(action.actions[k]), conflict);
             }
         }
+    }
+
+    /// @notice Returns whether an unresolved action would execute, learned from a dry run
+    ///         unless its execution window has closed.
+    /// @dev The dry run is made at the later of the block timestamp and the time the delay of
+    ///      the action elapses (`_dryRunExecuteAt`), in a snapshot of its own, on the state
+    ///      before the calls of this batch. The verdict describes that state: the configuration
+    ///      can change afterwards, and another queued action can execute first.
+    /// @return verdict The verdict.
+    /// @return revertData The revert data of a failed dry run; empty without one.
+    function _executionVerdict(
+        IConfigTimelockBatchQueue timelock_,
+        uint64 actionId_,
+        ITimelockBatchQueue.QueuedAction memory action_
+    ) internal returns (Verdict verdict, bytes memory revertData) {
+        if (_status(action_, vm.getBlockTimestamp()) == Status.Expired) {
+            return (Verdict.Expired, "");
+        }
+        bool success;
+        (success, revertData) = _dryRunExecuteAt(timelock_, actionId_, action_.executableAt);
+        if (success) return (Verdict.Executes, "");
+        return (
+            _isConfigStateChanged(revertData) ? Verdict.Stale : Verdict.Blocked,
+            revertData
+        );
+    }
+
+    /// @notice Returns the line of the queue listing that says what becomes of an action the
+    ///         run leaves in place.
+    /// @dev Cancelling the action and running the reconciliation again is advised for a stale
+    ///      action that carries a planned change only: the next run queues the change against
+    ///      the live configuration. `_planCancellations` cancels such an action or stops the
+    ///      run, so `_reconcileQueue` does not list it with this line. After the cancellation
+    ///      of a blocked action the next run would plan the same call again, with a delay that
+    ///      starts anew and the same obstacle.
+    /// @param verdict_ The verdict on the action (`_executionVerdict`).
+    /// @param planned_ Whether the action carries a planned change.
+    function _verdictLine(
+        Verdict verdict_,
+        bool planned_
+    ) internal pure returns (string memory line) {
+        line = planned_
+            ? "    Part of this plan: carries a planned change, which is not queued again while this action holds its keys; "
+            : "    Not in this plan: holds its keys until it executes or is cancelled; ";
+        if (verdict_ == Verdict.Executes) {
+            return
+                string.concat(
+                    line,
+                    "any address can execute it in its window, unless its proposer (cancelQueuedAction) or the Emergency MS (cancelQueuedActionEmergency) cancels it."
+                );
+        }
+        if (verdict_ == Verdict.Blocked) {
+            return
+                string.concat(
+                    line,
+                    "does not execute for now; any address can execute it in its window once the error above no longer occurs, unless its proposer (cancelQueuedAction) or the Emergency MS (cancelQueuedActionEmergency) cancels it."
+                );
+        }
+        if (verdict_ == Verdict.Stale) {
+            return
+                string.concat(
+                    line,
+                    "does not execute while the configuration differs from the one it was queued against; any address can execute it in its window if that configuration returns, unless its proposer (cancelQueuedAction) or the Emergency MS (cancelQueuedActionEmergency) cancels it.",
+                    planned_ ? " Cancel it, then run again." : ""
+                );
+        }
+        return
+            string.concat(
+                line,
+                "expired, so a cancellation by its proposer (cancelQueuedAction) or the Emergency MS (cancelQueuedActionEmergency) is what releases them."
+            );
+    }
+
+    /// @notice Executes an unexpired action in a dry run at the time its delay elapses, or at
+    ///         the block timestamp when that is later, and returns whether it is stale: the
+    ///         timelock rejects it because the configuration it was queued against has changed.
+    /// @param executableAt_ The time the delay of the action elapses, in seconds.
+    /// @return stale True if the dry run reverted with `ConfigStateChanged`; false if it
+    ///         succeeded or failed with another error.
+    function _isStale(
+        IConfigTimelockBatchQueue timelock_,
+        uint64 actionId_,
+        uint256 executableAt_
+    ) internal returns (bool stale) {
+        (bool success, bytes memory revertData) = _dryRunExecuteAt(
+            timelock_,
+            actionId_,
+            executableAt_
+        );
+        return !success && _isConfigStateChanged(revertData);
+    }
+
+    /// @notice Returns whether the revert data of a failed dry run carries the
+    ///         `ConfigStateChanged` error of the timelock.
+    function _isConfigStateChanged(bytes memory revertData_) internal pure returns (bool changed) {
+        return
+            revertData_.length >= SELECTOR_LENGTH &&
+            _selectorOf(revertData_) ==
+            IConfigTimelockBatchQueue.IConfigTimelockBatchQueue_ConfigStateChanged.selector;
     }
 
     /// @notice Returns the pending action, not cancelled by this run, that holds a key of a
@@ -985,4 +1195,4 @@ abstract contract ConfigTimelockBatchScript is BatchScriptV2 {
     }
 }
 
-// forge-lint: disable-end(calls-loop,custom-errors,require-revert-in-loop)
+// forge-lint: disable-end(calls-loop,require-revert-in-loop)

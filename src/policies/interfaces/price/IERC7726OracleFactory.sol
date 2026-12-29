@@ -46,12 +46,6 @@ interface IERC7726OracleFactory {
     /// @notice  Thrown when this policy is no longer active in Kernel
     error ERC7726OracleFactory_PolicyNotActive();
 
-    /// @notice  Thrown when module does not support interface
-    ///
-    /// @param   keycode        The keycode of the module
-    /// @param   interfaceId    The interface identifier, as specified in ERC-165
-    error ERC7726OracleFactory_UnsupportedModuleInterface(bytes5 keycode, bytes4 interfaceId);
-
     /// @notice  Thrown when oracle creation is disabled
     error ERC7726OracleFactory_CreationDisabled();
 
@@ -96,13 +90,17 @@ interface IERC7726OracleFactory {
     /// @param   policy  The invalid price cache policy address
     error ERC7726OracleFactory_InvalidPriceCache(address policy);
 
+    /// @notice The requested contract address is already selected.
+    /// @param policy Unchanged contract address.
+    error ERC7726OracleFactory_UnchangedAddress(address policy);
+
     /// @notice  Thrown when re-enable pair arrays are malformed
     ///
     /// @param   baseTokenLength   The number of base tokens
     /// @param   quoteTokenLength  The number of quote tokens
     error ERC7726OracleFactory_InvalidEnableData(uint256 baseTokenLength, uint256 quoteTokenLength);
 
-    // ========== FUNCTIONS ========== //
+    // ========== FACTORY FUNCTIONS ========== //
 
     /// @notice  Creates a new oracle for a specific maxAge
     ///
@@ -130,6 +128,21 @@ interface IERC7726OracleFactory {
     /// @return  policy   The price cache policy address
     function getPriceCache() external view returns (address policy);
 
+    // ========== CREATION CONTROL ========== //
+
+    /// @notice  Enables oracle creation
+    function enableCreation() external;
+
+    /// @notice  Disables oracle creation
+    function disableCreation() external;
+
+    /// @notice  Sets the configured price cache policy
+    ///
+    /// @param   policy_  The price cache policy address
+    function setPriceCache(address policy_) external;
+
+    // ========== ORACLE STATE ========== //
+
     /// @notice  Enables a specific oracle
     ///
     /// @param   oracle_  The oracle address to enable
@@ -156,6 +169,8 @@ interface IERC7726OracleFactory {
     /// @return  policy    The configured price cache policy address
     function getOracleContext(address oracle_) external view returns (bool enabled, address policy);
 
+    // ========== PAIR CACHE ========== //
+
     /// @notice  Cache the direct pair unconditionally for the calling oracle
     ///
     /// @param   base_   The base asset to cache
@@ -167,15 +182,4 @@ interface IERC7726OracleFactory {
     /// @param   base_    The base asset to conditionally cache
     /// @param   quote_   The quote asset to conditionally cache
     function cachePriceIfNecessary(address base_, address quote_) external;
-
-    /// @notice  Enables oracle creation
-    function enableCreation() external;
-
-    /// @notice  Disables oracle creation
-    function disableCreation() external;
-
-    /// @notice  Sets the configured price cache policy
-    ///
-    /// @param   policy_  The price cache policy address
-    function setPriceCache(address policy_) external;
 }

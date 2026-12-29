@@ -392,6 +392,11 @@
     {
         "addr": "0x0000000000000000000000000000000000000000",
         "chainId": 1,
+        "name": "olympus-policy-yieldrepurchasefacility-task-1_0"
+    },
+    {
+        "addr": "0x0000000000000000000000000000000000000000",
+        "chainId": 1,
         "name": "olympus-policy-yieldrepurchasefacility-config-1_0"
     },
     {
@@ -403,6 +408,11 @@
         "addr": "0x0000000000000000000000000000000000000000",
         "chainId": 1,
         "name": "olympus-periphery-yieldrepurchasefacility-lens"
+    },
+    {
+        "addr": "0x0000000000000000000000000000000000000000",
+        "chainId": 1,
+        "name": "olympus-periphery-yieldrepurchasefacility-clearinghouse-calculator"
     },
     {
         "addr": "0x0000000000000000000000000000000000000000",

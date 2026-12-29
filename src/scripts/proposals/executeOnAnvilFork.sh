@@ -4,12 +4,14 @@
 
 # This script executes a proposal's actions on a local Anvil fork.
 #
-# Usage: src/scripts/proposals/executeOnAnvilFork.sh --file <proposal-path> --contract <contract-name> --env <env-file>
+# Usage: src/scripts/proposals/executeOnAnvilFork.sh --file <proposal-path> --contract <contract-name> [--env <env-file>]
 #
 # Requires: Anvil running on RPC_URL (default http://localhost:8545)
 #
-# Environment variables:
+# Environment variables, read from the env file when there is one and from the environment otherwise:
 # RPC_URL (optional, defaults to http://localhost:8545)
+#
+# The env file defaults to .env, which may be absent; a file named with --env has to exist.
 
 # Exit if any error occurs
 set -e
@@ -27,12 +29,22 @@ done
 
 # Get the name of the .env file or use the default
 ENV_FILE=${env:-".env"}
-echo "Sourcing environment variables from $ENV_FILE"
 
-# Load environment file
-set -a # Automatically export all variables
-source $ENV_FILE
-set +a # Disable automatic export
+# Load the environment file. Nothing below requires a variable from it, so the default file is
+# optional: a caller that already exports its variables needs none. A file the caller named is
+# not optional, since running without it would silently drop the settings it carries.
+if [ -f "$ENV_FILE" ]; then
+    echo "Sourcing environment variables from $ENV_FILE"
+    set -a # Automatically export all variables
+    # shellcheck disable=SC1090
+    source "$ENV_FILE"
+    set +a # Disable automatic export
+elif [ -n "$env" ]; then
+    echo "Error: Environment file $ENV_FILE does not exist"
+    exit 1
+else
+    echo "No $ENV_FILE file found. Using the variables of the environment."
+fi
 
 # Check if the proposal file was specified
 if [ -z "$file" ]; then

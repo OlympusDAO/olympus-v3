@@ -16,7 +16,9 @@ import {IYieldRepurchaseFacilityV2} from "src/policies/interfaces/yield-repurcha
 ///
 ///      The validation functions apply the value rules of the operator setters to the live
 ///      state of the bound facility, read through its getters, and revert with the error the
-///      facility setter throws for the same values. They apply no authorization gate and no
+///      facility setter throws for the same values. They revert while no facility is bound and
+///      while the bound facility is not an active policy of the policy's kernel, the state in
+///      which the facility setter rejects the call. They apply no authorization gate and no
 ///      enabled-state gate, and are intended to be called by the config timelock when an
 ///      action is queued; the facility setter applies the same rules again when the action
 ///      executes.
@@ -36,9 +38,10 @@ import {IYieldRepurchaseFacilityV2} from "src/policies/interfaces/yield-repurcha
 ///      admin role while the policy is enabled. The grace window must be strictly shorter than
 ///      `MAX_GRACE_PERIOD`. `enable`, `reEnable`, and `setGracePeriod` require this policy to be
 ///      an active policy of its kernel; `disable` does not. `enable` and `disable` accept only
-///      an empty payload. Enabling and re-enabling require the bound facility to be an active
-///      policy of the same kernel, to report that kernel as its own, and to name this policy as
-///      its configurator.
+///      an empty payload. Enabling and re-enabling require the bound facility to advertise
+///      `IYieldRepurchaseFacilityV2Write` and `IYieldRepurchaseFacilityV2View` through ERC165,
+///      to be an active policy of the same kernel, to report that kernel as its own, and to
+///      name this policy as its configurator.
 interface IYieldRepurchaseFacilityV2Config {
     // ============ EVENTS ============ //
 
@@ -66,7 +69,7 @@ interface IYieldRepurchaseFacilityV2Config {
     ///         `IYieldRepurchaseFacilityV2Write` and `IYieldRepurchaseFacilityV2View`, or does
     ///         not name this policy as its configurator. A facility that does not report the
     ///         policy's kernel or is not an active policy of it is rejected with the errors of
-    ///         the implementation's dependency check.
+    ///         the implementation's dependency check, by the validation functions as well.
     /// @param facility The rejected facility address.
     error IYieldRepurchaseFacilityV2Config_InvalidFacility(address facility);
 
@@ -96,6 +99,17 @@ interface IYieldRepurchaseFacilityV2Config {
     /// @param newShare_ The proposed share (`1e18` = 100%); must not exceed `1e18`.
     function validateSetYieldBuybackShare(address vault_, uint256 newShare_) external view;
 
+    /// @notice Validates the parameters of `setSellShares` against the live facility state,
+    ///         reverting when the facility setter's value checks would fail.
+    /// @dev Intended to be called by the config timelock when a `setSellShares` action is
+    ///      queued.
+    /// @param vault_ The registered vault.
+    /// @param sellShares_ The proposed mode; must differ from the stored mode
+    ///        (`IYieldRepurchaseFacilityV2_SellSharesUnchanged`), and must be set for an asset
+    ///        flagged `asyncRedeem`
+    ///        (`IYieldRepurchaseFacilityV2_AsyncRedeemRequiresSellShares`).
+    function validateSetSellShares(address vault_, bool sellShares_) external view;
+
     /// @notice Validates the parameter of `setInitialDiscount`, reverting when the facility
     ///         setter's value check would fail.
     /// @dev Intended to be called by the config timelock when a `setInitialDiscount` action
@@ -115,7 +129,8 @@ interface IYieldRepurchaseFacilityV2Config {
     /// @notice Validates the parameter of `enableAsset` against the live facility state,
     ///         reverting when the facility setter's value checks would fail.
     /// @dev Intended to be called by the config timelock when an `enableAsset` action is
-    ///      queued.
+    ///      queued. The conversion rate of the vault is not read: `enableAsset` rejects a zero one
+    ///      at the execution.
     /// @param vault_ The vault to enable; must be registered and disabled.
     function validateEnableAsset(address vault_) external view;
 
@@ -128,17 +143,21 @@ interface IYieldRepurchaseFacilityV2Config {
     function validateDisableAsset(address vault_) external view;
 
     /// @notice Validates the parameter of `excludeClearinghouse` against the live facility
-    ///         state, reverting when the facility setter's value check would fail.
+    ///         state, reverting when the facility setter's value checks would fail.
     /// @dev Intended to be called by the config timelock when an `excludeClearinghouse`
     ///      action is queued.
-    /// @param clearinghouse_ The Clearinghouse address; must be included.
+    /// @param clearinghouse_ The Clearinghouse address; must not be the zero address
+    ///        (`IYieldRepurchaseFacilityV2_ZeroAddress`) and must not be excluded
+    ///        (`IYieldRepurchaseFacilityV2_ClearinghouseStatusUnchanged`).
     function validateExcludeClearinghouse(address clearinghouse_) external view;
 
     /// @notice Validates the parameters of `increaseClearinghouseOffset` against the live
     ///         facility state, reverting when the facility setter's value checks would fail.
     /// @dev The receivables are read live, so a validation that passes can be invalidated by
     ///      repayments before the setter runs. Intended to be called by the config timelock
-    ///      when an `increaseClearinghouseOffset` action is queued.
+    ///      when an `increaseClearinghouseOffset` action is queued. As the setter, the function
+    ///      reverts when it is called with too little gas for the read of the receivables
+    ///      (`IYieldRepurchaseFacilityV2_InsufficientClearinghouseReadGas`).
     /// @param clearinghouse_ The Clearinghouse address; must not be the zero address
     ///        (`IYieldRepurchaseFacilityV2_ZeroAddress`).
     /// @param additionalOffset_ The amount added to the existing offset, in the receivables'
@@ -188,13 +207,17 @@ interface IYieldRepurchaseFacilityV2Config {
     /// @param vault_ The vault to de-register.
     function removeAsset(address vault_) external;
 
-    /// @notice Forwards `setSellShares` to the facility. Intended to be callable only by the
+    /// @notice Forwards `replaceAsset` to the facility. Intended to be callable only by the
     ///         admin role while the policy is enabled.
-    /// @dev See `IYieldRepurchaseFacilityV2Write.setSellShares` for the semantics.
-    /// @param vault_ The registered vault.
-    /// @param sellShares_ Whether bond markets pay out the vault shares; must differ from the
-    ///        stored mode.
-    function setSellShares(address vault_, bool sellShares_) external;
+    /// @dev See `IYieldRepurchaseFacilityV2Write.replaceAsset` for the semantics. The
+    ///      replacement transfers no token: the shares of the replaced vault that the facility
+    ///      holds stay there until `IBasicRescueable.rescue` of the facility, which this policy
+    ///      does not forward, moves them to the treasury. It sets the stored next yield and the
+    ///      unfunded yield of the asset to zero when the conversion rate of the replaced vault
+    ///      is below the rate snapshot of the asset or cannot be read.
+    /// @param vault_ The registered vault to replace.
+    /// @param newVault_ The vault of the same reserve to register in its place.
+    function replaceAsset(address vault_, address newVault_) external;
 
     /// @notice Forwards `refreshAsyncRedeem` to the facility. Intended to be callable only by
     ///         the admin role while the policy is enabled.
@@ -219,7 +242,28 @@ interface IYieldRepurchaseFacilityV2Config {
     ///         the admin role while the policy is enabled.
     /// @dev See `IYieldRepurchaseFacilityV2Write.includeClearinghouse` for the semantics.
     /// @param clearinghouse_ The Clearinghouse address.
-    function includeClearinghouse(address clearinghouse_) external;
+    /// @param reserve_ The reserve token.
+    function includeClearinghouse(address clearinghouse_, address reserve_) external;
+
+    /// @notice Forwards `resetClearinghouse` to the facility. Intended to be callable only by
+    ///         the admin role while the policy is enabled.
+    /// @dev See `IYieldRepurchaseFacilityV2Write.resetClearinghouse` for the semantics.
+    /// @param clearinghouse_ The included or excluded Clearinghouse address.
+    function resetClearinghouse(address clearinghouse_) external;
+
+    /// @notice Forwards `setClearinghouseYieldCap` to the facility. Intended to be callable only
+    ///         by the admin role while the policy is enabled.
+    /// @dev See `IYieldRepurchaseFacilityV2Write.setClearinghouseYieldCap` for the semantics.
+    /// @param vault_ The registered vault.
+    /// @param newCap_ The new cap, in reserve units per weekly reset.
+    function setClearinghouseYieldCap(address vault_, uint128 newCap_) external;
+
+    /// @notice Forwards `setWeeklyYieldCap` to the facility. Intended to be callable only by the
+    ///         admin role while the policy is enabled.
+    /// @dev See `IYieldRepurchaseFacilityV2Write.setWeeklyYieldCap` for the semantics.
+    /// @param vault_ The registered vault.
+    /// @param newCap_ The new cap, in reserve units per weekly reset; must be non-zero.
+    function setWeeklyYieldCap(address vault_, uint128 newCap_) external;
 
     // ============ OPERATOR FUNCTIONS ============ //
 
@@ -229,6 +273,14 @@ interface IYieldRepurchaseFacilityV2Config {
     /// @param vault_ The registered vault.
     /// @param newShare_ The new share (`1e18` = 100%); must not exceed `1e18`.
     function setYieldBuybackShare(address vault_, uint256 newShare_) external;
+
+    /// @notice Forwards `setSellShares` to the facility. Intended to be callable only by the
+    ///         config operator or the admin role while the policy is enabled.
+    /// @dev See `IYieldRepurchaseFacilityV2Write.setSellShares` for the semantics.
+    /// @param vault_ The registered vault.
+    /// @param sellShares_ Whether bond markets pay out the vault shares; must differ from the
+    ///        stored mode, and must be set for an asset flagged `asyncRedeem`.
+    function setSellShares(address vault_, bool sellShares_) external;
 
     /// @notice Forwards `setInitialDiscount` to the facility. Intended to be callable only by the
     ///         config operator or the admin role while the policy is enabled.
@@ -269,7 +321,7 @@ interface IYieldRepurchaseFacilityV2Config {
     /// @notice Forwards `excludeClearinghouse` to the facility. Intended to be callable only by
     ///         the config operator or the admin role while the policy is enabled.
     /// @dev See `IYieldRepurchaseFacilityV2Write.excludeClearinghouse` for the semantics.
-    /// @param clearinghouse_ The included Clearinghouse address.
+    /// @param clearinghouse_ The Clearinghouse address.
     function excludeClearinghouse(address clearinghouse_) external;
 
     /// @notice Forwards `enableAsset` to the facility. Intended to be callable only by the config

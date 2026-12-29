@@ -1,0 +1,32 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {"action": "activatePolicy", "target": "olympus.policies.BackingOracle"},
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.BackingOracleConfigTimelock"
+                    },
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.YieldRepurchaseFacilityV2Config"
+                    },
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.YieldRepurchaseFacilityV2ConfigTimelock"
+                    },
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.YieldRepurchaseFacilityV2"
+                    },
+                    {
+                        "action": "activatePolicy",
+                        "target": "olympus.policies.YieldRepurchaseFacilityV2Task"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

@@ -4,11 +4,14 @@ pragma solidity ^0.8.24;
 
 // Script code, run off-chain by forge: calls in loops are simulated rather than paid for
 // on-chain, and a failed `require` is meant to abort the whole run with its message.
-// forge-lint: disable-start(calls-loop,custom-errors,require-revert-in-loop)
+// forge-lint: disable-start(calls-loop,require-revert-in-loop)
 
 // Scripting
 import {VmSafe} from "@forge-std-1.16.2/Vm.sol";
 import {stdJson} from "@forge-std-1.16.2/StdJson.sol";
+
+// Interfaces
+import {IYieldRepurchaseFacilityV2} from "src/policies/interfaces/yield-repurchase-facility/IYieldRepurchaseFacilityV2.sol";
 
 // Libraries
 import {SafeCast} from "src/libraries/SafeCast.sol";
@@ -23,29 +26,45 @@ import {YieldRepurchaseFacilityV2Constants} from "src/policies/yield-repurchase-
 ///      - `gracePeriod` (seconds) is the re-enable grace window of the facility, of the
 ///        configuration policy and of the config timelock;
 ///      - `stepGasLimit` (gas units) is the gas limit of one isolated step of the facility;
-///      - `timelockDelay` (seconds) is the delay of the config timelock;
+///      - `taskGasReserve` (gas units) is the gas the Heart task keeps from the facility for the
+///        rest of the beat; not zero, although the task accepts a zero: without a reserve a
+///        facility that consumes its gas reverts the beat also after the skip delay;
+///      - `taskSkipDelay` (seconds) is how late a beat has to be for a shortage of gas or a
+///        nested beat to skip the facility instead of reverting the beat; zero skips the
+///        facility at once, and a missing key is an error and not a zero;
 ///      - `initialDiscount` and `maxPricePremium` (`1e18` = 100%) are the bond market
 ///        parameters;
-///      - `assets.<name>` declares one registered vault with `enabled`, `sellShares` and
+///      - `assets.<name>` declares one registered vault with `clearinghouseYieldCap` (reserve
+///        units per weekly reset; zero accepts no Clearinghouse interest), `enabled`,
+///        `sellShares`, `weeklyYieldCap` (reserve units per weekly reset; not zero) and
 ///        `yieldBuybackShare` (`1e18` = 100%); the vault address is
 ///        `current.<chain>.external.tokens.<name>`;
 ///      - `backingVault` names the asset that is the backing vault;
-///      - `clearinghouses` is an array with one `{address, included, offset}` entry per
-///        Clearinghouse of the CHREG registry, `offset` in the units of the receivables.
-///      The price feed that the launch registers for USDe in the PRICE module is
-///      `current.<chain>.external.chainlink.usdeUsdPriceFeed`.
+///      - `clearinghouses` is an array with one `{address, offset, status}` entry per
+///        Clearinghouse of the CHREG registry: `offset` in the units of the receivables, and
+///        `status` the status of the Clearinghouse in the facility, one of `default` (counted
+///        for the reserve its `reserve()` names), `included` (counted for the reserve the entry
+///        names) and `excluded` (not counted). An `included` entry carries `reserve` as well,
+///        the name of the reserve token, whose address is
+///        `current.<chain>.external.tokens.<reserve>`; an entry with another status carries no
+///        `reserve` key.
 ///
 ///      Every read fails closed with a message naming the key: a missing key, a zero address,
-///      a value outside the bound that the contracts enforce, an asset name without an address
-///      under `external.tokens`, two asset names with one vault address, a Clearinghouse listed
-///      twice, a `backingVault` that names no declared asset, and a backing vault declared with
-///      `enabled: false` or `sellShares: true`, both of which the facility rejects for the
-///      backing vault. The library reads `env.json` only: the comparison with the live state
-///      belongs to the batches.
+///      a value outside the bound that the contracts enforce, a zero `taskGasReserve`, an asset
+///      name or a reserve name without an address under `external.tokens`, two asset names with
+///      one vault address, a Clearinghouse listed twice, a `status` outside the three names, an
+///      `included` entry without a `reserve`, an entry of another status with one, a
+///      `backingVault` that names no declared asset, and a backing vault declared with
+///      `enabled: false`, which the facility rejects for the backing vault. A backing vault may
+///      be declared with either value of `sellShares`. The library reads `env.json` only: the
+///      comparison with the live state belongs to the batches. The redemption class of a vault,
+///      which the facility requires to be synchronous for the backing vault, is not read.
+///      Neither are the reserve of a vault and the reserve a Clearinghouse names: the facility
+///      rejects the inclusion of a Clearinghouse to a token that is the reserve of no registered
+///      vault, and of a Clearinghouse that names a reserve.
 ///
 ///      The bounds are the constants of `YieldRepurchaseFacilityV2Constants` and the comparisons
-///      of `YieldRepurchaseFacilityV2ValidationLib`; the bound of the timelock delay is declared
-///      here, since the timelock holds it as its own public constants.
+///      of `YieldRepurchaseFacilityV2ValidationLib`.
 library YieldRepurchaseFacilityV2ConfigLib {
     using stdJson for string;
 
@@ -55,16 +74,11 @@ library YieldRepurchaseFacilityV2ConfigLib {
 
     string internal constant CONFIG_KEY = "olympus.config.YieldRepurchaseFacilityV2";
     string internal constant TOKENS_KEY = "external.tokens";
-    string internal constant USDE_USD_PRICE_FEED_KEY = "external.chainlink.usdeUsdPriceFeed";
 
-    /// @notice The smallest desired `timelockDelay`, in seconds: the value of
-    ///         `MIN_TIMELOCK_DELAY` of `YieldRepurchaseFacilityV2ConfigTimelock`, whose
-    ///         constructor and delay setter enforce the bound.
-    uint48 internal constant MIN_TIMELOCK_DELAY = 1 days;
-
-    /// @notice The largest desired `timelockDelay`, in seconds: the value of
-    ///         `MAX_TIMELOCK_DELAY` of `YieldRepurchaseFacilityV2ConfigTimelock`.
-    uint48 internal constant MAX_TIMELOCK_DELAY = 30 days;
+    /// @notice The `status` values of a Clearinghouse entry, one per status of the facility.
+    string internal constant STATUS_DEFAULT = "default";
+    string internal constant STATUS_INCLUDED = "included";
+    string internal constant STATUS_EXCLUDED = "excluded";
 
     // ========== DATA STRUCTURES ========== //
 
@@ -75,29 +89,43 @@ library YieldRepurchaseFacilityV2ConfigLib {
     /// @param sellShares Whether the bond markets of the vault pay out the vault shares.
     /// @param yieldBuybackShare The share of the projected yield routed to buybacks
     ///        (`1e18` = 100%).
+    /// @param clearinghouseYieldCap The largest Clearinghouse interest one weekly reset credits
+    ///        to the vault, in reserve units; zero accepts none.
+    /// @param weeklyYieldCap The largest yield one weekly reset withdraws from the treasury for
+    ///        the vault, in reserve units; not zero.
     struct DesiredAsset {
         string name;
         address vault;
         bool enabled;
         bool sellShares;
         uint256 yieldBuybackShare;
+        uint128 clearinghouseYieldCap;
+        uint128 weeklyYieldCap;
     }
 
     /// @notice A Clearinghouse declared under `clearinghouses` in `env.json`.
     /// @param clearinghouse The Clearinghouse address.
-    /// @param included Whether the Clearinghouse is included in the backing yield regardless
-    ///        of its reserve token.
+    /// @param status The status of the Clearinghouse in the facility.
+    /// @param reserveName The key under `external.tokens` of the reserve token an `Included`
+    ///        Clearinghouse is included to; empty for the two other statuses.
+    /// @param reserve The reserve token an `Included` Clearinghouse is included to; the zero
+    ///        address for the two other statuses.
     /// @param offset The cumulative receivables offset, in the units of the receivables.
     struct DesiredClearinghouse {
         address clearinghouse;
-        bool included;
+        IYieldRepurchaseFacilityV2.ClearinghouseStatus status;
+        string reserveName;
+        address reserve;
         uint256 offset;
     }
 
     /// @notice The desired scalar parameters of the facility stack.
     /// @param gracePeriod The re-enable grace window of the three policies, in seconds.
     /// @param stepGasLimit The gas limit of one isolated step, in gas units.
-    /// @param timelockDelay The delay of the config timelock, in seconds.
+    /// @param taskGasReserve The gas the Heart task keeps from the facility for the rest of the
+    ///        beat, in gas units; not zero.
+    /// @param taskSkipDelay How late a beat has to be for a shortage of gas or a nested beat to
+    ///        skip the facility, in seconds; zero skips the facility at once.
     /// @param initialDiscount The discount applied to the oracle price when a bond market
     ///        opens (`1e18` = 100%).
     /// @param maxPricePremium The premium over the oracle price at which the minimum price of
@@ -105,7 +133,8 @@ library YieldRepurchaseFacilityV2ConfigLib {
     struct DesiredParameters {
         uint32 gracePeriod;
         uint32 stepGasLimit;
-        uint48 timelockDelay;
+        uint32 taskGasReserve;
+        uint32 taskSkipDelay;
         uint256 initialDiscount;
         uint256 maxPricePremium;
     }
@@ -144,7 +173,8 @@ library YieldRepurchaseFacilityV2ConfigLib {
     ///      - A key is missing.
     ///      - `gracePeriod` is zero or not below `MAX_GRACE_PERIOD` (7 days).
     ///      - `stepGasLimit` is outside `[MIN_STEP_GAS_LIMIT, MAX_STEP_GAS_LIMIT]`.
-    ///      - `timelockDelay` is outside `[MIN_TIMELOCK_DELAY, MAX_TIMELOCK_DELAY]`.
+    ///      - `taskGasReserve` is zero or above `MAX_TASK_GAS_RESERVE`.
+    ///      - `taskSkipDelay` is above `MAX_TASK_SKIP_DELAY` (one hour). A zero is accepted.
     ///      - `initialDiscount` is not below 100%.
     ///      - `maxPricePremium` is above `MAX_PRICE_PREMIUM_LIMIT` (1,000%).
     /// @param env_ The content of `env.json`.
@@ -158,10 +188,11 @@ library YieldRepurchaseFacilityV2ConfigLib {
 
         parameters.gracePeriod = _readGracePeriod(env_, string.concat(base, ".gracePeriod"));
         parameters.stepGasLimit = _readStepGasLimit(env_, string.concat(base, ".stepGasLimit"));
-        parameters.timelockDelay = _readTimelockDelay(
+        parameters.taskGasReserve = _readTaskGasReserve(
             env_,
-            string.concat(base, ".timelockDelay")
+            string.concat(base, ".taskGasReserve")
         );
+        parameters.taskSkipDelay = _readTaskSkipDelay(env_, string.concat(base, ".taskSkipDelay"));
         parameters.initialDiscount = _readInitialDiscount(
             env_,
             string.concat(base, ".initialDiscount")
@@ -175,11 +206,13 @@ library YieldRepurchaseFacilityV2ConfigLib {
     /// @notice Reads the desired assets of a chain, sorted by name, and the backing vault.
     /// @dev Reverts with a message naming the key if:
     ///      - `assets` or `backingVault` is missing, or an asset lacks a field.
-    ///      - The `yieldBuybackShare` of an asset is above 100%.
+    ///      - The `yieldBuybackShare` of an asset is above 100%, its `clearinghouseYieldCap`
+    ///        does not fit into `uint128`, or its `weeklyYieldCap` is zero or does not fit into
+    ///        `uint128`.
     ///      - An asset has no non-zero address under `external.tokens`, or shares its vault
     ///        address with another asset.
     ///      - `backingVault` names no declared asset, or an asset declared with
-    ///        `enabled: false` or `sellShares: true`.
+    ///        `enabled: false`.
     /// @param env_ The content of `env.json`.
     /// @param chain_ The `env.json` name of the chain.
     /// @return assets The declared assets, sorted by name.
@@ -203,13 +236,15 @@ library YieldRepurchaseFacilityV2ConfigLib {
     /// @notice Reads the desired Clearinghouses of a chain, in the order of `env.json`.
     /// @dev Reverts with a message naming the key if:
     ///      - `clearinghouses` is missing or is an object.
-    ///      - An entry lacks a field, carries the zero address or repeats the address of an
-    ///        earlier entry.
+    ///      - An entry lacks `address`, `offset` or `status`, carries the zero address or
+    ///        repeats the address of an earlier entry.
+    ///      - The `status` of an entry is not `default`, `included` or `excluded`.
+    ///      - An `included` entry lacks `reserve`, or its `reserve` is empty or has no non-zero
+    ///        address under `external.tokens`.
+    ///      - An entry of another status carries a `reserve` key.
     /// @param env_ The content of `env.json`.
     /// @param chain_ The `env.json` name of the chain.
     /// @return clearinghouses The declared Clearinghouses.
-    // One of the three readers that `desiredConfig` composes, kept callable on its own
-    // forge-lint: disable-next-item(internal-function-used-once)
     function desiredClearinghouses(
         string memory env_,
         string memory chain_
@@ -217,21 +252,9 @@ library YieldRepurchaseFacilityV2ConfigLib {
         return
             _readClearinghouses(
                 env_,
+                chain_,
                 string.concat(_path(chain_, CONFIG_KEY), ".clearinghouses")
             );
-    }
-
-    /// @notice Reads the address of the USDe/USD price feed of a chain.
-    /// @dev Reverts with a message naming the key if the key is missing or holds the zero
-    ///      address.
-    /// @param env_ The content of `env.json`.
-    /// @param chain_ The `env.json` name of the chain.
-    /// @return feed The price feed address.
-    function usdeUsdPriceFeed(
-        string memory env_,
-        string memory chain_
-    ) internal view returns (address feed) {
-        return _readAddress(env_, _path(chain_, USDE_USD_PRICE_FEED_KEY));
     }
 
     // ========== LOOKUPS ========== //
@@ -258,8 +281,6 @@ library YieldRepurchaseFacilityV2ConfigLib {
     /// @param name_ The asset name.
     /// @return declared Whether an asset is declared under the name.
     /// @return asset The declared asset; empty when `declared` is false.
-    // The lookup by name of the args files, kept beside the lookup by vault
-    // forge-lint: disable-next-item(internal-function-used-once)
     function findAssetByName(
         DesiredAsset[] memory assets_,
         string memory name_
@@ -284,6 +305,19 @@ library YieldRepurchaseFacilityV2ConfigLib {
             declared = true;
             break;
         }
+    }
+
+    /// @notice Returns the `status` value of `env.json` for a status of the facility.
+    /// @param status_ The status of a Clearinghouse in the facility.
+    /// @return name `default`, `included` or `excluded`.
+    function statusName(
+        IYieldRepurchaseFacilityV2.ClearinghouseStatus status_
+    ) internal pure returns (string memory name) {
+        if (status_ == IYieldRepurchaseFacilityV2.ClearinghouseStatus.Included)
+            return STATUS_INCLUDED;
+        if (status_ == IYieldRepurchaseFacilityV2.ClearinghouseStatus.Excluded)
+            return STATUS_EXCLUDED;
+        return STATUS_DEFAULT;
     }
 
     // ========== INTERNAL: SCALARS ========== //
@@ -333,26 +367,46 @@ library YieldRepurchaseFacilityV2ConfigLib {
         return SafeCast.encodeUInt32(value);
     }
 
-    function _readTimelockDelay(
+    /// @dev The task accepts a zero reserve; the desired state does not. The facility could then
+    ///      consume the gas of the whole beat, which would revert also once the beat is late by
+    ///      the skip delay.
+    function _readTaskGasReserve(
         string memory env_,
         string memory key_
-    ) private view returns (uint48 timelockDelay) {
+    ) private view returns (uint32 taskGasReserve) {
         uint256 value = _readUint(env_, key_);
         require(
-            value >= MIN_TIMELOCK_DELAY && value <= MAX_TIMELOCK_DELAY,
+            value != 0 && value <= YieldRepurchaseFacilityV2Constants.MAX_TASK_GAS_RESERVE,
             _outOfBound(
                 key_,
                 value,
                 string.concat(
-                    "the timelock delay lies within [",
-                    _VM.toString(uint256(MIN_TIMELOCK_DELAY)),
-                    ", ",
-                    _VM.toString(uint256(MAX_TIMELOCK_DELAY)),
-                    "] seconds"
+                    "the gas reserve of the task is non-zero and at most ",
+                    _VM.toString(uint256(YieldRepurchaseFacilityV2Constants.MAX_TASK_GAS_RESERVE))
                 )
             )
         );
-        return SafeCast.encodeUInt48(value);
+        return SafeCast.encodeUInt32(value);
+    }
+
+    function _readTaskSkipDelay(
+        string memory env_,
+        string memory key_
+    ) private view returns (uint32 taskSkipDelay) {
+        uint256 value = _readUint(env_, key_);
+        require(
+            value <= YieldRepurchaseFacilityV2Constants.MAX_TASK_SKIP_DELAY,
+            _outOfBound(
+                key_,
+                value,
+                string.concat(
+                    "the skip delay of the task is at most ",
+                    _VM.toString(uint256(YieldRepurchaseFacilityV2Constants.MAX_TASK_SKIP_DELAY)),
+                    " seconds"
+                )
+            )
+        );
+        return SafeCast.encodeUInt32(value);
     }
 
     function _readInitialDiscount(
@@ -451,35 +505,53 @@ library YieldRepurchaseFacilityV2ConfigLib {
             )
         );
 
-        string memory tokenKey = string.concat(_path(chain_, TOKENS_KEY), ".", name_);
-        require(
-            _VM.keyExistsJson(env_, tokenKey),
-            string.concat(
-                "YieldRepurchaseFacilityV2ConfigLib: asset ",
-                name_,
-                " of ",
-                assetsPath_,
-                " has no vault address: missing env.json key ",
-                tokenKey
-            )
+        asset.clearinghouseYieldCap = _readCap(
+            env_,
+            string.concat(base, ".clearinghouseYieldCap"),
+            "a Clearinghouse yield cap"
         );
-        asset.vault = env_.readAddress(tokenKey);
+
+        string memory weeklyCapKey = string.concat(base, ".weeklyYieldCap");
+        asset.weeklyYieldCap = _readCap(env_, weeklyCapKey, "a weekly yield cap");
         require(
-            asset.vault != address(0),
-            string.concat(
-                "YieldRepurchaseFacilityV2ConfigLib: asset ",
-                name_,
-                " of ",
-                assetsPath_,
-                " has no vault address: zero address for ",
-                tokenKey
-            )
+            asset.weeklyYieldCap != 0,
+            _outOfBound(weeklyCapKey, 0, "a weekly yield cap is above zero")
+        );
+
+        asset.vault = _readToken(
+            env_,
+            chain_,
+            name_,
+            string.concat("asset ", name_, " of ", assetsPath_, " has no vault address")
         );
     }
 
-    /// @dev The facility designates only an enabled vault that does not sell shares
-    ///      (`setBackingVault`), and afterwards rejects `disableAsset` and
-    ///      `setSellShares(vault, true)` for it.
+    /// @notice Reads a yield cap of an asset, which the facility stores in 128 bits.
+    /// @param capName_ The name of the cap in the message of a value that does not fit.
+    function _readCap(
+        string memory env_,
+        string memory key_,
+        string memory capName_
+    ) private view returns (uint128) {
+        uint256 cap = _readUint(env_, key_);
+        require(
+            cap <= type(uint128).max,
+            _outOfBound(
+                key_,
+                cap,
+                string.concat(
+                    capName_,
+                    " is at most ",
+                    _VM.toString(uint256(type(uint128).max)),
+                    " (uint128)"
+                )
+            )
+        );
+        return SafeCast.encodeUInt128(cap);
+    }
+
+    /// @dev The facility designates only an enabled vault (`setBackingVault`), and afterwards
+    ///      rejects `disableAsset` for it.
     function _readBackingVault(
         string memory env_,
         string memory key_,
@@ -512,18 +584,6 @@ library YieldRepurchaseFacilityV2ConfigLib {
                 "; the facility cannot disable the backing vault"
             )
         );
-        require(
-            !assets_[index].sellShares,
-            string.concat(
-                "YieldRepurchaseFacilityV2ConfigLib: the backing vault ",
-                name,
-                " (",
-                key_,
-                ") is declared with sellShares: true under ",
-                assetsPath_,
-                "; the backing vault cannot sell shares"
-            )
-        );
         return assets_[index].vault;
     }
 
@@ -534,6 +594,7 @@ library YieldRepurchaseFacilityV2ConfigLib {
     ///      error, which would shift the values of the following entries.
     function _readClearinghouses(
         string memory env_,
+        string memory chain_,
         string memory arrayPath_
     ) private view returns (DesiredClearinghouse[] memory clearinghouses) {
         _requireKey(env_, arrayPath_);
@@ -542,7 +603,7 @@ library YieldRepurchaseFacilityV2ConfigLib {
             string.concat(
                 "YieldRepurchaseFacilityV2ConfigLib: ",
                 arrayPath_,
-                " is an object, expected an array of {address, included, offset} entries"
+                " is an object, expected an array of {address, offset, status} entries"
             )
         );
 
@@ -552,9 +613,7 @@ library YieldRepurchaseFacilityV2ConfigLib {
         clearinghouses = new DesiredClearinghouse[](count);
         for (uint256 i = 0; i < count; ++i) {
             string memory base = _indexed(arrayPath_, i);
-            clearinghouses[i].clearinghouse = _readAddress(env_, string.concat(base, ".address"));
-            clearinghouses[i].included = _readBool(env_, string.concat(base, ".included"));
-            clearinghouses[i].offset = _readUint(env_, string.concat(base, ".offset"));
+            clearinghouses[i] = _readClearinghouse(env_, chain_, base);
             for (uint256 j = 0; j < i; ++j) {
                 require(
                     clearinghouses[j].clearinghouse != clearinghouses[i].clearinghouse,
@@ -569,6 +628,74 @@ library YieldRepurchaseFacilityV2ConfigLib {
                 );
             }
         }
+    }
+
+    function _readClearinghouse(
+        string memory env_,
+        string memory chain_,
+        string memory base_
+    ) private view returns (DesiredClearinghouse memory entry) {
+        entry.clearinghouse = _readAddress(env_, string.concat(base_, ".address"));
+        entry.offset = _readUint(env_, string.concat(base_, ".offset"));
+        entry.status = _readStatus(env_, string.concat(base_, ".status"));
+
+        string memory reserveKey = string.concat(base_, ".reserve");
+        if (entry.status != IYieldRepurchaseFacilityV2.ClearinghouseStatus.Included) {
+            // The facility stores a reserve with the `Included` status alone
+            require(
+                !_VM.keyExistsJson(env_, reserveKey),
+                string.concat(
+                    "YieldRepurchaseFacilityV2ConfigLib: ",
+                    reserveKey,
+                    " is declared for a Clearinghouse whose status is ",
+                    statusName(entry.status),
+                    "; only an included Clearinghouse carries a reserve"
+                )
+            );
+            return entry;
+        }
+
+        _requireKey(env_, reserveKey);
+        entry.reserveName = env_.readString(reserveKey);
+        require(
+            bytes(entry.reserveName).length != 0,
+            string.concat(
+                "YieldRepurchaseFacilityV2ConfigLib: ",
+                reserveKey,
+                " is empty; an included Clearinghouse names its reserve token"
+            )
+        );
+        entry.reserve = _readToken(
+            env_,
+            chain_,
+            entry.reserveName,
+            string.concat("the reserve ", entry.reserveName, " of ", base_, " has no token address")
+        );
+    }
+
+    /// @notice Reads the status of a Clearinghouse entry: `default`, `included` or `excluded`.
+    function _readStatus(
+        string memory env_,
+        string memory key_
+    ) private view returns (IYieldRepurchaseFacilityV2.ClearinghouseStatus status) {
+        _requireKey(env_, key_);
+        string memory name = env_.readString(key_);
+        bytes32 nameHash = keccak256(bytes(name));
+        if (nameHash == keccak256(bytes(STATUS_DEFAULT)))
+            return IYieldRepurchaseFacilityV2.ClearinghouseStatus.Default;
+        if (nameHash == keccak256(bytes(STATUS_INCLUDED)))
+            return IYieldRepurchaseFacilityV2.ClearinghouseStatus.Included;
+        if (nameHash == keccak256(bytes(STATUS_EXCLUDED)))
+            return IYieldRepurchaseFacilityV2.ClearinghouseStatus.Excluded;
+        revert(
+            string.concat(
+                "YieldRepurchaseFacilityV2ConfigLib: the value of ",
+                key_,
+                " is ",
+                name,
+                "; a Clearinghouse status is default, included or excluded"
+            )
+        );
     }
 
     /// @notice Returns whether the value at a path is a JSON object.
@@ -608,6 +735,36 @@ library YieldRepurchaseFacilityV2ConfigLib {
         require(
             value != address(0),
             string.concat("YieldRepurchaseFacilityV2ConfigLib: zero address for ", key_)
+        );
+    }
+
+    /// @notice Reads the address of a token from `external.tokens` by its name.
+    /// @param missing_ The part of the message that says which declaration lacks the address.
+    function _readToken(
+        string memory env_,
+        string memory chain_,
+        string memory name_,
+        string memory missing_
+    ) private view returns (address token) {
+        string memory tokenKey = string.concat(_path(chain_, TOKENS_KEY), ".", name_);
+        require(
+            _VM.keyExistsJson(env_, tokenKey),
+            string.concat(
+                "YieldRepurchaseFacilityV2ConfigLib: ",
+                missing_,
+                ": missing env.json key ",
+                tokenKey
+            )
+        );
+        token = env_.readAddress(tokenKey);
+        require(
+            token != address(0),
+            string.concat(
+                "YieldRepurchaseFacilityV2ConfigLib: ",
+                missing_,
+                ": zero address for ",
+                tokenKey
+            )
         );
     }
 
@@ -685,4 +842,4 @@ library YieldRepurchaseFacilityV2ConfigLib {
     }
 }
 
-// forge-lint: disable-end(calls-loop,custom-errors,require-revert-in-loop)
+// forge-lint: disable-end(calls-loop,require-revert-in-loop)

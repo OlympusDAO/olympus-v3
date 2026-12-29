@@ -2,49 +2,63 @@
 pragma solidity ^0.8.24;
 
 // Interfaces
-import {IClearinghouseReserve} from "src/policies/interfaces/IClearinghouseReserve.sol";
-import {IGenericClearinghouse} from "src/policies/interfaces/IGenericClearinghouse.sol";
 import {IYieldRepurchaseFacilityV2} from "src/policies/interfaces/yield-repurchase-facility/IYieldRepurchaseFacilityV2.sol";
 
 // Libraries
-import {YieldRepurchaseFacilityV2MathLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2MathLib.sol";
+import {YieldRepurchaseFacilityV2AssetRegistryLib} from "src/policies/yield-repurchase-facility/libraries/linked/YieldRepurchaseFacilityV2AssetRegistryLib.sol";
+import {YieldRepurchaseFacilityV2ClearinghouseReadLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2ClearinghouseReadLib.sol";
 import {YieldRepurchaseFacilityV2ValidationLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2ValidationLib.sol";
 
 // Modules
 import {CHREGv1} from "src/modules/CHREG/CHREG.v1.sol";
 
 /// @title YieldRepurchaseFacilityV2ClearinghouseLib
-/// @notice An external library that owns the Clearinghouse configuration of the
-///         YieldRepurchaseFacilityV2 (the receivables offsets and the inclusions) and
-///         measures the Clearinghouse component of the backing yield.
+/// @notice An external library that owns the Clearinghouse records of the
+///         YieldRepurchaseFacilityV2: the status of each Clearinghouse, the reserve of its
+///         inclusion, and its receivables offset.
 /// @dev The library is deployed separately and reached through `DELEGATECALL`, so the
-///      storage parameter references the calling facility's storage, and the events and
-///      the errors belong to the facility interface. The offset bound is that of
-///      `YieldRepurchaseFacilityV2ValidationLib`, which the configuration policy shares,
-///      and the interest arithmetic that of `YieldRepurchaseFacilityV2MathLib`, which the
-///      lens shares.
+///      storage parameters reference the calling facility's storage, and the events and the
+///      errors belong to the facility interface. The offset bound and the conditions of an
+///      exclusion are those of `YieldRepurchaseFacilityV2ValidationLib`, which the
+///      configuration policy shares. The records are keyed by address and are not listed: the
+///      Clearinghouses are those of the CHREG registry, which the calculator walks. The interest
+///      is not computed here: the calculator reads the records through the getters of the
+///      facility.
 library YieldRepurchaseFacilityV2ClearinghouseLib {
-    /// @notice The Clearinghouse configuration of the facility.
-    /// @param offsets The cumulative offset applied to a Clearinghouse's
-    ///        `principalReceivables`.
-    /// @param included The Clearinghouses counted toward the backing yield regardless of
-    ///        their reserve token.
+    /// @notice The record of a Clearinghouse. The status and the offset are set independently:
+    ///         an offset can be stored for a Clearinghouse of any status, and a change of the
+    ///         status keeps it.
+    /// @param status The status of the Clearinghouse; `Default` for an address without a
+    ///        record.
+    /// @param reserve The reserve token the Clearinghouse is included to; the zero address
+    ///        unless `status` is `Included`: `exclude` and `reset` clear it.
+    /// @param offset The cumulative offset applied to the `principalReceivables` of the
+    ///        Clearinghouse.
+    struct ClearinghouseRecord {
+        IYieldRepurchaseFacilityV2.ClearinghouseStatus status;
+        address reserve;
+        uint256 offset;
+    }
+
+    /// @notice The Clearinghouse records of the facility.
+    /// @param records The record of each Clearinghouse.
     struct Clearinghouses {
-        mapping(address clearinghouse => uint256 offset) offsets;
-        mapping(address clearinghouse => bool included) included;
+        mapping(address clearinghouse => ClearinghouseRecord record) records;
     }
 
     /// @notice Sets the cumulative receivables offset of a Clearinghouse.
     /// @dev The offset is validated against the live `principalReceivables` of the
-    ///      Clearinghouse (`YieldRepurchaseFacilityV2ValidationLib`). Emits
-    ///      `ClearinghouseOffsetSet` for the facility.
+    ///      Clearinghouse (`YieldRepurchaseFacilityV2ValidationLib`). The status of the
+    ///      Clearinghouse is not read. Emits `ClearinghouseOffsetSet` for the facility.
     ///
     ///      Reverts if:
     ///      - `clearinghouse_` is the zero address
     ///        (`IYieldRepurchaseFacilityV2_ZeroAddress`).
+    ///      - The remaining gas does not cover the `principalReceivables()` read
+    ///        (`IYieldRepurchaseFacilityV2_InsufficientClearinghouseReadGas`).
     ///      - `offset_` exceeds the current `principalReceivables`
     ///        (`IYieldRepurchaseFacilityV2_OffsetExceedsReceivables`).
-    /// @param state_ The facility's Clearinghouse configuration storage.
+    /// @param state_ The facility's Clearinghouse records storage.
     /// @param clearinghouse_ The Clearinghouse address.
     /// @param offset_ The new cumulative offset, in the receivables' units.
     function setOffset(
@@ -57,127 +71,186 @@ library YieldRepurchaseFacilityV2ClearinghouseLib {
             offset_
         );
 
-        state_.offsets[clearinghouse_] = offset_;
+        state_.records[clearinghouse_].offset = offset_;
         emit IYieldRepurchaseFacilityV2.ClearinghouseOffsetSet(clearinghouse_, offset_);
     }
 
-    /// @notice Includes a Clearinghouse in the backing yield regardless of its reserve
-    ///         token.
-    /// @dev The inclusion is validated: the address must be present in the CHREG
-    ///      registry, and its `principalReceivables()` must be readable (a zero value is
-    ///      valid). Emits `ClearinghouseIncluded` for the facility.
+    /// @notice Includes a Clearinghouse to the reserve of a registered vault.
+    /// @dev The stored offset of the Clearinghouse is not changed. A Clearinghouse of any
+    ///      status is accepted, one included to another reserve as well. The registration of the
+    ///      vault, the CHREG membership, and the two reads of the Clearinghouse are those of the
+    ///      time of the call and are not checked again later. Emits `ClearinghouseStatusSet` for
+    ///      the facility.
     ///
-    ///      Reverts if:
-    ///      - The Clearinghouse is already included
-    ///        (`IYieldRepurchaseFacilityV2_ClearinghouseIncluded`).
+    ///      `reserve()` is read before `principalReceivables()`. A `reserve()` read that reverts
+    ///      or runs out of gas leaves no state access behind (EIP-2929), so the receivables are
+    ///      then read as the calculator reads those of an included Clearinghouse. A `reserve()`
+    ///      read that returns without naming a reserve keeps its state accesses: receivables
+    ///      that fit `CLEARINGHOUSE_READ_GAS_LIMIT` only after such a read are readable here,
+    ///      while the calculator, which does not read `reserve()` of an included Clearinghouse,
+    ///      counts them as zero.
+    ///
+    ///      Each of the two reads is made after a gas requirement, so it is handed its whole
+    ///      gas limit, and the answer of the Clearinghouse does not depend on the gas the
+    ///      inclusion was called with: with too little gas the inclusion reverts.
+    ///
+    ///      Reverts if, in this order:
+    ///      - `reserve_` is the zero address (`IYieldRepurchaseFacilityV2_ZeroAddress`).
+    ///      - The Clearinghouse is included to `reserve_`
+    ///        (`IYieldRepurchaseFacilityV2_ClearinghouseStatusUnchanged`).
+    ///      - `reserve_` is not the reserve of a registered vault
+    ///        (`IYieldRepurchaseFacilityV2_ReserveNotRegistered`).
     ///      - `clearinghouse_` is not present in the CHREG registry
     ///        (`IYieldRepurchaseFacilityV2_ClearinghouseNotInRegistry`).
-    ///      - The `principalReceivables()` read reverts
-    ///        (`IYieldRepurchaseFacilityV2_ClearinghouseReceivablesNotReadable`).
-    /// @param state_ The facility's Clearinghouse configuration storage.
-    /// @param context_ The dependencies of the facility: the CHREG module.
+    ///      - The remaining gas does not cover the `reserve()` read
+    ///        (`IYieldRepurchaseFacilityV2_InsufficientClearinghouseReadGas`).
+    ///      - The Clearinghouse names a reserve (see
+    ///        `YieldRepurchaseFacilityV2ClearinghouseReadLib.readNamedReserve`), `reserve_` or
+    ///        another one (`IYieldRepurchaseFacilityV2_ClearinghouseNamesReserve`).
+    ///      - The remaining gas does not cover the `principalReceivables()` read
+    ///        (`IYieldRepurchaseFacilityV2_InsufficientClearinghouseReadGas`).
+    ///      - The `principalReceivables()` read fails (see
+    ///        `YieldRepurchaseFacilityV2ClearinghouseReadLib`)
+    ///        (`IYieldRepurchaseFacilityV2_ClearinghouseReceivablesNotReadable`). A zero value is
+    ///        valid.
+    /// @param state_ The facility's Clearinghouse records storage.
+    /// @param registry_ The facility's asset registry storage.
+    /// @param chreg_ The CHREG module.
     /// @param clearinghouse_ The Clearinghouse address.
+    /// @param reserve_ The reserve token.
     function include(
         Clearinghouses storage state_,
-        IYieldRepurchaseFacilityV2.Context memory context_,
-        address clearinghouse_
+        YieldRepurchaseFacilityV2AssetRegistryLib.Registry storage registry_,
+        address chreg_,
+        address clearinghouse_,
+        address reserve_
     ) external {
-        if (state_.included[clearinghouse_])
-            revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_ClearinghouseIncluded();
+        if (reserve_ == address(0))
+            revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_ZeroAddress();
 
-        _validateIncludable(context_, clearinghouse_);
-
-        state_.included[clearinghouse_] = true;
-        emit IYieldRepurchaseFacilityV2.ClearinghouseIncluded(clearinghouse_);
-    }
-
-    /// @notice Removes a Clearinghouse inclusion.
-    /// @dev Emits `ClearinghouseExcluded` for the facility.
-    ///
-    ///      Reverts if the Clearinghouse is not included
-    ///      (`IYieldRepurchaseFacilityV2_ClearinghouseNotIncluded`).
-    /// @param state_ The facility's Clearinghouse configuration storage.
-    /// @param clearinghouse_ The Clearinghouse address.
-    function exclude(Clearinghouses storage state_, address clearinghouse_) external {
-        YieldRepurchaseFacilityV2ValidationLib.requireClearinghouseIncluded(
-            state_.included[clearinghouse_]
-        );
-
-        state_.included[clearinghouse_] = false;
-        emit IYieldRepurchaseFacilityV2.ClearinghouseExcluded(clearinghouse_);
-    }
-
-    /// @notice Sums the weekly interest of every registry Clearinghouse that counts
-    ///         toward the backing yield.
-    /// @dev Zero when no backing vault is designated (the backing reserve of the context
-    ///      is the zero address). The reads are tolerant, so an incompatible registry entry
-    ///      contributes nothing.
-    /// @param state_ The facility's Clearinghouse configuration storage.
-    /// @param context_ The dependencies of the facility: the CHREG module and the backing
-    ///        reserve.
-    /// @return yield The weekly interest, in backing reserve units.
-    function clearinghouseYield(
-        Clearinghouses storage state_,
-        IYieldRepurchaseFacilityV2.Context memory context_
-    ) external view returns (uint256 yield) {
-        address backingReserve_ = context_.backingReserve;
-        if (backingReserve_ == address(0)) return 0;
-
-        CHREGv1 chreg = CHREGv1(context_.chreg);
-        uint256 len = chreg.registryCount();
-        for (uint256 i; i < len; ++i) {
-            // The CHREG registry is append-only and grows only through permissioned activations
-            // forge-lint: disable-next-line(calls-loop)
-            address ch = chreg.registry(i);
-            if (!_countsTowardBackingYield(state_, ch, backingReserve_)) continue;
-            yield += YieldRepurchaseFacilityV2MathLib.clearinghouseInterest(
-                _readPrincipalReceivables(ch),
-                state_.offsets[ch]
+        ClearinghouseRecord storage record = state_.records[clearinghouse_];
+        // The reserve of a record is zero unless its status is `Included`, and `reserve_` is not
+        // zero, so the comparison holds for a Clearinghouse included to `reserve_` alone
+        if (record.reserve == reserve_)
+            _revertStatusUnchanged(
+                clearinghouse_,
+                IYieldRepurchaseFacilityV2.ClearinghouseStatus.Included
             );
-        }
+        if (registry_.reserveVaults[reserve_] == address(0))
+            revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_ReserveNotRegistered(
+                reserve_
+            );
+        _requireIncludable(chreg_, clearinghouse_);
+
+        _setStatus(
+            record,
+            clearinghouse_,
+            IYieldRepurchaseFacilityV2.ClearinghouseStatus.Included,
+            reserve_
+        );
     }
 
-    /// @notice Emits `ClearinghouseDebtTokenMismatch` for every registry Clearinghouse
-    ///         that does not count toward the backing yield.
-    /// @dev A no-op when no backing vault is designated (the backing reserve of the
-    ///      context is the zero address). The event is emitted by the calling facility.
-    /// @param state_ The facility's Clearinghouse configuration storage.
-    /// @param context_ The dependencies of the facility: the CHREG module and the backing
-    ///        reserve.
-    function emitClearinghouseMismatches(
-        Clearinghouses storage state_,
-        IYieldRepurchaseFacilityV2.Context memory context_
-    ) external {
-        address backingReserve_ = context_.backingReserve;
-        if (backingReserve_ == address(0)) return;
-
-        CHREGv1 chreg = CHREGv1(context_.chreg);
-        uint256 len = chreg.registryCount();
-        for (uint256 i; i < len; ++i) {
-            // The CHREG registry is append-only and grows only through permissioned activations
-            // forge-lint: disable-next-line(calls-loop)
-            address ch = chreg.registry(i);
-            if (!_countsTowardBackingYield(state_, ch, backingReserve_))
-                emit IYieldRepurchaseFacilityV2.ClearinghouseDebtTokenMismatch(ch);
-        }
-    }
-
-    /// @notice Validates that a Clearinghouse is includable into the backing yield: it is
-    ///         present in the CHREG registry and its `principalReceivables()` is
-    ///         readable.
-    /// @dev A zero receivables value is valid; only a read that reverts is rejected.
+    /// @notice Excludes a Clearinghouse.
+    /// @dev The stored offset is not changed, and neither the Clearinghouse nor the CHREG module
+    ///      is called: an address that the registry does not list is accepted. Emits
+    ///      `ClearinghouseStatusSet` for the facility.
     ///
     ///      Reverts if:
-    ///      - `clearinghouse_` is not present in the CHREG registry.
-    ///      - The `principalReceivables()` read reverts.
-    function _validateIncludable(
-        IYieldRepurchaseFacilityV2.Context memory context_,
-        address clearinghouse_
-    ) private view {
+    ///      - `clearinghouse_` is the zero address
+    ///        (`IYieldRepurchaseFacilityV2_ZeroAddress`).
+    ///      - The Clearinghouse is excluded
+    ///        (`IYieldRepurchaseFacilityV2_ClearinghouseStatusUnchanged`).
+    /// @param state_ The facility's Clearinghouse records storage.
+    /// @param clearinghouse_ The Clearinghouse address.
+    function exclude(Clearinghouses storage state_, address clearinghouse_) external {
+        ClearinghouseRecord storage record = state_.records[clearinghouse_];
+        YieldRepurchaseFacilityV2ValidationLib.requireClearinghouseExcludable(
+            clearinghouse_,
+            record.status
+        );
+
+        _setStatus(
+            record,
+            clearinghouse_,
+            IYieldRepurchaseFacilityV2.ClearinghouseStatus.Excluded,
+            address(0)
+        );
+    }
+
+    /// @notice Returns an included or an excluded Clearinghouse to the default status.
+    /// @dev The stored offset is not changed, and neither the Clearinghouse nor the CHREG module
+    ///      is called. Emits `ClearinghouseStatusSet` for the facility.
+    ///
+    ///      Reverts if the status of the Clearinghouse is the default one
+    ///      (`IYieldRepurchaseFacilityV2_ClearinghouseStatusUnchanged`).
+    /// @param state_ The facility's Clearinghouse records storage.
+    /// @param clearinghouse_ The Clearinghouse address.
+    function reset(Clearinghouses storage state_, address clearinghouse_) external {
+        ClearinghouseRecord storage record = state_.records[clearinghouse_];
+        if (record.status == IYieldRepurchaseFacilityV2.ClearinghouseStatus.Default)
+            _revertStatusUnchanged(
+                clearinghouse_,
+                IYieldRepurchaseFacilityV2.ClearinghouseStatus.Default
+            );
+
+        _setStatus(
+            record,
+            clearinghouse_,
+            IYieldRepurchaseFacilityV2.ClearinghouseStatus.Default,
+            address(0)
+        );
+    }
+
+    /// @notice Stores the status of a Clearinghouse with the reserve of its inclusion and emits
+    ///         `ClearinghouseStatusSet`.
+    /// @param reserve_ The reserve of an `Included` status; the zero address for the two others.
+    function _setStatus(
+        ClearinghouseRecord storage record_,
+        address clearinghouse_,
+        IYieldRepurchaseFacilityV2.ClearinghouseStatus status_,
+        address reserve_
+    ) private {
+        record_.status = status_;
+        record_.reserve = reserve_;
+        emit IYieldRepurchaseFacilityV2.ClearinghouseStatusSet(clearinghouse_, status_, reserve_);
+    }
+
+    /// @notice Reverts with `IYieldRepurchaseFacilityV2_ClearinghouseStatusUnchanged`.
+    function _revertStatusUnchanged(
+        address clearinghouse_,
+        IYieldRepurchaseFacilityV2.ClearinghouseStatus status_
+    ) private pure {
+        revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_ClearinghouseStatusUnchanged(
+            clearinghouse_,
+            status_
+        );
+    }
+
+    /// @notice Validates a Clearinghouse for an inclusion: it is present in the CHREG registry,
+    ///         it names no reserve, and its receivables are readable.
+    /// @dev `reserve()` is read before `principalReceivables()`, as the calculator reads a
+    ///      Clearinghouse with the default status. When no earlier call of the transaction
+    ///      accessed the Clearinghouse, the two `reserve()` reads start from the same state
+    ///      accesses (EIP-2929) and consume the same gas. The remaining gas is required to
+    ///      cover each of the two reads (`requireClearinghouseReadGas` of
+    ///      `YieldRepurchaseFacilityV2ValidationLib`), as the calculator requires it.
+    ///
+    ///      Reverts if, in this order:
+    ///      - `clearinghouse_` is not present in the CHREG registry
+    ///        (`IYieldRepurchaseFacilityV2_ClearinghouseNotInRegistry`).
+    ///      - The remaining gas does not cover the `reserve()` read
+    ///        (`IYieldRepurchaseFacilityV2_InsufficientClearinghouseReadGas`).
+    ///      - The Clearinghouse names a reserve
+    ///        (`IYieldRepurchaseFacilityV2_ClearinghouseNamesReserve`).
+    ///      - The remaining gas does not cover the `principalReceivables()` read
+    ///        (`IYieldRepurchaseFacilityV2_InsufficientClearinghouseReadGas`).
+    ///      - The `principalReceivables()` read fails
+    ///        (`IYieldRepurchaseFacilityV2_ClearinghouseReceivablesNotReadable`).
+    function _requireIncludable(address chreg_, address clearinghouse_) private view {
         bool registered;
-        CHREGv1 chreg = CHREGv1(context_.chreg);
-        uint256 len = chreg.registryCount();
-        for (uint256 i; i < len; ++i) {
+        CHREGv1 chreg = CHREGv1(chreg_);
+        uint256 length = chreg.registryCount();
+        for (uint256 i; i < length; ++i) {
             // The CHREG registry is append-only and grows only through permissioned activations
             // forge-lint: disable-next-line(calls-loop)
             if (chreg.registry(i) == clearinghouse_) {
@@ -190,50 +263,26 @@ library YieldRepurchaseFacilityV2ClearinghouseLib {
                 clearinghouse_
             );
 
-        try IGenericClearinghouse(clearinghouse_).principalReceivables() returns (
-            uint256
-        ) {} catch {
+        // Each read follows a gas requirement, so it is handed its whole gas limit whatever gas
+        // the inclusion was called with. The first requirement keeps the gas of the caller from
+        // changing what `reserve()` answers. The second one keeps the gas left after that read
+        // from deciding what the read of the receivables is handed.
+        YieldRepurchaseFacilityV2ValidationLib.requireClearinghouseReadGas();
+        address namedReserve = YieldRepurchaseFacilityV2ClearinghouseReadLib.readNamedReserve(
+            clearinghouse_
+        );
+        if (namedReserve != address(0))
+            revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_ClearinghouseNamesReserve(
+                clearinghouse_,
+                namedReserve
+            );
+
+        YieldRepurchaseFacilityV2ValidationLib.requireClearinghouseReadGas();
+        // The value is not used: zero receivables are valid
+        (bool receivablesRead, ) = YieldRepurchaseFacilityV2ClearinghouseReadLib
+            .readPrincipalReceivables(clearinghouse_);
+        if (!receivablesRead)
             revert IYieldRepurchaseFacilityV2
                 .IYieldRepurchaseFacilityV2_ClearinghouseReceivablesNotReadable(clearinghouse_);
-        }
-    }
-
-    /// @notice Reads the Clearinghouse's `principalReceivables`, treating a revert as
-    ///         zero.
-    function _readPrincipalReceivables(address clearinghouse_) private view returns (uint256) {
-        // Called once per entry of the governance-bounded registry scan
-        // forge-lint: disable-next-line(calls-loop)
-        try IGenericClearinghouse(clearinghouse_).principalReceivables() returns (
-            uint256 receivables
-        ) {
-            return receivables;
-        } catch {
-            return 0;
-        }
-    }
-
-    /// @notice Returns whether a Clearinghouse counts toward the backing yield: either
-    ///         its reserve matches the backing reserve, or it has been explicitly
-    ///         included.
-    function _countsTowardBackingYield(
-        Clearinghouses storage state_,
-        address clearinghouse_,
-        address backingReserve_
-    ) private view returns (bool) {
-        return
-            state_.included[clearinghouse_] ||
-            _readClearinghouseReserve(clearinghouse_) == backingReserve_;
-    }
-
-    /// @notice Reads the Clearinghouse's reserve token, treating a revert as the zero
-    ///         address.
-    function _readClearinghouseReserve(address clearinghouse_) private view returns (address) {
-        // Called once per entry of the governance-bounded registry scans
-        // forge-lint: disable-next-line(calls-loop)
-        try IClearinghouseReserve(clearinghouse_).reserve() returns (address reserve) {
-            return reserve;
-        } catch {
-            return address(0);
-        }
     }
 }

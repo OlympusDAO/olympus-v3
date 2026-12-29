@@ -26,8 +26,9 @@ version during compilation. The profile pins the actual Solar release. All profi
   The wrappers encode calls to existing contracts, including on-chain factories that supply their
   own creation code. Run scripts that embed locally compiled creation code through the release
   tooling with `FOUNDRY_PROFILE=deploy`.
-- Coverage inherits Solar from `default` and uses `--ir-minimum` with reduced fuzz and invariant
-  budgets. Changing compilers can change source mappings and report totals.
+- Coverage inherits Solar from `default` and reduces the fuzz and invariant budgets. It runs
+  without `--ir-minimum`: Solar compiles every contract without the optimizer. Changing compilers
+  can change source mappings and report totals.
 
 ## Size and gas checks
 

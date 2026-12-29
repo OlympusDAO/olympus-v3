@@ -92,7 +92,6 @@ if [ "$fork" == "true" ]; then
     ACCOUNT_FLAG=""
     LEDGER_FLAGS=""
     LEDGER_DERIVATION_PATH=""
-    UNLOCKED_FLAG="--unlocked"
 
     # Override RPC and set env var for Anvil mode
     chain="http://localhost:8545"
@@ -137,15 +136,32 @@ else
 fi
 
 # Use the multisig profile to simulate the batch calls in one transaction.
-FORGE_CMD="FOUNDRY_PROFILE=multisig forge script ./src/scripts/ops/batches/$contract.sol:$contract --sig \"$function(bool,string,string)()\" $multisig \"$ARGS_FILE\" \"$LEDGER_DERIVATION_PATH\" --rpc-url $chain $ACCOUNT_FLAG $LEDGER_FLAGS --sender $ACCOUNT_ADDRESS $UNLOCKED_FLAG --slow $VERBOSITY"
+FORGE_ARGS=("./src/scripts/ops/batches/$contract.sol:$contract"
+    --sig "$function(bool,string,string)()" "$multisig" "$ARGS_FILE" "$LEDGER_DERIVATION_PATH"
+    --rpc-url "$chain")
+
+# Add the signer, which is empty for a Ledger that signs through cast and in fork mode
+if [ -n "$ACCOUNT_FLAG" ]; then
+    FORGE_ARGS+=(--account "$account")
+fi
+if [ -n "$LEDGER_FLAGS" ]; then
+    FORGE_ARGS+=(--ledger --mnemonic-indexes "$ledger")
+fi
+FORGE_ARGS+=(--sender "$ACCOUNT_ADDRESS")
+
+# Send from the impersonated multisig in fork mode
+if [ "$fork" == "true" ]; then
+    FORGE_ARGS+=(--unlocked)
+fi
+FORGE_ARGS+=(--slow "$VERBOSITY")
 
 # Add broadcast flag
 if [ "$broadcast" == "true" ]; then
-    FORGE_CMD="$FORGE_CMD --broadcast"
+    FORGE_ARGS+=(--broadcast)
 fi
 
 # Execute the command
-eval $FORGE_CMD
+FOUNDRY_PROFILE=multisig forge script "${FORGE_ARGS[@]}"
 
 echo ""
 echo "Batch complete"

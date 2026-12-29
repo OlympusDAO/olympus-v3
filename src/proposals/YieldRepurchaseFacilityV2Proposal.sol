@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Unlicense
 // solhint-disable one-contract-per-file
 pragma solidity ^0.8.24;
 
@@ -15,6 +15,8 @@ import {ProposalScript} from "src/proposals/ProposalScript.sol";
 
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
+import {Math} from "@openzeppelin-5.7.0/utils/math/Math.sol";
+import {YieldRepurchaseFacilityV2ClearinghouseReadLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2ClearinghouseReadLib.sol";
 import {BackingOracleConfigLib} from "src/scripts/ops/lib/BackingOracleConfigLib.sol";
 import {ChainUtils} from "src/scripts/ops/lib/ChainUtils.sol";
 import {YieldRepurchaseFacilityV2ConfigLib} from "src/scripts/ops/lib/YieldRepurchaseFacilityV2ConfigLib.sol";
@@ -29,19 +31,19 @@ import {IBackingOracle} from "src/policies/interfaces/backing-oracle/IBackingOra
 import {IYieldRepoV1_2} from "src/policies/interfaces/IYieldRepoV1_2.sol";
 import {IYieldRepurchaseFacilityV2} from "src/policies/interfaces/yield-repurchase-facility/IYieldRepurchaseFacilityV2.sol";
 import {IYieldRepurchaseFacilityV2Config} from "src/policies/interfaces/yield-repurchase-facility/IYieldRepurchaseFacilityV2Config.sol";
+import {IYieldRepurchaseFacilityV2Task} from "src/policies/interfaces/yield-repurchase-facility/IYieldRepurchaseFacilityV2Task.sol";
 import {IYieldRepurchaseFacilityV2View} from "src/policies/interfaces/yield-repurchase-facility/IYieldRepurchaseFacilityV2View.sol";
 import {IConfigOperator} from "src/policies/interfaces/utils/IConfigOperator.sol";
-import {IYieldRepurchaseFacilityV2Activator} from "src/proposals/interfaces/IYieldRepurchaseFacilityV2Activator.sol";
+import {IYieldRepurchaseFacilityV2Activator} from "src/proposals/helpers/interfaces/IYieldRepurchaseFacilityV2Activator.sol";
 
 // Constants
 import {ADMIN_ROLE, BACKING_ADMIN_ROLE, EMERGENCY_ROLE, YRF_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 // Contracts
 import {Kernel, Policy, toKeycode} from "src/Kernel.sol";
-import {ChainlinkPriceFeeds} from "src/modules/PRICE/submodules/feeds/ChainlinkPriceFeeds.sol";
+import {CHREGv1} from "src/modules/CHREG/CHREG.v1.sol";
 import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 import {RolesAdmin} from "src/policies/RolesAdmin.sol";
-import {fromSubKeycode} from "src/Submodules.sol";
 
 // The proposal and the script that submits it share one file, like the other proposals here
 // forge-lint: disable-start(multi-contract-file)
@@ -49,9 +51,9 @@ import {fromSubKeycode} from "src/Submodules.sol";
 /// @title YieldRepurchaseFacilityV2Proposal
 /// @notice OCG proposal that migrates the Yield Repurchase Facility from v1.2 to the multi-asset
 ///         YieldRepurchaseFacilityV2: it brings the facility, its configuration policy, its
-///         config timelock and the BackingOracle with its config timelock into service, moves
-///         the running weekly cycle of the YieldRepurchaseFacility v1.2 into the facility, and
-///         delegates the operation of the stack to the DAO MS.
+///         config timelock, its Heart task and the BackingOracle with its config timelock into
+///         service, moves the running weekly cycle of the YieldRepurchaseFacility v1.2 into the
+///         facility, and delegates the operation of the stack to the DAO MS.
 ///
 ///         The launch itself is one call of the deployed `YieldRepurchaseFacilityV2Activator`,
 ///         which checks its preconditions when it executes and reverts with a named error when
@@ -68,21 +70,28 @@ import {fromSubKeycode} from "src/Submodules.sol";
 ///         that is bound to other contracts than the registry records or that carries other
 ///         launch values than `env.json` declares, an activator that is activated or holds a
 ///         role, an OCG timelock that does not hold `admin` or does not administer RolesAdmin,
-///         and a failing `checkPreconditions` of the activator.
+///         a failing `checkPreconditions` of the activator, and a Clearinghouse list of the
+///         activator that does not name exactly the registry of the CHREG module. The activator
+///         does not require the last one when it executes: a Clearinghouse that joins the
+///         registry between the build and the execution keeps the default status.
 ///
 ///         Assumes:
 ///         - The BackingOracle, the BackingOracleConfigTimelock, the
 ///           YieldRepurchaseFacilityV2Config, the YieldRepurchaseFacilityV2ConfigTimelock, the
-///           YieldRepurchaseFacilityV2 and the YieldRepurchaseFacilityV2Activator have been
+///           YieldRepurchaseFacilityV2ClearinghouseCalculator, the YieldRepurchaseFacilityV2, the
+///           YieldRepurchaseFacilityV2Task and the YieldRepurchaseFacilityV2Activator have been
 ///           deployed on Ethereum mainnet and recorded in `src/proposals/addresses.json` and
 ///           `src/scripts/env.json`.
-///         - The DAO MS has run `YieldRepurchaseFacilityV2SetupBatch.setupKernel`: the five
-///           policies are active in the Kernel and have never been enabled.
+///         - The DAO MS has activated the six policies of the stack in the Kernel. The five that
+///           have an enabled state, all but the task, have never been enabled.
 ///         - The Safe that owns the Bond Protocol auctioneer has authorized the facility as a
 ///           market callback (`YieldRepurchaseFacilityV2SetupBatch.setCallbackAuthStatus`).
 ///         - The OCG timelock holds the `admin` role and administers RolesAdmin.
 ///         - The YieldRepurchaseFacility v1.2 is running: it is not shut down and is a periodic
-///           task of the Heart.
+///           task of the Heart. Its stored next yield is not above the weekly yield cap of the
+///           sUSDS vault.
+///         - USDe and sUSDe are approved in the PRICE module, which prices OHM in USDS and in
+///           USDe. The proposal does not change the PRICE module.
 ///         - `olympus.config.YieldRepurchaseFacilityV2` and `olympus.config.BackingOracle` in
 ///           `src/scripts/env.json` carry the values the activator was deployed with.
 contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
@@ -140,9 +149,10 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
     error YieldRepurchaseFacilityV2Proposal_AssetDeclaredDisabled(string name);
 
     /// @notice Thrown when `SUSDE_NEXT_YIELD` exceeds the largest next yield the activator
-    ///         accepts.
+    ///         accepts: `MAX_SUSDE_NEXT_YIELD` of the activator, or the weekly yield cap it
+    ///         registers the sUSDe vault with.
     /// @param nextYield The value of `SUSDE_NEXT_YIELD`, in USDe (18 decimals).
-    /// @param maximum The largest next yield the activator accepts, in USDe (18 decimals).
+    /// @param maximum The limit that is exceeded, in USDe (18 decimals).
     error YieldRepurchaseFacilityV2Proposal_NextYieldTooHigh(uint256 nextYield, uint256 maximum);
 
     /// @notice Thrown when an account does not hold a required role.
@@ -184,9 +194,46 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
     ///         after execution.
     error YieldRepurchaseFacilityV2Proposal_V1StillHeartTask();
 
-    /// @notice Thrown when USDe is not registered in the PRICE module after execution.
-    /// @param usde The USDe token.
-    error YieldRepurchaseFacilityV2Proposal_UsdeNotRegistered(address usde);
+    /// @notice Thrown when an asset the launch relies on is not approved in the PRICE module
+    ///         after execution.
+    /// @param asset The asset: USDe or sUSDe.
+    error YieldRepurchaseFacilityV2Proposal_PriceAssetNotApproved(address asset);
+
+    /// @notice Thrown when the data the PRICE module holds for an asset after execution differs
+    ///         from the data it held before the actions ran.
+    /// @param asset The asset: USDe or sUSDe.
+    /// @param actual The hash of the ABI-encoded asset data after execution.
+    /// @param expected The hash of the ABI-encoded asset data before the actions ran.
+    error YieldRepurchaseFacilityV2Proposal_PriceAssetChanged(
+        address asset,
+        bytes32 actual,
+        bytes32 expected
+    );
+
+    /// @notice Thrown when the Clearinghouse list of the activator does not name exactly the
+    ///         entries of the registry of the CHREG module.
+    /// @param clearinghouse The registry entry that the activator does not list, or the listed
+    ///        Clearinghouse that the registry does not hold; the zero address when the two hold
+    ///        the same addresses and differ in length.
+    /// @param listedCount The number of Clearinghouses the activator lists.
+    /// @param registryCount The number of entries of the registry.
+    error YieldRepurchaseFacilityV2Proposal_ClearinghouseRegistryMismatch(
+        address clearinghouse,
+        uint256 listedCount,
+        uint256 registryCount
+    );
+
+    /// @notice Thrown when the read of the Clearinghouse interest calculator of the facility
+    ///         fails for a reserve: the calculator holds no code, reverts, runs out of the gas
+    ///         the facility hands it, or does not return exactly three ABI words.
+    /// @param reserve The reserve token the calculator was asked for.
+    /// @param reason The revert data of the call, or the data it returned when that is not
+    ///        three words, truncated to 256 bytes; empty when the calculator holds no code or
+    ///        ran out of gas.
+    error YieldRepurchaseFacilityV2Proposal_ClearinghouseCalculatorFailed(
+        address reserve,
+        bytes reason
+    );
 
     // ========== CONSTANTS ========== //
 
@@ -201,7 +248,8 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
     ///      - value * 400 / 10,000 = 1091263291790291416422105 (18 decimals, a year at 4%).
     ///      - / 52 = 20985832534428681085040 (18 decimals, one week).
     ///
-    ///      The activator rejects a value above its `MAX_SUSDE_NEXT_YIELD` (100,000 USDe).
+    ///      The activator rejects a value above its `MAX_SUSDE_NEXT_YIELD` (100,000 USDe) and a
+    ///      value above the weekly yield cap of the sUSDe vault.
     // TODO Recompute the value on a fresh block before the proposal is submitted. Then update
     // the derivation above, the block, the treasury value and the next yield in the
     // description, and the runbook.
@@ -213,9 +261,12 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
     /// @notice The number of assets the launch registers: the sUSDS vault and the sUSDe vault.
     uint256 internal constant _ASSET_COUNT = 2;
 
-    /// @notice The keycode of the PRICE submodule the activator registers the USDe/USD feed
-    ///         with.
-    bytes20 internal constant _CHAINLINK_SUBMODULE = "PRICE.CHAINLINK";
+    /// @notice The numerator of the weekly Clearinghouse interest rate the validation expects of
+    ///         the calculator: 0.5% a year (`5 / 1000`) over one of the 52 weeks of the year.
+    uint256 internal constant _CLEARINGHOUSE_WEEKLY_RATE_NUMERATOR = 5;
+
+    /// @notice The denominator of that rate: 1,000 * 52.
+    uint256 internal constant _CLEARINGHOUSE_WEEKLY_RATE_DENOMINATOR = 52_000;
 
     string internal constant _ENV_PATH = "./src/scripts/env.json";
 
@@ -226,11 +277,13 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
     string internal constant _CONFIG_TIMELOCK_NAME =
         "olympus-policy-yieldrepurchasefacility-config-timelock-1_0";
     string internal constant _FACILITY_NAME = "olympus-policy-yieldrepurchasefacility-2_0";
+    string internal constant _TASK_NAME = "olympus-policy-yieldrepurchasefacility-task-1_0";
+    string internal constant _CLEARINGHOUSE_CALCULATOR_NAME =
+        "olympus-periphery-yieldrepurchasefacility-clearinghouse-calculator";
     string internal constant _ACTIVATOR_NAME =
         "olympus-proposal-yieldrepurchasefacility-v2-activator";
     string internal constant _YIELD_REPO_V1_NAME = "olympus-policy-yieldrepurchasefacility-1_2";
     string internal constant _HEART_NAME = "olympus-policy-heart-1_7";
-    string internal constant _PRICE_CONFIG_NAME = "olympus-policy-price-config-2_0";
 
     // ========== DATA STRUCTURES ========== //
 
@@ -242,9 +295,10 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
         address config;
         address configTimelock;
         address facility;
+        address task;
+        address clearinghouseCalculator;
         address yieldRepoV1;
         address heart;
-        address priceConfig;
         ROLESv1 roles;
         RolesAdmin rolesAdmin;
         address ohm;
@@ -277,9 +331,11 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
     /// @notice The sUSDS balance of the YieldRepurchaseFacility v1.2, in shares (18 decimals).
     uint256 internal _v1SUsdsShares;
 
-    /// @notice Whether USDe was registered in the PRICE module, in which case the activator
-    ///         does not register it.
-    bool internal _usdeRegisteredBefore;
+    /// @notice The hash of the ABI-encoded data the PRICE module holds for USDe.
+    bytes32 internal _usdePriceDataHash;
+
+    /// @notice The hash of the ABI-encoded data the PRICE module holds for sUSDe.
+    bytes32 internal _sUsdePriceDataHash;
 
     // ========== PROPOSAL ========== //
 
@@ -313,24 +369,26 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
                 "\n",
                 "The Yield Repurchase Facility v1.2 draws yield from one vault, sUSDS, and values the backing of the OHM it burns at a constant of 11.33 USDS per OHM that only a redeployment can change. The treasury also holds sUSDe, whose yield is not used for buybacks today. The V2 facility registers each yield-bearing vault as an asset with its own share of yield routed to buybacks, opens one Bond Protocol market per asset each day, and reads the backing value from the BackingOracle, which the DAO MS can update through a timelock within a limit of 10% per update.\n",
                 "\n",
-                "The migration happens inside one call, so the buybacks are not interrupted: the epoch counter, the stored next yield, the yield snapshots and the unspent funds of v1.2 are carried over, and the V2 facility takes the position of v1.2 among the periodic tasks of the Heart.\n",
+                "The migration happens inside one call, so the buybacks are not interrupted: the epoch counter, the stored next yield, the yield snapshots and the unspent funds of v1.2 are carried over, and the V2 facility takes over the position of v1.2 among the periodic tasks of the Heart.\n",
                 "\n",
-                // TODO Add the links to the audit report, the implementation PR, and the OIP and RFC
-                // forum posts, as the other proposals do.
+                "The Heart, the contract whose regular beat runs the periodic tasks of the protocol, does not call the V2 facility directly. It calls YieldRepurchaseFacilityV2Task (the Heart task), which calls the V2 facility and keeps a failure of the V2 facility from stopping the Heart. When the V2 facility fails, the beat goes on without it and the next beat repeats its work. There are two exceptions, in which the beat reverts first, so that the sender of the beat cannot leave the buybacks out: the transaction of the beat carries too little gas, or the beat is sent from within a call to the V2 facility that is still running, such as the call that collects the payout of a purchase on one of its bond markets. Once the beat is late by a set delay, 5 minutes at launch, it goes on without the V2 facility in these two cases as well.\n",
+                "\n",
+                // TODO Add the links to the audit report, the implementation PR, and the OIP and
+                // RFC forum posts, as the other proposals do.
                 "## Resources\n",
                 "\n",
                 "- Operator documentation: `documentation/yield-repurchase-facility/launch-runbook.md` in the olympus-v3 repository.\n",
-                "- Contracts: `src/policies/yield-repurchase-facility/`, `src/policies/backing-oracle/`, `src/proposals/YieldRepurchaseFacilityV2Activator.sol`.\n",
+                "- Contracts: `src/policies/yield-repurchase-facility/`, `src/policies/backing-oracle/`, `src/proposals/helpers/YieldRepurchaseFacilityV2Activator.sol`.\n",
                 "- Backing oracle documentation: `documentation/backing-oracle/overview.md` in the olympus-v3 repository.\n",
                 "\n",
                 "## Assumptions\n",
                 "\n",
-                "- BackingOracle, BackingOracleConfigTimelock, YieldRepurchaseFacilityV2Config, YieldRepurchaseFacilityV2ConfigTimelock, YieldRepurchaseFacilityV2 and the one-use YieldRepurchaseFacilityV2Activator have been deployed on Ethereum mainnet.\n",
-                "- The DAO MS has activated the five policies in the Kernel. None of them has been enabled. The V2 facility and YieldRepurchaseFacilityV2Config do not name each other yet, and neither YieldRepurchaseFacilityV2Config nor the BackingOracle names a config operator.\n",
+                "- BackingOracle, BackingOracleConfigTimelock, YieldRepurchaseFacilityV2Config, YieldRepurchaseFacilityV2ConfigTimelock, YieldRepurchaseFacilityV2ClearinghouseCalculator, YieldRepurchaseFacilityV2, YieldRepurchaseFacilityV2Task and the one-use YieldRepurchaseFacilityV2Activator have been deployed on Ethereum mainnet.\n",
+                "- The DAO MS has activated the six policies in the Kernel: the BackingOracle, its timelock, YieldRepurchaseFacilityV2Config, its timelock, the V2 facility and the Heart task. The first five have never been enabled; the Heart task has no enabled state. The V2 facility and YieldRepurchaseFacilityV2Config do not name each other yet, the V2 facility names no Heart task, the Heart task names the V2 facility and is not a periodic task of the Heart yet, and neither YieldRepurchaseFacilityV2Config nor the BackingOracle names a config operator.\n",
                 "- The Safe that owns the Bond Protocol auctioneer has authorized the V2 facility as a market callback.\n",
                 "- The OCG timelock holds the `admin` role and administers RolesAdmin.\n",
-                "- The Yield Repurchase Facility v1.2 is running and is a periodic task of the Heart.\n",
-                "- The Chainlink USDe/USD feed has been updated within the last 24 hours and reports a price within 1% of 1 USD, unless USDe is already registered in the PRICE module.\n",
+                "- The Yield Repurchase Facility v1.2 is running and is a periodic task of the Heart. Its stored next yield is not above the weekly yield cap of sUSDS, given below.\n",
+                "- USDe and sUSDe are approved in the PRICE module, and the PRICE module returns an OHM price in USDS and in USDe. The V2 facility reads the OHM price in the reserve of each asset, and an OHM price feed that reads an OHM/sUSDe pool needs the price of sUSDe. This proposal does not change the PRICE module.\n",
                 "\n",
                 "The proposal script checks the assumption about the OCG timelock before submission. The activator checks the other assumptions on chain when the proposal executes. If one does not hold, the execution reverts with an error naming it, nothing changes, and the proposal stays queued: it can be executed again until the 1-day grace period of the OCG timelock ends.\n"
             );
@@ -344,15 +402,22 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
                 "\n",
                 "Percentages are scaled by 1e18 on chain; the raw values are given in parentheses.\n",
                 "\n",
-                "- Backing value of the BackingOracle: 12.04 USDS per OHM (12040000000000000000).\n",
+                // TODO Reconfirm the backing value before the activator is deployed. Then update
+                // this line, `env.json` and the runbook.
+                "- Backing value of the BackingOracle: 11.99 USDS per OHM (11990000000000000000).\n",
                 "- Initial discount: a bond market opens with a bid 3% below the OHM price of the PRICE module (30000000000000000).\n",
                 "- Maximum price premium: a bond market pays at most 10% above the OHM price of the PRICE module for one OHM (100000000000000000).\n",
-                "- sUSDS (0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD): the backing vault. The V2 facility burns the purchased OHM against withdrawals from this vault, and the yield of this vault (the backing yield) includes the interest of the Clearinghouses below. 100% of its yield is routed to buybacks (1000000000000000000); its markets pay out USDS. It continues the accounting of v1.2: the stored next yield and the yield snapshots of v1.2 are read when the proposal executes.\n",
-                "- sUSDe (0x9D39A5DE30e57443BfF2A8307A4256c8797A3497): 100% of its yield is routed to buybacks (1000000000000000000); its markets pay out sUSDe shares, since sUSDe cannot be redeemed without a cooldown. Its first weekly withdrawal is 20,985.83 USDe (20985832534428681085040): one week of yield at 4% a year on 27,281,582.29 USDe, the value of the sUSDe that the treasury held at mainnet block 26,400,405. The activator rejects a value above 100,000 USDe (100000000000000000000000). Later withdrawals follow the yield the vault actually accrues.\n",
-                "- Clearinghouse v1 (0xD6A6E8d9e82534bD65821142fcCd91ec9cF31880), which lends DAI: included in the backing yield, receivables offset 0. A receivables offset is an amount that the V2 facility deducts from the receivables of a Clearinghouse before it calculates the interest.\n",
-                "- Clearinghouse v1.1 (0xE6343ad0675C9b8D3f32679ae6aDbA0766A2ab4c), which lends DAI: included in the backing yield, receivables offset 0.\n",
-                "- Clearinghouse v1.2 (0x1e094fE00E13Fd06D64EeA4FB3cD912893606fE0), which lends USDS: not included explicitly, since a Clearinghouse that lends USDS counts toward the backing yield by default; receivables offset 0.\n",
-                "- USDe price feed registered in the PRICE module, unless USDe is already registered: Chainlink USDe/USD (0xa569d910839Ae8865Da8F8e70FfFb0cBA869F961), rejected when older than 86400 seconds, and accepted at registration within 100 basis points of 1 USD (1000000000000000000).\n",
+                // TODO Reconfirm the Clearinghouse yield cap and the weekly yield caps of both vaults
+                // before the activator is deployed. Then update the two lines, `env.json` and the
+                // runbook.
+                "- sUSDS (0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD): the backing vault. The V2 facility burns the purchased OHM against withdrawals from this vault. The V2 facility adds the interest of the Clearinghouses that are counted for USDS, listed below, to the yield of this vault: at most 1,000 USDS per weekly reset (1000000000000000000000). Its weekly yield cap is 50,000 USDS (50000000000000000000000). 100% of its yield is routed to buybacks (1000000000000000000); its markets pay out USDS. It continues the accounting of v1.2: the stored next yield and the yield snapshots of v1.2 are read when the proposal executes.\n",
+                "- sUSDe (0x9D39A5DE30e57443BfF2A8307A4256c8797A3497): 100% of its yield is routed to buybacks (1000000000000000000); its markets pay out sUSDe shares, so the V2 facility does not depend on redeeming sUSDe, which Ethena can place behind a cooldown. Its first weekly withdrawal is 20,985.83 USDe (20985832534428681085040): one week of yield at 4% a year on 27,281,582.29 USDe, the value of the sUSDe that the treasury held at mainnet block 26,400,405. The activator rejects a value above 100,000 USDe (100000000000000000000000). Later withdrawals follow the yield the vault actually accrues. Its weekly yield cap is 100,000 USDe (100000000000000000000000). Its Clearinghouse yield cap is 0, so no Clearinghouse interest is added to it.\n",
+                "- Weekly yield cap: the largest yield, the Clearinghouse interest included, that one weekly reset withdraws from the treasury for a vault. A larger amount is cut to the cap, and the excess stays in the treasury. The caps are above the weekly yield that the two vaults accrue today, so they do not limit the buybacks while the vaults report correct rates. They do not apply to the backing that is withdrawn for the burned OHM, or to the funds of v1.2 that are carried over.\n",
+                "- Conversion rate check: the V2 facility keeps a stored conversion rate for each vault, which the weekly resets refresh, and compares each withdrawal from the treasury with it. It does not withdraw sUSDS or sUSDe when the vault reports a conversion that is worse than the stored rate by more than 0.1%, and it opens no market for a vault whose rate has fallen by more than 0.1%.\n",
+                "- Clearinghouses: the V2 facility counts each Clearinghouse of the Clearinghouse registry (the CHREG module) for one reserve token or for none. A Clearinghouse that reports its reserve token is counted for that token without a further action; one that reports none is counted for the token that the OCG timelock includes it to; an excluded Clearinghouse is not counted. A Clearinghouse that joins the registry later and reports the reserve token of a registered vault is therefore counted from the next weekly reset, within the Clearinghouse yield cap of that vault. This includes a Clearinghouse that joins the registry after this proposal was built and before it executes: the launch does not stop for it and sets no status for it, so it starts with the default status and is counted if it reports USDS or USDe, within the Clearinghouse yield cap of sUSDS or sUSDe. YieldRepurchaseFacilityV2ClearinghouseCalculator, a read-only contract, computes the interest of the counted Clearinghouses at 0.5% a year on their receivables; one DAI of receivables counts as one USDS. If the calculator fails, no interest is added that week and the buybacks continue. A receivables offset is an amount that is deducted from the receivables of a Clearinghouse before the interest is calculated.\n",
+                "- Clearinghouse v1 (0xD6A6E8d9e82534bD65821142fcCd91ec9cF31880), which lends DAI and reports no reserve token: included to USDS, receivables offset 0.\n",
+                "- Clearinghouse v1.1 (0xE6343ad0675C9b8D3f32679ae6aDbA0766A2ab4c), which lends DAI and reports no reserve token: included to USDS, receivables offset 0.\n",
+                "- Clearinghouse v1.2 (0x1e094fE00E13Fd06D64EeA4FB3cD912893606fE0), which lends USDS and reports USDS as its reserve token: counted for USDS without an inclusion, receivables offset 0.\n",
                 "\n",
                 "The epoch counter of v1.2 and the funds it holds (its USDS, and its sUSDS at the redemption value) are read when the proposal executes: v1.2 is shut down, which returns the funds to the treasury, and the same value is withdrawn into the buyback pool of the sUSDS vault, so the remaining days of the running week are funded as they were. The OHM that v1.2 holds at that moment is burned without a treasury withdrawal, so its backing stays in the treasury.\n"
             );
@@ -371,15 +436,15 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
                 "3. Grant the `admin` role to the activator.\n",
                 "4. Grant the `loop_daddy` role to the activator, which the shutdown of v1.2 requires.\n",
                 "5. Call the activator, which in one call:\n",
-                "   - Registers USDe in the PRICE module, if USDe is not registered.\n",
                 "   - Names the BackingOracleConfigTimelock as the config operator of the BackingOracle, enables the timelock, and enables the oracle with the backing value above.\n",
                 "   - Binds YieldRepurchaseFacilityV2Config (the configuration policy) and the V2 facility to each other, enables the configuration policy, names YieldRepurchaseFacilityV2ConfigTimelock as its config operator, and enables that timelock.\n",
+                "   - Names the Heart task as the only caller of the beats of the V2 facility.\n",
                 "   - Enables the V2 facility with the discount and the premium above.\n",
                 "   - Reads the state of v1.2 and shuts v1.2 down.\n",
-                "   - Registers sUSDS and sUSDe.\n",
-                "   - Includes Clearinghouse v1 and Clearinghouse v1.1.\n",
+                "   - Registers sUSDS and sUSDe with their weekly yield caps.\n",
+                "   - Sets the Clearinghouse yield cap of sUSDS, and includes Clearinghouse v1 and Clearinghouse v1.1 to USDS. Clearinghouse v1.2 needs no action.\n",
                 "   - Seeds the running week.\n",
-                "   - Replaces v1.2 with the V2 facility at the same position among the periodic tasks of the Heart.\n",
+                "   - Replaces v1.2 with the Heart task at the same position among the periodic tasks of the Heart.\n",
                 "6. Revoke the `admin` role from the activator.\n",
                 "7. Revoke the `loop_daddy` role from the activator.\n",
                 "8. Revoke the `loop_daddy` role from the DAO MS.\n",
@@ -397,10 +462,10 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
                 "\n",
                 "After this proposal:\n",
                 "\n",
-                "- The OCG timelock holds `admin`: it alone can register or remove a vault, change which vault is the backing vault or whether a vault's markets pay out shares, include a Clearinghouse or lower a receivables offset, replace the bond auctioneer, the backing oracle or the configuration policy of the V2 facility, and restart the V2 facility after the grace period of a disable has passed. It can also set the backing value without the timelock, within the same 10% limit, and make each change that the DAO MS queues without the delay.\n",
-                "- The DAO MS holds `yrf_admin`: it queues typed changes on YieldRepurchaseFacilityV2ConfigTimelock (the yield share of a vault, the discount and the premium, an increase of a receivables offset, a decrease of a stored next yield, the exclusion of a Clearinghouse, enabling and disabling a vault), which anyone can execute after a delay of 1 day and within 3 days after that. It can re-enable the V2 facility, the configuration policy and the timelock within 5 days after a disable, set the gas limit of a step of the V2 facility, rescue tokens that are not part of a buyback pool, and cancel the changes that it queued.\n",
+                "- The OCG timelock holds `admin`: it alone can register, replace or remove a vault, change which vault is the backing vault, include a Clearinghouse to a reserve token or return a Clearinghouse to the default status, set the weekly yield cap or the Clearinghouse yield cap of a vault or lower a receivables offset, replace the bond auctioneer, the backing oracle, the Clearinghouse calculator, the Heart task or the configuration policy of the V2 facility, and restart the V2 facility after the grace period of a disable has passed. It can also set the backing value without the timelock, within the same 10% limit, and make each change that the DAO MS queues without the delay.\n",
+                "- The DAO MS holds `yrf_admin`: it queues typed changes on YieldRepurchaseFacilityV2ConfigTimelock (the yield share of a vault, the discount and the premium, an increase of a receivables offset, a decrease of a stored next yield, the exclusion of a Clearinghouse, whether a vault's markets pay out shares, enabling and disabling a vault), which anyone can execute after a delay of 1 day and within 3 days after that. It can re-enable the V2 facility, the configuration policy and the timelock within 5 days after a disable, set the gas limit of a step of the V2 facility, set the gas that the Heart task keeps from the V2 facility for the rest of the beat and the delay after which a beat with too little gas, or one sent from within a call to the V2 facility, goes on without the V2 facility, rescue tokens that are not part of a buyback pool, and cancel the changes that it queued.\n",
                 "- The DAO MS holds `backing_admin`: it queues updates of the backing value on BackingOracleConfigTimelock, which anyone can execute after a delay of 1 day and within 7 days after that; the oracle limits each update to 10% of the current value. It can re-enable the oracle and its timelock within 7 days after a disable, and cancel the updates that it queued.\n",
-                "- The Emergency MS holds `emergency`: it can disable any of the five policies, return the funds held by the V2 facility to the treasury while the V2 facility is disabled, and cancel a queued action.\n",
+                "- The Emergency MS holds `emergency`, and so does the OCG timelock: either can disable any of the five policies that have an enabled state, return the funds held by the V2 facility to the treasury while the V2 facility is disabled, and cancel a queued action.\n",
                 "- Nobody holds `loop_daddy`, so v1.2 cannot be initialized again.\n",
                 "\n",
                 "## Next Steps\n",
@@ -418,9 +483,11 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
         _kernel = Kernel(_recorded(addresses, "olympus-kernel"));
     }
 
-    /// @dev Reads the state the launch moves before any action runs: the periodic task slot
-    ///      of the YieldRepurchaseFacility v1.2, its USDS and sUSDS balances, and whether USDe
-    ///      is registered in the PRICE module. `_validate` compares the end state with it.
+    /// @dev Reads, before any action runs, the state the launch moves (the periodic task slot of
+    ///      the YieldRepurchaseFacility v1.2, its USDS and sUSDS balances) and the data of USDe
+    ///      and sUSDe in the PRICE module, which it leaves as they are. `_validate` compares the
+    ///      end state with them. The PRICE module returns empty data for an asset it does not
+    ///      hold; the build rejects that state through `checkPreconditions` of the activator.
     function _afterDeploy(Addresses addresses, address) internal override {
         address yieldRepoV1 = _recorded(addresses, _YIELD_REPO_V1_NAME);
         IPeriodicTaskManager heart = IPeriodicTaskManager(_recorded(addresses, _HEART_NAME));
@@ -433,9 +500,8 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
         _v1SUsdsShares = IERC20(_recorded(addresses, "external-tokens-susds")).balanceOf(
             yieldRepoV1
         );
-        _usdeRegisteredBefore = _price().isAssetApproved(
-            _recorded(addresses, "external-tokens-usde")
-        );
+        _usdePriceDataHash = _priceDataHash(_recorded(addresses, "external-tokens-usde"));
+        _sUsdePriceDataHash = _priceDataHash(_recorded(addresses, "external-tokens-susde"));
     }
 
     function _build(Addresses addresses) internal override {
@@ -445,7 +511,7 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
 
         // Preconditions: the activator against the registry and against env.json, its roles
         // and its state, the authority of the OCG timelock, the state of the chain
-        _requireActivatorBindings(c, env);
+        _requireActivatorBindings(c);
         _requireActivatorParameters(c, env);
         _requireNoRole(c.roles, ADMIN_ROLE, address(c.activator));
         _requireNoRole(c.roles, _LOOP_DADDY_ROLE, address(c.activator));
@@ -459,6 +525,9 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
         // Reverts with the named error of the activator for the first precondition of the
         // launch that the live state does not meet, which includes an activated activator
         c.activator.checkPreconditions();
+        // After the preconditions, so that an activated activator and an unmet precondition
+        // are reported whatever the registry holds
+        _requireClearinghouseRegistry(c);
 
         // 1-2. Grant the operational roles to the DAO MS (conditional): ROLES rejects the
         // grant of a role that is already held
@@ -567,7 +636,9 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
     ///      counter, stored next yield and yield snapshots its shutdown leaves in place, and
     ///      with the state `_afterDeploy` read before the actions ran. The snapshots of the
     ///      sUSDe vault and the funds of the sUSDS buyback pool are compared with the values
-    ///      the vaults report, which holds in the block of the execution.
+    ///      the vaults report, and the answer of the Clearinghouse interest calculator with the
+    ///      registry of the CHREG module, the Clearinghouse records of the facility and the
+    ///      receivables the Clearinghouses report, which holds in the block of the execution.
     function _validate(Addresses addresses, address) internal view override {
         Contracts memory c = _contracts(addresses);
         IYieldRepurchaseFacilityV2Activator.LaunchParameters memory parameters = c
@@ -582,19 +653,20 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
         _validateAssets(c, parameters);
         _validateFunds(c);
         _validateClearinghouses(c, parameters);
+        _validateClearinghouseInterest(c);
         _validateV1(c);
         _validateHeart(c);
         _validateRoles(c, _recorded(addresses, "proposer"));
-        _validateUsde(c);
+        _validatePriceAsset(c.usde, _usdePriceDataHash);
+        _validatePriceAsset(c.sUsde, _sUsdePriceDataHash);
     }
 
     // ========== BUILD HELPERS ========== //
 
     /// @notice Reverts unless the recorded activator is the launcher of the recorded contracts:
     ///         it advertises the activator interface, accepts the OCG timelock as its caller,
-    ///         and reports every contract and token under the address the registry records,
-    ///         and the price feed `env.json` declares.
-    function _requireActivatorBindings(Contracts memory c, string memory env_) internal view {
+    ///         and reports every contract and token under the address the registry records.
+    function _requireActivatorBindings(Contracts memory c) internal view {
         address activator = address(c.activator);
         // The checker reads an address without code, a reverting query and a malformed answer
         // as an interface that is not supported
@@ -618,14 +690,14 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
         _requireAddress("activator config", d.config, c.config);
         _requireAddress("activator configTimelock", d.configTimelock, c.configTimelock);
         _requireAddress("activator facility", d.facility, c.facility);
+        _requireAddress("activator task", d.task, c.task);
+        _requireAddress(
+            "activator clearinghouseCalculator",
+            d.clearinghouseCalculator,
+            c.clearinghouseCalculator
+        );
         _requireAddress("activator yieldRepoV1", d.yieldRepoV1, c.yieldRepoV1);
         _requireAddress("activator heart", d.heart, c.heart);
-        _requireAddress("activator priceConfig", d.priceConfig, c.priceConfig);
-        _requireAddress(
-            "activator usdeUsdPriceFeed",
-            d.usdeUsdPriceFeed,
-            YieldRepurchaseFacilityV2ConfigLib.usdeUsdPriceFeed(env_, _chain())
-        );
         _requireAddress("activator ohm", d.ohm, c.ohm);
         _requireAddress("activator usds", d.usds, c.usds);
         _requireAddress("activator sUsds", d.sUsds, c.sUsds);
@@ -635,7 +707,9 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
 
     /// @notice Reverts unless the launch values of the activator are the ones `env.json`
     ///         declares: the backing, the bond market parameters, the two assets with their
-    ///         shares and payout modes, and the Clearinghouses in the declared order.
+    ///         shares, payout modes, Clearinghouse yield caps and weekly yield caps, and the
+    ///         Clearinghouses with their statuses, the reserves of their inclusions and their
+    ///         offsets in the declared order.
     /// @dev `env.json` has to declare exactly the sUSDS vault and the sUSDe vault, both
     ///      enabled, with the sUSDS vault as the backing vault: the activator registers these
     ///      two and nothing else.
@@ -661,7 +735,11 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
             parameters.maxPricePremium,
             desired.parameters.maxPricePremium
         );
-        uint256 maxNextYield = c.activator.MAX_SUSDE_NEXT_YIELD();
+        // The smaller of the two limits `activate` applies to the next yield it is called with
+        uint256 maxNextYield = Math.min(
+            c.activator.MAX_SUSDE_NEXT_YIELD(),
+            parameters.sUsde.weeklyYieldCap
+        );
         if (SUSDE_NEXT_YIELD > maxNextYield)
             revert YieldRepurchaseFacilityV2Proposal_NextYieldTooHigh(
                 SUSDE_NEXT_YIELD,
@@ -702,7 +780,12 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
                 actual.clearinghouse,
                 expected.clearinghouse
             );
-            _requireFlag(string.concat(field, " included"), actual.included, expected.included);
+            _requireParameter(
+                string.concat(field, " status"),
+                uint256(actual.status),
+                uint256(expected.status)
+            );
+            _requireAddress(string.concat(field, " reserve"), actual.reserve, expected.reserve);
             _requireParameter(string.concat(field, " offset"), actual.offset, expected.offset);
         }
     }
@@ -726,6 +809,72 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
             actual_.sellShares,
             expected_.sellShares
         );
+        _requireParameter(
+            string.concat("activator ", field_, " clearinghouseYieldCap"),
+            actual_.clearinghouseYieldCap,
+            expected_.clearinghouseYieldCap
+        );
+        _requireParameter(
+            string.concat("activator ", field_, " weeklyYieldCap"),
+            actual_.weeklyYieldCap,
+            expected_.weeklyYieldCap
+        );
+    }
+
+    /// @notice Reverts unless the Clearinghouse list of the activator names exactly the entries
+    ///         of the registry of the CHREG module.
+    /// @dev The activator does not require this when it executes: it sets the statuses of its
+    ///      list, and a Clearinghouse that joins the registry after the build keeps the default
+    ///      status. The build requires it, so that the list of the proposal states the status
+    ///      of every Clearinghouse the registry holds when the proposal is built.
+    ///
+    ///      Reverts with `YieldRepurchaseFacilityV2Proposal_ClearinghouseRegistryMismatch` if,
+    ///      in this order:
+    ///      - A registry entry is not listed.
+    ///      - A listed Clearinghouse is not a registry entry.
+    ///      - The list and the registry differ in length, which an address that the registry
+    ///        holds twice causes: the constructor of the activator rejects a duplicate of the
+    ///        list.
+    function _requireClearinghouseRegistry(Contracts memory c) internal view {
+        IYieldRepurchaseFacilityV2Activator.ClearinghouseParameters[] memory listed = c
+            .activator
+            .launchParameters()
+            .clearinghouses;
+        CHREGv1 chreg = CHREGv1(address(_kernel.getModuleForKeycode(toKeycode("CHREG"))));
+        uint256 registryCount = chreg.registryCount();
+        address[] memory registered = new address[](registryCount);
+        for (uint256 i = 0; i < registryCount; ++i) registered[i] = chreg.registry(i);
+
+        for (uint256 i = 0; i < registryCount; ++i) {
+            bool isListed = false;
+            for (uint256 j = 0; j < listed.length && !isListed; ++j) {
+                isListed = listed[j].clearinghouse == registered[i];
+            }
+            if (!isListed)
+                revert YieldRepurchaseFacilityV2Proposal_ClearinghouseRegistryMismatch(
+                    registered[i],
+                    listed.length,
+                    registryCount
+                );
+        }
+        for (uint256 j = 0; j < listed.length; ++j) {
+            bool isRegistered = false;
+            for (uint256 i = 0; i < registryCount && !isRegistered; ++i) {
+                isRegistered = registered[i] == listed[j].clearinghouse;
+            }
+            if (!isRegistered)
+                revert YieldRepurchaseFacilityV2Proposal_ClearinghouseRegistryMismatch(
+                    listed[j].clearinghouse,
+                    listed.length,
+                    registryCount
+                );
+        }
+        if (listed.length != registryCount)
+            revert YieldRepurchaseFacilityV2Proposal_ClearinghouseRegistryMismatch(
+                address(0),
+                listed.length,
+                registryCount
+            );
     }
 
     // ========== VALIDATION HELPERS ========== //
@@ -744,6 +893,9 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
             if (!IEnabler(policies[i]).isEnabled())
                 revert YieldRepurchaseFacilityV2Proposal_PolicyNotEnabled(policies[i]);
         }
+        // The task has no enabled state
+        if (!_kernel.isPolicyActive(Policy(c.task)))
+            revert YieldRepurchaseFacilityV2Proposal_PolicyNotActive(c.task);
     }
 
     function _validateBindings(Contracts memory c) internal view {
@@ -756,6 +908,16 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
             "YieldRepurchaseFacilityV2 configurator",
             IYieldRepurchaseFacilityV2View(c.facility).configurator(),
             c.config
+        );
+        _requireAddress(
+            "YieldRepurchaseFacilityV2 task",
+            IYieldRepurchaseFacilityV2View(c.facility).task(),
+            c.task
+        );
+        _requireAddress(
+            "YieldRepurchaseFacilityV2Task facility",
+            IYieldRepurchaseFacilityV2Task(c.task).facility(),
+            c.facility
         );
         _requireAddress(
             "YieldRepurchaseFacilityV2Config configOperator",
@@ -771,6 +933,11 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
             "YieldRepurchaseFacilityV2 backingOracle",
             IYieldRepurchaseFacilityV2View(c.facility).backingOracle(),
             c.oracle
+        );
+        _requireAddress(
+            "YieldRepurchaseFacilityV2 clearinghouseCalculator",
+            IYieldRepurchaseFacilityV2View(c.facility).clearinghouseCalculator(),
+            c.clearinghouseCalculator
         );
     }
 
@@ -863,6 +1030,16 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
             asset_.yieldBuybackShare,
             parameters_.yieldBuybackShare
         );
+        _requireParameter(
+            string.concat(name_, " clearinghouseYieldCap"),
+            asset_.clearinghouseYieldCap,
+            parameters_.clearinghouseYieldCap
+        );
+        _requireParameter(
+            string.concat(name_, " weeklyYieldCap"),
+            asset_.weeklyYieldCap,
+            parameters_.weeklyYieldCap
+        );
     }
 
     /// @notice Reverts unless the facility resumes the weekly cycle at the epoch counter of the
@@ -901,52 +1078,26 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
         _requireParameter("sUSDe unfundedYield", facility.getAssetConfig(c.sUsde).unfundedYield, 0);
     }
 
-    /// @notice Reverts unless USDe is registered in the PRICE module and, when the activator
-    ///         registered it, with the registration of the activator: one feed, read through
-    ///         the Chainlink submodule from the USDe/USD feed of the activator with its update
-    ///         threshold, and no moving average.
-    /// @dev A registration that preceded the proposal is not the one of the activator and is
-    ///      not compared. The expected price and its tolerance are checked by the PriceConfig
-    ///      v2 policy at the registration and are not stored.
-    function _validateUsde(Contracts memory c) internal view {
-        IPRICEv2 price = _price();
-        if (!price.isAssetApproved(c.usde))
-            revert YieldRepurchaseFacilityV2Proposal_UsdeNotRegistered(c.usde);
-        if (_usdeRegisteredBefore) return;
+    /// @notice Reverts unless the asset is approved in the PRICE module with the data the module
+    ///         held for it before the actions ran.
+    /// @dev The data covers the price feeds, the price strategy and the stored observations. An
+    ///      observation the module stores between the two reads changes the data of an asset
+    ///      with a stored moving average.
+    /// @param asset_ The asset.
+    /// @param dataHash_ The hash of the ABI-encoded data before the actions ran.
+    function _validatePriceAsset(address asset_, bytes32 dataHash_) internal view {
+        if (!_price().isAssetApproved(asset_))
+            revert YieldRepurchaseFacilityV2Proposal_PriceAssetNotApproved(asset_);
 
-        IPRICEv2.Asset memory asset = price.getAssetData(c.usde);
-        _requireFlag("USDe storeMovingAverage", asset.storeMovingAverage, false);
-        _requireFlag("USDe useMovingAverage", asset.useMovingAverage, false);
-
-        IPRICEv2.Component[] memory feeds = abi.decode(asset.feeds, (IPRICEv2.Component[]));
-        _requireParameter("USDe feed count", feeds.length, 1);
-        // The keycode (20 bytes) and the selector (4 bytes) are compared as numbers
-        _requireParameter(
-            "USDe feed submodule",
-            uint256(uint160(fromSubKeycode(feeds[0].target))),
-            uint256(uint160(_CHAINLINK_SUBMODULE))
-        );
-        _requireParameter(
-            "USDe feed selector",
-            uint256(uint32(feeds[0].selector)),
-            uint256(uint32(ChainlinkPriceFeeds.getOneFeedPrice.selector))
-        );
-        ChainlinkPriceFeeds.OneFeedParams memory params = abi.decode(
-            feeds[0].params,
-            (ChainlinkPriceFeeds.OneFeedParams)
-        );
-        _requireAddress(
-            "USDe feed",
-            address(params.feed),
-            c.activator.deployment().usdeUsdPriceFeed
-        );
-        _requireParameter(
-            "USDe feed updateThreshold",
-            params.updateThreshold,
-            c.activator.USDE_FEED_UPDATE_THRESHOLD()
-        );
+        bytes32 dataHash = _priceDataHash(asset_);
+        if (dataHash != dataHash_)
+            revert YieldRepurchaseFacilityV2Proposal_PriceAssetChanged(asset_, dataHash, dataHash_);
     }
 
+    /// @notice Reverts unless each Clearinghouse of the launch has the status, the reserve of
+    ///         its inclusion, and the offset the activator lists it with.
+    /// @dev A Clearinghouse of the registry that the activator does not list is not compared:
+    ///      the launch sets no status for it.
     function _validateClearinghouses(
         Contracts memory c,
         IYieldRepurchaseFacilityV2Activator.LaunchParameters memory parameters_
@@ -956,16 +1107,158 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
             IYieldRepurchaseFacilityV2Activator.ClearinghouseParameters memory entry = parameters_
                 .clearinghouses[i];
             string memory field = string.concat("Clearinghouse ", vm.toString(entry.clearinghouse));
-            _requireFlag(
-                string.concat(field, " included"),
-                facility.isClearinghouseIncluded(entry.clearinghouse),
-                entry.included
+            (
+                IYieldRepurchaseFacilityV2.ClearinghouseStatus status,
+                address includedReserve
+            ) = facility.clearinghouseStatus(entry.clearinghouse);
+            _requireParameter(
+                string.concat(field, " status"),
+                uint256(status),
+                uint256(entry.status)
             );
+            _requireAddress(string.concat(field, " reserve"), includedReserve, entry.reserve);
             _requireParameter(
                 string.concat(field, " offset"),
                 facility.clearinghouseOffset(entry.clearinghouse),
                 entry.offset
             );
+        }
+    }
+
+    /// @notice Reverts unless the Clearinghouse interest calculator of the facility answers for
+    ///         the reserve of each vault of the launch, within the gas the facility hands it,
+    ///         with one week of interest of the Clearinghouses of the registry that the facility
+    ///         counts for the reserve, their number, and the length of the registry of the CHREG
+    ///         module.
+    /// @dev The expected interest and number are computed by `_expectedClearinghouseInterest`
+    ///      over the registry, from the Clearinghouse records of the facility and from the
+    ///      Clearinghouses, without the calculator. The calculator and the Clearinghouses are
+    ///      read through `YieldRepurchaseFacilityV2ClearinghouseReadLib`, the bounded reads of
+    ///      the facility and of the calculator.
+    ///
+    ///      The records of the Clearinghouses the activator lists are compared with the list by
+    ///      `_validateClearinghouses`. A Clearinghouse that joined the registry after the build
+    ///      is not listed: it enters the expectation with the status the facility holds for it.
+    function _validateClearinghouseInterest(Contracts memory c) internal view {
+        address chreg = address(_kernel.getModuleForKeycode(toKeycode("CHREG")));
+        uint256 registryCount = CHREGv1(chreg).registryCount();
+        address[2] memory reserves = [c.usds, c.usde];
+        string[2] memory names = ["USDS", "USDe"];
+        for (uint256 i = 0; i < reserves.length; ++i) {
+            (uint256 expectedInterest, uint256 expectedCounted) = _expectedClearinghouseInterest(
+                c,
+                CHREGv1(chreg),
+                registryCount,
+                reserves[i]
+            );
+            (uint256 interest, uint256 counted, uint256 registryLength) = _reserveInterest(
+                c,
+                chreg,
+                reserves[i]
+            );
+            _requireParameter(
+                string.concat("Clearinghouse interest of ", names[i]),
+                interest,
+                expectedInterest
+            );
+            _requireParameter(
+                string.concat("Clearinghouses counted for ", names[i]),
+                counted,
+                expectedCounted
+            );
+            _requireParameter(
+                string.concat("Clearinghouse registry length for ", names[i]),
+                registryLength,
+                registryCount
+            );
+        }
+    }
+
+    /// @notice Reads from the Clearinghouse interest calculator what the weekly reset of the
+    ///         facility reads: one week of interest for a reserve, with the number of counted
+    ///         Clearinghouses and the registry length.
+    /// @dev The read is `readWeeklyReserveInterest` of
+    ///      `YieldRepurchaseFacilityV2ClearinghouseReadLib`, which the weekly reset, the removal
+    ///      of a vault and the lens make: the calculator is handed
+    ///      `CLEARINGHOUSE_CALCULATOR_GAS_LIMIT` gas, and an answer of exactly three ABI words is
+    ///      accepted.
+    ///
+    ///      Reverts with `YieldRepurchaseFacilityV2Proposal_ClearinghouseCalculatorFailed` when
+    ///      the read fails.
+    function _reserveInterest(
+        Contracts memory c,
+        address chreg_,
+        address reserve_
+    ) internal view returns (uint256 interest, uint256 counted, uint256 registryLength) {
+        bool success;
+        bytes memory data;
+        (
+            success,
+            interest,
+            counted,
+            registryLength,
+            data
+        ) = YieldRepurchaseFacilityV2ClearinghouseReadLib.readWeeklyReserveInterest(
+            c.clearinghouseCalculator,
+            c.facility,
+            chreg_,
+            reserve_
+        );
+        if (!success)
+            revert YieldRepurchaseFacilityV2Proposal_ClearinghouseCalculatorFailed(reserve_, data);
+    }
+
+    /// @notice Returns one week of interest of the Clearinghouses of the registry that the
+    ///         facility counts for a reserve, and their number.
+    /// @dev Each entry of the registry is counted for the reserve its record in the facility
+    ///      selects: the reserve of its inclusion for an `Included` status, the reserve it names
+    ///      for the `Default` one, and none for an `Excluded` one. This is `countedReserve` of
+    ///      `YieldRepurchaseFacilityV2ClearinghouseReadLib`, with the read of `reserve()` the
+    ///      facility and the calculator make.
+    ///
+    ///      The interest of a Clearinghouse is 0.5% a year, over one of the 52 weeks of the
+    ///      year, on its `principalReceivables` above the offset the facility stores for it,
+    ///      floored at zero and rounded down for each Clearinghouse: `effective * 5 / 52,000`.
+    ///      The receivables are read with `readPrincipalReceivables` of the same library, and
+    ///      count as zero when that read fails.
+    /// @param c The contracts of the proposal.
+    /// @param chreg_ The CHREG module.
+    /// @param registryCount_ The number of entries of its registry.
+    /// @param reserve_ The reserve token.
+    /// @return interest The interest, in units of `reserve_`.
+    /// @return counted The number of Clearinghouses counted for `reserve_`.
+    function _expectedClearinghouseInterest(
+        Contracts memory c,
+        CHREGv1 chreg_,
+        uint256 registryCount_,
+        address reserve_
+    ) internal view returns (uint256 interest, uint256 counted) {
+        IYieldRepurchaseFacilityV2View facility = IYieldRepurchaseFacilityV2View(c.facility);
+        for (uint256 i = 0; i < registryCount_; ++i) {
+            address clearinghouse = chreg_.registry(i);
+            (
+                IYieldRepurchaseFacilityV2.ClearinghouseStatus status,
+                address includedReserve
+            ) = facility.clearinghouseStatus(clearinghouse);
+            if (
+                YieldRepurchaseFacilityV2ClearinghouseReadLib.countedReserve(
+                    clearinghouse,
+                    status,
+                    includedReserve
+                ) != reserve_
+            ) continue;
+
+            ++counted;
+            // A failed read reports zero receivables, so its flag is not used
+            (, uint256 receivables) = YieldRepurchaseFacilityV2ClearinghouseReadLib
+                .readPrincipalReceivables(clearinghouse);
+            uint256 offset = facility.clearinghouseOffset(clearinghouse);
+            // receivables (reserve units) - offset (reserve units), floored at zero
+            uint256 effective = receivables > offset ? receivables - offset : 0;
+            // effective (reserve units) * 5 / 52,000 -> reserve units, rounded down
+            interest +=
+                (effective * _CLEARINGHOUSE_WEEKLY_RATE_NUMERATOR) /
+                _CLEARINGHOUSE_WEEKLY_RATE_DENOMINATOR;
         }
     }
 
@@ -982,7 +1275,7 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
         }
     }
 
-    /// @notice Reverts unless the facility holds the periodic task slot the
+    /// @notice Reverts unless the task of the facility holds the periodic task slot the
     ///         YieldRepurchaseFacility v1.2 held before the actions ran, without a custom
     ///         selector, and the number of periodic tasks is unchanged.
     function _validateHeart(Contracts memory c) internal view {
@@ -995,12 +1288,8 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
             _heartTaskCount
         );
         (address task, bytes4 customSelector) = heart.getPeriodicTaskAtIndex(_heartTaskIndex);
-        _requireAddress("Heart periodic task at the index of v1.2", task, c.facility);
-        _requireParameter(
-            "Heart custom selector of the facility",
-            uint256(uint32(customSelector)),
-            0
-        );
+        _requireAddress("Heart periodic task at the index of v1.2", task, c.task);
+        _requireParameter("Heart custom selector of the task", uint256(uint32(customSelector)), 0);
     }
 
     function _validateRoles(Contracts memory c, address proposer_) internal view {
@@ -1068,9 +1357,10 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
         c.config = _recorded(addresses, _CONFIG_NAME);
         c.configTimelock = _recorded(addresses, _CONFIG_TIMELOCK_NAME);
         c.facility = _recorded(addresses, _FACILITY_NAME);
+        c.task = _recorded(addresses, _TASK_NAME);
+        c.clearinghouseCalculator = _recorded(addresses, _CLEARINGHOUSE_CALCULATOR_NAME);
         c.yieldRepoV1 = _recorded(addresses, _YIELD_REPO_V1_NAME);
         c.heart = _recorded(addresses, _HEART_NAME);
-        c.priceConfig = _recorded(addresses, _PRICE_CONFIG_NAME);
         c.roles = ROLESv1(_recorded(addresses, "olympus-module-roles"));
         c.rolesAdmin = RolesAdmin(_recorded(addresses, "olympus-policy-roles-admin"));
         c.ohm = _recorded(addresses, "olympus-legacy-ohm");
@@ -1112,6 +1402,11 @@ contract YieldRepurchaseFacilityV2Proposal is GovernorBravoProposal {
 
     function _price() internal view returns (IPRICEv2 price) {
         return IPRICEv2(address(_kernel.getModuleForKeycode(toKeycode("PRICE"))));
+    }
+
+    /// @notice Returns the hash of the ABI-encoded data the PRICE module holds for an asset.
+    function _priceDataHash(address asset_) internal view returns (bytes32 dataHash) {
+        return keccak256(abi.encode(_price().getAssetData(asset_)));
     }
 }
 

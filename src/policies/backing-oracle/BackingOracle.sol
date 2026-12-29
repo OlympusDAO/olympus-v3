@@ -8,7 +8,6 @@ import {IConfigOperator} from "src/policies/interfaces/utils/IConfigOperator.sol
 
 // Libraries
 import {Math} from "@openzeppelin-5.7.0/utils/math/Math.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 
 // Contracts
 import {ROLESv1} from "modules/ROLES/ROLES.v1.sol";
@@ -197,16 +196,6 @@ contract BackingOracle is
     /// @dev	Reverts if:
     ///      - The caller does not hold ADMIN.
     function _authorizeSetGracePeriod() internal view override onlyAdminRole {}
-
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev	Widen before narrowing so deadline overflow returns the canonical SafeCast error.
-    /// @dev	Reverts if:
-    ///      - The grace deadline exceeds uint48.
-    ///      - The inclusive grace deadline has expired.
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
-    }
 
     // ========== INTERNAL HELPERS ========== //
 

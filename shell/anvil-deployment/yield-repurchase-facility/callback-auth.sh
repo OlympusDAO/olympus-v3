@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
 # Rehearses YieldRepurchaseFacilityV2SetupBatch.setCallbackAuthStatus on the fork of the
 # harness: the batch whose owner is the Safe that owns the Bond Protocol auctioneer.
 #

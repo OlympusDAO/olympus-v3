@@ -12,22 +12,13 @@ import {YieldRepurchaseFacilityV2Constants} from "src/policies/yield-repurchase-
 
 /// @title YieldRepurchaseFacilityV2MathLib
 /// @notice An internal library of the arithmetic of the YieldRepurchaseFacilityV2: the
-///         yield projection, the Clearinghouse interest, the backing of the purchased
-///         OHM, and the bond market pricing.
+///         yield projection, the bounds a rate snapshot sets, the backing of the purchased OHM,
+///         and the bond market pricing.
 /// @dev The functions are pure and take values, so the facility, its linked libraries,
 ///      and the lens compute through the same formulas. Every division floors unless
 ///      stated otherwise.
 library YieldRepurchaseFacilityV2MathLib {
     using FullMath for uint256;
-
-    /// @notice Numerator of the Clearinghouse annual interest rate (0.5%).
-    uint256 internal constant CH_RATE_NUMERATOR = 5;
-
-    /// @notice Denominator of the Clearinghouse annual interest rate (`5 / 1000` = 0.5%).
-    uint256 internal constant CH_RATE_DENOMINATOR = 1000;
-
-    /// @notice Number of weeks per year used for the Clearinghouse annual rate.
-    uint256 internal constant WEEKS_PER_YEAR = 52;
 
     /// @notice The base exponent of the Bond SDA market scale: a market's `scale` is
     ///         `10 ** (BOND_SCALE_DECIMALS + scaleAdjustment)`.
@@ -74,11 +65,35 @@ library YieldRepurchaseFacilityV2MathLib {
         yield = lastReserveBalance_.mulDiv(currentRate_ - lastRate_, lastRate_);
     }
 
+    /// @notice Returns the reserve value of a share amount at a given conversion rate,
+    ///         rounded down.
+    /// @dev `shares_ * rate_ / 10 ** reserveDecimals_`: the share amount carries the share
+    ///      decimals, which `addAsset` and `replaceAsset` require to equal the reserve
+    ///      decimals, the rate is in reserve units per whole share, and
+    ///      `10 ** reserveDecimals_` is one whole share, so the result is in reserve units.
+    ///      The multiplication runs in 512 bits (`FullMath.mulDiv`), and the division floors.
+    /// @param shares_ The share amount, in share units.
+    /// @param rate_ The conversion rate: the reserve value of one whole share, in
+    ///        reserve units.
+    /// @param reserveDecimals_ The reserve decimals, equal to the share decimals.
+    /// @return The reserve value, in reserve units.
+    function sharesValueAtRate(
+        uint256 shares_,
+        uint256 rate_,
+        uint8 reserveDecimals_
+    ) internal pure returns (uint256) {
+        return
+            shares_.mulDiv(
+                rate_,
+                YieldRepurchaseFacilityV2Constants.DECIMAL_BASE ** reserveDecimals_
+            );
+    }
+
     /// @notice Projects the next yield of a vault, in reserve units: the total yield
     ///         multiplied by the vault's buyback share (floor).
     /// @param vaultYield_ The vault yield accrued since the snapshots, in reserve units.
     /// @param clearinghouseYield_ The weekly Clearinghouse interest credited to the
-    ///        vault, in reserve units; zero for a vault other than the backing vault.
+    ///        vault, in reserve units.
     /// @param yieldBuybackShare_ The share of the yield routed to buybacks (`1e18` =
     ///        100%).
     /// @return The projected yield, in reserve units.
@@ -95,21 +110,6 @@ library YieldRepurchaseFacilityV2MathLib {
             );
     }
 
-    /// @notice Returns one week of interest on the effective receivables of a
-    ///         Clearinghouse.
-    /// @dev The offset is subtracted with saturation; the rate is 0.5% per year divided
-    ///      over 52 weeks, floored at each division.
-    /// @param receivables_ The Clearinghouse's `principalReceivables`.
-    /// @param offset_ The cumulative receivables offset.
-    /// @return The weekly interest, in the receivables' units.
-    function clearinghouseInterest(
-        uint256 receivables_,
-        uint256 offset_
-    ) internal pure returns (uint256) {
-        uint256 effective = Math.saturatingSub(receivables_, offset_);
-        return (effective * CH_RATE_NUMERATOR) / CH_RATE_DENOMINATOR / WEEKS_PER_YEAR;
-    }
-
     /// @notice Returns the part of a funding target the treasury withdrawal did not
     ///         cover: `target - funded`, floored at zero.
     /// @param target_ The funding target, in reserve units.
@@ -117,6 +117,76 @@ library YieldRepurchaseFacilityV2MathLib {
     /// @return The unfunded remainder, in reserve units.
     function unfundedRemainder(uint256 target_, uint256 funded_) internal pure returns (uint256) {
         return Math.saturatingSub(target_, funded_);
+    }
+
+    // ============ RATE SNAPSHOT CHECKS ============ //
+
+    /// @notice Returns the largest share amount that a treasury withdrawal of a reserve amount
+    ///         may take at a rate snapshot.
+    /// @dev `amount_ * 10 ** reserveDecimals_ / lastRate_`, rounded up, raised by the tolerance
+    ///      (`_snapshotTolerance`): the amount is in reserve units, the rate in reserve units per
+    ///      whole share, and `10 ** reserveDecimals_` is one whole share, so the result is in
+    ///      share units. The multiplication runs in 512 bits. A rate snapshot is rounded down
+    ///      when it is taken, which raises the result.
+    ///
+    ///      Reverts if `lastRate_` is zero or the result does not fit in 256 bits.
+    /// @param amount_ The reserve amount to withdraw, in reserve units.
+    /// @param lastRate_ The rate snapshot: the reserve value of one whole share, in reserve
+    ///        units; must be non-zero.
+    /// @param reserveDecimals_ The reserve decimals, equal to the share decimals.
+    /// @return maximum The largest share amount, in share units.
+    function maxWithdrawalShares(
+        uint256 amount_,
+        uint256 lastRate_,
+        uint8 reserveDecimals_
+    ) internal pure returns (uint256 maximum) {
+        maximum = amount_.mulDivUp(
+            YieldRepurchaseFacilityV2Constants.DECIMAL_BASE ** reserveDecimals_,
+            lastRate_
+        );
+        maximum += _snapshotTolerance(maximum);
+    }
+
+    /// @notice Returns the smallest reserve value that the shares of a treasury withdrawal may
+    ///         have at a rate snapshot.
+    /// @dev The value of the shares at the snapshot (`sharesValueAtRate`, floor) lowered by the
+    ///      tolerance (`_snapshotTolerance`), and zero for a value below its tolerance.
+    /// @param shares_ The share amount to withdraw, in share units.
+    /// @param lastRate_ The rate snapshot: the reserve value of one whole share, in reserve
+    ///        units.
+    /// @param reserveDecimals_ The reserve decimals, equal to the share decimals.
+    /// @return The smallest value, in reserve units.
+    function minWithdrawalValue(
+        uint256 shares_,
+        uint256 lastRate_,
+        uint8 reserveDecimals_
+    ) internal pure returns (uint256) {
+        return _lessSnapshotTolerance(sharesValueAtRate(shares_, lastRate_, reserveDecimals_));
+    }
+
+    /// @notice Returns the smallest conversion rate at which the daily cycle of a vault runs at
+    ///         a rate snapshot.
+    /// @dev The snapshot lowered by the tolerance (`_snapshotTolerance`), and zero for a
+    ///      snapshot below its tolerance.
+    /// @param lastRate_ The rate snapshot: the reserve value of one whole share, in reserve
+    ///        units.
+    /// @return The smallest conversion rate, in reserve units per whole share.
+    function minDailyCycleRate(uint256 lastRate_) internal pure returns (uint256) {
+        return _lessSnapshotTolerance(lastRate_);
+    }
+
+    /// @notice Returns a value lowered by its tolerance, floored at zero.
+    function _lessSnapshotTolerance(uint256 value_) private pure returns (uint256) {
+        return Math.saturatingSub(value_, _snapshotTolerance(value_));
+    }
+
+    /// @notice Returns the tolerance of a comparison with a value a rate snapshot gives:
+    ///         0.1% of the value, rounded down, plus two units.
+    function _snapshotTolerance(uint256 value_) private pure returns (uint256) {
+        return
+            value_ /
+            YieldRepurchaseFacilityV2Constants.SNAPSHOT_TOLERANCE_DIVISOR +
+            YieldRepurchaseFacilityV2Constants.SNAPSHOT_TOLERANCE_UNITS;
     }
 
     // ============ BACKING ============ //

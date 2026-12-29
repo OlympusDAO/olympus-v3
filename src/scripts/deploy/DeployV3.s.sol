@@ -12,6 +12,8 @@ import {VmSafe} from "@forge-std-1.16.2/Vm.sol";
 
 // Libraries
 import {SafeCast} from "src/libraries/SafeCast.sol";
+import {BackingOracleConfigLib} from "src/scripts/ops/lib/BackingOracleConfigLib.sol";
+import {YieldRepurchaseFacilityV2ConfigLib} from "src/scripts/ops/lib/YieldRepurchaseFacilityV2ConfigLib.sol";
 
 // Interfaces
 import {IERC20 as ChainlinkIERC20} from "@chainlink-ccip-1.6.0/vendor/openzeppelin-solidity/v4.8.3/contracts/token/ERC20/IERC20.sol";
@@ -20,6 +22,7 @@ import {IDistributor} from "src/policies/interfaces/IDistributor.sol";
 import {IERC20} from "src/interfaces/IERC20.sol";
 import {IgOHM} from "src/interfaces/IgOHM.sol";
 import {IVault} from "src/libraries/Balancer/interfaces/IVault.sol";
+import {IYieldRepurchaseFacilityV2Activator} from "src/proposals/helpers/interfaces/IYieldRepurchaseFacilityV2Activator.sol";
 
 // Contracts
 import {IBackingOracle} from "src/policies/interfaces/backing-oracle/IBackingOracle.sol";
@@ -55,12 +58,6 @@ import {CCIPTokenPoolConfig} from "src/policies/bridge/CCIPTokenPoolConfig.sol";
 import {CCIPTokenPoolConfigTimelock} from "src/policies/bridge/CCIPTokenPoolConfigTimelock.sol";
 import {CCIPBurnMintTokenPool} from "src/policies/bridge/CCIPBurnMintTokenPool.sol";
 import {CCIPCrossChainBridge} from "src/periphery/bridge/CCIPCrossChainBridge.sol";
-import {OlympusHeart} from "src/policies/Heart.sol";
-import {ReceiptTokenManager} from "src/policies/deposits/ReceiptTokenManager.sol";
-import {DepositManager} from "src/policies/deposits/DepositManager.sol";
-import {EmissionManager} from "src/policies/EmissionManager.sol";
-import {ConvertibleDepositFacility} from "src/policies/deposits/ConvertibleDepositFacility.sol";
-import {ConvertibleDepositAuctioneer} from "src/policies/deposits/ConvertibleDepositAuctioneer.sol";
 import {LockReleaseTokenPool} from "@chainlink-ccip-1.6.0/ccip/pools/LockReleaseTokenPool.sol";
 
 // Deposits
@@ -76,6 +73,14 @@ import {EmissionManager} from "src/policies/EmissionManager.sol";
 import {OlympusHeart} from "src/policies/Heart.sol";
 import {ReserveWrapper} from "src/policies/ReserveWrapper.sol";
 import {ZeroDistributor} from "src/policies/Distributor/ZeroDistributor.sol";
+
+// Yield Repurchase Facility V2
+import {YieldRepurchaseFacilityV2} from "src/policies/yield-repurchase-facility/YieldRepurchaseFacilityV2.sol";
+import {YieldRepurchaseFacilityV2ClearinghouseCalculator} from "src/policies/yield-repurchase-facility/YieldRepurchaseFacilityV2ClearinghouseCalculator.sol";
+import {YieldRepurchaseFacilityV2Config} from "src/policies/yield-repurchase-facility/YieldRepurchaseFacilityV2Config.sol";
+import {YieldRepurchaseFacilityV2ConfigTimelock} from "src/policies/yield-repurchase-facility/YieldRepurchaseFacilityV2ConfigTimelock.sol";
+import {YieldRepurchaseFacilityV2Lens} from "src/policies/yield-repurchase-facility/YieldRepurchaseFacilityV2Lens.sol";
+import {YieldRepurchaseFacilityV2Task} from "src/policies/yield-repurchase-facility/YieldRepurchaseFacilityV2Task.sol";
 
 // Modules
 import {OlympusDepositPositionManager} from "src/modules/DEPOS/OlympusDepositPositionManager.sol";
@@ -115,22 +120,27 @@ import {ERC20} from "solmate/tokens/ERC20.sol";
 // OCG Activator contracts
 import {ConvertibleDepositActivator} from "src/proposals/helpers/ConvertibleDepositActivator.sol";
 import {CCIPTokenPoolConfigProposalChecker} from "src/proposals/helpers/CCIPTokenPoolConfigProposalChecker.sol";
+import {YieldRepurchaseFacilityV2Activator} from "src/proposals/helpers/YieldRepurchaseFacilityV2Activator.sol";
 
 // solhint-disable gas-custom-errors
 
 /// @notice Deploys the contracts in a saved sequence and records broadcast addresses in env.json.
 /// @dev Run under the `deploy` profile selected by `shell/deployV3.sh` to produce release bytecode.
+///      The functions of this contract must not create a contract with linked libraries: before
+///      a script runs, forge deploys every linked library that the bytecode of the target
+///      contract references, whichever function the run calls. Such a contract is deployed by a
+///      contract of its own at the end of this file, which inherits this one (see
+///      `DeployYieldRepurchaseFacilityV2`).
+// The deployment contracts with linked libraries stand at the end of this file.
+// forge-lint: disable-next-line(multi-contract-file)
 contract DeployV3 is WithEnvironment {
     using stdJson for string;
 
     error DeployV3_NoDeployments();
     error DeployV3_DefaultDeployer();
     error DeployV3_InvalidCoolerParameters();
-
-    /// @notice	Thrown when the mock feed is requested outside a testnet or its initial price is non-positive.
     error DeployV3_InvalidMockPriceFeed();
-
-    /// @notice	Thrown when a mock token deployment uses a production chain or an existing registry key.
+    /// @notice Thrown when a mock token deployment uses a production chain or an existing registry key.
     error DeployV3_InvalidMockToken();
 
     // TODOs
@@ -141,6 +151,14 @@ contract DeployV3 is WithEnvironment {
     // ========== STATE VARIABLES ========== //
 
     uint8 internal constant _MOCK_PRICE_FEED_DECIMALS = 18;
+
+    /// @notice The `env.json` prefix of the deployment parameters of YieldRepurchaseFacilityV2.
+    string internal constant _YIELD_REPURCHASE_FACILITY_V2_CONFIG_KEY =
+        "olympus.config.YieldRepurchaseFacilityV2";
+
+    /// @notice The number of assets the YieldRepurchaseFacilityV2 activator registers: the sUSDS
+    ///         vault and the sUSDe vault.
+    uint256 internal constant _YIELD_REPURCHASE_FACILITY_V2_LAUNCH_ASSET_COUNT = 2;
 
     string[] public deployments;
     string[] public deployedToKeys;
@@ -184,6 +202,8 @@ contract DeployV3 is WithEnvironment {
         }
     }
 
+    // Sequence entries depend on prior deployments and must execute in order, aborting on failure.
+    // forge-lint: disable-next-item(calls-loop,require-revert-in-loop)
     function deploy(string calldata deployFilePath_) external {
         // Setup
         _setUp(deployFilePath_);
@@ -251,6 +271,8 @@ contract DeployV3 is WithEnvironment {
         _saveDeployment(chain);
     }
 
+    // Off-chain persistence iterates saved results; cheatcode/FFI stdout is intentionally unused.
+    // forge-lint: disable-next-item(calls-loop,unused-return)
     function _saveDeployment(string memory chain_) internal {
         // Skip if broadcast is not enabled
         if (!vm.isContext(VmSafe.ForgeContext.ScriptBroadcast)) {
@@ -470,8 +492,8 @@ contract DeployV3 is WithEnvironment {
             );
     }
 
-    function _getDeployer() internal returns (address) {
-        // Deployments use the effective broadcaster from the cheatcode result.
+    function _getDeployer() internal view returns (address) {
+        // Only the effective broadcaster is needed, not caller mode or transaction origin.
         // forge-lint: disable-next-line(unused-return)
         (, address msgSender, ) = vm.readCallers();
 
@@ -1212,6 +1234,7 @@ contract DeployV3 is WithEnvironment {
         );
         vm.stopBroadcast();
 
+        console2.log("PriceCache deployed at", address(cache));
         return (address(cache), "olympus.policies");
     }
 
@@ -1259,10 +1282,7 @@ contract DeployV3 is WithEnvironment {
         return (address(priceFeed), "external.chainlink");
     }
 
-    /// @notice	Deploy and set up a mock OHM/USD feed for testnets, then transfer ownership to the DAO.
-    ///
-    /// @return	address	Address of the new feed
-    /// @return	string	Registry key prefix for the feed
+    /// @notice Deploy and set up a mock OHM/USD feed for testnets, then transfer ownership to the DAO.
     function deployohmUsdPriceFeed() public returns (address, string memory) {
         int256 initialPrice = sequenceFile.readInt(
             ".sequence[?(@.name == 'ohmUsdPriceFeed')].args.initialPrice"
@@ -1291,12 +1311,12 @@ contract DeployV3 is WithEnvironment {
         return (address(priceFeed), "external.chainlink");
     }
 
-    /// @notice	Deploy a mintable token owned by the DAO on a testnet.
-    /// @dev		Reverts if the chain is not a testnet or the registry key is already set.
+    /// @notice Deploy a mintable token owned by the DAO on a testnet.
+    /// @dev Reverts if the chain is not a testnet or the registry key is already set.
     ///
-    /// @param	deploymentName_	Name of the sequence entry and registry key
-    /// @return	address			Address of the new token
-    /// @return	string			Registry key prefix
+    /// @param deploymentName_ Name of the sequence entry and registry key
+    /// @return address Address of the new token
+    /// @return string Registry key prefix
     function deployMockToken(
         string calldata deploymentName_
     ) public returns (address, string memory) {
@@ -1309,12 +1329,12 @@ contract DeployV3 is WithEnvironment {
         return (address(token), "external.tokens");
     }
 
-    /// @notice	Deploy a test vault for the specified underlying token.
-    /// @dev		Reverts if the chain is not a testnet, the registry key is set or the asset is missing.
+    /// @notice Deploy a test vault for the specified underlying token.
+    /// @dev Reverts if the chain is not a testnet, the registry key is set or the asset is missing.
     ///
-    /// @param	deploymentName_	Name of the sequence entry and registry key
-    /// @return	address			Address of the new vault
-    /// @return	string			Registry key prefix
+    /// @param deploymentName_ Name of the sequence entry and registry key
+    /// @return address Address of the new vault
+    /// @return string Registry key prefix
     function deployMockERC4626(
         string calldata deploymentName_
     ) public returns (address, string memory) {
@@ -1327,9 +1347,9 @@ contract DeployV3 is WithEnvironment {
         return (address(vault), "external.tokens");
     }
 
-    /// @notice	Check that the chain is a testnet and the token registry key is unused.
+    /// @notice Check that the chain is a testnet and the token registry key is unused.
     ///
-    /// @param	deploymentName_	Name of the registry key under external.tokens
+    /// @param deploymentName_ Name of the registry key under external.tokens
     function _validateMockTokenDeployment(string memory deploymentName_) internal view {
         if (
             !ChainUtils._isTestnetChain(chain) ||
@@ -1722,6 +1742,335 @@ contract DeployV3 is WithEnvironment {
         );
     }
 
+    // ===== YIELD REPURCHASE FACILITY V2 ===== //
+
+    // The facility itself is deployed by DeployYieldRepurchaseFacilityV2, at the end of this file.
+    // The grace periods default to `olympus.config.YieldRepurchaseFacilityV2.gracePeriod` of the
+    // chain in `env.json`, and the settings of the task to `taskGasReserve` and `taskSkipDelay`
+    // next to it; a sequence argument overrides each of them. The launch values of the activator
+    // are read from `env.json` only.
+
+    /// @notice Deploys the configuration policy, not yet bound to a facility.
+    /// @dev The facility is bound after the Kernel activation through `setFacility`.
+    function deployYieldRepurchaseFacilityV2Config() public returns (address, string memory) {
+        // Dependencies
+        console2.log("Checking dependencies");
+        address kernel = _getAddressNotZero("olympus.Kernel");
+        uint32 gracePeriod = _readYieldRepurchaseFacilityV2GracePeriod(
+            "YieldRepurchaseFacilityV2Config"
+        );
+
+        // Log parameters
+        console2.log("YieldRepurchaseFacilityV2Config parameters:");
+        console2.log("  kernel", kernel);
+        console2.log("  gracePeriod", gracePeriod);
+
+        // Deploy
+        vm.broadcast();
+        YieldRepurchaseFacilityV2Config config = new YieldRepurchaseFacilityV2Config(
+            Kernel(kernel),
+            gracePeriod
+        );
+
+        return (address(config), "olympus.policies");
+    }
+
+    /// @notice Deploys the config timelock of the configuration policy.
+    /// @dev The configuration policy must be deployed first, in this sequence or in `env.json`:
+    ///      the constructor requires it to advertise `IYieldRepurchaseFacilityV2Config`,
+    ///      `IConfigOperator` and `IEnabler` and to report the same Kernel.
+    function deployYieldRepurchaseFacilityV2ConfigTimelock()
+        public
+        returns (address, string memory)
+    {
+        // Dependencies
+        console2.log("Checking dependencies");
+        address kernel = _getAddressNotZero("olympus.Kernel");
+        address config = _getAddressNotZero("olympus.policies.YieldRepurchaseFacilityV2Config");
+        uint32 gracePeriod = _readYieldRepurchaseFacilityV2GracePeriod(
+            "YieldRepurchaseFacilityV2ConfigTimelock"
+        );
+
+        // Log parameters
+        console2.log("YieldRepurchaseFacilityV2ConfigTimelock parameters:");
+        console2.log("  kernel", kernel);
+        console2.log("  config", config);
+        console2.log("  gracePeriod", gracePeriod);
+
+        // Deploy
+        vm.broadcast();
+        YieldRepurchaseFacilityV2ConfigTimelock timelock = new YieldRepurchaseFacilityV2ConfigTimelock(
+                Kernel(kernel),
+                config,
+                gracePeriod
+            );
+
+        return (address(timelock), "olympus.policies");
+    }
+
+    /// @notice Deploys the Clearinghouse interest calculator of the facility.
+    /// @dev The calculator takes no constructor argument and is bound to no facility: the
+    ///      facility names it in its constructor and passes itself to each call.
+    function deployYieldRepurchaseFacilityV2ClearinghouseCalculator()
+        public
+        returns (address, string memory)
+    {
+        // Log parameters
+        console2.log("YieldRepurchaseFacilityV2ClearinghouseCalculator has no parameters");
+
+        // Deploy
+        vm.broadcast();
+        YieldRepurchaseFacilityV2ClearinghouseCalculator calculator = new YieldRepurchaseFacilityV2ClearinghouseCalculator();
+
+        return (address(calculator), "olympus.periphery");
+    }
+
+    /// @notice Deploys the Heart task of the facility, not yet named by the facility.
+    /// @dev The facility must be deployed first, in this sequence or in `env.json`: the constructor
+    ///      requires it to advertise `IYieldRepurchaseFacilityV2Write` and to report the same
+    ///      Kernel. The facility names the task through `setTask`, which the activator calls.
+    ///
+    ///      The gas reserve and the skip delay default to `taskGasReserve` (gas units) and
+    ///      `taskSkipDelay` (seconds) under `olympus.config.YieldRepurchaseFacilityV2` of the chain
+    ///      in `env.json`; the sequence arguments `gasReserve` and `skipDelay` override them. A
+    ///      zero is accepted from a sequence argument only.
+    function deployYieldRepurchaseFacilityV2Task() public returns (address, string memory) {
+        // Dependencies
+        console2.log("Checking dependencies");
+        address kernel = _getAddressNotZero("olympus.Kernel");
+        address facility = _getAddressNotZero("olympus.policies.YieldRepurchaseFacilityV2");
+        uint32 gasReserve = SafeCast.encodeUInt32(
+            _readDeploymentArgUint256OrEnv(
+                "YieldRepurchaseFacilityV2Task",
+                "gasReserve",
+                string.concat(_YIELD_REPURCHASE_FACILITY_V2_CONFIG_KEY, ".taskGasReserve")
+            )
+        );
+        uint32 skipDelay = SafeCast.encodeUInt32(
+            _readDeploymentArgUint256OrEnv(
+                "YieldRepurchaseFacilityV2Task",
+                "skipDelay",
+                string.concat(_YIELD_REPURCHASE_FACILITY_V2_CONFIG_KEY, ".taskSkipDelay")
+            )
+        );
+
+        // Log parameters
+        console2.log("YieldRepurchaseFacilityV2Task parameters:");
+        console2.log("  kernel", kernel);
+        console2.log("  facility", facility);
+        console2.log("  gasReserve", gasReserve);
+        console2.log("  skipDelay", skipDelay);
+
+        // Deploy
+        vm.broadcast();
+        YieldRepurchaseFacilityV2Task task = new YieldRepurchaseFacilityV2Task(
+            Kernel(kernel),
+            facility,
+            gasReserve,
+            skipDelay
+        );
+
+        return (address(task), "olympus.policies");
+    }
+
+    /// @notice Deploys the lens of the facility.
+    /// @dev The facility must be deployed first, in this sequence or in `env.json`.
+    function deployYieldRepurchaseFacilityV2Lens() public returns (address, string memory) {
+        // Dependencies
+        console2.log("Checking dependencies");
+        address facility = _getAddressNotZero("olympus.policies.YieldRepurchaseFacilityV2");
+
+        // Log parameters
+        console2.log("YieldRepurchaseFacilityV2Lens parameters:");
+        console2.log("  facility", facility);
+
+        // Deploy
+        vm.broadcast();
+        YieldRepurchaseFacilityV2Lens lens = new YieldRepurchaseFacilityV2Lens(facility);
+
+        return (address(lens), "olympus.periphery");
+    }
+
+    /// @notice Deploys the one-use activator of the launch, bound to the stack and to the
+    ///         launch values of `env.json`.
+    /// @dev The six policies of the stack and the Clearinghouse interest calculator must be
+    ///      deployed first, in this sequence or in `env.json`: the constructor of the activator
+    ///      reads the bindings of the policies. The launch values
+    ///      are the desired state of the chain: `olympus.config.BackingOracle.backing` and, under
+    ///      `olympus.config.YieldRepurchaseFacilityV2`, `initialDiscount`, `maxPricePremium`,
+    ///      `assets` and `clearinghouses`, read through `BackingOracleConfigLib` and
+    ///      `YieldRepurchaseFacilityV2ConfigLib` with their bounds. A value that changes after
+    ///      this deployment requires another activator: the launch proposal rejects an
+    ///      activator whose values differ from `env.json`.
+    ///
+    ///      Reverts if `env.json` does not declare exactly the sUSDS vault and the sUSDe vault,
+    ///      declares one of them with `enabled: false`, or names another backing vault than the
+    ///      sUSDS vault: the activator registers these two vaults, both enabled, with the sUSDS
+    ///      vault as the backing vault.
+    function deployYieldRepurchaseFacilityV2Activator() public returns (address, string memory) {
+        // Dependencies
+        console2.log("Checking dependencies");
+        address timelock = _getAddressNotZero("olympus.governance.Timelock");
+        IYieldRepurchaseFacilityV2Activator.Deployment memory deployment;
+        deployment.kernel = _getAddressNotZero("olympus.Kernel");
+        deployment.backingOracle = _getAddressNotZero("olympus.policies.BackingOracle");
+        deployment.backingOracleConfigTimelock = _getAddressNotZero(
+            "olympus.policies.BackingOracleConfigTimelock"
+        );
+        deployment.config = _getAddressNotZero("olympus.policies.YieldRepurchaseFacilityV2Config");
+        deployment.configTimelock = _getAddressNotZero(
+            "olympus.policies.YieldRepurchaseFacilityV2ConfigTimelock"
+        );
+        deployment.facility = _getAddressNotZero("olympus.policies.YieldRepurchaseFacilityV2");
+        deployment.task = _getAddressNotZero("olympus.policies.YieldRepurchaseFacilityV2Task");
+        deployment.clearinghouseCalculator = _getAddressNotZero(
+            "olympus.periphery.YieldRepurchaseFacilityV2ClearinghouseCalculator"
+        );
+        deployment.yieldRepoV1 = _getAddressNotZero("olympus.policies.YieldRepurchaseFacility");
+        deployment.heart = _getAddressNotZero("olympus.policies.OlympusHeart");
+        deployment.bondAuctioneer = _getAddressNotZero(
+            "external.bond-protocol.BondFixedTermAuctioneer"
+        );
+        deployment.ohm = _getAddressNotZero("olympus.legacy.OHM");
+        deployment.usds = _getAddressNotZero("external.tokens.USDS");
+        deployment.sUsds = _getAddressNotZero("external.tokens.sUSDS");
+        deployment.usde = _getAddressNotZero("external.tokens.USDe");
+        deployment.sUsde = _getAddressNotZero("external.tokens.sUSDe");
+
+        IYieldRepurchaseFacilityV2Activator.LaunchParameters
+            memory parameters = _readYieldRepurchaseFacilityV2LaunchParameters(
+                deployment.sUsds,
+                deployment.sUsde
+            );
+
+        // Log parameters
+        console2.log("YieldRepurchaseFacilityV2Activator parameters:");
+        console2.log("  timelock", timelock);
+        console2.log("  task", deployment.task);
+        console2.log("  clearinghouseCalculator", deployment.clearinghouseCalculator);
+        console2.log("  backing", parameters.backing);
+        console2.log("  initialDiscount", parameters.initialDiscount);
+        console2.log("  maxPricePremium", parameters.maxPricePremium);
+        console2.log("  sUSDS yieldBuybackShare", parameters.sUsds.yieldBuybackShare);
+        console2.log("  sUSDS sellShares", parameters.sUsds.sellShares);
+        console2.log(
+            "  sUSDS clearinghouseYieldCap",
+            uint256(parameters.sUsds.clearinghouseYieldCap)
+        );
+        console2.log("  sUSDS weeklyYieldCap", uint256(parameters.sUsds.weeklyYieldCap));
+        console2.log("  sUSDe yieldBuybackShare", parameters.sUsde.yieldBuybackShare);
+        console2.log("  sUSDe sellShares", parameters.sUsde.sellShares);
+        console2.log(
+            "  sUSDe clearinghouseYieldCap",
+            uint256(parameters.sUsde.clearinghouseYieldCap)
+        );
+        console2.log("  sUSDe weeklyYieldCap", uint256(parameters.sUsde.weeklyYieldCap));
+        for (uint256 i = 0; i < parameters.clearinghouses.length; ++i) {
+            console2.log("  clearinghouse", parameters.clearinghouses[i].clearinghouse);
+            console2.log(
+                "    status",
+                YieldRepurchaseFacilityV2ConfigLib.statusName(parameters.clearinghouses[i].status)
+            );
+            console2.log("    reserve", parameters.clearinghouses[i].reserve);
+            console2.log("    offset", parameters.clearinghouses[i].offset);
+        }
+
+        // Deploy
+        vm.broadcast();
+        YieldRepurchaseFacilityV2Activator activator = new YieldRepurchaseFacilityV2Activator(
+            timelock,
+            deployment,
+            parameters
+        );
+
+        return (address(activator), "olympus.proposals");
+    }
+
+    /// @notice Reads the launch values of the activator from the desired state of `env.json`.
+    /// @dev Reverts if the desired state is malformed (see
+    ///      `YieldRepurchaseFacilityV2ConfigLib` and `BackingOracleConfigLib`), or if it does
+    ///      not declare exactly the two vaults, both enabled, with `sUsds_` as the backing
+    ///      vault.
+    /// @param sUsds_ The sUSDS vault.
+    /// @param sUsde_ The sUSDe vault.
+    function _readYieldRepurchaseFacilityV2LaunchParameters(
+        address sUsds_,
+        address sUsde_
+    )
+        internal
+        view
+        returns (IYieldRepurchaseFacilityV2Activator.LaunchParameters memory parameters)
+    {
+        YieldRepurchaseFacilityV2ConfigLib.DesiredConfig
+            memory desired = YieldRepurchaseFacilityV2ConfigLib.desiredConfig(env, chain);
+
+        (
+            bool sUsdsDeclared,
+            YieldRepurchaseFacilityV2ConfigLib.DesiredAsset memory sUsds
+        ) = YieldRepurchaseFacilityV2ConfigLib.findAsset(desired.assets, sUsds_);
+        (
+            bool sUsdeDeclared,
+            YieldRepurchaseFacilityV2ConfigLib.DesiredAsset memory sUsde
+        ) = YieldRepurchaseFacilityV2ConfigLib.findAsset(desired.assets, sUsde_);
+        require(
+            desired.assets.length == _YIELD_REPURCHASE_FACILITY_V2_LAUNCH_ASSET_COUNT &&
+                sUsdsDeclared &&
+                sUsdeDeclared,
+            "The activator registers the sUSDS and sUSDe vaults: olympus.config.YieldRepurchaseFacilityV2.assets must declare exactly these two"
+        );
+        require(
+            sUsds.enabled && sUsde.enabled,
+            "The activator registers both vaults enabled: olympus.config.YieldRepurchaseFacilityV2.assets must not declare enabled: false"
+        );
+        require(
+            desired.backingVault == sUsds_,
+            "The activator designates the sUSDS vault as the backing vault: olympus.config.YieldRepurchaseFacilityV2.backingVault must name sUSDS"
+        );
+
+        parameters.backing = BackingOracleConfigLib.desiredBacking(env, chain);
+        parameters.initialDiscount = desired.parameters.initialDiscount;
+        parameters.maxPricePremium = desired.parameters.maxPricePremium;
+        parameters.sUsds = IYieldRepurchaseFacilityV2Activator.AssetParameters({
+            yieldBuybackShare: sUsds.yieldBuybackShare,
+            sellShares: sUsds.sellShares,
+            clearinghouseYieldCap: sUsds.clearinghouseYieldCap,
+            weeklyYieldCap: sUsds.weeklyYieldCap
+        });
+        parameters.sUsde = IYieldRepurchaseFacilityV2Activator.AssetParameters({
+            yieldBuybackShare: sUsde.yieldBuybackShare,
+            sellShares: sUsde.sellShares,
+            clearinghouseYieldCap: sUsde.clearinghouseYieldCap,
+            weeklyYieldCap: sUsde.weeklyYieldCap
+        });
+        parameters
+            .clearinghouses = new IYieldRepurchaseFacilityV2Activator.ClearinghouseParameters[](
+            desired.clearinghouses.length
+        );
+        for (uint256 i = 0; i < desired.clearinghouses.length; ++i) {
+            parameters.clearinghouses[i] = IYieldRepurchaseFacilityV2Activator
+                .ClearinghouseParameters({
+                    clearinghouse: desired.clearinghouses[i].clearinghouse,
+                    status: desired.clearinghouses[i].status,
+                    reserve: desired.clearinghouses[i].reserve,
+                    offset: desired.clearinghouses[i].offset
+                });
+        }
+    }
+
+    /// @notice Reads the re-enable grace period of a deployment, in seconds.
+    function _readYieldRepurchaseFacilityV2GracePeriod(
+        string memory deploymentName_
+    ) internal view returns (uint32) {
+        return
+            SafeCast.encodeUInt32(
+                _readDeploymentArgUint256OrEnv(
+                    deploymentName_,
+                    "gracePeriod",
+                    string.concat(_YIELD_REPURCHASE_FACILITY_V2_CONFIG_KEY, ".gracePeriod")
+                )
+            );
+    }
+
     // ===== GOVERNANCE AND REGISTRY ===== //
 
     function deployTimelock() public returns (address, string memory) {
@@ -1896,6 +2245,123 @@ contract DeployV3 is WithEnvironment {
         BackingOracleConfigTimelock queue = new BackingOracleConfigTimelock(kernel, oracle);
         console2.log("BackingOracleConfigTimelock deployed at", address(queue));
         return (address(queue), "olympus.policies");
+    }
+}
+
+/// @title DeployYieldRepurchaseFacilityV2
+/// @notice Deploys the YieldRepurchaseFacilityV2 stack through the sequence runner of DeployV3: the
+///         facility through the function below, the other contracts through the functions of
+///         DeployV3.
+/// @dev The facility calls six linked libraries. Before a script runs, forge deploys every
+///      linked library that the bytecode of the target contract references and that has no
+///      code at its address yet, through the CREATE2 factory, whichever function the run
+///      calls. This contract is a separate target, so DeployV3, which does not reference the
+///      facility, deploys no library: a single contract of the stack other than the facility is
+///      redeployed through DeployV3.
+///
+///      Run it under the `deploy` profile, as `shell/deployV3.sh` does when its `--script`
+///      argument names this contract.
+///      The grace period and the step gas limit of the facility default to the
+///      `olympus.config.YieldRepurchaseFacilityV2` values of the chain in `env.json`; a sequence
+///      argument of the same name overrides them.
+// A target of its own next to DeployV3, for the linked libraries of the facility.
+// forge-lint: disable-next-line(multi-contract-file)
+contract DeployYieldRepurchaseFacilityV2 is DeployV3 {
+    // ========== CONSTANTS ========== //
+
+    /// @notice The `env.json` prefix under which the linked library addresses are recorded.
+    string internal constant _LIBRARIES_KEY = "olympus.libraries";
+
+    // ========== DEPLOYMENT FUNCTIONS ========== //
+
+    /// @notice Deploys the facility and records the addresses of its linked libraries under
+    ///         `olympus.libraries.<library name>`.
+    /// @dev The backing oracle and the Clearinghouse interest calculator must be deployed first,
+    ///      in this sequence or in `env.json`: the constructor requires the oracle to report the
+    ///      same Kernel and 18 decimals, and the calculator to advertise
+    ///      `IYieldRepurchaseFacilityV2ClearinghouseCalculator`. The bond teller is resolved from
+    ///      the auctioneer by the constructor.
+    function deployYieldRepurchaseFacilityV2() public returns (address, string memory) {
+        // Dependencies
+        console2.log("Checking dependencies");
+        address kernel = _getAddressNotZero("olympus.Kernel");
+        address ohm = _getAddressNotZero("olympus.legacy.OHM");
+        address backingOracle = _getAddressNotZero("olympus.policies.BackingOracle");
+        address clearinghouseCalculator = _getAddressNotZero(
+            "olympus.periphery.YieldRepurchaseFacilityV2ClearinghouseCalculator"
+        );
+        address bondAuctioneer = _getAddressNotZero(
+            "external.bond-protocol.BondFixedTermAuctioneer"
+        );
+        uint32 gracePeriod = _readYieldRepurchaseFacilityV2GracePeriod("YieldRepurchaseFacilityV2");
+        uint32 stepGasLimit = SafeCast.encodeUInt32(
+            _readDeploymentArgUint256OrEnv(
+                "YieldRepurchaseFacilityV2",
+                "stepGasLimit",
+                string.concat(_YIELD_REPURCHASE_FACILITY_V2_CONFIG_KEY, ".stepGasLimit")
+            )
+        );
+
+        // Log parameters
+        console2.log("YieldRepurchaseFacilityV2 parameters:");
+        console2.log("  kernel", kernel);
+        console2.log("  ohm", ohm);
+        console2.log("  backingOracle", backingOracle);
+        console2.log("  clearinghouseCalculator", clearinghouseCalculator);
+        console2.log("  bondAuctioneer", bondAuctioneer);
+        console2.log("  gracePeriod", gracePeriod);
+        console2.log("  stepGasLimit", stepGasLimit);
+
+        // Libraries, deployed by forge before the script runs
+        console2.log("YieldRepurchaseFacilityV2 linked libraries:");
+        _recordLinkedLibrary("YieldRepurchaseFacilityV2AssetRegistryLib");
+        _recordLinkedLibrary("YieldRepurchaseFacilityV2BondMarketLib");
+        _recordLinkedLibrary("YieldRepurchaseFacilityV2BuybackPoolLib");
+        _recordLinkedLibrary("YieldRepurchaseFacilityV2ClearinghouseLib");
+        _recordLinkedLibrary("YieldRepurchaseFacilityV2DependenciesLib");
+        _recordLinkedLibrary("YieldRepurchaseFacilityV2YieldLib");
+
+        // Deploy
+        vm.broadcast();
+        YieldRepurchaseFacilityV2 facility = new YieldRepurchaseFacilityV2(
+            Kernel(kernel),
+            ohm,
+            backingOracle,
+            clearinghouseCalculator,
+            bondAuctioneer,
+            gracePeriod,
+            stepGasLimit
+        );
+
+        return (address(facility), "olympus.policies");
+    }
+
+    // ========== HELPERS ========== //
+
+    /// @notice Records the address of a linked library of the facility for `env.json` and the
+    ///         deployment file of the run.
+    /// @dev The address is derived the way forge places the library: the default CREATE2
+    ///      deployer, the zero salt (the `create2_library_salt` default; `foundry.toml` sets
+    ///      neither) and the creation code of the library artifact, which is the deployed
+    ///      creation code because the library links no other library. The function reverts
+    ///      when the derived address holds no code, so that a library placed elsewhere is not
+    ///      recorded.
+    /// @param name_ The contract name of the library, which is also its file name.
+    function _recordLinkedLibrary(string memory name_) internal {
+        address library_ = vm.computeCreate2Address(
+            bytes32(0),
+            keccak256(vm.getCode(string.concat(name_, ".sol:", name_)))
+        );
+        require(
+            library_.code.length > 0,
+            string.concat("Linked library not deployed at its CREATE2 address: ", name_)
+        );
+
+        string memory key = string.concat(_LIBRARIES_KEY, ".", name_);
+        console2.log("  %s: %s", key, library_);
+
+        deployedToKeys.push(key);
+        deployedTo[key] = library_;
     }
 }
 /// forge-lint: disable-end(mixed-case-function,mixed-case-variable)

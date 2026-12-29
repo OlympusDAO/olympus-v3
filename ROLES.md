@@ -10,7 +10,7 @@ This document describes the roles that are used in the Olympus protocol.
 | Role | Policy | Actions |
 |------|----------|-------------|
 | admin | BackingOracle | Enable the policy with the initial backing, set the backing directly within the change bound, select, rotate or revoke the config operator, set the grace period, re-enable the policy within the grace window, enable/disable the policy |
-| admin | BackingOracleConfigTimelock | Queue backing updates, cancel queued backing updates (also while the policy is disabled), set the grace period, re-enable the policy within the grace window, enable/disable the policy |
+| admin | BackingOracleConfigTimelock | Queue backing updates, set the grace period, re-enable the policy within the grace window, enable/disable the policy. The role does not cancel queued updates: an update queued by the account holding it is cancelled by that account as its proposer |
 | admin | CCIPBurnMintTokenPool | Enable/disable contract |
 | admin | CCIPTokenPoolConfig | Accept/transfer the token pool ownership, set the config operator, set the router, set the rate-limit admin, set the rebalancer and transfer liquidity (lock/release pool only), set the grace period, call the route configuration functions directly (add/remove chain, set remote token, add/remove remote pool, apply allowlist updates, set chain rate limits), contain routes through `disableChain` / `disableAllChains` (also while the policy is disabled), enable/disable contract |
 | admin | CCIPTokenPoolConfigTimelock | Set the timelock delay, set the grace period, cancel queued actions (also while the policy is disabled), enable/disable contract. Not a queue proposer |
@@ -28,13 +28,16 @@ This document describes the roles that are used in the Olympus protocol.
 | admin | LZEndpointDelegate | Enable / disable the policy and call the inbound-channel management primitives (skip, nilify, burn, clear) directly on the LayerZero endpoint |
 | admin | MonoCooler | Allows setting parameters on the MonoCooler |
 | admin | MorphoOracleFactory | Allows create/enable/disable of oracles, enable/disable of new oracle creation, enable/disable contract |
+| admin | PriceCache | Set/remove non-contract asset metadata, set the grace period, re-enable the policy within the grace window, enable/disable the policy |
+| admin | PriceCacherTask | Set the price cache, set the gas limits, add/remove asset pairs, set the grace period, re-enable the policy within the grace window, enable/disable the policy |
 | admin | PriceConfig v2 | Add asset configuration, queue asset removal, queue asset price feed/strategy/moving average configuration updates, queue submodule upgrades, queue submodule calls, queue timelock delay changes, install submodules, store observations, enable/disable contract |
 | admin | ReserveWrapper | Enable/disable contract |
-| admin | YieldRepurchaseFacilityV2 | Enable the facility (a full restart with the seeded yields) and seed the cycle, set the configurator while disabled, set the backing oracle and the bond contracts, set the grace period, set the step gas limit, return funds to the treasury while disabled, rescue tokens, disable the facility |
-| admin | YieldRepurchaseFacilityV2Config | Bind the facility while disabled, add/remove assets, set the sell-shares mode and the backing vault, refresh the asynchronous-redemption flag of a vault, set Clearinghouse offsets and inclusions, call the operator setters directly, rotate or revoke the config operator (also while the policy is disabled), set the grace period, enable/disable the policy |
-| admin | YieldRepurchaseFacilityV2ConfigTimelock | Set the timelock delay and the grace period, cancel queued actions (also while the policy is disabled), enable/disable the policy. Not a queue proposer |
+| admin | YieldRepurchaseFacilityV2 | Enable the facility (a full restart with the seeded yields) and seed the cycle, set the configurator while disabled, set the Heart task, the backing oracle, the bond contracts and the Clearinghouse interest calculator, set the grace period, set the step gas limit, return funds to the treasury while disabled, rescue tokens, disable the facility |
+| admin | YieldRepurchaseFacilityV2Config | Bind the facility while disabled, add/remove assets, replace the vault of an asset by another vault of the same reserve, set the backing vault, refresh the asynchronous-redemption flag of a vault, include a Clearinghouse to a reserve and reset a Clearinghouse to the default status, set Clearinghouse offsets, the Clearinghouse yield cap and the weekly yield cap of a vault, call the operator setters directly (the sell-shares mode of a vault and the exclusion of a Clearinghouse among them), rotate or revoke the config operator (also while the policy is disabled), set the grace period, enable/disable the policy |
+| admin | YieldRepurchaseFacilityV2ConfigTimelock | Set the grace period, enable/disable the policy. Not a queue proposer, and does not cancel queued actions |
+| admin | YieldRepurchaseFacilityV2Task | Set the gas reserve and the skip delay |
 | backing_admin | BackingOracle | Re-enable the policy within the grace window |
-| backing_admin | BackingOracleConfigTimelock | Queue backing updates, re-enable the policy within the grace window. The account that queued an update can cancel it (also while the policy is disabled); this right belongs to the proposer address, not to the role |
+| backing_admin | BackingOracleConfigTimelock | Queue backing updates, re-enable the policy within the grace window. The account that queued an update can cancel it at any time, also after it expires and while the policy is disabled; this right belongs to the proposer address, not to the role, so another `backing_admin` holder cannot cancel it |
 | bondmanager_admin | BondManager | Create/close bond markets, set parameters |
 | bridge_admin | CCIPTokenPoolConfig | Contain routes through `disableChain` / `disableAllChains`, also while the policy is disabled. Call `reEnable` within the grace period |
 | bridge_admin | CCIPTokenPoolConfigTimelock | Queue the timelocked route configuration actions (`queueAddChain`, `queueRemoveChain`, `queueSetRemoteToken`, `queueAddRemotePool`, `queueRemoveRemotePool`, `queueApplyAllowListUpdates`, `queueSetChainRateLimits`, `queueBatch`). Call `reEnable` within the grace period |
@@ -59,7 +62,7 @@ This document describes the roles that are used in the Olympus protocol.
 | distributor_admin | Distributor | Set reward rate, bounty, and other parameters |
 | em_manager | EmissionManager | Allows setting parameters on the EmissionManager |
 | emergency | BackingOracle | Disable the policy |
-| emergency | BackingOracleConfigTimelock | Disable the policy, cancel queued backing updates (also while the policy is disabled) |
+| emergency | BackingOracleConfigTimelock | Disable the policy, cancel any queued backing update at any time, also after it expires and while the policy is disabled |
 | emergency | CCIPBurnMintTokenPool | Disable contract |
 | emergency | CCIPTokenPoolConfig | Disable contract. Contain routes through `disableChain` / `disableAllChains`, also while the policy is disabled |
 | emergency | CCIPTokenPoolConfigTimelock | Disable contract. Cancel queued actions, also while the policy is disabled |
@@ -75,20 +78,23 @@ This document describes the roles that are used in the Olympus protocol.
 | emergency | LZEndpointDelegate | Disable the contract |
 | emergency | MonoCooler | Allows enable/disable on the MonoCooler |
 | emergency | MorphoOracleFactory | Allows disable of oracles, disable of new oracle creation, disable the contract |
+| emergency | PriceCache | Disable the policy |
+| emergency | PriceCacherTask | Disable the policy |
 | emergency | PriceConfig v2 | Disable contract, cancel queued timelock actions |
 | emergency | ReserveWrapper | Disable contract |
 | emergency | YieldRepurchaseFacilityV2 | Disable the facility, return funds to the treasury while disabled |
 | emergency | YieldRepurchaseFacilityV2Config | Disable the policy |
-| emergency | YieldRepurchaseFacilityV2ConfigTimelock | Disable the policy, cancel queued actions (also while the policy is disabled) |
+| emergency | YieldRepurchaseFacilityV2ConfigTimelock | Disable the policy, cancel any queued action at any time, also after it expires and while the policy is disabled |
 | emergency_restart | Emergency | Reactivates the TRSRY and/or MINTR modules |
 | emergency_shutdown | Clearinghouse | Allows shutting down the protocol in an emergency |
 | emergency_shutdown | Emergency | Deactivates the TRSRY and/or MINTR modules |
 | heart | ConvertibleDepositFacility | Calls the execute() function |
 | heart | EmissionManager | Calls the execute() function |
 | heart | Operator | Call the operate() function |
+| heart | PriceCacherTask | Calls the execute() function |
 | heart | ReserveMigrator | Allows migrating reserves from one reserve token to another |
 | heart | YieldRepurchaseFacility | Creates a new YRF market |
-| heart | YieldRepurchaseFacilityV2 | Calls the execute() function |
+| heart | YieldRepurchaseFacilityV2Task | Calls the execute() function, which calls the execute() function of YieldRepurchaseFacilityV2. The facility accepts the task as the only caller and does not read the role |
 | legacy_migration_admin | V1Migrator | Set the merkle root and rescue tokens |
 | loan_consolidator_admin | LoanConsolidator | Allows configuring the LoanConsolidator |
 | manager | ConvertibleDepositAuctioneer | Set tracking period, set tick step, enable/disable deposit periods |
@@ -103,12 +109,15 @@ This document describes the roles that are used in the Olympus protocol.
 | oracle_manager | ChainlinkOracleFactory | Allows create/enable/disable of oracles, enable/disable of new oracle creation |
 | oracle_manager | MorphoOracleFactory | Allows create/enable/disable of oracles, enable/disable of new oracle creation |
 | poly_admin | pOLY | Allows migrating pOLY terms to another contract |
+| price_admin | PriceCache | Set/remove non-contract asset metadata, re-enable the policy within the grace window |
+| price_admin | PriceCacherTask | Set the gas limits, add/remove asset pairs, re-enable the policy within the grace window |
 | price_admin | PriceConfig v2 | Add asset configuration, queue asset removal, queue asset price feed/strategy/moving average configuration updates, queue submodule upgrades, queue submodule calls, install submodules, store observations |
 | reserve_migrator_admin | ReserveMigrator | Activate/deactivate the functionality |
 | treasuryborrower_cooler | CoolerTreasuryBorrower | Assigned to the MonoCooler contract to allow borrowing of funds from TRSRY |
 | yrf_admin | YieldRepurchaseFacilityV2 | Re-enable the facility within the grace window after a disable, set the step gas limit, rescue tokens |
 | yrf_admin | YieldRepurchaseFacilityV2Config | Re-enable the policy within the grace window after a disable |
-| yrf_admin | YieldRepurchaseFacilityV2ConfigTimelock | Queue timelocked operator setters of the config policy (yield buyback share, initial discount, max price premium, Clearinghouse offset increases and exclusions, next yield decreases, asset enable/disable), re-enable the policy within the grace window after a disable. The account that queued an action can cancel it (also while the policy is disabled); this right belongs to the proposer address, not to the role |
+| yrf_admin | YieldRepurchaseFacilityV2ConfigTimelock | Queue timelocked operator setters of the config policy (yield buyback share, initial discount, max price premium, Clearinghouse offset increases and exclusion, next yield decreases, asset enable/disable, the sell-shares mode of an asset), re-enable the policy within the grace window after a disable. The account that queued an action can cancel it at any time, also after it expires and while the policy is disabled; this right belongs to the proposer address, not to the role, so another `yrf_admin` holder cannot cancel it |
+| yrf_admin | YieldRepurchaseFacilityV2Task | Set the gas reserve and the skip delay |
 
 ## Role Allocations
 

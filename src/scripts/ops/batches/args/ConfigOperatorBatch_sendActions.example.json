@@ -1,0 +1,16 @@
+{
+    "functions": [
+        {
+            "args": {
+                "actions": [
+                    {
+                        "action": "setConfigOperator",
+                        "configOperator": "olympus.policies.BackingOracleConfigTimelock",
+                        "target": "olympus.policies.BackingOracle"
+                    }
+                ]
+            },
+            "name": "sendActions"
+        }
+    ]
+}

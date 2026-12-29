@@ -20,15 +20,10 @@ import {console2} from "@forge-std-1.16.2/console2.sol";
 /// @notice Configures the Heart with periodic tasks for reserve operations
 /// @dev    This is designed for use with Heart v1.7, and is mainly intended for configuring the Heart on testnets. The production contract will be configured through an OCG proposal.
 contract HeartPeriodicTasksConfig is BatchScriptV2 {
-    /// @notice	Thrown when heartbeat verification is invoked in a broadcast context.
     error HeartbeatVerificationSimulationOnly();
-
-    /// @notice	Thrown when the fork snapshot cannot be restored after heartbeat verification.
     error HeartbeatVerificationSnapshotFailed();
 
-    /// @notice	Run three heartbeats on a fork without mocking oracle quotes.
-    ///
-    /// @param	heart_	Address of the Heart to verify
+    /// @notice Run three heartbeats on a fork without mocking oracle quotes.
     function verifyHeartbeats(address heart_) external {
         if (vm.isContext(VmSafe.ForgeContext.ScriptBroadcast))
             revert HeartbeatVerificationSimulationOnly();
@@ -42,12 +37,6 @@ contract HeartPeriodicTasksConfig is BatchScriptV2 {
         if (!vm.revertToStateAndDelete(snapshotId)) revert HeartbeatVerificationSnapshotFailed();
     }
 
-    /// @notice	The task replacement to build from the batch arguments.
-    ///
-    /// @param	oldTask		Expected task at the specified index
-    /// @param	newTask		Task to insert at the same index
-    /// @param	selector	Callback selector for the new task
-    /// @param	index		Zero-based index of the replacement
     struct TaskReplacement {
         address oldTask;
         address newTask;
@@ -55,15 +44,21 @@ contract HeartPeriodicTasksConfig is BatchScriptV2 {
         uint256 index;
     }
 
-    /// @notice	Thrown when the requested replacement is invalid or the resulting task list differs from the expected list.
+    struct TaskReference {
+        string target;
+        bytes4 selector;
+    }
+
+    struct TaskInsertion {
+        string target;
+        bytes4 selector;
+        uint256 index;
+    }
+
     error UnexpectedTaskList();
     bytes32 internal _expectedTasksHash;
 
-    /// @notice	Replace a Heart task at its current index. Keep the other tasks and selectors intact.
-    ///
-    /// @param	useDaoMS_				Use the DAO multisig as batch owner when true, otherwise use the caller
-    /// @param	argsFile_				Path to the batch arguments file
-    /// @param	ledgerDerivationPath_	Ledger derivation path for signing, or empty if unused
+    /// @notice Replace a Heart task at its current index. Keep the other tasks and selectors intact.
     function replacePeriodicTask(
         bool useDaoMS_,
         string calldata argsFile_,
@@ -109,17 +104,98 @@ contract HeartPeriodicTasksConfig is BatchScriptV2 {
         tasks[replacement.index] = replacement.newTask;
         selectors[replacement.index] = replacement.selector;
         _expectedTasksHash = keccak256(abi.encode(tasks, selectors));
-        _setPostBatchValidateSelector(this.verifyReplacement.selector);
+        _setPostBatchValidateSelector(this.verifyTaskList.selector);
     }
 
-    /// @notice Check that the other task addresses, selectors and order did not change.
-    function verifyReplacement() external view {
+    /// @notice Verify the exact task addresses, selectors and order after updating the schedule.
+    function verifyTaskList() external view {
         IPeriodicTaskManager heart = IPeriodicTaskManager(
             _envAddressNotZero("olympus.policies.OlympusHeart")
         );
         (address[] memory tasks, bytes4[] memory selectors) = heart.getPeriodicTasks();
         if (keccak256(abi.encode(tasks, selectors)) != _expectedTasksHash)
             revert UnexpectedTaskList();
+    }
+
+    /// @notice Insert tasks at reviewed indexes in an existing enabled Heart schedule.
+    /// @dev The args contain the exact expected baseline and ordered insertions, using chain
+    ///      environment keys for task targets. Each index refers to the list after prior insertions.
+    function insertPeriodicTasks(
+        bool useDaoMS_,
+        string calldata argsFile_,
+        string calldata ledgerDerivationPath_
+    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
+        _buildTaskInsertions();
+        proposeBatch();
+    }
+
+    // Off-chain checks operate on the finite reviewed task list.
+    // forge-lint: disable-next-item(require-revert-in-loop)
+    function _buildTaskInsertions() internal {
+        string memory path = ".functions[?(@.name == 'insertPeriodicTasks')].args";
+        TaskReference[] memory expected = abi.decode(
+            vm.parseJsonTypeArray(
+                _argsFile,
+                string.concat(path, ".expectedTasks"),
+                "TaskReference(string target,bytes4 selector)"
+            ),
+            (TaskReference[])
+        );
+        TaskInsertion[] memory insertions = abi.decode(
+            vm.parseJsonTypeArray(
+                _argsFile,
+                string.concat(path, ".insertions"),
+                "TaskInsertion(string target,bytes4 selector,uint256 index)"
+            ),
+            (TaskInsertion[])
+        );
+        IPeriodicTaskManager heart = IPeriodicTaskManager(
+            _envAddressNotZero("olympus.policies.OlympusHeart")
+        );
+        (address[] memory baseline, bytes4[] memory baselineSelectors) = heart.getPeriodicTasks();
+        if (
+            !IEnabler(address(heart)).isEnabled() ||
+            baseline.length != expected.length ||
+            baselineSelectors.length != expected.length ||
+            insertions.length == 0
+        ) revert UnexpectedTaskList();
+        address[] memory tasks = new address[](baseline.length + insertions.length);
+        bytes4[] memory selectors = new bytes4[](tasks.length);
+        for (uint256 i; i < baseline.length; ++i) {
+            if (
+                baseline[i] != _envAddressNotZero(expected[i].target) ||
+                baselineSelectors[i] != expected[i].selector
+            ) revert UnexpectedTaskList();
+            tasks[i] = baseline[i];
+            selectors[i] = baselineSelectors[i];
+        }
+        uint256 count = baseline.length;
+        for (uint256 i; i < insertions.length; ++i) {
+            TaskInsertion memory insertion = insertions[i];
+            address task = _envAddressNotZero(insertion.target);
+            if (insertion.index > count || task.code.length == 0) revert UnexpectedTaskList();
+            for (uint256 j; j < count; ++j) {
+                if (tasks[j] == task) revert UnexpectedTaskList();
+            }
+            for (uint256 j = count; j > insertion.index; --j) {
+                tasks[j] = tasks[j - 1];
+                selectors[j] = selectors[j - 1];
+            }
+            tasks[insertion.index] = task;
+            selectors[insertion.index] = insertion.selector;
+            ++count;
+            console2.log("Insert Heart task at index", task, insertion.index);
+            console2.logBytes4(insertion.selector);
+            addToBatch(
+                address(heart),
+                abi.encodeCall(
+                    IPeriodicTaskManager.addPeriodicTaskAtIndex,
+                    (task, insertion.selector, insertion.index)
+                )
+            );
+        }
+        _expectedTasksHash = keccak256(abi.encode(tasks, selectors));
+        _setPostBatchValidateSelector(this.verifyTaskList.selector);
     }
 
     /// @notice Configure Heart with periodic tasks in the specified order

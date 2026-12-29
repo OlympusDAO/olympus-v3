@@ -2,10 +2,6 @@
 // solhint-disable custom-errors
 pragma solidity ^0.8.24;
 
-// Script code, run off-chain by forge: a failed `require` is meant to abort the whole run with
-// its message.
-// forge-lint: disable-start(custom-errors)
-
 import {console2} from "@forge-std-1.16.2/console2.sol";
 
 // Interfaces
@@ -22,6 +18,7 @@ import {BackingOracleConfigLib} from "src/scripts/ops/lib/BackingOracleConfigLib
 import {ROLESv1} from "src/modules/ROLES/ROLES.v1.sol";
 import {ADMIN_ROLE, BACKING_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 import {BackingOracleBatchScript} from "src/scripts/ops/lib/BackingOracleBatchScript.sol";
+import {TimelockBatchScript} from "src/scripts/ops/lib/TimelockBatchScript.sol";
 
 /// @title BackingOracleConfigTimelockBatch
 /// @notice Declarative backing updates of the BackingOracle through its
@@ -32,16 +29,25 @@ import {BackingOracleBatchScript} from "src/scripts/ops/lib/BackingOracleBatchSc
 ///         Entry points:
 ///         - `reconcileBacking` (DAO MS as `backing_admin`): queue `setBacking` with the
 ///           desired value when it differs from the live one. A pending action that already
-///           carries the value is left alone. A pending action with another value, or an
-///           expired one, holds the one backing key of the timelock: the run then holds its
-///           cancellation only, and the next run queues the replacement. The run ends with
-///           every unresolved queued action.
+///           carries the value is left alone. A pending action with another value, an expired
+///           one, or a stale one that carries the value (its dry run reverts with
+///           `ConfigStateChanged`, since the configuration it was queued against has changed)
+///           holds the one backing key of the timelock: the run cancels it if the batch owner
+///           is its proposer or holds `emergency`, and then holds its cancellation only; the
+///           next run queues the replacement. Such a holder that another account queued stops
+///           the run with its proposer and the Emergency MS path
+///           (`cancelQueuedActionEmergency`). The run ends with every unresolved queued action.
 ///         - `executeReadyActions` (anyone): execute every queued action whose delay of one
 ///           day has elapsed and whose execution would succeed, or only the action ids listed
 ///           in the args file; report the others.
-///         - `cancelQueuedAction` (DAO MS as the proposer, or any owner for an expired action)
-///           and `cancelQueuedActionEmergency` (Emergency MS): cancel one action by id, which
-///           is the only way to release the backing key of an expired or stale action.
+///         - `executeQueuedAction` (anyone), of `TimelockBatchScript`: execute the one action
+///           the args file names by id, without the dry run and the report of
+///           `executeReadyActions`; an action the timelock rejects fails the run.
+///         - `cancelQueuedAction` (the proposer of the action as owner, the DAO MS for the
+///           actions it queued) and `cancelQueuedActionEmergency` (Emergency MS, any action):
+///           cancel one action by id, before, within or after its execution window. An expired
+///           or stale action keeps the backing key until it is cancelled: by id, or by
+///           `reconcileBacking` when the backing differs from `env.json`.
 ///
 ///         One update moves the backing by at most 10% of the live value, which the oracle
 ///         enforces when the action is queued and again when it executes. A desired value
@@ -51,7 +57,7 @@ import {BackingOracleBatchScript} from "src/scripts/ops/lib/BackingOracleBatchSc
 ///         The backing is the value the YieldRepurchaseFacilityV2 reads for its price gate and
 ///         for the treasury withdrawal that backs the burn of the purchased OHM: an executed
 ///         update takes effect at the next heart beat.
-contract BackingOracleConfigTimelockBatch is BackingOracleBatchScript {
+contract BackingOracleConfigTimelockBatch is BackingOracleBatchScript, TimelockBatchScript {
     // =========== CONSTANTS =========== //
 
     /// @notice The number of arguments of `BackingOracle_BackingChangeTooLarge`, one word each.
@@ -77,6 +83,11 @@ contract BackingOracleConfigTimelockBatch is BackingOracleBatchScript {
     ///      between reverts with `ITimelockBatchQueue_ActionAlreadyExecuted` and fails the
     ///      batch.
     ///
+    ///      A pending action that carries the desired value is executed in a dry run at the
+    ///      time its delay elapses. It is cancelled when the dry run reverts with
+    ///      `ConfigStateChanged`, for instance after a direct `setBacking`, and left alone
+    ///      otherwise; the listing of the queue names another error.
+    ///
     ///      The heart beat validation is skipped: the batch queues and cancels, and the oracle
     ///      keeps its backing until a queued action executes.
     ///
@@ -88,8 +99,8 @@ contract BackingOracleConfigTimelockBatch is BackingOracleBatchScript {
     ///      - The batch owner holds neither `backing_admin` nor `admin`.
     ///      - `olympus.config.BackingOracle.backing` is missing or zero.
     ///      - The oracle rejects the desired value (`validateSetBacking`).
-    ///      - A pending action holds the backing key with another value and the batch owner
-    ///        may not cancel it.
+    ///      - A pending action holds the backing key with another value, has expired, or is
+    ///        stale, and the batch owner is neither its proposer nor an `emergency` holder.
     /// @param useDaoMS_ Whether to use the DAO MS as the owner.
     /// @param argsFile_ Path to the arguments file (unused, must be empty).
     /// @param ledgerDerivationPath_ Derivation path for Ledger signing (if applicable).
@@ -174,17 +185,18 @@ contract BackingOracleConfigTimelockBatch is BackingOracleBatchScript {
         proposeBatch();
     }
 
-    /// @notice Cancels one queued action (DAO MS as the proposer of the action, or any `admin`
-    ///         or `emergency` holder as owner; any owner once the action has expired).
+    /// @notice Cancels one queued action, with the proposer of the action as owner (the DAO MS
+    ///         for the actions it queued) or an `emergency` holder.
     /// @dev Args file: `{"functions": [{"name": "cancelQueuedAction", "args": {"actionId": 1}}]}`.
-    ///      A cancellation is available while the timelock is disabled. The heart beat
-    ///      validation is skipped: a cancellation changes nothing that a heart beat reads.
+    ///      A cancellation is available while the timelock is disabled, and before, within and
+    ///      after the execution window of the action. The heart beat validation is skipped: a
+    ///      cancellation changes nothing that a heart beat reads.
     ///
     ///      Reverts if:
     ///      - The timelock is not active in the Kernel.
     ///      - The action does not exist, or is already executed or cancelled.
-    ///      - The action has not expired and the batch owner is neither the proposer nor an
-    ///        `admin` or `emergency` holder.
+    ///      - The batch owner is neither the proposer of the action nor an `emergency` holder;
+    ///        the message names the proposer and `cancelQueuedActionEmergency`.
     /// @param useDaoMS_ Whether to use the DAO MS as the owner.
     /// @param argsFile_ Path to the arguments file (must contain "cancelQueuedAction.actionId").
     /// @param ledgerDerivationPath_ Derivation path for Ledger signing (if applicable).
@@ -192,7 +204,7 @@ contract BackingOracleConfigTimelockBatch is BackingOracleBatchScript {
         bool useDaoMS_,
         string calldata argsFile_,
         string calldata ledgerDerivationPath_
-    ) external setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
+    ) external override setUp(useDaoMS_, argsFile_, ledgerDerivationPath_) {
         _planCancel("cancelQueuedAction");
         proposeBatch();
     }
@@ -208,12 +220,17 @@ contract BackingOracleConfigTimelockBatch is BackingOracleBatchScript {
         bool useDaoMS_,
         string calldata argsFile_,
         string calldata ledgerDerivationPath_
-    ) external setUpWithEmergencyMS(useDaoMS_, argsFile_, ledgerDerivationPath_) {
+    ) external override setUpWithEmergencyMS(useDaoMS_, argsFile_, ledgerDerivationPath_) {
         _planCancel("cancelQueuedActionEmergency");
         proposeBatch();
     }
 
     // =========== INTERNAL HELPERS =========== //
+
+    /// @inheritdoc TimelockBatchScript
+    function _timelockKey() internal pure override returns (string memory) {
+        return ORACLE_TIMELOCK_KEY;
+    }
 
     function _planCancel(string memory functionName_) internal {
         // A cancellation changes nothing that a heart beat reads
@@ -324,5 +341,3 @@ contract BackingOracleConfigTimelockBatch is BackingOracleBatchScript {
                 : "CONFLICT: sets a backing that differs from env.json";
     }
 }
-
-// forge-lint: disable-end(custom-errors)

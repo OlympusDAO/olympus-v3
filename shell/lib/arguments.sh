@@ -6,7 +6,7 @@
 
 source $( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )/error.sh
 
-# @description Loads named arguments
+# @description Loads named arguments. A value is assigned as it is given and is never evaluated.
 # @param {string} $@ The named arguments
 # @sideEffects Sets the named arguments as global variables
 load_named_args() {
@@ -14,11 +14,16 @@ load_named_args() {
     echo "Loading named arguments"
 
     while [ $# -gt 0 ]; do
-        if [[ $1 == *"--"* ]]; then
+        if [[ $1 == --* ]]; then
             # Strip "--" and assign the value
-            local v="${1/--/}"
+            local v="${1#--}"
+            # printf -v evaluates a subscript in the name, so the name must be a plain identifier
+            if [[ ! $v =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+                display_error "Invalid argument name: $1"
+                exit 1
+            fi
             echo "  Found argument: $v"
-            eval "$v=\"$2\""
+            printf -v "$v" '%s' "$2"
         fi
 
         shift

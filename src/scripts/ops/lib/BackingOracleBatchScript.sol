@@ -2,10 +2,6 @@
 // solhint-disable custom-errors
 pragma solidity ^0.8.24;
 
-// Script code, run off-chain by forge: a failed `require` is meant to abort the whole run with
-// its message.
-// forge-lint: disable-start(custom-errors)
-
 import {ConfigTimelockBatchScript} from "src/scripts/ops/lib/ConfigTimelockBatchScript.sol";
 
 // Interfaces
@@ -163,4 +159,3 @@ abstract contract BackingOracleBatchScript is ConfigTimelockBatchScript {
     }
 }
 
-// forge-lint: disable-end(custom-errors)

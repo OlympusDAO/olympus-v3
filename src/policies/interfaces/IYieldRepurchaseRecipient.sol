@@ -7,7 +7,7 @@ pragma solidity ^0.8.24;
 ///      only read access required to discover supported vault-asset pairs and their routing state.
 ///      Routes require nonzero ERC4626 vault addresses; direct-custody assets are unsupported.
 ///      Throughout this interface, `asset` denotes the underlying asset of a vault, as in ERC4626,
-///      and never the vault or its share token.
+///      and not the vault or its share token.
 interface IYieldRepurchaseRecipient {
     /// @notice Configuration of one vault through which an underlying asset can be received.
     /// @param vault Nonzero ERC4626 vault registered by the yield repurchase recipient.
@@ -39,8 +39,8 @@ interface IYieldRepurchaseRecipient {
     function getVaultConfig(address vault_) external view returns (VaultConfig memory config);
 
     /// @notice Returns the vault registered by the yield repurchase recipient for an underlying asset.
-    /// @dev The name reads as "the vault of an asset": `asset_` is the underlying asset of the
-    ///      requested vault, the token its `asset()` returns, and not the vault or its share token.
+    /// @dev `asset_` is the underlying asset of the requested vault, the token its `asset()` returns,
+    ///      and not the vault or its share token.
     ///      A recipient registers at most one vault for an underlying asset. Does not revert when
     ///      `asset_` is unknown, so a consumer can query candidate tokens without handling reverts.
     /// @param asset_ Underlying asset whose vault is requested.

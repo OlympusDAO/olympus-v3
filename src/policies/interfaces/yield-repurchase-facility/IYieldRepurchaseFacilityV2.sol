@@ -38,6 +38,14 @@ pragma solidity ^0.8.24;
 ///      none of those paths reads the facility's balances. The OHM channel is exempt
 ///      from the balance-based convention: purchased OHM is tracked by a counter and
 ///      donated OHM is never burned against a treasury withdrawal.
+///
+///      The conversions of a vault size each treasury withdrawal, and the stored rate
+///      snapshot of the vault (`ReserveAsset.lastConversionRate`) bounds them: a withdrawal
+///      that takes more shares than the withdrawn amount is worth at the snapshot, or whose
+///      shares the vault values below the snapshot, is not made. The two comparisons allow a
+///      tolerance of 0.1% plus two units. The yield one weekly reset withdraws for a vault is
+///      bounded by the weekly yield cap of the vault as well
+///      (`ReserveAsset.weeklyYieldCap`).
 interface IYieldRepurchaseFacilityV2 {
     // ============ EVENTS ============ //
 
@@ -85,6 +93,27 @@ interface IYieldRepurchaseFacilityV2 {
     /// @param vault The removed vault.
     event AssetRemoved(address indexed vault);
 
+    /// @notice Emitted when the vault of a registered asset is replaced by another vault of the
+    ///         same reserve. The asset keeps its place in the vault list, its yield buyback share,
+    ///         its sell-shares mode, its enabled state, its Clearinghouse yield cap, and its weekly
+    ///         yield cap. It keeps its stored next yield and its unfunded yield as well, unless
+    ///         `NextYieldSet` with a zero value follows: the replacement then set both to zero,
+    ///         because the conversion rate of the replaced vault was below the rate snapshot of the
+    ///         asset or could not be read. `BackingVaultSet` follows when the replaced vault was
+    ///         the backing vault.
+    /// @param vault The replaced vault, which is not registered after the replacement.
+    /// @param newVault The vault registered in its place.
+    /// @param reserve The reserve token of both vaults.
+    /// @param shareToken The ERC20 token representing the shares of the new vault.
+    /// @param asyncRedeem Whether the new vault advertises asynchronous redemption (ERC7540).
+    event AssetReplaced(
+        address indexed vault,
+        address indexed newVault,
+        address indexed reserve,
+        address shareToken,
+        bool asyncRedeem
+    );
+
     /// @notice Emitted when a registered vault is enabled.
     /// @param vault The enabled vault.
     event AssetEnabled(address indexed vault);
@@ -101,7 +130,12 @@ interface IYieldRepurchaseFacilityV2 {
     /// @param configurator The configuration policy.
     event ConfiguratorSet(address indexed configurator);
 
-    /// @notice Emitted when the backing vault is set.
+    /// @notice Emitted when the task is set.
+    /// @param task The periodic task of the Heart that calls the facility.
+    event TaskSet(address indexed task);
+
+    /// @notice Emitted when the backing vault is set: by a designation, and when the backing
+    ///         vault is replaced by another vault of its reserve.
     /// @param backingVault The vault designated as the backing vault.
     event BackingVaultSet(address indexed backingVault);
 
@@ -139,21 +173,87 @@ interface IYieldRepurchaseFacilityV2 {
     /// @param offset The cumulative offset, in the receivables' units.
     event ClearinghouseOffsetSet(address indexed clearinghouse, uint256 offset);
 
-    /// @notice Emitted at each weekly reset for every registry Clearinghouse that does
-    ///         not count toward the backing yield.
+    /// @notice Emitted when the status of a Clearinghouse is set.
     /// @param clearinghouse The Clearinghouse address.
-    event ClearinghouseDebtTokenMismatch(address indexed clearinghouse);
+    /// @param status The status the Clearinghouse has after the change.
+    /// @param reserve The reserve token the Clearinghouse is included to: the vault registered
+    ///        for it is credited the interest of the Clearinghouse. The zero address unless
+    ///        `status` is `Included`.
+    event ClearinghouseStatusSet(
+        address indexed clearinghouse,
+        ClearinghouseStatus status,
+        address indexed reserve
+    );
 
-    /// @notice Emitted when a Clearinghouse is included in the backing yield.
-    /// @param clearinghouse The Clearinghouse address.
-    event ClearinghouseIncluded(address indexed clearinghouse);
+    /// @notice Emitted when the Clearinghouse interest calculator is set.
+    /// @param calculator The calculator, or the zero address when no Clearinghouse interest is
+    ///        to be credited.
+    event ClearinghouseCalculatorSet(address indexed calculator);
 
-    /// @notice Emitted when a Clearinghouse inclusion is removed.
-    /// @param clearinghouse The Clearinghouse address.
-    event ClearinghouseExcluded(address indexed clearinghouse);
+    /// @notice Emitted when the weekly Clearinghouse yield cap of a vault is set.
+    /// @param vault The vault whose cap is set.
+    /// @param newCap The new cap, in reserve units per weekly reset.
+    event ClearinghouseYieldCapSet(address indexed vault, uint256 newCap);
+
+    /// @notice Emitted when the weekly yield cap of a vault is set: at its registration, and
+    ///         when the cap is changed.
+    /// @param vault The vault whose cap is set.
+    /// @param newCap The new cap, in reserve units per weekly reset.
+    event WeeklyYieldCapSet(address indexed vault, uint256 newCap);
+
+    /// @notice Emitted when the weekly reset of a vault cuts the yield it withdraws from the
+    ///         treasury to the weekly yield cap of the vault. The excess of `amount` over `cap`
+    ///         stays in the treasury and is not carried to a later reset. The reset withdraws at
+    ///         most `cap`: less when the treasury does not hold the shares for it, in which case
+    ///         `FundingShortfall` follows and the uncovered part of `cap` is carried as unfunded
+    ///         yield.
+    /// @param vault The vault being reset.
+    /// @param amount The sum of the stored next yield and the unfunded yield of the vault, in
+    ///        reserve units.
+    /// @param cap The weekly yield cap of the vault, which is the largest amount the reset
+    ///        withdraws, in reserve units.
+    event WeeklyYieldCapped(address indexed vault, uint256 amount, uint256 cap);
+
+    /// @notice Emitted when the weekly reset of a vault credits the Clearinghouse interest the
+    ///         calculator reports, a zero amount included. It is not emitted when the calculator
+    ///         is not called (a zero cap, no calculator, a deferred week) or fails.
+    /// @param vault The vault being reset.
+    /// @param yield The credited interest, in reserve units: the interest the calculator
+    ///        reports, at most the cap of the vault, before the yield buyback share is applied.
+    /// @param counted The number of Clearinghouses the calculator counts for the reserve of the
+    ///        vault.
+    /// @param registryLength The number of entries of the CHREG registry the calculator walked.
+    event ClearinghouseYieldCredited(
+        address indexed vault,
+        uint256 yield,
+        uint256 counted,
+        uint256 registryLength
+    );
+
+    /// @notice Emitted when the weekly reset of a vault cuts the Clearinghouse interest to the
+    ///         cap of the vault. `ClearinghouseYieldCredited` follows with the credited amount.
+    /// @param vault The vault being reset.
+    /// @param interest The interest the calculator reported, in reserve units.
+    /// @param cap The cap of the vault, which is the amount credited, in reserve units.
+    event ClearinghouseYieldCapped(address indexed vault, uint256 interest, uint256 cap);
+
+    /// @notice Emitted when the Clearinghouse calculator fails during the weekly reset of a
+    ///         vault: the call reverts, runs out of its gas limit, or does not return exactly
+    ///         three ABI words. No Clearinghouse interest is credited for the week, and the
+    ///         weekly reset of the vault goes on. Not emitted in a step that was handed less than
+    ///         its gas limit: the failure then reverts the beat with
+    ///         `IYieldRepurchaseFacilityV2_InsufficientStepGas`.
+    /// @param vault The vault being reset.
+    /// @param calculator The calculator that failed.
+    /// @param reason The raw revert data, or the returned data of a call that succeeded,
+    ///        truncated to at most 256 bytes; empty when the calculator reverts or returns
+    ///        without data, ran out of gas, or holds no code.
+    event ClearinghouseYieldFailed(address indexed vault, address indexed calculator, bytes reason);
 
     /// @notice Emitted when a checked redeem of vault shares fails; the shares are kept
-    ///         and no reserve is received.
+    ///         and no reserve is received. Not emitted in a step that was handed less than its gas
+    ///         limit: the failure then reverts the beat with
+    ///         `IYieldRepurchaseFacilityV2_InsufficientStepGas`.
     /// @param vault The vault whose redeem failed.
     /// @param shares The share amount that was to be redeemed.
     /// @param reason The raw revert data of the failed redeem, truncated to at most 256
@@ -161,7 +261,9 @@ interface IYieldRepurchaseFacilityV2 {
     event RedeemFailed(address indexed vault, uint256 shares, bytes reason);
 
     /// @notice Emitted when a market creation is rejected; the funds stay with the
-    ///         facility and the day's market for the vault is skipped.
+    ///         facility and the day's market for the vault is skipped. A rejection in a step that
+    ///         was handed less than its gas limit is not reported: it reverts the beat with
+    ///         `IYieldRepurchaseFacilityV2_InsufficientStepGas`.
     /// @param vault The vault whose market was not created.
     /// @param bidAmount The intended market capacity, in payout token units.
     /// @param reason The raw revert data of the rejected submission, truncated to at
@@ -171,7 +273,10 @@ interface IYieldRepurchaseFacilityV2 {
     event MarketCreationFailed(address indexed vault, uint256 bidAmount, bytes reason);
 
     /// @notice Emitted when the best-effort close of a vault's tracked bond market
-    ///         fails; the market is left to expire on its own.
+    ///         fails; the market is left to expire on its own. A failure in a step of a beat that
+    ///         was handed less than its gas limit is not reported: it reverts the beat with
+    ///         `IYieldRepurchaseFacilityV2_InsufficientStepGas`. The closes made by `disable` and
+    ///         by the setters are not a part of a step.
     /// @param vault The vault whose market close failed.
     /// @param marketId The market that was to be closed.
     /// @param reason The raw revert data of the failed close, truncated to at most 256
@@ -180,7 +285,8 @@ interface IYieldRepurchaseFacilityV2 {
 
     /// @notice Emitted when the treasury balance does not cover a sanctioned funding
     ///         withdrawal and the withdrawal is capped at the balance; the unfunded
-    ///         remainder is carried and retried at the following weekly reset.
+    ///         remainder is carried and retried at the following weekly reset that is not
+    ///         deferred, within the weekly yield cap of the vault.
     /// @param vault The vault being funded.
     /// @param sharesRequested The share amount required to cover the funding target.
     /// @param sharesWithdrawn The share amount actually withdrawn.
@@ -213,8 +319,26 @@ interface IYieldRepurchaseFacilityV2 {
     ///        bytes; empty when the reset ran out of gas.
     event WeeklyResetSkipped(address indexed vault, bytes reason);
 
+    /// @notice Emitted when the weekly reset of a vault is deferred because the vault's
+    ///         conversion rate is below the stored rate snapshot: the reset withdraws
+    ///         nothing from the treasury, projects no yield, and leaves the stored next
+    ///         yield, the unfunded yield, and the rate snapshot unchanged. The stored
+    ///         amounts are withdrawn, up to the weekly yield cap of the vault, by the first
+    ///         weekly reset at which the rate is at or above the snapshot.
+    /// @param vault The vault whose reset was deferred.
+    /// @param conversionRate The reserve value of one whole share at the reset, in
+    ///        reserve units.
+    /// @param lastConversionRate The stored rate snapshot the rate was compared with:
+    ///        the reserve value of one whole share, in reserve units.
+    event WeeklyResetDeferred(
+        address indexed vault,
+        uint256 conversionRate,
+        uint256 lastConversionRate
+    );
+
     /// @notice Emitted when the daily cycle of a vault reverts or runs out of the step
-    ///         gas limit and is skipped.
+    ///         gas limit and is skipped. A skipped cycle does not close the live market of the
+    ///         vault.
     /// @param vault The vault whose daily cycle was skipped.
     /// @param reason The raw revert data of the failed cycle, truncated to at most 256
     ///        bytes; empty when the cycle ran out of gas.
@@ -229,7 +353,8 @@ interface IYieldRepurchaseFacilityV2 {
 
     /// @notice Emitted by a daily cycle that opens no markets because its price gate is
     ///         closed: the backing value is zero, the OHM price denominated in the backing
-    ///         reserve is zero, or that price is below the backing value.
+    ///         reserve is zero, or that price is below the backing value. A gate that cannot be
+    ///         evaluated is reported with `PriceGateEvaluationFailed`.
     /// @param gatePrice The OHM price denominated in the backing reserve, in oracle
     ///        decimals.
     /// @param backing The backing value the gate compared against, in 18 decimals: the
@@ -238,9 +363,21 @@ interface IYieldRepurchaseFacilityV2 {
     ///        the facility's kernel or is disabled.
     event PriceGateClosed(uint256 gatePrice, uint256 backing);
 
+    /// @notice Emitted by a daily cycle that opens no markets because its price gate cannot be
+    ///         evaluated: the OHM price, the price of the backing reserve, or the backing value
+    ///         cannot be read, or the evaluation runs out of the step gas limit. The weekly
+    ///         reset and the processing of the purchased OHM of the beat have run, the live
+    ///         markets are not closed, and the following daily cycle evaluates the gate anew.
+    /// @param reason The raw revert data of the failed evaluation, truncated to at most 256
+    ///        bytes; empty when the evaluation ran out of gas, when a dependency reverted
+    ///        without data, and when the answer of a dependency does not decode.
+    event PriceGateEvaluationFailed(bytes reason);
+
     /// @notice Emitted when the wrap of a sell-shares vault's idle reserve balance into
     ///         vault shares reverts and is skipped; the reserve stays with the facility
-    ///         and the wrap is retried at the following daily cycle.
+    ///         and the wrap is retried at the following daily cycle. Not emitted in a step that
+    ///         was handed less than its gas limit: the failure then reverts the beat with
+    ///         `IYieldRepurchaseFacilityV2_InsufficientStepGas`.
     /// @param vault The vault whose reserve wrap was skipped.
     /// @param amount The reserve amount that was to be wrapped.
     /// @param reason The raw revert data of the failed wrap, truncated to at most 256
@@ -258,8 +395,9 @@ interface IYieldRepurchaseFacilityV2 {
     // ============ ERRORS ============ //
 
     /// @notice Thrown when a required address is the zero address: the kernel or the OHM
-    ///         token at construction, the vault of a registration, or the Clearinghouse of
-    ///         a receivables offset change.
+    ///         token at construction, the vault of a registration, the new vault of a
+    ///         replacement, the Clearinghouse of a receivables offset change or of an exclusion,
+    ///         or the reserve of an inclusion of a Clearinghouse.
     error IYieldRepurchaseFacilityV2_ZeroAddress();
 
     /// @notice Thrown when a `seedCycle` seed carries a zero amount.
@@ -286,7 +424,8 @@ interface IYieldRepurchaseFacilityV2 {
     ///         another balance pool: the vault, its share token, or its reserve is OHM,
     ///         the vault or the share token equals the reserve, or any of the three
     ///         collides with the vault, the share token, or the reserve of a registered
-    ///         asset.
+    ///         asset. Also thrown for the vault that would replace the vault of a registered
+    ///         asset, which is compared with every registered asset but the one it replaces.
     /// @param token The conflicting token.
     error IYieldRepurchaseFacilityV2_TokenPoolConflict(address token);
 
@@ -296,8 +435,30 @@ interface IYieldRepurchaseFacilityV2 {
     /// @param token The non-rescuable token.
     error IYieldRepurchaseFacilityV2_TokenNotRescuable(address token);
 
-    /// @notice Thrown when the vault is already registered.
+    /// @notice Thrown when the vault of a registration, or the new vault of a replacement, is
+    ///         already registered; the new vault of a replacement that is the replaced vault
+    ///         itself is such a vault.
     error IYieldRepurchaseFacilityV2_AssetAlreadyRegistered();
+
+    /// @notice Thrown when the new vault of a replacement reports another underlying asset than
+    ///         the reserve of the asset whose vault is replaced.
+    /// @param vault The new vault.
+    /// @param reserve The reserve of the asset.
+    /// @param reportedReserve The token returned by `asset()` of the new vault.
+    error IYieldRepurchaseFacilityV2_ReserveMismatch(
+        address vault,
+        address reserve,
+        address reportedReserve
+    );
+
+    /// @notice Thrown when the gas remaining before a replacement reads the conversion rate of
+    ///         the replaced vault does not cover the gas limit of the read: the read could then
+    ///         fail on account of the gas of the call, and the vault would be taken for one
+    ///         whose rate cannot be read. The whole call reverts; repeated with more gas, it is
+    ///         decided by the answer of the vault.
+    /// @param required The gas required before the read, in gas units.
+    /// @param available The gas remaining before the read, in gas units.
+    error IYieldRepurchaseFacilityV2_InsufficientVaultReadGas(uint256 required, uint256 available);
 
     /// @notice Thrown when the targeted asset is enabled where a disabled one is required.
     error IYieldRepurchaseFacilityV2_AssetEnabled();
@@ -309,8 +470,13 @@ interface IYieldRepurchaseFacilityV2 {
     /// @notice Thrown when the operation is not allowed on the backing vault.
     error IYieldRepurchaseFacilityV2_VaultIsBackingVault();
 
-    /// @notice Thrown when a sell-shares vault is designated as the backing vault.
-    error IYieldRepurchaseFacilityV2_BackingVaultCannotSellShares();
+    /// @notice Thrown when the backing vault would be a vault with asynchronous redemption:
+    ///         when a vault that is flagged `asyncRedeem` or advertises ERC7540 redemption is
+    ///         designated, when the asynchronous-redemption flag of the backing vault
+    ///         would be raised, and when the backing vault would be replaced by a vault that
+    ///         advertises ERC7540 redemption.
+    /// @param vault The vault with asynchronous redemption.
+    error IYieldRepurchaseFacilityV2_BackingVaultRequiresSyncRedeem(address vault);
 
     /// @notice Thrown when `setSellShares` supplies the mode the vault already has.
     error IYieldRepurchaseFacilityV2_SellSharesUnchanged();
@@ -323,18 +489,39 @@ interface IYieldRepurchaseFacilityV2 {
     ///         has, the zero address included while no configurator is set.
     error IYieldRepurchaseFacilityV2_ConfiguratorUnchanged();
 
+    /// @notice Thrown when `setTask` supplies the task the facility already has, the zero address
+    ///         included while no task is set.
+    error IYieldRepurchaseFacilityV2_TaskUnchanged();
+
+    /// @notice Thrown when `setClearinghouseCalculator` supplies the calculator the facility
+    ///         already uses, the zero address included while no calculator is set.
+    error IYieldRepurchaseFacilityV2_ClearinghouseCalculatorUnchanged();
+
     /// @notice Thrown when `setBondContracts` supplies the bond auctioneer the facility
     ///         already uses.
     error IYieldRepurchaseFacilityV2_BondAuctioneerUnchanged();
 
     /// @notice Thrown when an asset whose vault redeems asynchronously would not sell
-    ///         shares: at registration, when the sell-shares mode is unset, and when the
-    ///         asynchronous-redemption flag is raised.
+    ///         shares: at registration, when the sell-shares mode is unset, when the
+    ///         asynchronous-redemption flag is raised, and when the vault of an asset that does
+    ///         not sell shares would be replaced by a vault that advertises ERC7540 redemption.
     error IYieldRepurchaseFacilityV2_AsyncRedeemRequiresSellShares();
 
     /// @notice Thrown when `refreshAsyncRedeem` finds the vault advertising the
     ///         redemption mode the asset already stores.
     error IYieldRepurchaseFacilityV2_AsyncRedeemUnchanged();
+
+    /// @notice Thrown when `refreshAsyncRedeem` would raise the asynchronous-redemption flag
+    ///         of a vault that advertises ERC7575 and names another share token than the one
+    ///         stored with the asset.
+    /// @param vault The registered vault.
+    /// @param shareToken The share token stored with the asset.
+    /// @param reportedShareToken The token returned by `share()` of the vault.
+    error IYieldRepurchaseFacilityV2_ShareTokenMismatch(
+        address vault,
+        address shareToken,
+        address reportedShareToken
+    );
 
     /// @notice Thrown when a registration attempts to designate the backing vault while
     ///         one is already designated.
@@ -344,24 +531,87 @@ interface IYieldRepurchaseFacilityV2 {
     ///         reserve decimals.
     error IYieldRepurchaseFacilityV2_VaultDecimalsMismatch();
 
-    /// @notice Thrown when the vault being registered advertises, through ERC165, a
-    ///         capability set the facility does not support: asynchronous deposits
-    ///         (ERC7540), or asynchronous redemption (ERC7540) without ERC7575.
+    /// @notice Thrown when the vault being registered, or the new vault of a replacement,
+    ///         advertises, through ERC165, a capability set the facility does not support:
+    ///         asynchronous deposits (ERC7540), or asynchronous redemption (ERC7540) without
+    ///         ERC7575.
     /// @param vault The rejected vault.
     error IYieldRepurchaseFacilityV2_InvalidVaultCapabilities(address vault);
 
-    /// @notice Thrown when a probe call of the vault being registered fails: the call
-    ///         reverts, the address holds no code, or the returned data is shorter than
-    ///         one word.
+    /// @notice Thrown when a probe call of the vault being registered or designated as the
+    ///         backing vault, or of the new vault of a replacement, fails: the call reverts,
+    ///         the address holds no code, or the returned data is shorter than one word. Also
+    ///         thrown when `share()` of a vault that advertises ERC7575 cannot be read while its
+    ///         asynchronous-redemption flag is being raised.
     /// @param vault The probed vault.
     /// @param selector The selector of the probed function.
     error IYieldRepurchaseFacilityV2_VaultProbeFailed(address vault, bytes4 selector);
 
     /// @notice Thrown when a read of the vault being registered returns zero: `asset()`,
-    ///         `share()` of a vault that advertises ERC7575, or a conversion probe.
+    ///         `share()` of a vault that advertises ERC7575, or a conversion probe; when
+    ///         a conversion probe of the vault being designated as the backing vault does; and
+    ///         when `share()` or a conversion probe of the new vault of a replacement does.
     /// @param vault The probed vault.
     /// @param selector The selector of the read function.
     error IYieldRepurchaseFacilityV2_VaultProbeZeroResult(address vault, bytes4 selector);
+
+    /// @notice Thrown when the initial conversion rate snapshot of the vault being
+    ///         registered is above the vault's conversion rate: such a snapshot would
+    ///         defer the weekly resets of the vault until its rate reaches the snapshot.
+    /// @param vault The vault being registered.
+    /// @param initialConversionRate The rejected snapshot: a reserve value of one whole
+    ///        share, in reserve units.
+    /// @param conversionRate The reserve value of one whole share of the vault at the
+    ///        registration, in reserve units.
+    error IYieldRepurchaseFacilityV2_InitialConversionRateTooHigh(
+        address vault,
+        uint256 initialConversionRate,
+        uint256 conversionRate
+    );
+
+    /// @notice Thrown when a rate snapshot would be zero: the initial conversion rate snapshot of
+    ///         the vault being registered is zero, or a vault reports a zero conversion rate when
+    ///         its snapshot is taken by an enable of the asset, a replacement, or a restart of the
+    ///         facility.
+    /// @param vault The vault.
+    error IYieldRepurchaseFacilityV2_ZeroConversionRate(address vault);
+
+    /// @notice Thrown when a treasury withdrawal would take more shares of a vault than the
+    ///         withdrawn amount is worth at the rate snapshot of the vault, raised by the
+    ///         tolerance.
+    /// @param vault The vault whose shares are withdrawn.
+    /// @param shares The share amount the vault reports for the withdrawn amount.
+    /// @param maximum The largest accepted share amount.
+    error IYieldRepurchaseFacilityV2_WithdrawalSharesTooHigh(
+        address vault,
+        uint256 shares,
+        uint256 maximum
+    );
+
+    /// @notice Thrown when a vault values the shares of a treasury withdrawal below their value
+    ///         at the rate snapshot of the vault, lowered by the tolerance.
+    /// @param vault The vault whose shares are withdrawn.
+    /// @param value The value the vault reports for the shares, in reserve units.
+    /// @param minimum The smallest accepted value, in reserve units.
+    error IYieldRepurchaseFacilityV2_WithdrawalValueTooLow(
+        address vault,
+        uint256 value,
+        uint256 minimum
+    );
+
+    /// @notice Thrown when the daily cycle of a vault finds the conversion rate of the vault
+    ///         below its rate snapshot by more than the tolerance; the cycle is then skipped
+    ///         with `DailyCycleSkipped`.
+    /// @param vault The vault.
+    /// @param conversionRate The reserve value of one whole share at the cycle, in reserve
+    ///        units.
+    /// @param lastConversionRate The stored rate snapshot the rate was compared with: the
+    ///        reserve value of one whole share, in reserve units.
+    error IYieldRepurchaseFacilityV2_ConversionRateBelowSnapshot(
+        address vault,
+        uint256 conversionRate,
+        uint256 lastConversionRate
+    );
 
     /// @notice Thrown when the reserve of the asset being registered resolves to a zero
     ///         OHM price through the PRICE module.
@@ -377,20 +627,28 @@ interface IYieldRepurchaseFacilityV2 {
     /// @notice Thrown when the yield buyback share exceeds 100% (`1e18`).
     error IYieldRepurchaseFacilityV2_YieldBuybackShareTooHigh();
 
+    /// @notice Thrown when a weekly yield cap is zero: at the registration of a vault, and when
+    ///         the cap is changed.
+    error IYieldRepurchaseFacilityV2_ZeroWeeklyYieldCap();
+
     /// @notice Thrown when the re-enable grace window is configured with a length at or
     ///         above `MAX_GRACE_PERIOD`.
     error IYieldRepurchaseFacilityV2_GracePeriodTooLong();
 
-    /// @notice Thrown when the step gas limit is below `800_000` or above `5_000_000`.
+    /// @notice Thrown when the step gas limit is below `900_000` or above `5_000_000`.
     error IYieldRepurchaseFacilityV2_StepGasLimitOutOfBounds();
 
-    /// @notice Thrown when the gas remaining before an isolated step does not cover the
-    ///         step: its gas limit, the one 64th of the gas that the calling frame
-    ///         keeps back from a call (EIP-150), and a fixed margin. The whole call
-    ///         reverts, no step is skipped, and the call succeeds when repeated with
-    ///         more gas.
-    /// @param required The gas required before the step, in gas units.
-    /// @param available The gas remaining before the step, in gas units.
+    /// @notice Thrown when an isolated step fails, or a call inside it whose failure would be
+    ///         reported with an event, and the gas remaining before the step did not cover the
+    ///         step in full: its gas limit, the one 64th of the gas that the calling frame keeps
+    ///         back from a call (EIP-150), and a fixed margin. The failure can then be due to the
+    ///         gas of the call, so no step is skipped and the whole call reverts. Repeated with at
+    ///         least `required` gas before the step, the call completes the step, or skips it
+    ///         when it fails on its own account. A step that succeeds does not throw the error,
+    ///         whatever gas it was handed.
+    /// @param required The gas required before the step for its failure to be skipped, in gas
+    ///        units.
+    /// @param available The gas that remained before the step, in gas units.
     error IYieldRepurchaseFacilityV2_InsufficientStepGas(uint256 required, uint256 available);
 
     /// @notice Thrown when a receivables offset exceeds the Clearinghouse's current
@@ -404,23 +662,63 @@ interface IYieldRepurchaseFacilityV2 {
         uint256 principalReceivables
     );
 
-    /// @notice Thrown when `includeClearinghouse` targets a Clearinghouse that is already
-    ///         included in the backing yield.
-    error IYieldRepurchaseFacilityV2_ClearinghouseIncluded();
+    /// @notice Thrown when a change of the status of a Clearinghouse would leave its record as
+    ///         it is: an inclusion to the reserve it is included to, an exclusion of an excluded
+    ///         one, or a reset of one with the default status.
+    /// @param clearinghouse The Clearinghouse.
+    /// @param status The status of the Clearinghouse.
+    error IYieldRepurchaseFacilityV2_ClearinghouseStatusUnchanged(
+        address clearinghouse,
+        ClearinghouseStatus status
+    );
 
-    /// @notice Thrown when `includeClearinghouse` targets an address that is not present
-    ///         in the CHREG registry.
+    /// @notice Thrown when a Clearinghouse would be included to a token that is not the reserve
+    ///         of a registered vault.
+    /// @param reserve The token.
+    error IYieldRepurchaseFacilityV2_ReserveNotRegistered(address reserve);
+
+    /// @notice Thrown when an inclusion targets an address that is not present in the CHREG
+    ///         registry.
     /// @param clearinghouse The address that is not a registered Clearinghouse.
     error IYieldRepurchaseFacilityV2_ClearinghouseNotInRegistry(address clearinghouse);
 
-    /// @notice Thrown when `includeClearinghouse` targets a Clearinghouse whose
-    ///         `principalReceivables()` read reverts.
+    /// @notice Thrown when an inclusion targets a Clearinghouse whose `principalReceivables()`
+    ///         cannot be read: the call reverts, runs out of its gas limit, or does not return
+    ///         exactly one ABI word.
     /// @param clearinghouse The Clearinghouse whose receivables could not be read.
     error IYieldRepurchaseFacilityV2_ClearinghouseReceivablesNotReadable(address clearinghouse);
 
-    /// @notice Thrown when `excludeClearinghouse` targets a Clearinghouse that is not
-    ///         included in the backing yield.
-    error IYieldRepurchaseFacilityV2_ClearinghouseNotIncluded();
+    /// @notice Thrown when an inclusion targets a Clearinghouse that names its reserve through
+    ///         `reserve()`: such a Clearinghouse is counted for the reserve it names while its
+    ///         status is the default one, and is not included to a reserve.
+    /// @param clearinghouse The Clearinghouse.
+    /// @param namedReserve The token `reserve()` of the Clearinghouse returns.
+    error IYieldRepurchaseFacilityV2_ClearinghouseNamesReserve(
+        address clearinghouse,
+        address namedReserve
+    );
+
+    /// @notice Thrown when the gas remaining before a read of a Clearinghouse, `reserve()` or
+    ///         `principalReceivables()`, that decides an inclusion or an offset does not cover
+    ///         the gas limit of the read: the read could then fail, or be answered differently,
+    ///         on account of the gas of the call. The whole call reverts; repeated with more
+    ///         gas, it is decided by the answer of the Clearinghouse.
+    /// @param required The gas required before the read, in gas units.
+    /// @param available The gas remaining before the read, in gas units.
+    error IYieldRepurchaseFacilityV2_InsufficientClearinghouseReadGas(
+        uint256 required,
+        uint256 available
+    );
+
+    /// @notice Thrown when `removeAsset` targets a vault that is credited Clearinghouse
+    ///         interest: its Clearinghouse yield cap is not zero, and the calculator counts at
+    ///         least one Clearinghouse for its reserve or does not answer. The vault is removed
+    ///         after its cap is set to zero or each counted Clearinghouse is excluded;
+    ///         `replaceAsset` puts another vault of the reserve in its place and keeps the cap.
+    /// @param vault The vault.
+    /// @param counted The number of Clearinghouses the calculator counts for the reserve of the
+    ///        vault; zero when the calculator does not answer.
+    error IYieldRepurchaseFacilityV2_ClearinghouseYieldCapNotZero(address vault, uint256 counted);
 
     /// @notice Thrown when a next-yield correction targets a stored value that has
     ///         changed since the correction was prepared.
@@ -510,33 +808,75 @@ interface IYieldRepurchaseFacilityV2 {
     /// @param caller The rejected caller.
     error IYieldRepurchaseFacilityV2_OnlyConfigurator(address caller);
 
-    /// @notice Thrown when the configurator is unset, does not advertise
-    ///         `IYieldRepurchaseFacilityV2Config`, or is not bound to the facility. A
-    ///         configurator that does not report the facility's kernel or is not an active
-    ///         policy of it is rejected with the errors of the implementation's dependency
-    ///         check.
+    /// @notice Thrown when `enable` or `reEnable` finds no configurator set, and when a
+    ///         proposed configurator is the zero address, does not advertise
+    ///         `IYieldRepurchaseFacilityV2Config`, or does not report the facility through a
+    ///         readable `facility()`. A proposed configurator that does not report the
+    ///         facility's kernel or is not an active policy of it is rejected with the errors
+    ///         of the implementation's dependency check.
     /// @param configurator The rejected configurator address.
     error IYieldRepurchaseFacilityV2_InvalidConfigurator(address configurator);
 
+    /// @notice Thrown when a proposed task is the zero address, does not advertise `IPeriodicTask`
+    ///         through ERC165, or does not report the facility through a readable `facility()`. A
+    ///         proposed task that does not report the facility's kernel or is not an active policy
+    ///         of it is rejected with the errors of the implementation's dependency check.
+    /// @param task The rejected task address.
+    error IYieldRepurchaseFacilityV2_InvalidTask(address task);
+
     /// @notice Thrown when a backing oracle is the zero address or does not advertise
     ///         `IBackingOracle` and `IEnabler` through ERC165: when it is proposed, and when
-    ///         `enable` or `reEnable` re-checks the stored one. An oracle that does not
+    ///         `enable` or `reEnable` re-checks the stored one; and when the `decimals()` of
+    ///         a proposed oracle cannot be read as one `uint8` word. An oracle that does not
     ///         report the facility's kernel, is not an active policy of it where that is
     ///         required, or is disabled where `enable` and `reEnable` require it enabled is
     ///         rejected with the errors of the implementation's dependency check.
     /// @param backingOracle The rejected backing oracle address.
     error IYieldRepurchaseFacilityV2_InvalidBackingOracle(address backingOracle);
 
+    /// @notice Thrown when a proposed Clearinghouse interest calculator is not the zero address
+    ///         and does not advertise `IYieldRepurchaseFacilityV2ClearinghouseCalculator`
+    ///         through ERC165.
+    /// @param calculator The rejected calculator address.
+    error IYieldRepurchaseFacilityV2_InvalidClearinghouseCalculator(address calculator);
+
     /// @notice Thrown when a proposed bond auctioneer is the zero address or reports the
     ///         zero address as its teller.
     /// @param bondAuctioneer The rejected bond auctioneer address.
     error IYieldRepurchaseFacilityV2_InvalidBondAuctioneer(address bondAuctioneer);
 
+    // ============ ENUMS ============ //
+
+    /// @notice The status of a Clearinghouse in the facility. It selects the reserve the
+    ///         Clearinghouse is counted for: the vault registered for that reserve is credited
+    ///         its interest.
+    /// @dev The members:
+    ///      - `Default`, the status of a Clearinghouse the facility holds no status for: it is
+    ///        counted for the reserve it names, and not counted when it names none.
+    ///      - `Included`: it is counted for the reserve stored with the status, and its
+    ///        `reserve()` is not read.
+    ///      - `Excluded`: it is not counted and is not called.
+    ///
+    ///      A Clearinghouse names a reserve when its `reserve()`, read with a gas limit, returns
+    ///      exactly one ABI word that is a non-zero address. A read that reverts or runs out of
+    ///      its gas limit, an answer of another length, a zero answer, and a word with bits set
+    ///      above the address name none.
+    ///
+    ///      The status is changed through `includeClearinghouse`, `excludeClearinghouse`, and
+    ///      `resetClearinghouse` of `IYieldRepurchaseFacilityV2Write`, which documents the
+    ///      transitions.
+    enum ClearinghouseStatus {
+        Default,
+        Included,
+        Excluded
+    }
+
     // ============ STRUCTS ============ //
 
     /// @notice The dependencies of the facility: the Kernel modules, the OHM token, the
-    ///         backing oracle and vault, the bond contracts, and the market parameters,
-    ///         assembled from the facility's storage and immutable bindings.
+    ///         backing oracle and vault, the Clearinghouse interest calculator, the bond
+    ///         contracts, and the market parameters, assembled from the facility's storage and
+    ///         immutable bindings.
     /// @dev Returned by `context()` of the read-only surface. The addresses are the ones
     ///      the facility uses at the time of the call: the modules are rebound by the
     ///      Kernel through `configureDependencies`, the others through the facility's
@@ -552,6 +892,8 @@ interface IYieldRepurchaseFacilityV2 {
     /// @param backingVault The backing vault, or the zero address when none is designated.
     /// @param backingReserve The reserve token of the backing vault, or the zero address
     ///        when no backing vault is designated.
+    /// @param clearinghouseCalculator The Clearinghouse interest calculator, or the zero
+    ///        address when none is set.
     /// @param bondAuctioneer The SDA auctioneer the bond markets are created on.
     /// @param bondTeller The teller trusted to invoke the bond callback.
     /// @param initialDiscount The discount applied to the oracle price when a bond market
@@ -568,6 +910,7 @@ interface IYieldRepurchaseFacilityV2 {
         address backingOracle;
         address backingVault;
         address backingReserve;
+        address clearinghouseCalculator;
         address bondAuctioneer;
         address bondTeller;
         uint256 initialDiscount;
@@ -578,28 +921,55 @@ interface IYieldRepurchaseFacilityV2 {
     ///         facility's balances of the share token and of the reserve token are the
     ///         asset's buyback pool and are not mirrored by counters.
     /// @param vault The ERC4626 vault.
-    /// @param shareToken The ERC20 token representing the vault shares, fixed at
-    ///        registration: the token returned by `share()` for a vault that advertises
-    ///        ERC7575, and the vault itself otherwise.
+    /// @param shareToken The ERC20 token representing the vault shares, read when the vault
+    ///        is registered or takes the place of another vault (`replaceAsset`): the token
+    ///        returned by `share()` for a vault that advertises ERC7575, and the vault itself
+    ///        otherwise.
     /// @param reserve The vault's underlying reserve token.
     /// @param reserveDecimals The reserve token decimals, equal to the share token decimals.
     /// @param sellShares Whether bond markets pay out the vault shares instead of the reserve.
     /// @param isAssetEnabled Whether the asset participates in the weekly and daily cycles.
     /// @param asyncRedeem Whether the vault advertised asynchronous redemption (ERC7540)
-    ///        when the flag was last read: at registration or by `refreshAsyncRedeem`.
+    ///        when the flag was last read: at registration, by `replaceAsset` for the vault it
+    ///        puts in place, or by `refreshAsyncRedeem`.
     ///        The shares of such an asset are valued through `convertToAssets` and
-    ///        `convertToShares` instead of the previews, and the asset sells shares.
+    ///        `convertToShares` instead of the previews, and the asset sells shares. The
+    ///        flag is not raised for the backing vault.
     /// @param yieldBuybackShare The share of the projected yield routed to buybacks
     ///        (`1e18` = 100%).
+    /// @param clearinghouseYieldCap The largest Clearinghouse interest one weekly reset credits
+    ///        to the vault, in reserve units, before `yieldBuybackShare` is applied; zero, the
+    ///        value of a new registration, credits none. The width of the type bounds the
+    ///        credited amount, so an answer of the calculator cannot overflow the yield
+    ///        projection.
+    /// @param weeklyYieldCap The largest yield one weekly reset withdraws from the treasury for
+    ///        the vault, in reserve units; non-zero. It bounds the sum of `nextYield`, which
+    ///        includes the Clearinghouse interest, and `unfundedYield`, when they are withdrawn
+    ///        and not when they are stored; the excess is not carried. It bounds neither the
+    ///        withdrawals of `seedCycle` nor the backing withdrawn for the burned OHM, and is
+    ///        independent of `clearinghouseYieldCap`.
     /// @param lastReserveBalance The protocol reserve balance snapshot of the last weekly reset,
-    ///        in reserve units.
-    /// @param lastConversionRate The reserve value of one whole share at the last weekly
-    ///        reset: its `previewRedeem`, or its `convertToAssets` for an asset flagged
-    ///        `asyncRedeem`.
-    /// @param nextYield The yield withdrawn from the treasury into the buyback pool at the next
-    ///        weekly reset, in reserve units.
+    ///        in reserve units: the reserve value of the protocol-held shares at that reset,
+    ///        or, when that reset was deferred (see `WeeklyResetDeferred`), the
+    ///        protocol-held share amount valued at `lastConversionRate`, rounded down.
+    /// @param lastConversionRate The rate snapshot: the reserve value of one whole share at the
+    ///        last weekly reset that was not deferred, or at the later registration,
+    ///        replacement, enable of the asset, or restart. It is not zero: these reject a
+    ///        zero rate (`IYieldRepurchaseFacilityV2_ZeroConversionRate`), at which a weekly
+    ///        reset is deferred. It is the `previewRedeem` of the share, or its `convertToAssets`
+    ///        for an asset flagged `asyncRedeem` when the snapshot was taken:
+    ///        `refreshAsyncRedeem` changes the flag and leaves the snapshot in place. A
+    ///        registration supplies it. A weekly reset at which the rate is below this snapshot
+    ///        is deferred and leaves the snapshot in place. Each treasury withdrawal of the
+    ///        vault shares is compared with it, the backing withdrawn for the burned OHM
+    ///        included, and a daily cycle at a rate below it by more than the tolerance opens
+    ///        no market.
+    /// @param nextYield The yield projected for the vault, which the next weekly reset that is
+    ///        not deferred withdraws from the treasury into the buyback pool up to
+    ///        `weeklyYieldCap`, in reserve units.
     /// @param unfundedYield The sanctioned yield the treasury balance could not cover, carried
-    ///        into the funding target of the next weekly reset, in reserve units.
+    ///        into the funding target of the next weekly reset that is not deferred and
+    ///        withdrawn together with `nextYield` up to `weeklyYieldCap`, in reserve units.
     struct ReserveAsset {
         address vault;
         address shareToken;
@@ -609,6 +979,8 @@ interface IYieldRepurchaseFacilityV2 {
         bool isAssetEnabled;
         bool asyncRedeem;
         uint256 yieldBuybackShare;
+        uint128 clearinghouseYieldCap;
+        uint128 weeklyYieldCap;
         uint256 lastReserveBalance;
         uint256 lastConversionRate;
         uint256 nextYield;
@@ -619,18 +991,24 @@ interface IYieldRepurchaseFacilityV2 {
     /// @param vault The ERC4626 vault to register.
     /// @param yieldBuybackShare The share of the yield routed to buybacks (`1e18` =
     ///        100%).
+    /// @param weeklyYieldCap The largest yield one weekly reset withdraws from the treasury for
+    ///        the vault, in reserve units (see `ReserveAsset.weeklyYieldCap`); must be non-zero.
     /// @param initialReserveBalance The initial `lastReserveBalance` snapshot, in
     ///        reserve units.
     /// @param initialConversionRate The initial `lastConversionRate` snapshot: the
-    ///        reserve amount redeemable for one whole share.
-    /// @param nextYield The initial stored next yield, in reserve units.
+    ///        reserve amount redeemable for one whole share. It must be non-zero and must not
+    ///        exceed the vault's conversion rate at the registration.
+    /// @param nextYield The initial stored next yield, in reserve units. It is stored as
+    ///        supplied, and the weekly reset that withdraws it applies `weeklyYieldCap`.
     /// @param sellShares Whether bond markets pay out the vault shares instead of the
     ///        reserve.
     /// @param setAsBackingVault Whether the vault becomes the backing vault, which is
-    ///        intended to be a vault over a USD stablecoin.
+    ///        intended to be a vault over a USD stablecoin. It may be set together with
+    ///        `sellShares`, and is rejected for a vault with asynchronous redemption.
     struct AddAssetParams {
         address vault;
         uint256 yieldBuybackShare;
+        uint128 weeklyYieldCap;
         uint256 initialReserveBalance;
         uint256 initialConversionRate;
         uint256 nextYield;
@@ -648,7 +1026,8 @@ interface IYieldRepurchaseFacilityV2 {
     ///      empty array performs a plain full restart with zero yields. Disabled vaults
     ///      are not seedable.
     /// @param vault The registered vault to seed.
-    /// @param nextYield The seeded next yield, in reserve units.
+    /// @param nextYield The seeded next yield, in reserve units. It is stored as supplied, and
+    ///        the weekly reset that withdraws it applies the weekly yield cap of the vault.
     struct NextYieldSeed {
         address vault;
         uint256 nextYield;
@@ -658,7 +1037,8 @@ interface IYieldRepurchaseFacilityV2 {
     ///         `seedCycle`.
     /// @dev The seeded amount is covered by a withdrawal of vault shares from the
     ///      treasury into the vault's buyback pool; when the array contains duplicates,
-    ///      their amounts accumulate.
+    ///      their amounts accumulate. The weekly yield cap of the vault does not bound the
+    ///      seeded amount.
     /// @param vault The registered vault to seed; its asset must be enabled.
     /// @param amount The amount withdrawn into the running week's buyback pool, in
     ///        reserve units; must be non-zero.

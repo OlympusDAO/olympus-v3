@@ -4,10 +4,12 @@
 
 # This script delegates voting power to a delegate.
 #
-# Usage: src/scripts/proposals/delegate.sh --account <forge account> --delegate <delegate>  --env <env-file>
+# Usage: src/scripts/proposals/delegate.sh --account <forge account> --delegate <delegate> [--env <env-file>]
 #
-# Environment variables:
+# Environment variables, read from the env file when there is one and from the environment otherwise:
 # RPC_URL
+#
+# The env file defaults to .env, which may be absent; a file named with --env has to exist.
 
 # Exit if any error occurs
 set -e
@@ -25,12 +27,22 @@ done
 
 # Get the name of the .env file or use the default
 ENV_FILE=${env:-".env"}
-echo "Sourcing environment variables from $ENV_FILE"
 
-# Load environment file
-set -a # Automatically export all variables
-source $ENV_FILE
-set +a # Disable automatic export
+# Load the environment file. RPC_URL is checked after this block, so the default file is optional:
+# a caller that already exports it needs none. A file the caller named is not optional, since
+# running without it would silently drop the settings it carries.
+if [ -f "$ENV_FILE" ]; then
+    echo "Sourcing environment variables from $ENV_FILE"
+    set -a # Automatically export all variables
+    # shellcheck disable=SC1090
+    source "$ENV_FILE"
+    set +a # Disable automatic export
+elif [ -n "$env" ]; then
+    echo "Error: Environment file $ENV_FILE does not exist"
+    exit 1
+else
+    echo "No $ENV_FILE file found. Using the variables of the environment."
+fi
 
 # Check if the RPC_URL was specified
 if [ -z "$RPC_URL" ]; then

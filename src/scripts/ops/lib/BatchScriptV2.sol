@@ -464,7 +464,6 @@ abstract contract BatchScriptV2 is WithEnvironment {
         console2.log("Batch executed successfully on Tenderly VNet");
     }
 
-    /// @notice	Thrown when the selected batch requests a heartbeat validation skip outside a supported testnet.
     error BatchScriptV2_HeartbeatValidationSkipRequiresTestnet();
 
     /// @notice Load arguments from a file (optional)
@@ -478,11 +477,9 @@ abstract contract BatchScriptV2 is WithEnvironment {
         }
     }
 
-    /// @dev	Only the entry matching the selected batch function can skip heartbeat validation.
-    /// @dev	The functions array bounds the loop. The first four bytes of the signature hash identify the function.
-    ///
-    /// @param	selector_	Selector of the batch function being run
-    /// @return	bool		Whether the selected function is configured to skip heartbeat validation
+    /// @dev Check the selected batch function, not the entire args file.
+    /// The reviewed functions array bounds the loop.
+    /// Take the first four bytes of the signature hash as the selector.
     // forge-lint: disable-next-item(calls-loop,require-revert-in-loop,unsafe-typecast)
     function _shouldSkipHeartbeatValidation(bytes4 selector_) internal view returns (bool) {
         for (uint256 i; ; ++i) {

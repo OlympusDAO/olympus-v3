@@ -7,7 +7,9 @@ import {IYieldRepurchaseFacilityV2} from "src/policies/interfaces/yield-repurcha
 
 // Libraries
 import {YieldRepurchaseFacilityV2AssetRegistryLib} from "src/policies/yield-repurchase-facility/libraries/linked/YieldRepurchaseFacilityV2AssetRegistryLib.sol";
+import {YieldRepurchaseFacilityV2ClearinghouseReadLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2ClearinghouseReadLib.sol";
 import {YieldRepurchaseFacilityV2MathLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2MathLib.sol";
+import {YieldRepurchaseFacilityV2StepGasLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2StepGasLib.sol";
 import {YieldRepurchaseFacilityV2ValidationLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2ValidationLib.sol";
 import {YieldRepurchaseFacilityV2VaultLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2VaultLib.sol";
 
@@ -23,11 +25,19 @@ import {CHREGv1} from "src/modules/CHREG/CHREG.v1.sol";
 ///      storage parameters reference the calling facility's storage and the emitted
 ///      events belong to the facility interface. The treasury withdrawal of the weekly
 ///      reset stays with the facility: the reset of a vault is split into
-///      `beginWeeklyReset`, which projects and returns the funding target, and
-///      `finishWeeklyReset`, which records the funded value and the balance snapshot.
+///      `beginWeeklyReset`, which projects and returns the funding target, limited to the
+///      weekly yield cap of the vault, and `finishWeeklyReset`, which records the funded
+///      value and the balance snapshot.
+///      A reset at which the vault's conversion rate is below the rate snapshot is
+///      deferred by `beginWeeklyReset`: it withdraws and projects nothing and keeps the
+///      stored yield, the unfunded carry, and the rate snapshot for the first reset at
+///      which the rate is at or above the snapshot.
+///      The Clearinghouse interest of a vault is read from the calculator during
+///      `beginWeeklyReset`, with a gas limit and without propagating a failure.
 ///      Nothing here reads the facility's balances. The arithmetic is that of
-///      `YieldRepurchaseFacilityV2MathLib`, and the share valuation that of
-///      `YieldRepurchaseFacilityV2VaultLib`, which the lens shares.
+///      `YieldRepurchaseFacilityV2MathLib`, the share valuation that of
+///      `YieldRepurchaseFacilityV2VaultLib`, and the read of the calculator that of
+///      `YieldRepurchaseFacilityV2ClearinghouseReadLib`, which the lens shares.
 library YieldRepurchaseFacilityV2YieldLib {
     /// @notice Restarts the weekly cycle of the enabled assets: zeroes their yields and
     ///         unfunded carries, applies the supplied next-yield seeds, and refreshes
@@ -37,7 +47,11 @@ library YieldRepurchaseFacilityV2YieldLib {
     ///      when the seed array contains duplicates, the last entry wins. The epoch
     ///      counter and the seeding window of the facility are not written here.
     ///
-    ///      Reverts if a seed references an unregistered or disabled vault.
+    ///      Reverts if:
+    ///      - The vault of an enabled asset reports a zero conversion rate
+    ///        (`IYieldRepurchaseFacilityV2_ZeroConversionRate`), or a read of the snapshots of
+    ///        an enabled asset reverts (see `refreshSnapshots`).
+    ///      - A seed references an unregistered or disabled vault.
     /// @param registry_ The facility's asset registry storage.
     /// @param nextYieldSeeds_ The per-vault `nextYield` values to apply after the reset.
     /// @param context_ The dependencies of the facility, read for the balance snapshots.
@@ -89,6 +103,9 @@ library YieldRepurchaseFacilityV2YieldLib {
     ///      Reverts if:
     ///      - The vault is not registered (`IYieldRepurchaseFacilityV2_AssetNotRegistered`).
     ///      - The asset is enabled (`IYieldRepurchaseFacilityV2_AssetEnabled`).
+    ///      - The vault reports a zero conversion rate
+    ///        (`IYieldRepurchaseFacilityV2_ZeroConversionRate`), or a read of the snapshots
+    ///        reverts (see `refreshSnapshots`).
     /// @param registry_ The facility's asset registry storage.
     /// @param vault_ The vault to enable.
     /// @param context_ The dependencies of the facility, read for the balance snapshot.
@@ -109,6 +126,30 @@ library YieldRepurchaseFacilityV2YieldLib {
         config.unfundedYield = 0;
         _refreshSnapshots(config, context_);
         _setNextYield(config, 0);
+    }
+
+    /// @notice Takes the conversion-rate and reserve-balance snapshots of a vault configuration
+    ///         anew, for a vault that has taken the place of another one.
+    /// @dev The rate snapshot is the conversion rate of the stored vault, and the balance
+    ///      snapshot the reserve value of the protocol-held shares of the stored share token
+    ///      (the treasury and the active Clearinghouses), both by the stored redemption class.
+    ///      The stored next yield, the unfunded carry, and the enabled state are not written,
+    ///      and no event is emitted. Nothing here reads the facility's balances.
+    ///
+    ///      Reverts if:
+    ///      - The vault reports a zero conversion rate
+    ///        (`IYieldRepurchaseFacilityV2_ZeroConversionRate`).
+    ///      - The share valuation of the vault (`previewRedeem`, or `convertToAssets` for an
+    ///        asset flagged `asyncRedeem`), a `balanceOf` read of its share token, or a read of
+    ///        the active Clearinghouses of the CHREG module reverts.
+    /// @param config_ The vault's configuration storage.
+    /// @param context_ The dependencies of the facility: the treasury and the Clearinghouse
+    ///        registry, read for the balance snapshot.
+    function refreshSnapshots(
+        IYieldRepurchaseFacilityV2.ReserveAsset storage config_,
+        IYieldRepurchaseFacilityV2.Context memory context_
+    ) external {
+        _refreshSnapshots(config_, context_);
     }
 
     /// @notice Lowers the stored next yield of a registered vault.
@@ -147,43 +188,104 @@ library YieldRepurchaseFacilityV2YieldLib {
         _setNextYield(config, newNextYield_);
     }
 
-    /// @notice Begins the weekly reset of a vault: projects the yield of the coming week
-    ///         into the stored next yield, refreshes the conversion-rate snapshot, and
-    ///         returns the funding target of the treasury withdrawal the facility
-    ///         performs next.
-    /// @dev The funding target is the stored `nextYield` plus the `unfundedYield` carried
-    ///      from earlier shortfalls, read before the projection replaces the stored value;
-    ///      it does not depend on the facility's balances. The projection reads the stored
-    ///      snapshots against the current rate, so it runs before the rate snapshot is
-    ///      refreshed. Emits `NextYieldSet` for the facility.
+    /// @notice Begins the weekly reset of a vault. At a conversion rate at or above the
+    ///         rate snapshot it projects the yield of the coming week into the stored
+    ///         next yield, refreshes the rate snapshot, and returns the funding target of
+    ///         the treasury withdrawal the facility performs next. At a rate below the
+    ///         snapshot it defers the week of the vault.
+    /// @dev The vault's conversion rate is read once and serves the comparison, the
+    ///      projection, and the rate snapshot.
+    ///
+    ///      Regular week (the rate is at or above the rate snapshot): the funding target is the
+    ///      stored `nextYield` plus the `unfundedYield` carried from earlier shortfalls, read
+    ///      before the projection replaces the stored value, and at most the `weeklyYieldCap` of
+    ///      the vault; it does not depend on the facility's balances. A sum above the cap is cut to
+    ///      it with `WeeklyYieldCapped`, and the excess is recorded nowhere: the projection
+    ///      replaces `nextYield`, and `finishWeeklyReset` derives the carried remainder from the
+    ///      cut target. The projection itself is stored without the cap.
+    ///
+    ///      The projection adds one week of Clearinghouse interest (see
+    ///      `_clearinghouseYield`). Emits `NextYieldSet` for the facility, after
+    ///      `WeeklyYieldCapped` and the events of the Clearinghouse interest, if any.
+    ///
+    ///      The rate snapshot is written before the facility withdraws the funding target, so
+    ///      the withdrawal is checked against the rate of this reset
+    ///      (`YieldRepurchaseFacilityV2BuybackPoolLib.quoteWithdrawal`). The snapshot written is
+    ///      not zero: it is at or above the stored one, and the other writers of the snapshot,
+    ///      `_refreshSnapshots` and `YieldRepurchaseFacilityV2AssetRegistryLib.addAsset`, reject
+    ///      a zero rate.
+    ///
+    ///      Deferred week (the rate is below the rate snapshot): the stored `nextYield`,
+    ///      the `unfundedYield`, and the rate snapshot are not written, no yield is
+    ///      projected, and the Clearinghouse calculator is not called. The balance snapshot is
+    ///      set to the protocol-held share amount valued at the rate snapshot
+    ///      (`YieldRepurchaseFacilityV2MathLib.sharesValueAtRate`, floor), without a
+    ///      conversion at the current rate: the first regular week then projects the
+    ///      increase of the rate above the snapshot on the shares the protocol held at
+    ///      the last deferred week. Emits `WeeklyResetDeferred` for the facility and no
+    ///      other event. The facility performs no treasury withdrawal and does not call
+    ///      `finishWeeklyReset` for a deferred week.
     /// @param config_ The vault's configuration storage.
-    /// @param context_ The dependencies of the facility: the backing vault.
-    /// @param clearinghouseYield_ The weekly Clearinghouse interest credited to the
-    ///        backing vault, in backing reserve units.
+    /// @param context_ The dependencies of the facility: the Clearinghouse calculator and
+    ///        the Clearinghouse registry it walks, and the treasury and that registry for the
+    ///        share amount of a deferred week.
+    /// @return deferred Whether the week of the vault is deferred.
     /// @return fundingTarget The amount to withdraw from the treasury into the buyback
-    ///         pool, in reserve units.
+    ///         pool, in reserve units, at most the weekly yield cap of the vault; zero for a
+    ///         deferred week.
     function beginWeeklyReset(
         IYieldRepurchaseFacilityV2.ReserveAsset storage config_,
-        IYieldRepurchaseFacilityV2.Context memory context_,
-        uint256 clearinghouseYield_
-    ) external returns (uint256 fundingTarget) {
+        IYieldRepurchaseFacilityV2.Context memory context_
+    ) external returns (bool deferred, uint256 fundingTarget) {
+        uint256 lastRate = config_.lastConversionRate;
+        uint256 currentRate = _conversionRate(config_);
+
+        if (currentRate < lastRate) {
+            // shares (share decimals, equal to the reserve decimals) * lastRate (reserve
+            // units per whole share) / one whole share -> reserve units, rounded down.
+            config_.lastReserveBalance = YieldRepurchaseFacilityV2MathLib.sharesValueAtRate(
+                _protocolShares(config_, context_),
+                lastRate,
+                config_.reserveDecimals
+            );
+            emit IYieldRepurchaseFacilityV2.WeeklyResetDeferred(
+                config_.vault,
+                currentRate,
+                lastRate
+            );
+            return (true, 0);
+        }
+
         fundingTarget = config_.nextYield + config_.unfundedYield;
+        uint256 cap = config_.weeklyYieldCap;
+        if (fundingTarget > cap) {
+            emit IYieldRepurchaseFacilityV2.WeeklyYieldCapped(config_.vault, fundingTarget, cap);
+            fundingTarget = cap;
+        }
 
-        // The projection reads the stored snapshots against the current rate, so it must
-        // run before the snapshots are refreshed below.
-        uint256 newNextYield = _projectNextYield(config_, context_, clearinghouseYield_);
+        // The projection reads the stored snapshots, so it runs before the rate snapshot
+        // is refreshed below.
+        _setNextYield(
+            config_,
+            _projectNextYield(
+                config_,
+                _clearinghouseYield(config_, context_),
+                lastRate,
+                currentRate
+            )
+        );
 
-        _setNextYield(config_, newNextYield);
-
-        config_.lastConversionRate = _conversionRate(config_);
+        config_.lastConversionRate = currentRate;
     }
 
     /// @notice Finishes the weekly reset of a vault after the funding withdrawal: stores
     ///         the remainder the treasury balance could not cover and refreshes the
     ///         reserve-balance snapshot.
-    /// @dev The balance snapshot is taken after the funding withdrawal, so it excludes the
-    ///      shares moved to the facility. The unfunded remainder is retried at the
-    ///      following reset.
+    /// @dev Follows `beginWeeklyReset` of a regular week; a deferred week ends in
+    ///      `beginWeeklyReset`. The balance snapshot is taken after the funding
+    ///      withdrawal, so it excludes the shares moved to the facility. The unfunded
+    ///      remainder is retried at the following reset. It is a part of `fundingTarget_`, so
+    ///      an amount cut by the weekly yield cap is not carried.
     /// @param config_ The vault's configuration storage.
     /// @param context_ The dependencies of the facility, read for the balance snapshot.
     /// @param fundingTarget_ The funding target returned by `beginWeeklyReset`, in
@@ -202,71 +304,76 @@ library YieldRepurchaseFacilityV2YieldLib {
         config_.lastReserveBalance = _protocolReserveBalance(config_, context_);
     }
 
-    /// @notice Projects the next yield of a vault, in reserve units: the vault yield
-    ///         accrued since the snapshots, plus the weekly Clearinghouse interest for
-    ///         the backing vault, multiplied by the vault's buyback share (floor).
-    /// @dev The Clearinghouse interest is credited only to the backing vault; the other
-    ///      vaults pass zero to the projection.
-    function _projectNextYield(
-        IYieldRepurchaseFacilityV2.ReserveAsset storage config_,
-        IYieldRepurchaseFacilityV2.Context memory context_,
-        uint256 clearinghouseYield_
-    ) private view returns (uint256) {
-        uint256 vaultYield = _computeVaultYield(config_);
-        return
-            YieldRepurchaseFacilityV2MathLib.projectNextYield(
-                vaultYield,
-                config_.vault == context_.backingVault ? clearinghouseYield_ : 0,
-                config_.yieldBuybackShare
-            );
-    }
-
-    /// @notice Returns the reserve value of the protocol-held shares of a vault.
-    /// @dev Counts the treasury balance of the share token, and for the backing vault
-    ///      also the balances of the active Clearinghouses, valued by the redemption
-    ///      class of the vault (`YieldRepurchaseFacilityV2VaultLib.sharesToAssets`,
-    ///      floor).
-    // The loop runs over the active Clearinghouses, activated only through the permissioned
-    // CHREG module.
-    // forge-lint: disable-next-item(calls-loop)
-    function _protocolReserveBalance(
+    /// @notice Returns the Clearinghouse interest the weekly reset credits to a vault, in
+    ///         reserve units: one week of interest of the Clearinghouses counted for the reserve
+    ///         of the vault, as the calculator reports it, at most the cap of the vault.
+    /// @dev Zero, without a call and without an event, when the cap is zero or no calculator is
+    ///      set.
+    ///
+    ///      The calculator is called with `CLEARINGHOUSE_CALCULATOR_GAS_LIMIT` gas through a
+    ///      static call, and only an answer of exactly three words is accepted: the interest, the
+    ///      number of Clearinghouses counted for the reserve, and the length of the registry
+    ///      walked. A failed call credits zero and emits `ClearinghouseYieldFailed` for the
+    ///      facility; the weekly reset goes on. An answer above the cap is cut to the cap with
+    ///      `ClearinghouseYieldCapped`. An answer that is accepted emits
+    ///      `ClearinghouseYieldCredited` with the credited amount and the two counts of the
+    ///      calculator, which are not used otherwise. The cap holds 128 bits, so no answer of
+    ///      the calculator can overflow the sums the credited amount enters.
+    ///
+    ///      Reverts if the call fails in a short step
+    ///      (`YieldRepurchaseFacilityV2StepGasLib.requireFullStepGas`): the calculator can then
+    ///      have been handed less than its gas limit on account of the caller of the facility.
+    /// @param config_ The vault's configuration storage.
+    /// @param context_ The dependencies of the facility: the Clearinghouse calculator, or the
+    ///        zero address when none is set, and the Clearinghouse registry.
+    /// @return yield The credited interest, in reserve units.
+    function _clearinghouseYield(
         IYieldRepurchaseFacilityV2.ReserveAsset storage config_,
         IYieldRepurchaseFacilityV2.Context memory context_
-    ) private view returns (uint256 balance) {
-        address vault_ = config_.vault;
-        IERC20 shareToken = IERC20(config_.shareToken);
-        uint256 totalShares = shareToken.balanceOf(context_.trsry);
+    ) private returns (uint256 yield) {
+        uint256 cap = config_.clearinghouseYieldCap;
+        address calculator = context_.clearinghouseCalculator;
+        if (cap == 0 || calculator == address(0)) return 0;
 
-        if (vault_ == context_.backingVault) {
-            CHREGv1 chreg = CHREGv1(context_.chreg);
-            uint256 activeCount = chreg.activeCount();
-            for (uint256 i; i < activeCount; ++i) {
-                totalShares += shareToken.balanceOf(chreg.active(i));
-            }
+        address vault = config_.vault;
+        (
+            bool success,
+            uint256 interest,
+            uint256 counted,
+            uint256 registryLength,
+            bytes memory reason
+        ) = YieldRepurchaseFacilityV2ClearinghouseReadLib.readWeeklyReserveInterest(
+                calculator,
+                address(this),
+                context_.chreg,
+                config_.reserve
+            );
+        if (!success) {
+            YieldRepurchaseFacilityV2StepGasLib.requireFullStepGas();
+            emit IYieldRepurchaseFacilityV2.ClearinghouseYieldFailed(vault, calculator, reason);
+            return 0;
         }
 
-        balance = YieldRepurchaseFacilityV2VaultLib.sharesToAssets(
-            vault_,
-            config_.asyncRedeem,
-            totalShares
+        yield = interest;
+        if (interest > cap) {
+            emit IYieldRepurchaseFacilityV2.ClearinghouseYieldCapped(vault, interest, cap);
+            yield = cap;
+        }
+        emit IYieldRepurchaseFacilityV2.ClearinghouseYieldCredited(
+            vault,
+            yield,
+            counted,
+            registryLength
         );
     }
 
-    /// @notice Refreshes the conversion-rate and reserve-balance snapshots of a vault
-    ///         configuration in place.
-    function _refreshSnapshots(
-        IYieldRepurchaseFacilityV2.ReserveAsset storage config_,
-        IYieldRepurchaseFacilityV2.Context memory context_
-    ) private {
-        config_.lastConversionRate = _conversionRate(config_);
-        config_.lastReserveBalance = _protocolReserveBalance(config_, context_);
-    }
-
-    /// @notice Returns the vault yield accrued since the snapshots, in reserve units.
-    /// @dev `lastReserveBalance * (currentRate - lastRate) / lastRate`, floored
-    ///      (`YieldRepurchaseFacilityV2MathLib.vaultYield`). Zero when the rate has not
-    ///      increased or the rate snapshot is unset; with the snapshot unset the vault
-    ///      is not read.
+    /// @notice Projects the next yield of a vault from its stored snapshots, in reserve
+    ///         units: the vault yield accrued since the snapshots, plus the weekly
+    ///         Clearinghouse interest credited to the vault, multiplied by the vault's
+    ///         buyback share (floor).
+    /// @dev The vault yield is `lastReserveBalance * (currentRate_ - lastRate_) /
+    ///      lastRate_`, floored (`YieldRepurchaseFacilityV2MathLib.vaultYield`), and zero
+    ///      when the rate equals the snapshot or the snapshot is zero.
     ///
     ///      The basis is the balance snapshot of the last weekly reset, so balance
     ///      changes between the snapshots do not enter the yield: the rate delta is
@@ -275,21 +382,87 @@ library YieldRepurchaseFacilityV2YieldLib {
     ///      accruing only from the following snapshot, which rebases the projection to
     ///      the actual balance.
     ///
-    ///      The projection assumes a rate that does not decrease. Every weekly reset
-    ///      overwrites the rate snapshot with the current rate, so after a decrease of
-    ///      the rate its recovery up to the earlier level is credited as yield.
-    function _computeVaultYield(
-        IYieldRepurchaseFacilityV2.ReserveAsset storage config_
-    ) private view returns (uint256 yield) {
-        uint256 lastRate = config_.lastConversionRate;
-        if (lastRate == 0) return 0;
-
-        uint256 currentRate = _conversionRate(config_);
-        yield = YieldRepurchaseFacilityV2MathLib.vaultYield(
+    ///      `beginWeeklyReset` projects only at a rate at or above the snapshot and
+    ///      defers the week at a lower rate, leaving the rate snapshot in place: the
+    ///      recovery of the rate up to the snapshot is not credited as yield.
+    /// @param clearinghouseYield_ The Clearinghouse interest credited to the vault, in reserve
+    ///        units.
+    /// @param lastRate_ The rate snapshot: the reserve value of one whole share.
+    /// @param currentRate_ The current conversion rate, at or above `lastRate_`.
+    function _projectNextYield(
+        IYieldRepurchaseFacilityV2.ReserveAsset storage config_,
+        uint256 clearinghouseYield_,
+        uint256 lastRate_,
+        uint256 currentRate_
+    ) private view returns (uint256) {
+        uint256 vaultYield = YieldRepurchaseFacilityV2MathLib.vaultYield(
             config_.lastReserveBalance,
-            lastRate,
-            currentRate
+            lastRate_,
+            currentRate_
         );
+        return
+            YieldRepurchaseFacilityV2MathLib.projectNextYield(
+                vaultYield,
+                clearinghouseYield_,
+                config_.yieldBuybackShare
+            );
+    }
+
+    /// @notice Returns the protocol-held share amount of a vault: the balances of the share
+    ///         token held by the treasury and by the active Clearinghouses.
+    // The loop runs over the active Clearinghouses, activated only through the permissioned
+    // CHREG module.
+    // forge-lint: disable-next-item(calls-loop)
+    function _protocolShares(
+        IYieldRepurchaseFacilityV2.ReserveAsset storage config_,
+        IYieldRepurchaseFacilityV2.Context memory context_
+    ) private view returns (uint256 totalShares) {
+        IERC20 shareToken = IERC20(config_.shareToken);
+        totalShares = shareToken.balanceOf(context_.trsry);
+
+        CHREGv1 chreg = CHREGv1(context_.chreg);
+        uint256 activeCount = chreg.activeCount();
+        for (uint256 i; i < activeCount; ++i) {
+            totalShares += shareToken.balanceOf(chreg.active(i));
+        }
+    }
+
+    /// @notice Returns the reserve value of the protocol-held shares of a vault.
+    /// @dev The share amount of `_protocolShares`, valued by the redemption class of the
+    ///      vault (`YieldRepurchaseFacilityV2VaultLib.sharesToAssets`, floor).
+    function _protocolReserveBalance(
+        IYieldRepurchaseFacilityV2.ReserveAsset storage config_,
+        IYieldRepurchaseFacilityV2.Context memory context_
+    ) private view returns (uint256) {
+        return
+            YieldRepurchaseFacilityV2VaultLib.sharesToAssets(
+                config_.vault,
+                config_.asyncRedeem,
+                _protocolShares(config_, context_)
+            );
+    }
+
+    /// @notice Refreshes the conversion-rate and reserve-balance snapshots of a vault
+    ///         configuration in place.
+    /// @dev A weekly reset is deferred at a rate below the rate snapshot. No rate is below a zero
+    ///      snapshot, so the reset after one would withdraw at whatever rate the vault reports.
+    ///
+    ///      Reverts if the vault reports a zero conversion rate
+    ///      (`IYieldRepurchaseFacilityV2_ZeroConversionRate`).
+    function _refreshSnapshots(
+        IYieldRepurchaseFacilityV2.ReserveAsset storage config_,
+        IYieldRepurchaseFacilityV2.Context memory context_
+    ) private {
+        uint256 currentRate = _conversionRate(config_);
+        // One vault at a zero rate must reject a refresh that loops over several vaults
+        // forge-lint: disable-next-item(require-revert-in-loop)
+        if (currentRate == 0)
+            revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_ZeroConversionRate(
+                config_.vault
+            );
+
+        config_.lastConversionRate = currentRate;
+        config_.lastReserveBalance = _protocolReserveBalance(config_, context_);
     }
 
     /// @notice Returns the vault's conversion rate: the reserve value of one whole

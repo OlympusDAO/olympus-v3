@@ -11,7 +11,6 @@ import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQ
 
 // Libraries
 import {ERC165Checker} from "@openzeppelin-5.7.0/utils/introspection/ERC165Checker.sol";
-import {SafeCast} from "@openzeppelin-5.7.0/utils/math/SafeCast.sol";
 import {PolicyDependency} from "src/libraries/PolicyDependency.sol";
 
 // Contracts
@@ -24,7 +23,7 @@ import {PolicyEnablerV2} from "src/policies/utils/PolicyEnablerV2.sol";
 import {TimelockBatchQueue} from "src/policies/utils/TimelockBatchQueue.sol";
 
 // Constants
-import {BACKING_ADMIN_ROLE, EMERGENCY_ROLE} from "src/policies/utils/RoleDefinitions.sol";
+import {BACKING_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol";
 
 /// @title Backing Oracle Configuration Timelock
 /// @notice	Replaceable delayed governance for one immutable backing oracle.
@@ -220,23 +219,17 @@ contract BackingOracleConfigTimelock is
     }
 
     /// @inheritdoc TimelockBatchQueue
-    /// @dev	Cancellation remains available while paused and never reads the target. Until the
-    ///      action expires, ADMIN, EMERGENCY and its proposer (matched by address, not by role)
-    ///      may cancel; once the block timestamp is past `expiresAt`, any caller may.
+    /// @dev	Cancellation remains available while paused and never reads the target.
     /// @dev	Reverts if:
     ///      - This queue is not active in its Kernel.
-    ///      - The action has not expired and the caller holds neither ADMIN nor EMERGENCY and
-    ///        is not its proposer.
+    ///      - The caller is neither the recorded proposer nor a current EMERGENCY holder.
     function _validateCancellation(
         address caller_,
         uint64,
         ITimelockBatchQueue.QueuedAction storage action_
     ) internal view override {
         _requireOwnActive();
-        if (_getBlockTimestamp() > action_.expiresAt) return;
-        _requireAuthorized(
-            !_isAdmin(caller_) && !_hasRole(caller_, EMERGENCY_ROLE) && caller_ != action_.proposer
-        );
+        _requireAuthorized(caller_ != action_.proposer && !_isEmergency(caller_));
     }
 
     /// @notice	Require active/enabled target and current selection at runtime.
@@ -336,16 +329,6 @@ contract BackingOracleConfigTimelock is
     /// @dev	Reverts if:
     ///      - The caller does not hold ADMIN.
     function _authorizeSetGracePeriod() internal view override onlyAdminRole {}
-
-    /// @inheritdoc ReEnablerGracePeriod
-    /// @dev	Widen before narrowing to report informative deadline overflow.
-    /// @dev	Reverts if:
-    ///      - The grace deadline exceeds uint48.
-    ///      - The inclusive grace deadline has expired.
-    function _requireGrace() internal view override {
-        uint48 deadline = SafeCast.toUint48(uint256(lastTransitionAt) + gracePeriod);
-        if (_getBlockTimestamp() > deadline) revert GracePeriod_Expired(deadline);
-    }
 
     /// @inheritdoc EnablerV2
     /// @dev	Own inactivity or a broken target does not prevent pausing.

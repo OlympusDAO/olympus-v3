@@ -79,8 +79,8 @@ library YieldRepurchaseFacilityV2VaultLib {
     /// @notice Returns the vault's conversion rate: the reserve value of one whole
     ///         share, rounded down.
     /// @dev The probe amount `10 ** reserveDecimals_` is one whole share because
-    ///      `addAsset` requires the share token decimals to equal the reserve decimals.
-    ///      The rate is `sharesToAssets` of that amount.
+    ///      `addAsset` and `replaceAsset` require the share token decimals to equal the
+    ///      reserve decimals. The rate is `sharesToAssets` of that amount.
     /// @param vault_ The vault.
     /// @param asyncRedeem_ Whether the asset is flagged `asyncRedeem`.
     /// @param reserveDecimals_ The reserve decimals, equal to the share decimals.

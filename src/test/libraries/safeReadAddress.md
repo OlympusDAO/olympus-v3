@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # safeReadAddress scenario plan
 
 Scope: the internal `SafeCallDecoder.safeReadAddress(target, selector)` library function. It performs

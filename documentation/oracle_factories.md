@@ -298,7 +298,7 @@ Create an args file (`oracle_args.json`) with the token addresses and expected b
 | `src/policies/interfaces/price/IOracleFactory.sol` | Oracle factory interface |
 | `src/policies/interfaces/price/IERC7726Oracle.sol` | ERC7726 oracle interface |
 | `src/scripts/deploy/savedDeployments/oracle_factories_deploy.json` | Deployment sequence |
-| `src/scripts/deploy/DeployV3.s.sol` | Deployment script (lines 873-919) |
+| `src/scripts/deploy/DeployV3.s.sol` | Deployment script |
 | `shell/deployV3.sh` | Deployment shell script |
 | `src/scripts/ops/batches/ConfigureOracles.sol` | MS batch for factory activation |
 | `src/scripts/ops/batches/DeployOracles.sol` | MS batch for deploying new oracles |

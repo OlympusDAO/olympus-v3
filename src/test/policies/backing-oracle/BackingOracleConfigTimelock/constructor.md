@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
+<!-- SPDX-License-Identifier: Unlicense -->
+
 # constructor scenarios
 
 Source: `src/policies/backing-oracle/BackingOracleConfigTimelock.sol` and inherited framework hooks.

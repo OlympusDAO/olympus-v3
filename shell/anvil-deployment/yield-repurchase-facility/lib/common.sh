@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Olympus Association
+# SPDX-License-Identifier: Unlicense
+
 # shellcheck shell=bash
 # Shared helpers of the YieldRepurchaseFacilityV2 Anvil harness: run.sh and callback-auth.sh
 # source this file.
@@ -18,6 +21,14 @@ LOG_DIR="$HARNESS_DIR/logs"
 ENV_JSON="src/scripts/env.json"
 ADDR_JSON="src/proposals/addresses.json"
 
+# The harness runs forge under two profiles of foundry.toml: `deploy` (Solc) for the deployment
+# scripts and the replay of the launch proposal, and `multisig` (Solar) for the batches and the
+# readiness report. resolve_forge_dirs fills these in.
+# The artifact directory of the deploy profile.
+FORGE_OUT_DIR=""
+# The cache directories of both profiles, which hold the forge script state of the run.
+FORGE_CACHE_DIRS=()
+
 # Anvil dev account #0. Its key is public and signs only the deployments on the fork.
 DEPLOYER_ADDR="0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
 DEPLOYER_KEY="0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
@@ -35,6 +46,12 @@ TX_FLAGS="${TX_FLAGS:---legacy}"
 # Split into words once, so that an empty value passes no argument to forge or cast.
 read -r -a TX_FLAG_ARGS <<< "$TX_FLAGS"
 
+# Forge 1.10.0 caches the state it reads from any RPC endpoint on disk, the local one included,
+# under the chain id and the block number, and a later run at the same block reads it from there.
+# The harness changes the state of the fork within a block, when it writes storage and when it
+# reverts to a snapshot, so every forge run reads from the fork itself.
+export FOUNDRY_NO_STORAGE_CACHING=true
+
 # The gas limit of the transactions the harness sends with cast, below the transaction gas
 # limit of mainnet (2^24).
 SEND_GAS_LIMIT="${SEND_GAS_LIMIT:-12000000}"
@@ -51,10 +68,37 @@ die() {
     exit 1
 }
 
+# ========== FORGE ========== #
+
+# forge_dir <profile> <out|cache_path>: the absolute directory forge uses under the profile, as
+# `forge config` reports it: the value of foundry.toml, or FOUNDRY_OUT and FOUNDRY_CACHE_PATH
+# when the caller sets them, which then hold for both profiles.
+forge_dir() {
+    local dir
+    dir="$(cd "$REPO_ROOT" && FOUNDRY_PROFILE="$1" forge config --json | jq -r --arg key "$2" '.[$key]')"
+    [ -n "$dir" ] && [ "$dir" != "null" ] || die "forge config reports no $2 for the profile $1"
+    [ "${dir#/}" != "$dir" ] || dir="$REPO_ROOT/$dir"
+    echo "$dir"
+}
+
+# resolve_forge_dirs: sets FORGE_OUT_DIR and FORGE_CACHE_DIRS.
+resolve_forge_dirs() {
+    local deploy_cache multisig_cache
+    FORGE_OUT_DIR="$(forge_dir deploy out)"
+    deploy_cache="$(forge_dir deploy cache_path)"
+    multisig_cache="$(forge_dir multisig cache_path)"
+    FORGE_CACHE_DIRS=("$deploy_cache")
+    [ "$multisig_cache" = "$deploy_cache" ] || FORGE_CACHE_DIRS+=("$multisig_cache")
+}
+
 # ========== FORK ========== #
 
+# load_dotenv: the fork needs ALCHEMY_API_KEY; a value already in the environment wins, and
+# .env in the repo root is sourced only when the environment has none.
 load_dotenv() {
-    [ -f "$REPO_ROOT/.env" ] || die ".env not found in $REPO_ROOT (needs ALCHEMY_API_KEY)"
+    [ -n "${ALCHEMY_API_KEY:-}" ] && return 0
+    [ -f "$REPO_ROOT/.env" ] ||
+        die "ALCHEMY_API_KEY is not set and .env not found in $REPO_ROOT"
     set -a
     # shellcheck disable=SC1091
     source "$REPO_ROOT/.env"
@@ -96,10 +140,10 @@ fund() { cast rpc --rpc-url "$RPC" anvil_setBalance "$1" "$FUND_WEI_HEX" > /dev/
 # on the fork, in one batch request.
 #
 # The governor simulation of a proposal rolls the block number forward by about 93,600 blocks.
-# Forge 1.9.0 then reads every slot of the ring buffer of the contract, one request at a time,
-# and a fork that does not hold a slot fetches it from the upstream RPC. A slot written on the
-# fork is answered by the fork itself. Nothing the harness runs reads a block hash from the
-# contract.
+# Forge 1.10.0 then reads every slot of the ring buffer of the contract, one request at a time,
+# and a fork that does not hold a slot fetches it from the upstream RPC, which can take tens of
+# minutes for the whole buffer. A slot written on the fork is answered by the fork itself. Nothing
+# the harness runs reads a block hash from the contract.
 prefill_block_hash_history() {
     local batch response written i
     batch="$(for ((i = 0; i < HISTORY_SERVE_WINDOW; i++)); do
@@ -113,6 +157,18 @@ prefill_block_hash_history() {
     [ "$written" = "$HISTORY_SERVE_WINDOW" ] ||
         die "the fork wrote $written of $HISTORY_SERVE_WINDOW slots of the block hash history contract"
     log "Wrote $written slots of the block hash history contract on the fork"
+}
+
+# fork_snapshot: snapshots the state of the fork and prints the id for fork_revert.
+fork_snapshot() {
+    cast rpc --rpc-url "$RPC" evm_snapshot | tr -d '"'
+}
+
+# fork_revert <id>: returns the fork to a snapshot, which the revert consumes.
+fork_revert() {
+    [ "$(cast rpc --rpc-url "$RPC" evm_revert "$1")" = "true" ] ||
+        die "the fork did not revert to the snapshot $1"
+    log "Reverted the fork to the snapshot $1"
 }
 
 block_timestamp() { cast block latest --field timestamp --rpc-url "$RPC"; }
@@ -260,31 +316,24 @@ chainlink_feeds() {
     done | sort -u
 }
 
-# Feeds the harness refreshes although the PRICE module does not read them yet: run.sh lists
-# the USDe/USD feed, which the launch registers.
-EXTRA_PRICE_FEEDS=()
-
-# refresh_price_feeds [timestamp]: makes every Chainlink-type feed of the live PRICE module, and
-# every feed of EXTRA_PRICE_FEEDS, report its last answer as of the timestamp, by default the
-# one of the current block. The fork does not receive feed updates, so the answers age past
-# the thresholds of the module: with the wall clock for the hourly feeds, and with every warp
-# for the daily ones. A timestamp ahead of the block keeps the answers fresh through a
-# simulation that moves its own clock forward.
+# refresh_price_feeds [timestamp]: makes every Chainlink-type feed of the live PRICE module
+# report its last answer as of the timestamp, by default the one of the current block. The fork
+# does not receive feed updates, so the answers age past the thresholds of the module: with the
+# wall clock for the hourly feeds, and with every warp for the daily ones. A timestamp ahead of
+# the block keeps the answers fresh through a simulation that moves its own clock forward.
 #
 # The first call for a feed places the code of MockPriceFeed at its address and carries over
 # the answer, the decimals and the round the feed reports at that moment; every call sets the
 # update time. The first call has to come before the fork clock moves: some of the feeds
 # (RedStone) revert in latestRoundData() once their own data is stale.
 refresh_price_feeds() {
-    local mock_code feed data answer decimals round now count=0
-    mock_code="$(jq -r '.deployedBytecode.object' "$REPO_ROOT/out/MockPriceFeed.sol/MockPriceFeed.json")"
+    local mock_artifact mock_code feed data answer decimals round now count=0
+    mock_artifact="$FORGE_OUT_DIR/MockPriceFeed.sol/MockPriceFeed.json"
+    mock_code="$(jq -r '.deployedBytecode.object' "$mock_artifact")"
     [ -n "$mock_code" ] && [ "$mock_code" != "null" ] ||
-        die "out/MockPriceFeed.sol/MockPriceFeed.json has no deployed bytecode; build the repository first"
+        die "$mock_artifact has no deployed bytecode; build the repository first"
     now="${1:-$(block_timestamp)}"
-    for feed in $({
-        chainlink_feeds
-        printf '%s\n' "${EXTRA_PRICE_FEEDS[@]}"
-    } | grep . | tr '[:upper:]' '[:lower:]' | sort -u); do
+    for feed in $(chainlink_feeds | tr '[:upper:]' '[:lower:]' | sort -u); do
         if [ "$(cast code "$feed" --rpc-url "$RPC")" != "$mock_code" ]; then
             data="$(cast call "$feed" 'latestRoundData()(uint80,int256,uint256,uint256,uint80)' \
                 --rpc-url "$RPC")" ||
@@ -320,17 +369,18 @@ owner_address() {
 BATCH_GAS_ESTIMATE_MULTIPLIER="${BATCH_GAS_ESTIMATE_MULTIPLIER:-130}"
 
 # batch_forge <log> <Contract> <signature> <sender> [forge script args...]: one forge script
-# run of a batch entry point with the settings of shell/safeBatchV2.sh in fork mode: the deploy
-# profile, no isolation, and the local broadcast path of BatchScriptV2 (USE_ANVIL_FORK).
+# run of a batch entry point with the settings of shell/safeBatchV2.sh in fork mode: the
+# multisig profile, which runs without isolation, and the local broadcast path of BatchScriptV2
+# (USE_ANVIL_FORK).
 batch_forge() {
     local batch_log="$1" contract="$2" signature="$3" sender="$4"
     shift 4
     (
         cd "$REPO_ROOT" || exit
         set -o pipefail
-        USE_ANVIL_FORK=true FOUNDRY_PROFILE=deploy forge script \
+        USE_ANVIL_FORK=true FOUNDRY_PROFILE=multisig forge script \
             "./src/scripts/ops/batches/${contract}.sol:${contract}" --sig "$signature" "$@" \
-            --rpc-url "$RPC" --sender "$sender" --unlocked --no-isolate --slow \
+            --rpc-url "$RPC" --sender "$sender" --unlocked --slow \
             --gas-estimate-multiplier "$BATCH_GAS_ESTIMATE_MULTIPLIER" \
             "${TX_FLAG_ARGS[@]}" -vvv 2>&1 | tee "$batch_log"
     )
@@ -372,6 +422,32 @@ run_batch_expect_fail() {
     log "OK: ${contract}.${fn} failed with the expected message"
 }
 
+# build_safe_batch <Contract> <function> <log-suffix>: builds a batch entry point for the Safe
+# that owns it, as shell/safeBatchV2.sh does with --multisig true and without --broadcast:
+# BatchScriptV2 simulates and validates the batch, reads the nonce of the Safe, encodes the
+# multisend, prints the hash of the Safe transaction and stops before it signs. It needs neither
+# a signer nor the Safe Transaction Service, and sends nothing: the run fails when a block is
+# mined meanwhile. The sender stands in for a signer of the Safe and holds no key of one.
+build_safe_batch() {
+    local contract="$1" fn="$2" suffix="$3" block_before
+    LAST_BATCH_LOG="$LOG_DIR/batch-${contract}-${fn}${suffix}.log"
+    step "Batch ${contract}.${fn} (Safe path, without --broadcast)"
+    block_before="$(cast block-number --rpc-url "$RPC")"
+    (
+        cd "$REPO_ROOT" || exit
+        set -o pipefail
+        env -u USE_ANVIL_FORK -u USE_TENDERLY_FORK -u FORK -u SAFE_BROADCAST -u SAFE_NONCE \
+            FOUNDRY_PROFILE=multisig forge script \
+            "./src/scripts/ops/batches/${contract}.sol:${contract}" \
+            --sig "${fn}(bool,string,string)()" true "" "" \
+            --rpc-url "$RPC" --sender "$DEPLOYER_ADDR" --slow -vvv 2>&1 | tee "$LAST_BATCH_LOG"
+    ) || die "batch ${contract}.${fn} could not be built for the Safe; see $LAST_BATCH_LOG"
+    expect_log_line "=== Executing batch via Multisig ===" "${contract}.${fn} takes the Safe path"
+    expect_log_line "Safe tx hash (idempotency key):" "${contract}.${fn} encodes the Safe transaction"
+    expect_log_line "Not broadcasting, skipping multisig proposal" "${contract}.${fn} proposes nothing"
+    expect "block number after the Safe path" "$(cast block-number --rpc-url "$RPC")" "$block_before"
+}
+
 # expect_empty_batch <label>: the last batch must have proposed nothing.
 expect_empty_batch() {
     grep -q "No batch targets to execute" "$LAST_BATCH_LOG" ||
@@ -389,6 +465,23 @@ expect_non_empty_batch() {
 # expect_log_line <substring> <label>: the last batch log must carry the substring.
 expect_log_line() {
     grep -qF -- "$1" "$LAST_BATCH_LOG" || die "$2: '$1' not found in $LAST_BATCH_LOG"
+    log "OK: $2"
+}
+
+# expect_log_count <count> <substring> <label>: exactly so many lines of the last batch log must
+# carry the substring.
+expect_log_count() {
+    local found
+    found="$(grep -cF -- "$2" "$LAST_BATCH_LOG" || true)"
+    [ "$found" = "$1" ] || die "$3: '$2' found $found times instead of $1 in $LAST_BATCH_LOG"
+    log "OK: $3"
+}
+
+# reject_log_line <substring> <label>: the last batch log must not carry the substring.
+reject_log_line() {
+    if grep -qF -- "$1" "$LAST_BATCH_LOG"; then
+        die "$2: '$1' found in $LAST_BATCH_LOG"
+    fi
     log "OK: $2"
 }
 

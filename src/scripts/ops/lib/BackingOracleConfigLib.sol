@@ -2,9 +2,9 @@
 // solhint-disable custom-errors
 pragma solidity ^0.8.24;
 
-// Script code, run off-chain by forge: a failed `require` is meant to abort the whole run with
-// its message.
-// forge-lint: disable-start(custom-errors)
+// Script code, run off-chain by forge: calls in loops are simulated rather than paid for
+// on-chain, and a failed `require` is meant to abort the whole run with its message.
+// forge-lint: disable-start(calls-loop,require-revert-in-loop)
 
 // Scripting
 import {VmSafe} from "@forge-std-1.16.2/Vm.sol";
@@ -63,4 +63,4 @@ library BackingOracleConfigLib {
     }
 }
 
-// forge-lint: disable-end(custom-errors)
+// forge-lint: disable-end(calls-loop,require-revert-in-loop)

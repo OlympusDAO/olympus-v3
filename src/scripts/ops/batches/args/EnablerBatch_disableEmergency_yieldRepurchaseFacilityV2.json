@@ -1,0 +1,11 @@
+{
+    "functions": [
+        {
+            "args": {
+                "data": ["0x"],
+                "targets": ["0x0000000000000000000000000000000000000000"]
+            },
+            "name": "disableEmergency"
+        }
+    ]
+}

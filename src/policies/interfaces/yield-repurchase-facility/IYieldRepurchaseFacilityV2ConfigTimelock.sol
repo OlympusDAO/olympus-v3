@@ -29,6 +29,10 @@ import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQ
 ///        `keccak256(abi.encode(YIELD_BUYBACK_SHARE_DOMAIN, vault))`, preimage
 ///        `abi.encode(YIELD_BUYBACK_SHARE_DOMAIN, facility, operator, vault,
 ///        yieldBuybackShare)`;
+///      - the sell-shares mode of a vault: key
+///        `keccak256(abi.encode(SELL_SHARES_DOMAIN, vault))`, preimage
+///        `abi.encode(SELL_SHARES_DOMAIN, facility, operator, vault, sellShares,
+///        asyncRedeem)`, with the two flags of the asset on the facility;
 ///      - the status of a vault: key `keccak256(abi.encode(ASSET_STATUS_DOMAIN, vault))`,
 ///        preimage `abi.encode(ASSET_STATUS_DOMAIN, facility, operator, vault, isAssetEnabled,
 ///        isBackingVault)`, where `isBackingVault` is whether the vault is the backing vault;
@@ -38,55 +42,68 @@ import {ITimelockBatchQueue} from "src/policies/interfaces/utils/ITimelockBatchQ
 ///      - the receivables offset of a Clearinghouse: key
 ///        `keccak256(abi.encode(CLEARINGHOUSE_OFFSET_DOMAIN, clearinghouse))`, preimage
 ///        `abi.encode(CLEARINGHOUSE_OFFSET_DOMAIN, facility, operator, clearinghouse, offset)`;
-///      - the inclusion of a Clearinghouse: key
-///        `keccak256(abi.encode(CLEARINGHOUSE_INCLUSION_DOMAIN, clearinghouse))`, preimage
-///        `abi.encode(CLEARINGHOUSE_INCLUSION_DOMAIN, facility, operator, clearinghouse,
-///        isIncluded)`.
+///      - the status of a Clearinghouse: key
+///        `keccak256(abi.encode(CLEARINGHOUSE_STATUS_DOMAIN, clearinghouse))`, preimage
+///        `abi.encode(CLEARINGHOUSE_STATUS_DOMAIN, facility, operator, clearinghouse, status,
+///        reserve)`, the two values of `clearinghouseStatus` of the facility: the status and
+///        the reserve of the inclusion, which is the zero address unless the Clearinghouse is
+///        included.
 ///
 ///      The hashes compare the state at queue time with the state at execution: a config
 ///      operator or a guarded field that changes and returns to its queue-time value before
 ///      the execution produces the queue-time hash again.
 ///
 ///      `setInitialDiscount` and `setMaxPricePremium` reserve their global domain;
-///      `setYieldBuybackShare` the share domain of its vault; `disableAsset` the status domain
-///      of its vault; `enableAsset` the status and the next yield domains of its vault, since
-///      it zeroes the stored next yield; `decreaseNextYield` the next yield domain of its
-///      vault; `increaseClearinghouseOffset` the offset domain of its Clearinghouse; and
-///      `excludeClearinghouse` the inclusion domain of its Clearinghouse. The hashes exclude
-///      the live `principalReceivables` a Clearinghouse offset is validated against and the
-///      yield snapshots: both move during normal operation, and the facility validates the
-///      offset against the live receivables when the action executes.
+///      `setYieldBuybackShare` the share domain of its vault; `setSellShares` the sell-shares
+///      domain of its vault; `disableAsset` the status domain of its vault; `enableAsset` the
+///      status and the next yield domains of its vault, since it zeroes the stored next yield;
+///      `decreaseNextYield` the next yield domain of its vault; `increaseClearinghouseOffset`
+///      the offset domain of its Clearinghouse; and `excludeClearinghouse` the status domain of
+///      its Clearinghouse. The hashes exclude the live `principalReceivables` a Clearinghouse
+///      offset is validated against and the yield snapshots: both move during normal operation,
+///      and the facility validates the offset against the live receivables when the action
+///      executes.
+///
+///      A change of the sell-shares mode and a change of the status of one vault reserve
+///      different domains, and neither writes a field the other hashes: both can be queued at
+///      the same time, as separate actions or in one batch, and execute in either order.
 ///
 ///      A reserved key is scoped to the configuration policy:
 ///      `keccak256(abi.encode(config, localKey))`, the formula of `ConfigTimelockKeyLib`, with
 ///      the domain constants exposed below. Reserved domains are released only by execution or
 ///      cancellation, so an expired or stale action must be cancelled before its domains can
 ///      be queued again. A direct admin change through the configuration policy of a guarded
-///      field makes the queued action stale, and so does a de-registration of its vault: the
-///      state read of a de-registered vault reverts, so the action cannot execute and holds its
-///      domains until it is cancelled. A vault that is de-registered and registered again
-///      between queueing and execution is not distinguished from its original registration:
-///      the hashes read only the guarded fields, so an action whose guarded fields match the
-///      new registration executes against it.
+///      field makes the queued action stale, and so does a de-registration of its vault or its
+///      replacement by another vault: the state read of a vault that is no longer registered
+///      reverts, so the action cannot execute and holds its domains until it is cancelled. An
+///      action queued for a replaced vault does not follow the asset to the new vault. A vault
+///      that is de-registered or replaced and registered again between queueing and execution
+///      is not distinguished from its original registration: the hashes read only the guarded
+///      fields, so an action whose guarded fields match the new registration executes against
+///      it.
 ///
 ///      Queueing requires this policy to be an active policy of its kernel and enabled, the
 ///      configuration policy to report this policy's kernel, to be an active policy of it and
-///      to be enabled, the caller to hold the yrf_admin role, and the configuration policy to
-///      name this policy as its config operator. Execution is permissionless once the delay
-///      elapses and requires the same states of both policies and the config operator binding;
-///      the facility itself may be disabled, since its configuration setters apply while it is
-///      disabled. Cancellation requires this policy to be an active policy of its kernel. While
-///      the action has not expired it is restricted to the admin role, the emergency role, and
-///      the proposer of the action, identified by address; once the block timestamp is past
-///      `expiresAt` of the action, any caller may cancel it. Cancellation is available while
-///      this policy is disabled, and reads neither the configuration policy nor its config
-///      operator. Enabling and re-enabling this policy require it to be an active policy
-///      of its kernel, the configuration policy to report that kernel and to be an active
-///      policy of it, and the configuration policy to name this policy as its config operator;
-///      the configuration policy may be disabled. `enable` and `disable` accept only an empty
-///      payload, and `disable` is available while this policy is not an active policy of its
-///      kernel. The grace window of `reEnable` must be strictly shorter than
-///      `MAX_GRACE_PERIOD`.
+///      to be enabled, the caller to hold the yrf_admin role, the configuration policy to
+///      name this policy as its config operator, and the facility to be an active policy of
+///      that kernel. Execution is permissionless once the fixed delay `TIMELOCK_DELAY` elapses
+///      and requires the same states of both policies and of the facility and the config
+///      operator binding; the facility itself may be disabled, since its configuration setters
+///      apply while it is disabled. Cancellation requires this policy to be an active policy of
+///      its kernel: while the kernel has it deactivated, no caller can cancel. The proposer of
+///      the action, identified by address whether or not it still holds the yrf_admin role,
+///      and a current holder of the emergency role may cancel it before, during, or after its
+///      execution window; another holder of the yrf_admin role and the admin role alone may
+///      not, so an expired action holds its domains until one of the two cancels it.
+///      Cancellation is available while this policy is disabled, and reads neither the
+///      configuration policy nor its config operator. Enabling and re-enabling this policy
+///      require it to be an active policy of its kernel, the configuration policy to advertise
+///      `IYieldRepurchaseFacilityV2Config`, `IConfigOperator`, and `IEnabler` through ERC165,
+///      to report that kernel and to be an active policy of it, and the configuration policy to
+///      name this policy as its config operator; the configuration policy may be disabled.
+///      `enable` and `disable` accept only an empty payload, and `disable` is available while
+///      this policy is not an active policy of its kernel. The grace window of `reEnable` must
+///      be strictly shorter than `MAX_GRACE_PERIOD`.
 ///
 ///      The queue itself (`executeQueuedAction`, `cancelQueuedAction`, the stored actions,
 ///      `pendingActionId` and the other reservation views) is the `IConfigTimelockBatchQueue`
@@ -107,9 +124,9 @@ interface IYieldRepurchaseFacilityV2ConfigTimelock {
     /// @notice Thrown when `enable` or `disable` is called with a non-empty payload.
     error IYieldRepurchaseFacilityV2ConfigTimelock_InvalidEnablerData();
 
-    /// @notice Thrown when the configuration policy supplied at construction is the zero
-    ///         address or does not advertise `IYieldRepurchaseFacilityV2Config`,
-    ///         `IConfigOperator`, and `IEnabler` through ERC165.
+    /// @notice Thrown when the configuration policy is the zero address or does not advertise
+    ///         `IYieldRepurchaseFacilityV2Config`, `IConfigOperator`, and `IEnabler` through
+    ///         ERC165: at construction, and when `enable` or `reEnable` re-checks it.
     /// @param config The rejected configuration policy address.
     error IYieldRepurchaseFacilityV2ConfigTimelock_InvalidConfig(address config);
 
@@ -134,13 +151,10 @@ interface IYieldRepurchaseFacilityV2ConfigTimelock {
     /// @return config_ The configuration policy address.
     function config() external view returns (address config_);
 
-    /// @notice Returns the minimum accepted timelock delay, in seconds.
+    /// @notice Returns the fixed delay between the queueing of an action and the first
+    ///         timestamp at which it may be executed, in seconds.
     // solhint-disable-next-line func-name-mixedcase
-    function MIN_TIMELOCK_DELAY() external view returns (uint48);
-
-    /// @notice Returns the maximum accepted timelock delay, in seconds.
-    // solhint-disable-next-line func-name-mixedcase
-    function MAX_TIMELOCK_DELAY() external view returns (uint48);
+    function TIMELOCK_DELAY() external view returns (uint48);
 
     /// @notice Returns the length of the window after `executableAt` during which a queued
     ///         action may be executed before it expires, in seconds.
@@ -170,6 +184,13 @@ interface IYieldRepurchaseFacilityV2ConfigTimelock {
     // solhint-disable-next-line func-name-mixedcase
     function YIELD_BUYBACK_SHARE_DOMAIN() external view returns (bytes32 domain);
 
+    /// @notice Returns the domain constant of the sell-shares mode of a vault: whether its bond
+    ///         markets pay out the vault shares. The state hash covers the asynchronous
+    ///         redemption flag of the asset as well.
+    /// @return domain The domain constant.
+    // solhint-disable-next-line func-name-mixedcase
+    function SELL_SHARES_DOMAIN() external view returns (bytes32 domain);
+
     /// @notice Returns the domain constant of the status of a vault: whether the asset is
     ///         enabled and whether it is the backing vault.
     /// @return domain The domain constant.
@@ -186,11 +207,11 @@ interface IYieldRepurchaseFacilityV2ConfigTimelock {
     // solhint-disable-next-line func-name-mixedcase
     function CLEARINGHOUSE_OFFSET_DOMAIN() external view returns (bytes32 domain);
 
-    /// @notice Returns the domain constant of the inclusion of a Clearinghouse in the backing
-    ///         yield.
+    /// @notice Returns the domain constant of the status of a Clearinghouse: its status and the
+    ///         reserve it is included to.
     /// @return domain The domain constant.
     // solhint-disable-next-line func-name-mixedcase
-    function CLEARINGHOUSE_INCLUSION_DOMAIN() external view returns (bytes32 domain);
+    function CLEARINGHOUSE_STATUS_DOMAIN() external view returns (bytes32 domain);
 
     // ============ QUEUE FUNCTIONS ============ //
 
@@ -203,6 +224,22 @@ interface IYieldRepurchaseFacilityV2ConfigTimelock {
     function queueSetYieldBuybackShare(
         address vault_,
         uint256 newShare_
+    ) external returns (uint64 actionId);
+
+    /// @notice Queues a `setSellShares` call on the configuration policy. Intended to be
+    ///         callable only by the yrf_admin role while the timelock is enabled and named as
+    ///         config operator.
+    /// @dev Both directions can be queued. A change of the stored mode or of the
+    ///      asynchronous-redemption flag of the asset between the queueing and the execution
+    ///      leaves the action unable to execute, unless the field returns to its queue-time
+    ///      value.
+    /// @param vault_ The registered vault.
+    /// @param sellShares_ Whether bond markets pay out the vault shares; must differ from the
+    ///        stored mode, and must be set for an asset flagged `asyncRedeem`.
+    /// @return actionId The queued action ID.
+    function queueSetSellShares(
+        address vault_,
+        bool sellShares_
     ) external returns (uint64 actionId);
 
     /// @notice Queues a `setInitialDiscount` call on the configuration policy. Intended to be
@@ -253,7 +290,10 @@ interface IYieldRepurchaseFacilityV2ConfigTimelock {
     /// @notice Queues an `excludeClearinghouse` call on the configuration policy. Intended to be
     ///         callable only by the yrf_admin role while the timelock is enabled and named as
     ///         config operator.
-    /// @param clearinghouse_ The included Clearinghouse address.
+    /// @dev A Clearinghouse with the default status and an included one can be queued for an
+    ///      exclusion. A change of the status or of the reserve of the inclusion between the
+    ///      queueing and the execution leaves the action unable to execute.
+    /// @param clearinghouse_ The Clearinghouse address; must not be excluded.
     /// @return actionId The queued action ID.
     function queueExcludeClearinghouse(address clearinghouse_) external returns (uint64 actionId);
 
@@ -283,12 +323,4 @@ interface IYieldRepurchaseFacilityV2ConfigTimelock {
     function queueBatch(
         ITimelockBatchQueue.BatchAction[] memory actions_
     ) external returns (uint64 actionId);
-
-    // ============ CONFIGURATION ============ //
-
-    /// @notice Sets the delay applied to actions queued afterwards. Already queued actions keep
-    ///         their stored timestamps. Intended to be callable only by the admin role while the
-    ///         timelock is an active policy of its kernel, whether or not it is enabled.
-    /// @param delay_ The new delay, in seconds, within the accepted bounds.
-    function setTimelockDelay(uint48 delay_) external;
 }

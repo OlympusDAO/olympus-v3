@@ -8,13 +8,22 @@
 # ./verify_etherscan.sh
 #   --address <contract-address>
 #   --metadata <metadata-json-file>
-#   [--constructor_args <constructor-args>]
+#   [--constructor_args <ABI-encoded-constructor-args>]
 #   [--compiler_version <version>]
 #   [--optimizer_runs <runs>]
 #   [--libraries <path:name:address,path:name:address,...>]
 #   [--chain <chain-name-or-url>]
 #   [--verify <true/false>]
 #   [--env <env-file>]
+#
+# The API key is read from ETHERSCAN_API_KEY, or from ETHERSCAN_KEY when it is not set. It
+# reaches forge through the environment only.
+#
+# Forge does not work out constructor arguments by itself: a contract whose constructor takes
+# any needs --constructor_args.
+#
+# VERIFIER_URL in the environment or in the --env file selects a custom verifier. For Etherscan,
+# the ID of a chain that is not given as a number is read from its RPC.
 #
 # Examples:
 # ./verify_etherscan.sh --address 0x123... --metadata out/Heart.sol/OlympusHeart.0.8.15.json --chain mainnet
@@ -119,8 +128,9 @@ if [ -z "$OPTIMIZER_RUNS_OVERRIDE" ] && ([ "$OPTIMIZER_RUNS" = "null" ] || [ -z 
 fi
 
 # Validate environment variables for verification
-if [ -z "$ETHERSCAN_KEY" ]; then
-    echo "ERROR: No Etherscan API key found. Set ETHERSCAN_KEY in environment file."
+ETHERSCAN_API_KEY=${ETHERSCAN_API_KEY:-${ETHERSCAN_KEY:-}}
+if [ -z "$ETHERSCAN_API_KEY" ]; then
+    echo "ERROR: No Etherscan API key found. Set ETHERSCAN_API_KEY (or ETHERSCAN_KEY) in environment file."
     exit 1
 fi
 
@@ -148,7 +158,7 @@ fi
 if [ -n "$CONSTRUCTOR_ARGS" ]; then
     echo "  Constructor args: $CONSTRUCTOR_ARGS"
 else
-    echo "  Constructor args: (auto-detected from cache)"
+    echo "  Constructor args: none (pass --constructor_args for a constructor that takes any)"
 fi
 
 if [ -n "$LIBRARIES" ]; then
@@ -168,27 +178,31 @@ if [ "$VERIFY" != "true" ]; then
     exit 0
 fi
 
-# Build verification command
-VERIFY_CMD="FOUNDRY_PROFILE=deploy forge verify-contract --watch"
+# Build the arguments of forge verify-contract. Compiler version and optimizer runs are always
+# passed (forge auto-detection can be unreliable).
+VERIFY_ARGS=(--watch
+    --compiler-version "$COMPILER_VERSION"
+    --num-of-optimizations "$OPTIMIZER_RUNS")
 
-# Always pass compiler version and optimizer runs (forge auto-detection can be unreliable)
-VERIFY_CMD="$VERIFY_CMD --compiler-version $COMPILER_VERSION --num-of-optimizations $OPTIMIZER_RUNS"
-
-# Add verifier configuration
+# Forge takes VERIFIER_URL and VERIFIER_API_KEY from the environment, and from the .env of the
+# repository root when the environment lacks them; the key overrides ETHERSCAN_API_KEY. An
+# explicit URL and both key variables leave neither to be filled in.
+export ETHERSCAN_API_KEY
+export VERIFIER_API_KEY="$ETHERSCAN_API_KEY"
 if [ -n "$VERIFIER_URL" ]; then
-    # Use custom verifier with URL and API key
-    VERIFY_CMD="$VERIFY_CMD --verifier custom --verifier-url $VERIFIER_URL --verifier-api-key $ETHERSCAN_KEY"
+    VERIFY_ARGS+=(--verifier custom --verifier-url "$VERIFIER_URL" --chain "$chain")
 else
-    # Use etherscan verifier with API key
-    VERIFY_CMD="$VERIFY_CMD --verifier etherscan --verifier-api-key $ETHERSCAN_KEY"
+    CHAIN_ID="$chain"
+    if [[ ! "$CHAIN_ID" =~ ^[0-9]+$ ]]; then
+        CHAIN_ID=$(cast chain-id --rpc-url "$chain")
+    fi
+    ETHERSCAN_URL=$(verifier_url etherscan "$CHAIN_ID")
+    VERIFY_ARGS+=(--verifier etherscan --verifier-url "$ETHERSCAN_URL" --chain "$CHAIN_ID")
 fi
-
-# Add chain parameter (can be chain name or URL)
-VERIFY_CMD="$VERIFY_CMD --chain $chain"
 
 # Add constructor args if provided
 if [ -n "$CONSTRUCTOR_ARGS" ]; then
-    VERIFY_CMD="$VERIFY_CMD --constructor-args $CONSTRUCTOR_ARGS"
+    VERIFY_ARGS+=(--constructor-args "$CONSTRUCTOR_ARGS")
 fi
 
 # Add libraries if provided (comma-separated <path>:<name>:<address> entries, repeated
@@ -196,20 +210,21 @@ fi
 if [ -n "$LIBRARIES" ]; then
     IFS=',' read -ra LIBRARY_ENTRIES <<< "$LIBRARIES"
     for LIBRARY_ENTRY in "${LIBRARY_ENTRIES[@]}"; do
-        VERIFY_CMD="$VERIFY_CMD --libraries $LIBRARY_ENTRY"
+        VERIFY_ARGS+=(--libraries "$LIBRARY_ENTRY")
     done
 fi
 
 # Add contract address and path
-VERIFY_CMD="$VERIFY_CMD $address $CONTRACT_PATH"
+VERIFY_ARGS+=("$address" "$CONTRACT_PATH")
 
 echo ""
 echo "Running verification command:"
-echo "$VERIFY_CMD"
-echo ""
+printf 'FOUNDRY_PROFILE=deploy forge verify-contract'
+printf ' %q' "${VERIFY_ARGS[@]}"
+printf '\n\n'
 
 # Execute verification
-eval $VERIFY_CMD
+FOUNDRY_PROFILE=deploy forge verify-contract "${VERIFY_ARGS[@]}"
 
 echo ""
 echo "Verification completed!"

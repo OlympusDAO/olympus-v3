@@ -60,7 +60,7 @@ abstract contract TimelockBatchScript is BatchScriptV2 {
         bool useDaoMS_,
         string calldata argsFile_,
         string calldata ledgerDerivationPath_
-    ) external setUpWithEmergencyMS(useDaoMS_, argsFile_, ledgerDerivationPath_) {
+    ) external virtual setUpWithEmergencyMS(useDaoMS_, argsFile_, ledgerDerivationPath_) {
         _cancelQueuedAction("cancelQueuedActionEmergency");
     }
 

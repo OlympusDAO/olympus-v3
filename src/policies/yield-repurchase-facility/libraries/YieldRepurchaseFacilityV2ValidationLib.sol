@@ -2,31 +2,39 @@
 pragma solidity ^0.8.24;
 
 // Interfaces
-import {IGenericClearinghouse} from "src/policies/interfaces/IGenericClearinghouse.sol";
 import {IYieldRepurchaseFacilityV2} from "src/policies/interfaces/yield-repurchase-facility/IYieldRepurchaseFacilityV2.sol";
 
 // Libraries
+import {YieldRepurchaseFacilityV2ClearinghouseReadLib} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2ClearinghouseReadLib.sol";
 import {YieldRepurchaseFacilityV2Constants} from "src/policies/yield-repurchase-facility/libraries/YieldRepurchaseFacilityV2Constants.sol";
 
 /// @title YieldRepurchaseFacilityV2ValidationLib
 /// @notice An internal library of the value rules of the YieldRepurchaseFacilityV2
 ///         configuration: the bounds of the market parameters and of the yield buyback
-///         share, the receivables bound of a Clearinghouse offset, the compare-and-set
-///         rule of a next-yield correction, and the status conditions of an asset and
-///         of a Clearinghouse.
+///         share, the non-zero weekly yield cap, the receivables bound of a Clearinghouse
+///         offset, the gas requirement of a read of a Clearinghouse that decides a change, the
+///         compare-and-set rule of a next-yield correction, the status conditions of an asset,
+///         the conditions of a change of its sell-shares mode, and the conditions of the
+///         exclusion of a Clearinghouse.
 /// @dev The functions are internal and take values, so they are compiled into the
 ///      facility, into its linked libraries, and into the configuration policy: each
 ///      value rule is defined once, and the setters of the facility and the validation
 ///      functions of the configuration policy reject the same values with the same
-///      errors, which belong to the facility interface. The tolerant read of the
-///      Clearinghouse receivables is a private helper of this library; the
-///      Clearinghouse library and the lens read the receivables the same way.
+///      errors, which belong to the facility interface. The Clearinghouse receivables are
+///      read through `YieldRepurchaseFacilityV2ClearinghouseReadLib`.
 library YieldRepurchaseFacilityV2ValidationLib {
     /// @notice Reverts unless the share is at most 100% (`1e18`).
     /// @param share_ The yield buyback share (`1e18` = 100%).
     function requireValidYieldBuybackShare(uint256 share_) internal pure {
         if (share_ > YieldRepurchaseFacilityV2Constants.ONE_HUNDRED_PERCENT)
             revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_YieldBuybackShareTooHigh();
+    }
+
+    /// @notice Reverts when a weekly yield cap is zero.
+    /// @param weeklyYieldCap_ The weekly yield cap, in reserve units per weekly reset.
+    function requireNonzeroWeeklyYieldCap(uint128 weeklyYieldCap_) internal pure {
+        if (weeklyYieldCap_ == 0)
+            revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_ZeroWeeklyYieldCap();
     }
 
     /// @notice Reverts unless the discount is less than 100% (`1e18`).
@@ -43,14 +51,40 @@ library YieldRepurchaseFacilityV2ValidationLib {
             revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_MaxPricePremiumTooHigh();
     }
 
+    /// @notice Reverts unless the remaining gas covers one read of a Clearinghouse in full
+    ///         (`YieldRepurchaseFacilityV2ClearinghouseReadLib.hasReadGas`).
+    /// @dev Called before each read of a Clearinghouse whose answer decides a change of the
+    ///      configuration. A read that is handed less than its gas limit can fail for lack of
+    ///      gas, and a Clearinghouse can answer by the gas it is handed: either would let the gas
+    ///      of the caller decide the change. With the requirement met, the read is handed its
+    ///      whole limit.
+    ///
+    ///      Reverts if the remaining gas is below
+    ///      `YieldRepurchaseFacilityV2ClearinghouseReadLib.READ_GAS_REQUIREMENT`
+    ///      (`IYieldRepurchaseFacilityV2_InsufficientClearinghouseReadGas`).
+    function requireClearinghouseReadGas() internal view {
+        (bool sufficient, uint256 available) = YieldRepurchaseFacilityV2ClearinghouseReadLib
+            .hasReadGas();
+        if (!sufficient)
+            revert IYieldRepurchaseFacilityV2
+                .IYieldRepurchaseFacilityV2_InsufficientClearinghouseReadGas(
+                    YieldRepurchaseFacilityV2ClearinghouseReadLib.READ_GAS_REQUIREMENT,
+                    available
+                );
+    }
+
     /// @notice Reverts unless a cumulative receivables offset is within the live
     ///         `principalReceivables` of a Clearinghouse.
-    /// @dev The receivables are read tolerantly: a read that reverts counts as zero, so
-    ///      such a Clearinghouse accepts only a zero offset.
+    /// @dev The receivables are read after the gas requirement of the read
+    ///      (`requireClearinghouseReadGas`), so the bound is checked against the answer the
+    ///      Clearinghouse gives to a read with its whole gas limit. A read of the receivables
+    ///      that fails counts as zero, so such a Clearinghouse accepts only a zero offset.
     ///
     ///      Reverts if:
     ///      - `clearinghouse_` is the zero address
     ///        (`IYieldRepurchaseFacilityV2_ZeroAddress`).
+    ///      - The remaining gas does not cover the read of the receivables
+    ///        (`IYieldRepurchaseFacilityV2_InsufficientClearinghouseReadGas`).
     ///      - `offset_` exceeds the current `principalReceivables`
     ///        (`IYieldRepurchaseFacilityV2_OffsetExceedsReceivables`).
     /// @param clearinghouse_ The Clearinghouse address.
@@ -59,7 +93,10 @@ library YieldRepurchaseFacilityV2ValidationLib {
         if (clearinghouse_ == address(0))
             revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_ZeroAddress();
 
-        uint256 receivables = _readPrincipalReceivables(clearinghouse_);
+        requireClearinghouseReadGas();
+        // A failed read reports zero receivables, so its flag is not used
+        (, uint256 receivables) = YieldRepurchaseFacilityV2ClearinghouseReadLib
+            .readPrincipalReceivables(clearinghouse_);
         if (offset_ > receivables)
             revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_OffsetExceedsReceivables(
                 clearinghouse_,
@@ -125,22 +162,45 @@ library YieldRepurchaseFacilityV2ValidationLib {
             revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_VaultIsBackingVault();
     }
 
-    /// @notice Reverts unless the Clearinghouse is included in the backing yield.
-    /// @param included_ The stored inclusion flag of the Clearinghouse.
-    function requireClearinghouseIncluded(bool included_) internal pure {
-        if (!included_)
-            revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_ClearinghouseNotIncluded();
+    /// @notice Reverts unless the sell-shares mode of an asset can change to the requested one.
+    /// @dev Reverts if:
+    ///      - `requested_` equals `current_`
+    ///        (`IYieldRepurchaseFacilityV2_SellSharesUnchanged`).
+    ///      - `requested_` is unset while the asset is flagged `asyncRedeem`
+    ///        (`IYieldRepurchaseFacilityV2_AsyncRedeemRequiresSellShares`): the reserve mode
+    ///        redeems the held shares synchronously.
+    /// @param current_ The stored `sellShares` mode of the asset.
+    /// @param requested_ The requested mode.
+    /// @param asyncRedeem_ The stored `asyncRedeem` flag of the asset.
+    function requireSellSharesChange(
+        bool current_,
+        bool requested_,
+        bool asyncRedeem_
+    ) internal pure {
+        if (requested_ == current_)
+            revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_SellSharesUnchanged();
+        if (!requested_ && asyncRedeem_)
+            revert IYieldRepurchaseFacilityV2
+                .IYieldRepurchaseFacilityV2_AsyncRedeemRequiresSellShares();
     }
 
-    /// @notice Reads the Clearinghouse's `principalReceivables`, treating a revert as
-    ///         zero.
-    function _readPrincipalReceivables(address clearinghouse_) private view returns (uint256) {
-        try IGenericClearinghouse(clearinghouse_).principalReceivables() returns (
-            uint256 receivables
-        ) {
-            return receivables;
-        } catch {
-            return 0;
-        }
+    /// @notice Reverts unless a Clearinghouse can be excluded: its address is not the zero
+    ///         address and its status is not `Excluded`.
+    /// @dev Reverts if:
+    ///      - `clearinghouse_` is the zero address
+    ///        (`IYieldRepurchaseFacilityV2_ZeroAddress`).
+    ///      - `status_` is `Excluded`
+    ///        (`IYieldRepurchaseFacilityV2_ClearinghouseStatusUnchanged`).
+    /// @param clearinghouse_ The Clearinghouse address.
+    /// @param status_ The status of the Clearinghouse in the facility.
+    function requireClearinghouseExcludable(
+        address clearinghouse_,
+        IYieldRepurchaseFacilityV2.ClearinghouseStatus status_
+    ) internal pure {
+        if (clearinghouse_ == address(0))
+            revert IYieldRepurchaseFacilityV2.IYieldRepurchaseFacilityV2_ZeroAddress();
+        if (status_ == IYieldRepurchaseFacilityV2.ClearinghouseStatus.Excluded)
+            revert IYieldRepurchaseFacilityV2
+                .IYieldRepurchaseFacilityV2_ClearinghouseStatusUnchanged(clearinghouse_, status_);
     }
 }

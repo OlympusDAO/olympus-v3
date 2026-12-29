@@ -43,15 +43,19 @@ import {ADMIN_ROLE, YRF_ADMIN_ROLE} from "src/policies/utils/RoleDefinitions.sol
 ///      The validation functions apply the value rules of the operator setters
 ///      (`YieldRepurchaseFacilityV2ValidationLib`, which the facility compiles as well) to the
 ///      live state of the facility, read through its getters, so that the config timelock can
-///      reject an action when it is queued. They apply no authorization gate and no
-///      enabled-state gate. The facility setter applies the same rules again when the action
-///      executes, and stays the final check.
+///      reject an action when it is queued. Each of them first requires the bound facility to
+///      be an active policy of this policy's kernel (`_requireFacilityActive`), the condition
+///      under which the facility setter accepts the call. They apply no authorization gate
+///      and no enabled-state gate, and do not read the Kernel activity of this policy. The
+///      facility setter applies the same rules again when the action executes, and stays the
+///      final check.
 ///
 ///      Lifecycle: `enable` (admin) and `reEnable` (yrf_admin, within the grace window) require
-///      this policy to be an active policy of its kernel, and the bound facility to be an active
-///      policy of that kernel, to report it as its own, and to name this policy as its
-///      configurator; `disable` (emergency or admin) leaves the binding and the config operator
-///      in place and is available while this policy is not an active policy of its kernel.
+///      this policy to be an active policy of its kernel, and the bound facility to advertise
+///      the interfaces `setFacility` requires, to be an active policy of that kernel, to report
+///      it as its own, and to name this policy as its configurator; `disable` (emergency or
+///      admin) leaves the binding and the config operator in place and is available while this
+///      policy is not an active policy of its kernel.
 ///      `enable` and `disable` accept only an empty payload. The grace window is strictly
 ///      shorter than one weekly cycle of the facility (`MAX_GRACE_PERIOD`). The facility is
 ///      bound once through `setFacility`, while this policy is disabled.
@@ -72,8 +76,9 @@ contract YieldRepurchaseFacilityV2Config is
     uint32 public constant override MAX_GRACE_PERIOD =
         YieldRepurchaseFacilityV2Constants.MAX_GRACE_PERIOD;
 
-    /// @notice The number of interfaces `setFacility` requires the facility to advertise:
-    ///         `IYieldRepurchaseFacilityV2Write` and `IYieldRepurchaseFacilityV2View`.
+    /// @notice The number of interfaces `setFacility`, `enable`, and `reEnable` require the
+    ///         facility to advertise: `IYieldRepurchaseFacilityV2Write` and
+    ///         `IYieldRepurchaseFacilityV2View`.
     uint256 internal constant _FACILITY_INTERFACE_COUNT = 2;
 
     /// @notice Keycode for the ROLES module dependency.
@@ -165,25 +170,19 @@ contract YieldRepurchaseFacilityV2Config is
     ///      - The contract is enabled.
     ///      - The caller does not hold the admin role.
     ///      - A facility is already bound.
-    ///      - `facility_` is the zero address
-    ///        (`IYieldRepurchaseFacilityV2Config_InvalidFacility`).
+    ///      - `facility_` is the zero address, or does not advertise
+    ///        `IYieldRepurchaseFacilityV2Write` and `IYieldRepurchaseFacilityV2View` through
+    ///        ERC165 (`IYieldRepurchaseFacilityV2Config_InvalidFacility`).
     ///      - `facility_` does not report this policy's kernel through a readable `kernel()`,
     ///        or is not an active policy of it (`PolicyDependency` errors).
-    ///      - `facility_` does not advertise `IYieldRepurchaseFacilityV2Write` and
-    ///        `IYieldRepurchaseFacilityV2View` through ERC165.
-    // `_requireFacilityActive` rejects the zero address
+    // `_requireFacilityInterfaces` rejects the zero address
     // forge-lint: disable-next-item(missing-zero-check)
     function setFacility(
         address facility_
     ) external override givenActive givenDisabled onlyAdminRole {
         if (facility != address(0)) revert IYieldRepurchaseFacilityV2Config_FacilityAlreadySet();
+        _requireFacilityInterfaces(facility_);
         _requireFacilityActive(facility_);
-
-        bytes4[] memory interfaceIds = new bytes4[](_FACILITY_INTERFACE_COUNT);
-        interfaceIds[0] = type(IYieldRepurchaseFacilityV2Write).interfaceId;
-        interfaceIds[1] = type(IYieldRepurchaseFacilityV2View).interfaceId;
-        if (!ERC165Checker.supportsAllInterfaces(facility_, interfaceIds))
-            revert IYieldRepurchaseFacilityV2Config_InvalidFacility(facility_);
 
         facility = facility_;
         emit FacilitySet(facility_);
@@ -222,12 +221,12 @@ contract YieldRepurchaseFacilityV2Config is
     ///        (`IYieldRepurchaseFacilityV2Config_PolicyNotActive`).
     ///      - The contract is disabled.
     ///      - The caller does not hold the admin role.
-    ///      - The facility rejects the call (see `YieldRepurchaseFacilityV2.setSellShares`).
-    function setSellShares(
+    ///      - The facility rejects the call (see `YieldRepurchaseFacilityV2.replaceAsset`).
+    function replaceAsset(
         address vault_,
-        bool sellShares_
+        address newVault_
     ) external override givenActive givenEnabled onlyAdminRole {
-        _facility().setSellShares(vault_, sellShares_);
+        _facility().replaceAsset(vault_, newVault_);
     }
 
     /// @inheritdoc IYieldRepurchaseFacilityV2Config
@@ -281,9 +280,54 @@ contract YieldRepurchaseFacilityV2Config is
     ///      - The facility rejects the call (see
     ///        `YieldRepurchaseFacilityV2.includeClearinghouse`).
     function includeClearinghouse(
+        address clearinghouse_,
+        address reserve_
+    ) external override givenActive givenEnabled onlyAdminRole {
+        _facility().includeClearinghouse(clearinghouse_, reserve_);
+    }
+
+    /// @inheritdoc IYieldRepurchaseFacilityV2Config
+    /// @dev Reverts if:
+    ///      - This policy is not an active policy of its kernel
+    ///        (`IYieldRepurchaseFacilityV2Config_PolicyNotActive`).
+    ///      - The contract is disabled.
+    ///      - The caller does not hold the admin role.
+    ///      - The facility rejects the call (see
+    ///        `YieldRepurchaseFacilityV2.resetClearinghouse`).
+    function resetClearinghouse(
         address clearinghouse_
     ) external override givenActive givenEnabled onlyAdminRole {
-        _facility().includeClearinghouse(clearinghouse_);
+        _facility().resetClearinghouse(clearinghouse_);
+    }
+
+    /// @inheritdoc IYieldRepurchaseFacilityV2Config
+    /// @dev Reverts if:
+    ///      - This policy is not an active policy of its kernel
+    ///        (`IYieldRepurchaseFacilityV2Config_PolicyNotActive`).
+    ///      - The contract is disabled.
+    ///      - The caller does not hold the admin role.
+    ///      - The facility rejects the call (see
+    ///        `YieldRepurchaseFacilityV2.setClearinghouseYieldCap`).
+    function setClearinghouseYieldCap(
+        address vault_,
+        uint128 newCap_
+    ) external override givenActive givenEnabled onlyAdminRole {
+        _facility().setClearinghouseYieldCap(vault_, newCap_);
+    }
+
+    /// @inheritdoc IYieldRepurchaseFacilityV2Config
+    /// @dev Reverts if:
+    ///      - This policy is not an active policy of its kernel
+    ///        (`IYieldRepurchaseFacilityV2Config_PolicyNotActive`).
+    ///      - The contract is disabled.
+    ///      - The caller does not hold the admin role.
+    ///      - The facility rejects the call (see
+    ///        `YieldRepurchaseFacilityV2.setWeeklyYieldCap`).
+    function setWeeklyYieldCap(
+        address vault_,
+        uint128 newCap_
+    ) external override givenActive givenEnabled onlyAdminRole {
+        _facility().setWeeklyYieldCap(vault_, newCap_);
     }
 
     // ========== OPERATOR FUNCTIONS ========== //
@@ -301,6 +345,20 @@ contract YieldRepurchaseFacilityV2Config is
         uint256 newShare_
     ) external override givenActive givenEnabled onlyConfigOperatorOrAdmin {
         _facility().setYieldBuybackShare(vault_, newShare_);
+    }
+
+    /// @inheritdoc IYieldRepurchaseFacilityV2Config
+    /// @dev Reverts if:
+    ///      - This policy is not an active policy of its kernel
+    ///        (`IYieldRepurchaseFacilityV2Config_PolicyNotActive`).
+    ///      - The contract is disabled.
+    ///      - The caller is neither the config operator nor an admin.
+    ///      - The facility rejects the call (see `YieldRepurchaseFacilityV2.setSellShares`).
+    function setSellShares(
+        address vault_,
+        bool sellShares_
+    ) external override givenActive givenEnabled onlyConfigOperatorOrAdmin {
+        _facility().setSellShares(vault_, sellShares_);
     }
 
     /// @inheritdoc IYieldRepurchaseFacilityV2Config
@@ -403,6 +461,8 @@ contract YieldRepurchaseFacilityV2Config is
 
     /// @inheritdoc IYieldRepurchaseFacilityV2Config
     /// @dev Reverts if:
+    ///      - The facility is unset, or is not an active policy of this policy's kernel (see
+    ///        `_requireFacilityActive`).
     ///      - The vault is not registered on the facility
     ///        (`IYieldRepurchaseFacilityV2_AssetNotRegistered`).
     ///      - The share exceeds 100% (`1e18`)
@@ -411,32 +471,62 @@ contract YieldRepurchaseFacilityV2Config is
         address vault_,
         uint256 newShare_
     ) external view override {
+        _requireFacilityActive(facility);
         _requireRegistered(vault_);
         YieldRepurchaseFacilityV2ValidationLib.requireValidYieldBuybackShare(newShare_);
     }
 
     /// @inheritdoc IYieldRepurchaseFacilityV2Config
     /// @dev Reverts if:
+    ///      - The facility is unset, or is not an active policy of this policy's kernel (see
+    ///        `_requireFacilityActive`).
+    ///      - The vault is not registered on the facility
+    ///        (`IYieldRepurchaseFacilityV2_AssetNotRegistered`).
+    ///      - The stored mode already equals `sellShares_`
+    ///        (`IYieldRepurchaseFacilityV2_SellSharesUnchanged`).
+    ///      - `sellShares_` is unset while the asset is flagged `asyncRedeem`
+    ///        (`IYieldRepurchaseFacilityV2_AsyncRedeemRequiresSellShares`).
+    function validateSetSellShares(address vault_, bool sellShares_) external view override {
+        _requireFacilityActive(facility);
+        IYieldRepurchaseFacilityV2.ReserveAsset memory config = _requireRegistered(vault_);
+        YieldRepurchaseFacilityV2ValidationLib.requireSellSharesChange(
+            config.sellShares,
+            sellShares_,
+            config.asyncRedeem
+        );
+    }
+
+    /// @inheritdoc IYieldRepurchaseFacilityV2Config
+    /// @dev Reverts if:
+    ///      - The facility is unset, or is not an active policy of this policy's kernel (see
+    ///        `_requireFacilityActive`).
     ///      - The discount is not less than 100% (`1e18`)
     ///        (`IYieldRepurchaseFacilityV2_InitialDiscountTooHigh`).
-    function validateSetInitialDiscount(uint256 initialDiscount_) external pure override {
+    function validateSetInitialDiscount(uint256 initialDiscount_) external view override {
+        _requireFacilityActive(facility);
         YieldRepurchaseFacilityV2ValidationLib.requireValidInitialDiscount(initialDiscount_);
     }
 
     /// @inheritdoc IYieldRepurchaseFacilityV2Config
     /// @dev Reverts if:
+    ///      - The facility is unset, or is not an active policy of this policy's kernel (see
+    ///        `_requireFacilityActive`).
     ///      - The premium is above 1,000% (`10e18`)
     ///        (`IYieldRepurchaseFacilityV2_MaxPricePremiumTooHigh`).
-    function validateSetMaxPricePremium(uint256 maxPricePremium_) external pure override {
+    function validateSetMaxPricePremium(uint256 maxPricePremium_) external view override {
+        _requireFacilityActive(facility);
         YieldRepurchaseFacilityV2ValidationLib.requireValidMaxPricePremium(maxPricePremium_);
     }
 
     /// @inheritdoc IYieldRepurchaseFacilityV2Config
     /// @dev Reverts if:
+    ///      - The facility is unset, or is not an active policy of this policy's kernel (see
+    ///        `_requireFacilityActive`).
     ///      - The vault is not registered on the facility
     ///        (`IYieldRepurchaseFacilityV2_AssetNotRegistered`).
     ///      - The asset is enabled (`IYieldRepurchaseFacilityV2_AssetEnabled`).
     function validateEnableAsset(address vault_) external view override {
+        _requireFacilityActive(facility);
         YieldRepurchaseFacilityV2ValidationLib.requireAssetDisabled(
             _requireRegistered(vault_).isAssetEnabled
         );
@@ -444,11 +534,14 @@ contract YieldRepurchaseFacilityV2Config is
 
     /// @inheritdoc IYieldRepurchaseFacilityV2Config
     /// @dev Reverts if:
+    ///      - The facility is unset, or is not an active policy of this policy's kernel (see
+    ///        `_requireFacilityActive`).
     ///      - The vault is not registered on the facility
     ///        (`IYieldRepurchaseFacilityV2_AssetNotRegistered`).
     ///      - The asset is disabled (`IYieldRepurchaseFacilityV2_AssetDisabled`).
     ///      - The vault is the backing vault (`IYieldRepurchaseFacilityV2_VaultIsBackingVault`).
     function validateDisableAsset(address vault_) external view override {
+        _requireFacilityActive(facility);
         YieldRepurchaseFacilityV2ValidationLib.requireAssetEnabled(
             _requireRegistered(vault_).isAssetEnabled
         );
@@ -460,11 +553,22 @@ contract YieldRepurchaseFacilityV2Config is
 
     /// @inheritdoc IYieldRepurchaseFacilityV2Config
     /// @dev Reverts if:
-    ///      - The Clearinghouse is not included
-    ///        (`IYieldRepurchaseFacilityV2_ClearinghouseNotIncluded`).
+    ///      - The facility is unset, or is not an active policy of this policy's kernel (see
+    ///        `_requireFacilityActive`).
+    ///      - The Clearinghouse is the zero address
+    ///        (`IYieldRepurchaseFacilityV2_ZeroAddress`).
+    ///      - The Clearinghouse is excluded
+    ///        (`IYieldRepurchaseFacilityV2_ClearinghouseStatusUnchanged`).
     function validateExcludeClearinghouse(address clearinghouse_) external view override {
-        YieldRepurchaseFacilityV2ValidationLib.requireClearinghouseIncluded(
-            _facilityView().isClearinghouseIncluded(clearinghouse_)
+        _requireFacilityActive(facility);
+        // The reserve of the inclusion is not a condition of the exclusion
+        // forge-lint: disable-start(unused-return)
+        (IYieldRepurchaseFacilityV2.ClearinghouseStatus status, ) = _facilityView()
+            .clearinghouseStatus(clearinghouse_);
+        // forge-lint: disable-end(unused-return)
+        YieldRepurchaseFacilityV2ValidationLib.requireClearinghouseExcludable(
+            clearinghouse_,
+            status
         );
     }
 
@@ -473,14 +577,19 @@ contract YieldRepurchaseFacilityV2Config is
     ///      reverts with an overflow panic before the Clearinghouse is checked.
     ///
     ///      Reverts if:
+    ///      - The facility is unset, or is not an active policy of this policy's kernel (see
+    ///        `_requireFacilityActive`).
     ///      - The Clearinghouse is the zero address
     ///        (`IYieldRepurchaseFacilityV2_ZeroAddress`).
+    ///      - The remaining gas does not cover the `principalReceivables()` read
+    ///        (`IYieldRepurchaseFacilityV2_InsufficientClearinghouseReadGas`).
     ///      - The resulting offset exceeds the current `principalReceivables`
     ///        (`IYieldRepurchaseFacilityV2_OffsetExceedsReceivables`).
     function validateIncreaseClearinghouseOffset(
         address clearinghouse_,
         uint256 additionalOffset_
     ) external view override {
+        _requireFacilityActive(facility);
         YieldRepurchaseFacilityV2ValidationLib.requireOffsetWithinReceivables(
             clearinghouse_,
             _facilityView().clearinghouseOffset(clearinghouse_) + additionalOffset_
@@ -489,6 +598,8 @@ contract YieldRepurchaseFacilityV2Config is
 
     /// @inheritdoc IYieldRepurchaseFacilityV2Config
     /// @dev Reverts if:
+    ///      - The facility is unset, or is not an active policy of this policy's kernel (see
+    ///        `_requireFacilityActive`).
     ///      - The vault is not registered on the facility
     ///        (`IYieldRepurchaseFacilityV2_AssetNotRegistered`).
     ///      - The stored next yield does not equal `expectedNextYield_`
@@ -500,6 +611,7 @@ contract YieldRepurchaseFacilityV2Config is
         uint256 expectedNextYield_,
         uint256 newNextYield_
     ) external view override {
+        _requireFacilityActive(facility);
         YieldRepurchaseFacilityV2ValidationLib.requireNextYieldDecrease(
             vault_,
             expectedNextYield_,
@@ -534,7 +646,8 @@ contract YieldRepurchaseFacilityV2Config is
     ///      - This policy is not an active policy of its kernel
     ///        (`IYieldRepurchaseFacilityV2Config_PolicyNotActive`).
     ///      - `data_` is not empty (`IYieldRepurchaseFacilityV2Config_InvalidEnablerData`).
-    ///      - The facility is unset (`IYieldRepurchaseFacilityV2Config_InvalidFacility`).
+    ///      - The facility is unset, or does not advertise the interfaces `setFacility`
+    ///        requires (`IYieldRepurchaseFacilityV2Config_InvalidFacility`).
     ///      - The facility does not report this policy's kernel through a readable
     ///        `kernel()`, or is not an active policy of it (`PolicyDependency` errors).
     ///      - The facility does not name this policy as its configurator.
@@ -569,7 +682,8 @@ contract YieldRepurchaseFacilityV2Config is
     ///      - The grace window since the last transition has elapsed (`GracePeriod_Expired`).
     ///      - This policy is not an active policy of its kernel
     ///        (`IYieldRepurchaseFacilityV2Config_PolicyNotActive`).
-    ///      - The facility is unset (`IYieldRepurchaseFacilityV2Config_InvalidFacility`).
+    ///      - The facility is unset, or does not advertise the interfaces `setFacility`
+    ///        requires (`IYieldRepurchaseFacilityV2Config_InvalidFacility`).
     ///      - The facility does not report this policy's kernel through a readable
     ///        `kernel()`, or is not an active policy of it (`PolicyDependency` errors).
     ///      - The facility does not name this policy as its configurator.
@@ -593,11 +707,12 @@ contract YieldRepurchaseFacilityV2Config is
     ///        (`IYieldRepurchaseFacilityV2Config_PolicyNotActive`).
     ///      - The contract is disabled.
     ///      - The caller does not hold the admin role.
-    ///      - `period_` is zero.
     ///      - `period_` is not less than `MAX_GRACE_PERIOD`.
+    ///      - `period_` is zero.
     function setGracePeriod(uint32 period_) public override givenActive givenEnabled {
+        _authorizeSetGracePeriod();
         _requireValidGracePeriod(period_);
-        super.setGracePeriod(period_);
+        _setGracePeriod(period_);
     }
 
     // ========== INTERNAL HELPERS ========== //
@@ -605,7 +720,8 @@ contract YieldRepurchaseFacilityV2Config is
     /// @notice Reverts with `IYieldRepurchaseFacilityV2Config_PolicyNotActive` unless this
     ///         policy is an active policy of its kernel.
     /// @dev `disable`, the validation functions, the views, and the Kernel hooks of `Policy`
-    ///      do not call it.
+    ///      do not call it; the validation functions require the facility to be active
+    ///      (`_requireFacilityActive`).
     function _requireActive() private view {
         if (!kernel.isPolicyActive(this))
             revert IYieldRepurchaseFacilityV2Config_PolicyNotActive(address(this));
@@ -638,13 +754,15 @@ contract YieldRepurchaseFacilityV2Config is
 
     /// @notice Validates the facility binding before the policy is enabled or re-enabled.
     /// @dev Reverts if:
-    ///      - The facility is unset (`IYieldRepurchaseFacilityV2Config_InvalidFacility`).
+    ///      - The facility is unset, or does not advertise the interfaces `setFacility`
+    ///        requires (`IYieldRepurchaseFacilityV2Config_InvalidFacility`).
     ///      - The facility does not report this policy's kernel through a readable
     ///        `kernel()`, or is not an active policy of it (`PolicyDependency` errors).
     ///      - The facility does not name this policy as its configurator
     ///        (`IYieldRepurchaseFacilityV2Config_InvalidFacility`).
     function _validateConfiguration() internal view {
         address facility_ = facility;
+        _requireFacilityInterfaces(facility_);
         _requireFacilityActive(facility_);
         if (IYieldRepurchaseFacilityV2View(facility_).configurator() != address(this))
             revert IYieldRepurchaseFacilityV2Config_InvalidFacility(facility_);
@@ -664,6 +782,20 @@ contract YieldRepurchaseFacilityV2Config is
         if (facility_ == address(0))
             revert IYieldRepurchaseFacilityV2Config_InvalidFacility(facility_);
         PolicyDependency.requireActive(facility_, address(kernel));
+    }
+
+    /// @notice Reverts with `IYieldRepurchaseFacilityV2Config_InvalidFacility` unless
+    ///         `facility_` advertises `IYieldRepurchaseFacilityV2Write` and
+    ///         `IYieldRepurchaseFacilityV2View` through ERC165.
+    /// @dev The queries run through `ERC165Checker`, which reads a failed query as an
+    ///      unsupported interface: the zero address, an address without code, and a
+    ///      `supportsInterface` call that reverts are rejected with the same error.
+    function _requireFacilityInterfaces(address facility_) private view {
+        bytes4[] memory interfaceIds = new bytes4[](_FACILITY_INTERFACE_COUNT);
+        interfaceIds[0] = type(IYieldRepurchaseFacilityV2Write).interfaceId;
+        interfaceIds[1] = type(IYieldRepurchaseFacilityV2View).interfaceId;
+        if (!ERC165Checker.supportsAllInterfaces(facility_, interfaceIds))
+            revert IYieldRepurchaseFacilityV2Config_InvalidFacility(facility_);
     }
 
     /// @notice Reverts unless the grace window is strictly shorter than `MAX_GRACE_PERIOD`.
