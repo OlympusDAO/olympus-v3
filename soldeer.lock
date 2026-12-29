@@ -97,6 +97,12 @@ git = "https://github.com/OpenZeppelin/openzeppelin-contracts.git"
 rev = "cab19933c33c2ad1d4c7a84864a3601dddfd16f3"
 
 [[dependencies]]
+name = "openzeppelin-community-contracts"
+version = "0.0.1"
+git = "https://github.com/OpenZeppelin/openzeppelin-community-contracts.git"
+rev = "92f252851c41449bd8417a6ebdcc8db95c8f66c9"
+
+[[dependencies]]
 name = "safe-smart-account"
 version = "1.4.1"
 git = "https://github.com/safe-global/safe-smart-account.git"

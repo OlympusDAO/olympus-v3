@@ -143,8 +143,12 @@ To create a new simulatable proposal, follow these steps:
 
 5. **Run Validation and Resolve Lint Findings**
 
-    - Use the Forge version pinned by the repository bootstrap action for this check.
+    - Use the Forge version pinned in [mise.toml](../../mise.toml) and in the [bootstrap action](../../.github/actions/bootstrap/action.yml) for this check.
     - Run Forge lint from the repository root, replacing the example filenames with your proposal and test:
+
+        ```sh
+        forge lint src/proposals/OIP_XXX.sol src/test/proposals/OIP_XXX.t.sol
+        pnpm run lint:check
 
         ```sh
         forge lint src/proposals/OIP_XXX.sol src/test/proposals/OIP_XXX.t.sol
