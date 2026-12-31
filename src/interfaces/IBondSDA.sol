@@ -89,7 +89,6 @@ interface IBondSDA is IBondAuctioneer {
     /// @dev                    11. Market scaling factor adjustment, ranges from -24 to +24 within the configured market bounds.
     /// @dev                        Should be calculated as: (payoutDecimals - quoteDecimals) - ((payoutPriceDecimals - quotePriceDecimals) / 2)
     /// @dev                        Providing a scaling factor adjustment that doesn't follow this formula could lead to under or overflow errors in the market.
-    /// @return                 ID of new bond market
     struct MarketParams {
         ERC20 payoutToken;
         ERC20 quoteToken;
