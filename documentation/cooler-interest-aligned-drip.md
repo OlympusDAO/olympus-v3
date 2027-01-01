@@ -63,8 +63,8 @@ but those checks are not part of the timelock transaction.
   can supply voting power and replace the Kernel executor. It does not establish
   real proposer eligibility.
 
-To reproduce, set `COOLER_RPC_URL` to an Ethereum archive RPC and
-`COOLER_FORK_BLOCK=26753097`, then run:
+To reproduce, set `ALCHEMY_API_KEY` for the repository’s `mainnet` RPC alias.
+Both fork tests pin Ethereum block 26,753,097. Run:
 
 ```sh
 forge test --match-path src/test/proposals/CoolerDrip.t.sol

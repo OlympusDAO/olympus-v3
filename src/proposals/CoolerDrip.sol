@@ -4,6 +4,7 @@ pragma solidity ^0.8.15;
 
 // OCG Proposal Simulator
 import {Addresses} from "proposal-sim/addresses/Addresses.sol";
+import {Proposal} from "proposal-sim/proposals/Proposal.sol";
 import {GovernorBravoProposal} from "proposal-sim/proposals/OlympusGovernorBravoProposal.sol";
 
 // Olympus Kernel
@@ -18,6 +19,7 @@ import {ProposalScript} from "./ProposalScript.sol";
 /// @notice CoolerDrip updates the Cooler V2 origination LTV target.
 // solhint-disable-next-line contract-name-camelcase
 contract CoolerDrip is GovernorBravoProposal {
+    /// @notice Thrown when the oracle baseline, pending schedule or safety controls differ from expectations.
     error UnexpectedState();
 
     Kernel internal _kernel;
@@ -32,14 +34,17 @@ contract CoolerDrip is GovernorBravoProposal {
     uint96 public constant TARGET_ORIGINATION_LTV = BASE + DAILY * 365;
     uint40 public constant TARGET_ORIGINATION_LTV_TIME = EXPECTED_EXECUTION + 365 days;
 
+    /// @inheritdoc Proposal
     function id() public pure override returns (uint256) {
         return GOVERNOR_ID;
     }
 
+    /// @inheritdoc Proposal
     function name() public pure override returns (string memory) {
         return "Cooler V2 Drip";
     }
 
+    /// @inheritdoc Proposal
     function description() public pure override returns (string memory) {
         return
             string.concat(
@@ -57,14 +62,17 @@ contract CoolerDrip is GovernorBravoProposal {
     }
 
     // No deploy actions needed
+    /// @inheritdoc Proposal
     function _deploy(Addresses addresses, address) internal override {
         // Cache the kernel address in state
         _kernel = Kernel(addresses.getAddress("olympus-kernel"));
     }
 
+    /// @inheritdoc Proposal
     function _afterDeploy(Addresses addresses, address) internal override {}
 
     // Sets up actions for the proposal
+    /// @inheritdoc Proposal
     function _build(Addresses addresses) internal override {
         address coolerV2LtvOracle = addresses.getAddress("olympus-policy-cooler-v2-ltv-oracle");
 
@@ -99,6 +107,7 @@ contract CoolerDrip is GovernorBravoProposal {
     }
 
     // Executes the proposal actions.
+    /// @inheritdoc Proposal
     function _run(Addresses addresses, address) internal override {
         // Simulates actions on TimelockController
         _simulateActions(
@@ -111,6 +120,7 @@ contract CoolerDrip is GovernorBravoProposal {
 
     // Validates the post-execution state.
     // solhint-disable custom-errors
+    /// @inheritdoc Proposal
     function _validate(Addresses addresses, address) internal view override {
         ICoolerLtvOracle ltvOracle = ICoolerLtvOracle(
             addresses.getAddress("olympus-policy-cooler-v2-ltv-oracle")

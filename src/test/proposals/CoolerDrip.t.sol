@@ -5,6 +5,7 @@ import {CoolerDrip} from "src/proposals/CoolerDrip.sol";
 import {ICoolerLtvOracle} from "src/policies/interfaces/cooler/ICoolerLtvOracle.sol";
 
 contract CoolerDripTest is ProposalTest {
+    /// @notice Checks the annual increment and planned duration.
     function test_scheduleMath() public {
         CoolerDrip p = new CoolerDrip();
         assertEq(p.TARGET_ORIGINATION_LTV() - p.BASE(), 15.6147 ether, "Annual increment");
@@ -15,8 +16,9 @@ contract CoolerDripTest is ProposalTest {
         );
     }
 
+    /// @notice Simulates governance execution and verifies the linear ramp and final plateau.
     function test_forkSchedule() public {
-        vm.createSelectFork(vm.envString("COOLER_RPC_URL"), vm.envUint("COOLER_FORK_BLOCK"));
+        vm.createSelectFork(_RPC_ALIAS, 26_753_097);
         CoolerDrip p = new CoolerDrip();
         _setupSuite(address(p));
         _simulateProposal();
@@ -78,6 +80,7 @@ contract CoolerDripTest is ProposalTest {
         );
     }
 
+    /// @notice Checks the single oracle action built from the expected baseline.
     function test_givenBaseline_whenBuild() public {
         CoolerDrip p = new CoolerDrip();
         address oracle = _mockBaseline(p);
@@ -98,6 +101,7 @@ contract CoolerDripTest is ProposalTest {
         );
     }
 
+    /// @notice Checks that a changed starting LTV prevents building the proposal.
     function test_givenChangedBaseline_reverts() public {
         CoolerDrip p = new CoolerDrip();
         address oracle = _mockBaseline(p);
@@ -110,6 +114,7 @@ contract CoolerDripTest is ProposalTest {
         p.run(addresses, address(this), false, true, false, false, false, false);
     }
 
+    /// @notice Checks that an existing pending schedule prevents building the proposal.
     function test_givenPendingSchedule_reverts() public {
         CoolerDrip p = new CoolerDrip();
         address oracle = _mockBaseline(p);
@@ -122,6 +127,7 @@ contract CoolerDripTest is ProposalTest {
         p.run(addresses, address(this), false, true, false, false, false, false);
     }
 
+    /// @notice Checks that a changed rate guard prevents building the proposal.
     function test_givenChangedGuard_reverts() public {
         CoolerDrip p = new CoolerDrip();
         address oracle = _mockBaseline(p);
@@ -135,8 +141,9 @@ contract CoolerDripTest is ProposalTest {
     }
 
     // Independent real-state setter check, not a full Governor lifecycle simulation.
+    /// @notice Verifies linear accrual and the final target after direct timelock execution.
     function test_forkDirectTimelock() public {
-        vm.createSelectFork(vm.envString("COOLER_RPC_URL"), vm.envUint("COOLER_FORK_BLOCK"));
+        vm.createSelectFork(_RPC_ALIAS, 26_753_097);
         CoolerDrip p = new CoolerDrip();
         ICoolerLtvOracle oracle = ICoolerLtvOracle(0x9ee9f0c2e91E4f6B195B988a9e6e19efcf91e8dc);
         vm.warp(p.EXPECTED_EXECUTION());
