@@ -5,29 +5,49 @@
 
 [Implementation and peer review](https://github.com/OlympusDAO/olympus-v3/pull/383)
 
-## Objective
+Cooler V2 would let borrowers draw an additional **15.6147 USDS per gOHM**
+by January 15, 2028 at 00:00 UTC. At the observed starting LTV, that adds
+about 0.5% in borrowing capacity. It does not reduce debt or waive interest.
+The increase is linear, so it will not exactly offset compound interest.
 
-Restore gradual borrowing-capacity growth at approximately 0.04278 USDS/gOHM/day,
-roughly aligned with the previously discussed 0.5% annual interest benchmark.
-This is capacity growth, not a payment, interest waiver or guarantee of vault solvency.
-A linear increment does not exactly track compounding interest or changing collateral.
+## Questions for Peer Review
+
+1. **Timing:** Should the end date stay fixed if governance execution moves?
+   The ramp lasts 365 days only if execution occurs on January 15, 2027 at 00:00 UTC.
+2. **Execution checks:** Is a fresh oracle check before execution sufficient,
+   or should the transaction itself enforce the expected starting LTV?
+   The proposal builder checks the baseline and controls. The timelock only calls the setter.
+
+## Borrowing Schedule
+
+Accrual starts at execution with no immediate jump or retroactive catch-up.
+The target and end date are fixed. Assuming the same starting LTV, later
+execution means a faster increase, subject to the existing oracle limits.
+
+| Execution Date (00:00 UTC) | Days to Target | USDS per gOHM per Day |
+| --- | ---: | ---: |
+| Jan 12, 2027 | 368 | 0.04243125 |
+| Jan 15, 2027 | 365 | 0.04278000 |
+| Jan 18, 2027 | 362 | 0.04313453 |
+| Jan 22, 2027 | 358 | 0.04361648 |
+
+The oracle rounds the per-second increase down and returns the exact target
+at the end timestamp. The dates are planning assumptions pending governance review.
 
 ## Proposed Action
 
-One zero-ETH-value call to CoolerV2LtvOracle on Ethereum:
+The [proposal](../src/proposals/CoolerDrip.sol) makes one call with zero ETH
+to the Ethereum Cooler V2 LTV oracle at
 `0x9ee9f0c2e91E4f6B195B988a9e6e19efcf91e8dc`.
 
-- Setter: `setOriginationLtvAt(uint96,uint40)`; selector `0x69deb675`.
-- Observed baseline: 3123.1832689219600384 USDS/gOHM, 18 decimals.
-- Target: 3138.7979689219600384 USDS/gOHM, raw integer 3138797968921960038400.
-- Provisional expected execution: 2027-01-15 00:00:00 UTC.
-- Target time: 2028-01-15 00:00:00 UTC, Unix 1831507200.
-- Total increment: 15.6147 USDS/gOHM over 365 days in the planning case.
-- Accrual begins at actual execution. No immediate increase or retroactive catch-up.
-- Fixed target and end time mean delayed execution increases the slope.
-- Oracle integer division rounds the slope down; the target is returned at the end timestamp.
+- Observed starting LTV: 3,123.1832689219600384 USDS/gOHM.
+- Target LTV: 3,138.7979689219600384 USDS/gOHM.
+- Setter: `setOriginationLtvAt(uint96,uint40)` (selector `0x69deb675`).
+- Arguments: target in 18-decimal units and end time in Unix seconds.
 
-Dates are review assumptions, not governance commitments. Refresh timing before submission.
+```solidity
+setOriginationLtvAt(3138797968921960038400, 1831507200);
+```
 
 ## Unchanged Controls
 
@@ -43,17 +63,9 @@ Liquidation LTV itself rises proportionally with origination LTV because the pre
 The existing completed schedule ends at the observed baseline; its historical nonzero slope
 is not evidence that LTV is still increasing after its target time.
 
-## Execution Sensitivity
-
-- Execution -3 days versus planning date: 0.04243125 USDS/gOHM/day.
-- Execution +0 days versus planning date: 0.04278000 USDS/gOHM/day.
-- Execution +3 days versus planning date: 0.04313453 USDS/gOHM/day.
-- Execution +7 days versus planning date: 0.04361648 USDS/gOHM/day.
-
 ## Verification
 
-The proposal builds one oracle call. The builder checks the baseline and controls,
-but those checks are not part of the timelock transaction.
+The [proposal tests](../src/test/proposals/CoolerDrip.t.sol) cover the following:
 
 - Local tests cover schedule arithmetic, action encoding and rejection of a changed
   baseline, unfinished schedule or changed rate guard.
