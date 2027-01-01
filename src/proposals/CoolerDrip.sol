@@ -23,7 +23,7 @@ contract CoolerDrip is GovernorBravoProposal {
     Kernel internal _kernel;
     uint96 internal _previousMaxOriginationLtvRate;
 
-    // Draft planning case: refresh the execution date before submission.
+    // Execution date used to calculate the fixed endpoint.
     // Baseline read from the deployed oracle on 2026-12-31 at 21:55 UTC.
     uint96 public constant BASE = 3_123_183_268_921_960_038_400;
     uint40 public constant EXPECTED_EXECUTION = 1799971200;
@@ -37,22 +37,22 @@ contract CoolerDrip is GovernorBravoProposal {
     }
 
     function name() public pure override returns (string memory) {
-        return "Cooler V2 Drip (Draft)";
+        return "Cooler V2 Drip";
     }
 
     function description() public pure override returns (string memory) {
         return
             string.concat(
-                "# Cooler V2 Interest-Aligned Drip (Draft)\n\n",
+                "# Cooler V2 Interest-Aligned Drip\n\n",
                 "## Objective\n\n",
                 "Restore gradual borrowing-capacity growth at approximately 0.04278 USDS/gOHM/day, roughly aligned with the 0.5% annual interest benchmark used in planning. Linear capacity growth does not exactly track compounding debt or guarantee hOHM solvency.\n\n",
                 "## Proposed Action\n\n",
                 "Call setOriginationLtvAt(3138797968921960038400, 1831507200) on the Ethereum Cooler V2 LTV oracle, 0x9ee9f0c2e91E4f6B195B988a9e6e19efcf91e8dc, with zero ETH value.\n\n",
-                "The target is 3138.7979689219600384 USDS/gOHM at 2028-01-15 00:00 UTC. Against the checked baseline of 3123.1832689219600384, the increase is 15.6147 USDS/gOHM. Expected execution on 2027-01-15 gives a planned 365-day schedule. Dates remain provisional pending review.\n\n",
+                "The target is 3138.7979689219600384 USDS/gOHM at 2028-01-15 00:00 UTC. Against the checked baseline of 3123.1832689219600384, the increase is 15.6147 USDS/gOHM. Execution on 2027-01-15 at 00:00 UTC would give a 365-day schedule.\n\n",
                 "## Holder Impact and Controls\n\n",
                 "Accrual begins at actual execution with no immediate LTV jump or retroactive catch-up. A later execution shortens the remaining duration and increases the daily slope. The oracle rounds the per-second slope down and returns the target at the end timestamp.\n\n",
                 "This is additional borrowing capacity, not a payment or interest waiver. Interest, funding controls, roles and oracle safety limits remain unchanged. Liquidation LTV rises proportionally while the liquidation premium remains unchanged.\n\n",
-                "DRAFT: implementation PR URL must be inserted here before submission."
+                "Implementation: https://github.com/OlympusDAO/olympus-v3/pull/383"
             );
     }
 

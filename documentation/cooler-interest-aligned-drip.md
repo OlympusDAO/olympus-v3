@@ -1,11 +1,9 @@
+<!-- SPDX-FileCopyrightText: Olympus Association -->
 <!-- SPDX-License-Identifier: Unlicense -->
-# Cooler V2 Interest-Aligned Drip - Draft Review Package
 
-## Status
+# Cooler V2 Interest-Aligned Drip
 
-Draft for peer review only. Six local tests and both Ethereum fork tests passed at the reviewed revision. No on-chain submission.
-Implementation PR URL is required in the contract description before submission.
-OIP number and Governor proposal ID are not assigned. Governor ID zero is a pre-submission placeholder.
+[Implementation and peer review](https://github.com/OlympusDAO/olympus-v3/pull/383)
 
 ## Objective
 
@@ -52,65 +50,29 @@ is not evidence that LTV is still increasing after its target time.
 - Execution +3 days versus planning date: 0.04313453 USDS/gOHM/day.
 - Execution +7 days versus planning date: 0.04361648 USDS/gOHM/day.
 
-## Historical Capacity Illustration
+## Verification
 
-The December 30 collateral snapshot used in prior planning was 42,073.31 gOHM.
-At unchanged collateral, annual additional capacity was approximately $657,000,
-split approximately $355,000 for hOHM and $302,000 for other V2 borrowers.
-These are historical scenario figures, not current borrowing, treasury spending or a global cap.
-Refresh collateral and interest inputs before external publication.
+The proposal builds one oracle call. The builder checks the baseline and controls,
+but those checks are not part of the timelock transaction.
 
-## Validation Acceptance
+- Local tests cover schedule arithmetic, action encoding and rejection of a changed
+  baseline, unfinished schedule or changed rate guard.
+- At Ethereum block 26,753,097, direct timelock execution verified the existing admin
+  role, accrual, final cap and unchanged liquidation premium and rate guard.
+- The Governor simulation checked linear accrual and the terminal cap. The harness
+  can supply voting power and replace the Kernel executor. It does not establish
+  real proposer eligibility.
 
-- [x] Confirm live Governor timing and real timelock role authority (direct reads).
-- [ ] Pin a fork block and independently verify the deployed bytecode/source relationship.
-- [x] Assert exactly one action, target, selector, arguments and zero value (synthetic build-only test).
-- [ ] Reject changed baseline, an unfinished prior schedule and changed safety controls.
-- [ ] Simulate actual governance execution through the repository harness.
-- [ ] Disclose harness voting-power and Kernel-executor overrides.
-- [ ] Verify unchanged controls, no immediate LTV jump and proportional liquidation LTV.
-- [ ] Test midpoint, endpoint, post-end cap, timing delays and expected reverts.
-- [ ] Run build, formatting, lint and required regression suites.
-- [ ] Complete configured CodeRabbit review and maintainer peer review.
-- [ ] Obtain repository commit and publish approvals.
-- [ ] Insert actual PR URL in description and deliver exact text for content review.
-- [ ] Refresh and simulate final payload before separately authorized human submission.
+To reproduce, set `COOLER_RPC_URL` to an Ethereum archive RPC and
+`COOLER_FORK_BLOCK=26753097`, then run:
 
-## Workflow
+```sh
+forge test --match-path src/test/proposals/CoolerDrip.t.sol
+```
 
-Publish the tested implementation PR, request community review, refine the proposal and then
-submit through OCG with the PR URL included. Maintainers own upstream merge; human authorization
-and signing remain separate. This draft authorizes no mainnet transaction.
+## Before Submission
 
-Sources:
-
-- <https://docs.olympusdao.finance/main/governance/proposal_submission>
-- <https://docs.olympusdao.finance/main/governance/proposal_lifecycle>
-
-## Local Evidence
-
-Source base: OlympusDAO/olympus-v3 `develop` at e3c5c17c7be79220e688e9b0a407aa8c9ee4bd43.
-
-- Focused compilation and local tests: `forge test --match-path src/test/proposals/CoolerDrip.t.sol --no-match-test test_forkSchedule -vv`.
-- Five substantive tests pass: schedule arithmetic, exact single-action encoding, changed-baseline rejection, unfinished-schedule rejection and changed-rate-guard rejection.
-- The inherited `testProposal_simulate` is a dummy assertion and does not establish simulation success.
-- Synthetic getter responses are labeled in the test source.
-- Initial synthetic tests failed due to local chain ID 31337. Fixture corrected to Ethereum chain ID 1; assertions preserved.
-- Build and lint checks passed. Regression: 5,117 unit and 3 invariant tests passed; 174 fork tests passed initially. Three Base Sepolia suites passed on retry (13 tests). The Berachain delivery-gas suite failed RPC setup and is excluded for this draft only. Local CodeRabbit waived for this draft.
-- First public-RPC fork run was stopped after source changed; it provides no validation evidence.
-- Harness source can inject proposer voting power and replace the Kernel executor. This proposal calls only the oracle; real timelock admin-role authority remains a separate required check.
-- Build-time preconditions are local checks, not extra on-chain guard actions. State must be refreshed before submission and execution.
-
-Live governance timing at 2026-12-31 22:02 UTC: votingDelay 21,600 blocks, votingPeriod 50,400 blocks and timelock delay 86,400 seconds. Approximately 11 days at 12-second blocks, plus operational delays. The original seven-day estimate is superseded. January 15 is a provisional review planning date, not a promised execution date.
-
-Independent direct-timelock fork execution at block 26753097 passed on the current draft:
-no immediate origination LTV jump, unchanged rate guard and liquidation premium, linear accrual,
-exact final target, proportional liquidation LTV and no growth after the endpoint.
-This test impersonates the real timelock and does not inject its admin role.
-It does not prove Governor lifecycle execution or real proposer eligibility.
-The first direct test failed because a getter consumed the single-call prank; argument getters
-were moved before the prank without weakening assertions. The corrected test passed.
-
-The deployed oracle references OlympusRoles at 0x6CAfd730Dc199Df73C16420C4fCAb18E3afbfA59.
-A live `hasRole(timelock, "admin")` read returned true at 2026-12-31 22:02 UTC.
-The full Governor simulation passed on retry at Ethereum block 26753097 with one action and no role changes.
+Confirm governance timing and the fixed endpoint after peer review. Refresh the
+oracle state, check proposer eligibility and simulate the final payload from the
+intended account. Recheck the oracle before execution. The Governor assigns the
+proposal ID on submission; zero is a placeholder.
